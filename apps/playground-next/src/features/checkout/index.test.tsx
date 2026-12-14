@@ -8,3 +8,7 @@ it.each([
 ] as const)('renders the %s payment label', (locale, label) => {
   expect(renderToStaticMarkup(<Checkout locale={locale} />)).toContain(label)
 })
+
+it('omits inspection metadata by default', () => {
+  expect(renderToStaticMarkup(<Checkout locale="sv" />)).not.toContain('data-i18n-key')
+})

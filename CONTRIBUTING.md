@@ -18,6 +18,10 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the 
 | `pnpm build`        | Build both apps and the core package                         |
 | `pnpm check`        | Run tests, type checks, lint, formatting checks and builds   |
 
+## Browser tests
+
+Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. Playwright starts dedicated Studio and playground servers on localhost ports 4411 and 3011. Keep these ports available. Run this suite separately from `pnpm check` for changes to the inspection workflow.
+
 ## Working on a change
 
 1. Define an observable outcome and the most important failure case. For a bug, capture the steps that reproduce it.

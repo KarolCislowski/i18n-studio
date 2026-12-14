@@ -9,8 +9,10 @@ export default [
     ignores: [
       '**/dist/**',
       '**/.next/**',
+      '**/.next-e2e/**',
       '**/next-env.d.ts',
       'ai-context-notes/**',
+      '.github/modernize/.runtime/**',
       'coverage/**',
     ],
   },

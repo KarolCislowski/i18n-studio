@@ -32,3 +32,9 @@ button {
   border: none;
   border-radius: 8px;
 }
+main button + button {
+  margin-top: 1rem;
+  background: white;
+  color: #224e42;
+  border: 1px solid currentColor;
+}

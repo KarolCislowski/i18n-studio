@@ -2,6 +2,12 @@
 
 The [feature-first layout](decisions/0001-feature-first-architecture.md) is a project convention. The runtime design below is proposed for the first prototype. Package boundaries, transport and build tooling remain open.
 
+## Current inspection prototype
+
+`pnpm dev:i18n` supplies the Studio origin to the Next.js development server. Checkout loads the inspection toolbar only in development with this origin configured. The toolbar listens for clicks in the capture phase while inspection is active. It reads the closest marked key, looks up the raw messages in the fixture catalogs and sends a selection to the opener with `postMessage`.
+
+Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. No filesystem operations or database writes are exposed.
+
 ## Runtime responsibilities
 
 | Part                | Responsibility                                                                                                                       |

@@ -10,9 +10,9 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 
 ## 2. Prove click-to-inspect
 
-- Extend the Next.js playground with a client-rendered label alongside the server-rendered one.
-- Launch Studio alongside the app with an optional CLI command. Keep ordinary development independent.
-- Mark two identical checkout labels with distinct keys across Server and Client Components.
+- [x] Mark identical checkout labels with distinct keys across Server and Client Components.
+- [x] Verify tab communication, highlighting, selection and exit with Playwright.
+- [ ] Replace the pnpm launcher with a dedicated CLI for external applications.
 
 **Exit criterion** Selecting either label reliably shows its own key, effective locale and raw value in Studio.
 

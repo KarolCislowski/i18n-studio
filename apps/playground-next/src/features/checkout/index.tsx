@@ -1,17 +1,35 @@
 import { createTranslator } from 'next-intl'
 import pl from '../../shared/i18n/pl.json'
 import sv from '../../shared/i18n/sv.json'
+import ClientPayment from './ClientPayment'
 
 const catalogs = { pl, sv }
-export default function Checkout({ locale }: { locale: keyof typeof catalogs }) {
+export default function Checkout({
+  locale,
+  inspect = false,
+}: {
+  locale: keyof typeof catalogs
+  inspect?: boolean
+}) {
   const t = createTranslator({ locale, messages: catalogs[locale] })
+  function translation(key: Parameters<typeof t>[0]) {
+    return { label: t(key), marker: inspect ? { 'data-i18n-key': key } : {} }
+  }
+  const title = translation('views.checkout.title')
+  const product = translation('views.checkout.product')
+  const payment = translation('ui.checkout.pay')
+
   return (
     <main>
-      <h1>{t('views.checkout.title')}</h1>
+      <h1 {...title.marker}>{title.label}</h1>
       <p>
-        {t('views.checkout.product')} <strong>99 SEK</strong>
+        <span {...product.marker}>{product.label}</span>
+        <strong>99 SEK</strong>
       </p>
-      <button disabled>{t('ui.checkout.pay')}</button>
+      <button type="button" {...payment.marker}>
+        {payment.label}
+      </button>
+      <ClientPayment {...translation('ui.common.pay')} />
     </main>
   )
 }

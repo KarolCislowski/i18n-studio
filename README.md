@@ -4,7 +4,7 @@ i18n Studio is a local developer tool under development for inspecting and editi
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
 
-## Run the scaffold
+## Try the inspector
 
 Use Node.js 24 or later and pnpm 12.18.0. From the repository root, run
 
@@ -13,9 +13,15 @@ pnpm install --frozen-lockfile
 pnpm dev:i18n
 ```
 
-Open [Studio](http://localhost:4400) and select **Checkout** to open the [Next.js playground](http://localhost:3000/checkout) in another tab. When working over SSH, forward both ports. The playground uses a Swedish profile fixture and includes Polish and Swedish JSON catalogs. The payment button is a disabled sample control.
+Open [Studio](http://localhost:4400) and select **Checkout** to open the [Next.js playground](http://localhost:3000/checkout) in another tab. When working over SSH, forward both ports. The playground uses a Swedish profile fixture and includes Polish and Swedish JSON catalogs.
 
-The current script runs both development servers through pnpm. The CLI, inspection bridge, language switcher and editor described below are planned.
+1. In the new tab, turn on **Inspect translations** and hover over the title or either **Betala** button.
+2. Select a label and return to Studio. The first button maps to `ui.checkout.pay` (View UI). The second maps to `ui.common.pay` (Shared UI). Both are sample controls with no payment action.
+3. Compare the raw Swedish and Polish messages. Press **Esc** in the playground to stop inspecting.
+
+Studio listens to the most recently opened checkout tab. After reloading Studio, open Checkout again from the catalog. Use `pnpm dev` for the standalone playground without inspection.
+
+The current script runs both development servers through pnpm. The dedicated CLI, language switcher and editor are planned.
 
 ## Planned workflow
 
