@@ -34,6 +34,15 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 - [x] Discover hardcoded JSX text and create keys from the preview or sidebar.
 - [x] Review and apply a JSX replacement at the selected source location together with a new catalog entry.
 
+## 5. Internationalization tools
+
+See the [internationalization plan](internationalization-plan.md) for the sequence, dependencies and acceptance checks.
+
+- [x] Edit and preview cardinal plurals in the inspector.
+- [ ] Extend the message editor to interpolation, typed samples, diagnostics and select variants.
+- [ ] Test layouts, formatting, accessible attributes and regional settings across isolated previews.
+- [ ] Add translation memory, context, terminology and rich text workflows.
+
 ## Later exploration
 
 Evaluate additional JSX patterns and storage adapters against real integration needs.

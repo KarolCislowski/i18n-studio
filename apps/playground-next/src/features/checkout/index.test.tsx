@@ -18,3 +18,10 @@ it('renders an empty cart variant with no payment actions', () => {
   expect(html).toContain('Twój koszyk jest pusty')
   expect(html).not.toContain('<button')
 })
+
+it.each([
+  ['pl', '1 produkt'],
+  ['sv', '1 vara'],
+] as const)('renders the cart count for %s', (locale, text) => {
+  expect(renderToStaticMarkup(<Checkout locale={locale} />)).toContain(text)
+})

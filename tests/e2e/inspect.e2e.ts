@@ -372,6 +372,15 @@ test('reviews a specific JSX change and rejects stale source and catalogs before
     expect(readFileSync(catalog, 'utf8')).toBe(messages)
     expect(readFileSync(file, 'utf8')).toBe(original + '\n')
     await dialog.getByRole('button', { name: 'Cancel' }).click()
+    // Wait for the modified module before restoring it, otherwise the old marker can still match.
+    await expect(frame.getByText('Free shipping')).toHaveAttribute(
+      'data-i18n-static',
+      new RegExp(
+        createHash('sha256')
+          .update(original + '\n')
+          .digest('hex'),
+      ),
+    )
     writeFileSync(file, original)
     await expect(frame.getByText('Free shipping')).toHaveAttribute(
       'data-i18n-static',
@@ -493,7 +502,7 @@ test('suggests one key segment at a time with the keyboard and pointer', async (
   await key.press('ArrowDown')
   await key.press('Enter')
   await expect(key).toHaveValue('views.checkout.')
-  await expect(options).toHaveText(['empty', 'product', 'title'])
+  await expect(options).toHaveText(['empty', 'itemCount', 'product', 'title'])
   await key.pressSequentially('ti')
   await expect(options).toHaveText(['title'])
   await options.first().click()
@@ -506,4 +515,134 @@ test('suggests one key segment at a time with the keyboard and pointer', async (
   await key.press('Tab')
   await expect(dialog.getByLabel('Swedish translation')).toBeFocused()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+})
+
+test('edits plural branches and previews counts without changing the app until save', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await frame.getByText('1 vara', { exact: true }).click({ timeout: 3000 })
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  const count = inspector.getByRole('spinbutton', { name: 'Preview count' })
+  const result = inspector.getByLabel('Formatted message')
+  await count.fill('2')
+  await expect(result).toHaveText('2 varor')
+  await expect(inspector.getByRole('textbox', { name: 'few form' })).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+  await expect(frame.getByText('1 produkt', { exact: true })).toBeVisible()
+  await expect(inspector.getByRole('textbox', { name: 'few form' })).toHaveValue('# produkty')
+  await count.fill('0')
+  await expect(result).toHaveText('Brak produktów')
+  await count.fill('22')
+  await expect(result).toHaveText('22 produkty')
+  await count.fill('12')
+  await expect(result).toHaveText('12 produktów')
+  await count.fill('1')
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/pl.json'
+  const before = readFileSync(file, 'utf8')
+  try {
+    await inspector.getByRole('textbox', { name: 'one form' }).fill('# artykuł')
+    await expect(result).toHaveText('1 artykuł')
+    await expect(frame.getByText('1 produkt', { exact: true })).toBeVisible()
+    await inspector.getByRole('button', { name: 'ICU source' }).click()
+    await expect(inspector.getByRole('textbox', { name: 'Translation', exact: true })).toHaveValue(
+      /one \{# artykuł\}/,
+    )
+    await inspector.getByRole('button', { name: 'Plural forms' }).click()
+    expect(readFileSync(file, 'utf8')).toBe(before)
+    await inspector.getByRole('button', { name: 'Save changes' }).click()
+    await expect(frame.getByText('1 artykuł', { exact: true })).toBeVisible()
+    expect(readFileSync(file, 'utf8')).toBe(before.replace('# produkt}', '# artykuł}'))
+  } finally {
+    writeFileSync(file, before)
+  }
+})
+
+test('creates plural forms from a list and removes an exception without writing ICU', async ({
+  page,
+}) => {
+  await openCheckout(page)
+  const dir = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const paths = ['sv', 'pl'].map((code) => dir + code + '.json')
+  const original = paths.map((path) => readFileSync(path, 'utf8'))
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Add key' }).click()
+  await dialog.getByLabel('Key').fill('views.checkout.books')
+  await dialog.getByRole('button', { name: 'Plural forms' }).click({ timeout: 2000 })
+  const sv = dialog.getByRole('group', { name: 'Swedish' })
+  const pl = dialog.getByRole('group', { name: 'Polish' })
+  await sv.getByRole('button', { name: 'Insert number into other' }).click()
+  const fallback = sv.getByRole('textbox', { name: 'other form' })
+  await expect(fallback).toBeFocused()
+  await fallback.pressSequentially(' böcker')
+  await sv.getByLabel('Form type').selectOption('one')
+  await sv.getByRole('button', { name: 'Add form' }).click()
+  await sv.getByRole('textbox', { name: 'one form' }).fill('# bok')
+  await pl.getByRole('textbox', { name: 'other form' }).fill('# książek')
+  await pl.getByLabel('Form type').selectOption('few')
+  await pl.getByRole('button', { name: 'Add form' }).click()
+  await pl.getByRole('textbox', { name: 'few form' }).fill('# książki')
+  await pl.getByLabel('Form type').selectOption('exact')
+  await pl.getByLabel('Exact number').fill('0')
+  await pl.getByRole('button', { name: 'Add form' }).click()
+  await pl.getByRole('textbox', { name: '=0 form' }).fill('Brak książek')
+  await pl.getByLabel('Preview count').fill('0')
+  await expect(pl.getByLabel('Formatted message')).toHaveText('Brak książek')
+  await pl.getByRole('button', { name: 'Remove =0 form' }).click()
+  await expect(pl.getByLabel('Formatted message')).toHaveText('0 książek')
+  await dialog.getByRole('button', { name: 'Plain text' }).click()
+  await dialog.getByRole('button', { name: 'Plural forms' }).click()
+  await expect(pl.getByRole('textbox', { name: 'few form' })).toHaveValue('# książki')
+  try {
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    expect(
+      paths.map((path) => JSON.parse(readFileSync(path, 'utf8')).views.checkout.books),
+    ).toEqual([
+      '{count, plural, one {# bok} other {# böcker}}',
+      '{count, plural, few {# książki} other {# książek}}',
+    ])
+  } finally {
+    paths.forEach((path, i) => writeFileSync(path, original[i] ?? ''))
+  }
+})
+
+test('edits Polish plural forms independently of the Swedish preview and retains both drafts', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  await page.getByRole('button', { name: 'views.checkout.itemCount' }).click()
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  const language = inspector.getByRole('combobox', { name: 'Editing language' })
+  const one = inspector.getByRole('textbox', { name: 'one form' })
+  const count = inspector.getByRole('spinbutton', { name: 'Preview count' })
+  const dir = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const sv = readFileSync(dir + 'sv.json', 'utf8')
+  const pl = readFileSync(dir + 'pl.json', 'utf8')
+  await expect(language).toHaveValue('sv', { timeout: 2000 })
+  await one.fill('# bok')
+  await language.selectOption('pl')
+  await expect(inspector.getByText('pl.json', { exact: true })).toBeVisible()
+  await expect(one).toHaveValue('# produkt')
+  await count.fill('22')
+  await inspector.getByRole('textbox', { name: 'few form' }).fill('# książki')
+  await expect(inspector.getByText('22 książki', { exact: true })).toBeVisible()
+  await language.selectOption('sv')
+  await expect(one).toHaveValue('# bok')
+  await language.selectOption('pl')
+  await expect(count).toHaveValue('22')
+  try {
+    await inspector.getByRole('button', { name: 'Save changes' }).click()
+    await expect(inspector.getByText('Saved', { exact: true })).toBeVisible()
+    expect(readFileSync(dir + 'pl.json', 'utf8')).toBe(pl.replace('# produkty}', '# książki}'))
+    expect(readFileSync(dir + 'sv.json', 'utf8')).toBe(sv)
+    await expect(page.getByRole('combobox', { name: 'Preview language' })).toHaveValue('profile')
+    await expect(frame.getByText('1 vara', { exact: true })).toBeVisible()
+    await expect(language).toHaveValue('pl')
+    await language.selectOption('sv')
+    await expect(one).toHaveValue('# bok')
+  } finally {
+    writeFileSync(dir + 'pl.json', pl)
+  }
 })

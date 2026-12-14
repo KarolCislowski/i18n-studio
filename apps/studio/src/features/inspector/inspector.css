@@ -1,0 +1,11 @@
+#editing-language {
+  width: 100%;
+  min-width: 0;
+  padding: 0.38rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--purple);
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}

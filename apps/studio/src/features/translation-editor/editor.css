@@ -40,3 +40,32 @@
 .editor [role='alert'] {
   color: #a72936;
 }
+section details {
+  margin: 1rem 0;
+}
+section summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.editor fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.modes {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+}
+.editor .modes button {
+  background: #eeedf9;
+  color: #483ea8;
+  flex: 1;
+  padding: 0.48rem 0.2rem;
+  font-size: 0.81rem;
+}
+.editor button[aria-pressed='true'] {
+  color: white;
+  background: #5347bc;
+}

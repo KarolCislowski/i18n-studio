@@ -1,3 +1,5 @@
+import PluralEditor from '../../shared/plural-editor'
+import { readPlural } from '@i18n-studio/core'
 import { KeyInput } from './KeyInput'
 import type { Candidate } from '../../shared/candidate'
 import { useEffect, useRef, useState } from 'react'
@@ -24,6 +26,14 @@ export function CreateDialog({
   const [drafts, setDrafts] = useState<Record<string, string>>({
     [initial.locale]: initial.candidate?.text ?? '',
   })
+  const [pluralMode, setPluralMode] = useState(false)
+  const [plurals, setPlurals] = useState<Record<string, string>>({})
+  const source = initial.key ? rows.find((row) => row.key === initial.key)?.values : undefined
+  const argument =
+    Object.entries(source ?? {})
+      .map(([locale, text]) => readPlural(text, locale)?.argument)
+      .find(Boolean) ?? 'count'
+  const template = '{' + argument + ', plural, other {}}'
   const location = initial.candidate?.location
   const [replace, setReplace] = useState(Boolean(location))
   const codes = initial.key
@@ -31,7 +41,12 @@ export function CreateDialog({
     : [initial.locale, ...Object.keys(languages).filter((code) => code !== initial.locale)]
   const existing = replace ? (rows.find((row) => row.key === key)?.values ?? {}) : {}
   const values = Object.fromEntries(
-    Object.entries(drafts).filter(([code, text]) => !Object.hasOwn(existing, code) && text.trim()),
+    Object.entries(pluralMode ? plurals : drafts).filter(
+      ([code, text]) =>
+        !Object.hasOwn(existing, code) &&
+        text.trim() &&
+        (!pluralMode || readPlural(text, code)?.forms.some((form) => form.value.trim()) !== false),
+    ),
   )
   const hasExisting = Object.keys(existing).length > 0
   const reuse = hasExisting && !Object.keys(values).length
@@ -41,6 +56,7 @@ export function CreateDialog({
   const [error, setError] = useState('')
   useEffect(() => {
     ref.current?.showModal()
+    ref.current?.querySelector<HTMLInputElement>('input[role="combobox"]')?.focus()
   }, [])
   async function submit(preview: boolean) {
     setBusy(true)
@@ -48,6 +64,15 @@ export function CreateDialog({
     try {
       if (!hasExisting && !Object.keys(values).length)
         throw new Error('Enter at least one translation.')
+      if (pluralMode) {
+        for (const [code, text] of Object.entries(values)) {
+          const message = readPlural(text, code)
+          if (!message || message.forms.some((form) => !form.value.trim()))
+            throw new Error(
+              'Complete all forms for ' + languages[code] + ' or remove unused forms.',
+            )
+        }
+      }
       const input = { key, values, existing, ...(location && replace ? { location } : {}) }
       const plan = review ?? (await reviewChanges(input))
       if (preview) {
@@ -83,6 +108,16 @@ export function CreateDialog({
           </p>
         )}
         <fieldset disabled={busy || !!review}>
+          {!review && !replace && (
+            <div className="modes">
+              <button type="button" aria-pressed={!pluralMode} onClick={() => setPluralMode(false)}>
+                Plain text
+              </button>
+              <button type="button" aria-pressed={pluralMode} onClick={() => setPluralMode(true)}>
+                Plural forms
+              </button>
+            </div>
+          )}
           <KeyInput
             value={key}
             onChange={setKey}
@@ -91,6 +126,12 @@ export function CreateDialog({
           />
           {!review && (
             <>
+              {pluralMode && (
+                <p className="source-hint">
+                  Start with the default text, then add exceptions. Your component must supply a
+                  number named <strong>{argument}</strong>.
+                </p>
+              )}
               {codes.length > 1 && (
                 <p className="source-hint">
                   Enter one or more translations. Blank languages can be added later.
@@ -98,6 +139,29 @@ export function CreateDialog({
               )}
               <div className="translation-fields">
                 {codes.map((code) => {
+                  if (pluralMode) {
+                    const text = plurals[code] ?? template
+                    const message = readPlural(text, code)
+                    const update = (value: string) => setPlurals({ ...plurals, [code]: value })
+                    return (
+                      <div
+                        className="plural-language"
+                        role="group"
+                        aria-label={languages[code]}
+                        key={code}
+                      >
+                        <strong>{languages[code]}</strong>
+                        {message ? (
+                          <PluralEditor message={message} locale={code} onChange={update} />
+                        ) : (
+                          <label>
+                            Check the message syntax
+                            <textarea value={text} onChange={(e) => update(e.target.value)} />
+                          </label>
+                        )}
+                      </div>
+                    )
+                  }
                   const saved = Object.hasOwn(existing, code)
                   return (
                     <label key={code}>
@@ -127,9 +191,10 @@ export function CreateDialog({
               <input
                 type="checkbox"
                 checked={replace}
+                disabled={pluralMode}
                 onChange={(event) => setReplace(event.target.checked)}
               />
-              Replace text in component
+              Replace text in component{pluralMode && ' (requires a plain message)'}
             </label>
           )}
         </fieldset>

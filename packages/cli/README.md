@@ -66,6 +66,18 @@ return (
 
 The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. The translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
 
+## Create and edit plural forms
+
+Choose **Add key** → **Plural forms**. Enter the default text for each language you want to include. **Insert number** places the count at the cursor. Pick a category or **Exact number**, then choose **Add form** and edit the copied default. **Remove** deletes an exception from the draft. The default is required. Blank languages are skipped. Switching to **Plain text** keeps both drafts until you submit or cancel.
+
+New plural keys use the `count` argument. Pass a number from your component, for example `t('cart.books', { count: books.length })`. When extracting a literal, clear **Replace text in component** to create a plural key and wire the argument manually.
+
+Select a key containing a cardinal plural such as `{count, plural, =0 {Empty} one {# item} other {# items}}`. The sample stays in the inspector. The app supplies its own count.
+
+Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors. Save each draft before changing the key or **Preview language**.
+
+Edit a branch under **Plural forms** or switch to **ICU source** to edit the same draft. Use `#` for the formatted count. Missing locale categories can be added from the fallback text. **Save changes** writes only the selected editing language. Messages with surrounding text, nested arguments, tags, offsets or ordinal rules use the source editor.
+
 ## Complete a key
 
 In **Add key** or the hardcoded text dialog, the **Key** field suggests one segment at a time from the configured catalogs. An empty field shows root names. Each dot opens the next level if children exist. Select a folder to continue down the tree or a key to finish the path. New paths are always allowed.

@@ -29,6 +29,18 @@ If the application blocks embedding, choose **Open externally**. Studio connects
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
 
+## Create and edit plural forms
+
+Choose **Add key** → **Plural forms**. Enter the default text for each language you want to include. **Insert number** places the count at the cursor. Pick a category or **Exact number**, then choose **Add form** and edit the copied default. **Remove** deletes an exception from the draft. The default is required. Blank languages are skipped. Switching to **Plain text** keeps both drafts until you submit or cancel.
+
+New plural keys use the `count` argument. Pass a number from your component, for example `t('cart.books', { count: books.length })`. When extracting a literal, clear **Replace text in component** to create a plural key and wire the argument manually.
+
+Select `views.checkout.itemCount` or inspect **1 vara** in Checkout. Switch **Preview language** to Polish. Try 0, 1, 2, 5, 12, 22 and 1.5 in **Preview count** to see how the active form and formatted output change. The sample stays in the inspector. The app supplies its own count.
+
+Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors. Save each draft before changing the key or **Preview language**.
+
+Edit a branch under **Plural forms** or switch to **ICU source** to edit the same draft. Use `#` for the formatted count. Missing locale categories can be added from the fallback text. **Save changes** writes only the selected editing language. Messages with surrounding text, nested arguments, tags, offsets or ordinal rules use the source editor.
+
 ## Explore translations
 
 The sidebar groups nested JSON messages by namespace. Search by full key or a fragment and use the filters to narrow the results.
@@ -41,7 +53,7 @@ Choose **Add key** to create a message such as `views.cart.empty.title` in one o
 
 In the **Key** field, start with an empty input to see the top-level namespaces. Type a dot to see the next level, or select a folder to append the dot automatically. For example, `views.checkout.` suggests `empty`, `product` and `title`. Type to filter the current level or enter a new name. Use the arrow keys and **Enter** to choose, **Esc** to dismiss the list or **Tab** to move on.
 
-Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Save your draft before selecting another key or language. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
+Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Save each draft before selecting another key or changing **Preview language**. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
 
 ## Find hardcoded text
 

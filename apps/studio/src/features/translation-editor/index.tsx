@@ -1,5 +1,7 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { requestEntry, type Entry } from '../../shared/catalog'
+import { readPlural } from '@i18n-studio/core'
+import PluralEditor from '../../shared/plural-editor'
 import './editor.css'
 
 type Props = { locale: string; messageKey: string; onCatalogValue: (value: string) => void }
@@ -11,6 +13,13 @@ export default function TranslationEditor({ locale, messageKey, onCatalogValue }
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [reload, setReload] = useState(0)
+  const [sourceMode, setSourceMode] = useState(false)
+  const plural = useMemo(() => readPlural(draft, locale), [draft, locale])
+  function change(value: string) {
+    setDraft(value)
+    setSaved(false)
+    setError('')
+  }
   const reportLoaded = useEffectEvent(onCatalogValue)
 
   useEffect(() => {
@@ -34,7 +43,7 @@ export default function TranslationEditor({ locale, messageKey, onCatalogValue }
   }, [locale, messageKey, reload])
 
   async function save() {
-    if (!entry || saving) return
+    if (!entry || saving || draft === entry.value) return
     setSaving(true)
     setError('')
     try {
@@ -59,20 +68,38 @@ export default function TranslationEditor({ locale, messageKey, onCatalogValue }
     >
       {entry ? (
         <>
-          <label>
-            Translation
-            <textarea
-              lang={locale}
-              rows={3}
-              value={draft}
-              disabled={saving}
-              onChange={(event) => {
-                setDraft(event.target.value)
-                setSaved(false)
-                setError('')
-              }}
-            />
-          </label>
+          <fieldset disabled={saving}>
+            {plural && (
+              <div className="modes">
+                <button
+                  type="button"
+                  aria-pressed={!sourceMode}
+                  onClick={() => setSourceMode(false)}
+                >
+                  Plural forms
+                </button>
+                <button type="button" aria-pressed={sourceMode} onClick={() => setSourceMode(true)}>
+                  ICU source
+                </button>
+              </div>
+            )}
+            {plural && !sourceMode ? (
+              <PluralEditor message={plural} locale={locale} onChange={change} />
+            ) : (
+              <label>
+                Translation
+                <textarea
+                  lang={locale}
+                  rows={plural ? 7 : 3}
+                  value={draft}
+                  onChange={(event) => {
+                    setSourceMode(true)
+                    change(event.target.value)
+                  }}
+                />
+              </label>
+            )}
+          </fieldset>
           <button disabled={saving || draft === entry.value}>
             {saving ? 'Saving…' : 'Save changes'}
           </button>

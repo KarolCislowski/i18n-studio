@@ -23,6 +23,7 @@ export default function Checkout({
   return (
     <main>
       <h1>{t('views.checkout.title')}</h1>
+      <span>{t('views.checkout.itemCount', { count: 1 })}</span>
       <p>
         <span>{t('views.checkout.product')}</span>
         <strong>99 SEK</strong>

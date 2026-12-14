@@ -38,6 +38,8 @@ Creation accepts one or more translations for the same key. The UI omits blank f
 
 ## Editing JSON messages
 
+The inspector derives a cardinal plural model from the current ICU draft. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample values stay local to the inspector.
+
 The CLI serves `/api/catalog`. The contributor command `pnpm dev:workspace` mounts the same handler through Vite. It accepts same-origin JSON POST requests up to 64 KiB. A read returns the raw value, a SHA-256 revision of the file and a signature bound to the server session, operation, locale, key and revision. A save requires this signature and valid ICU syntax. Syntax validation does not check whether the component provides every required argument.
 
 The JSON adapter resolves an existing string in a configured file using source offsets. It rejects ambiguous paths and symlinked files. It writes the replacement to a sibling temporary file, rechecks the source and renames the temporary file over the original. This detects stale edits without locking out external writers. An external write between the final check and rename can still race. Next.js refreshes the imported catalog through its development file watcher.

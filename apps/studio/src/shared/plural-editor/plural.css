@@ -1,0 +1,127 @@
+.plural {
+  min-width: 0;
+  margin-bottom: 1rem;
+}
+.plural .samples,
+.plural > label:first-child,
+.plural .add-form {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.5rem 0;
+  justify-content: space-between;
+}
+.plural :is(input, select, textarea) {
+  font: 400 0.9rem/1.5 system-ui;
+  color: inherit;
+  border: 1px solid #aaaec2;
+  border-radius: 6px;
+  min-width: 0;
+  padding: 0.4rem;
+  box-sizing: border-box;
+}
+.plural input {
+  width: 38%;
+}
+.plural .add-form select {
+  flex: 1;
+}
+.plural .add-form input {
+  width: 3.3rem;
+}
+.plural .samples button,
+.plural .add-form button,
+.plural .form-heading button {
+  background: #eeedf9;
+  color: #483ea8;
+  padding: 0.5rem 0.4rem;
+  font: 600 0.8rem system-ui;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+.plural .samples button {
+  flex: 1;
+}
+.plural .samples button[aria-pressed='true'],
+.plural button:hover:not(:disabled) {
+  color: white;
+  background: #5347bc;
+}
+.plural .example {
+  background: #f2f1ff;
+  border-radius: 8px;
+  padding: 0.7rem;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.plural small,
+.plural .active {
+  color: #493eb2;
+}
+.plural p {
+  color: #575c70;
+  font-size: 0.82rem;
+}
+.plural .form-heading {
+  position: relative;
+  margin: 0.75rem 0;
+}
+.plural .form-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-wrap: wrap;
+  font-size: 0.81rem;
+}
+.plural .form-actions strong {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.plural .form-actions button {
+  background: transparent;
+  color: #483ea8;
+  padding: 0.15rem;
+  font-size: 0.74rem;
+}
+.plural .form-actions button:nth-of-type(2) {
+  color: #9e3641;
+}
+.plural .form-actions button:hover:not(:disabled) {
+  background: #eeedf9;
+  color: #483ea8;
+  padding: 0.15rem;
+  font-size: 0.74rem;
+}
+.plural .form-heading textarea {
+  width: 100%;
+  display: block;
+  margin: 0.3rem 0 0;
+  padding: 0.4rem 0.55rem;
+  field-sizing: content;
+  resize: vertical;
+}
+.plural .active textarea {
+  border-color: #5347bc;
+  box-shadow: 0 0 0 1px #5347bc;
+}
+.plural .add-form button:disabled {
+  background: #eceef3;
+  color: #697187;
+  cursor: default;
+}
+dialog:has(.plural) {
+  width: min(760px, 95vw);
+}
+.translation-fields:has(.plural) {
+  grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+}
+.translation-fields .plural-language {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+dialog .modes button[aria-pressed='true'] {
+  background: var(--purple);
+  color: white;
+}

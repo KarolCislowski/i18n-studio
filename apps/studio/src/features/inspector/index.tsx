@@ -1,24 +1,27 @@
+import { useState } from 'react'
 import { project } from '../../shared/project'
 import { locales, languageName } from '../../shared/languages'
 import { MousePointerClick, SlidersHorizontal } from 'lucide-react'
 import TranslationEditor from '../translation-editor'
-import { resolveGroup } from '@i18n-studio/core'
+import './inspector.css'
+import { readPlural, resolveGroup } from '@i18n-studio/core'
 import type { Selection } from './selection'
 export { isSelection, type Selection } from './selection'
 
 const groups = project.groups
+
+type EntryProps = {
+  onAdd: (key: string, locale: string) => void
+  selection: Selection
+  onCatalogValue: (entry: Pick<Selection, 'key' | 'locale'>, value: string) => void
+}
 
 export default function Inspector({
   onAdd,
   hidden,
   selection,
   onCatalogValue,
-}: {
-  onAdd: (key: string, locale: string) => void
-  hidden: boolean
-  selection: Selection | null
-  onCatalogValue: (selection: Selection, value: string) => void
-}) {
+}: Omit<EntryProps, 'selection'> & { hidden: boolean; selection: Selection | null }) {
   return (
     <section hidden={hidden} aria-label="Translation inspector">
       <h2>
@@ -26,42 +29,12 @@ export default function Inspector({
         Inspector
       </h2>
       {selection ? (
-        <>
-          <code>{selection.key}</code>
-          <dl>
-            <dt>Group</dt>
-            <dd>{resolveGroup(selection.key, groups) ?? 'Ungrouped'}</dd>
-            <dt>Locale</dt>
-            <dd>{selection.locale}</dd>
-            <dt>Source</dt>
-            <dd>{selection.locale}.json</dd>
-          </dl>
-          <h3>Catalog values</h3>
-          <dl>
-            {locales.map((locale) => (
-              <div key={locale}>
-                <dt>{locale.toUpperCase()}</dt>
-                <dd lang={locale}>
-                  {Object.hasOwn(selection.values, locale) ? (
-                    selection.values[locale]
-                  ) : (
-                    <button className="missing-action" onClick={() => onAdd(selection.key, locale)}>
-                      Add {languageName(locale)} translation
-                    </button>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {Object.hasOwn(selection.values, selection.locale) && (
-            <TranslationEditor
-              key={JSON.stringify([selection.locale, selection.key])}
-              locale={selection.locale}
-              messageKey={selection.key}
-              onCatalogValue={(value) => onCatalogValue(selection, value)}
-            />
-          )}
-        </>
+        <SelectedEntry
+          key={JSON.stringify([selection.key, selection.locale])}
+          selection={selection}
+          onAdd={onAdd}
+          onCatalogValue={onCatalogValue}
+        />
       ) : (
         <div className="empty">
           <MousePointerClick />
@@ -70,5 +43,87 @@ export default function Inspector({
         </div>
       )}
     </section>
+  )
+}
+
+function SelectedEntry({ selection, onCatalogValue, onAdd }: EntryProps) {
+  const [visited, setVisited] = useState([selection.locale])
+  const editing = visited.at(-1) ?? selection.locale
+  const pluralKey =
+    visited.length > 1 ||
+    Object.entries(selection.values).some(([code, text]) => readPlural(text, code) !== null)
+  return (
+    <>
+      <code>{selection.key}</code>
+      <dl>
+        <dt>Group</dt>
+        <dd>{resolveGroup(selection.key, groups) ?? 'Ungrouped'}</dd>
+        {pluralKey ? (
+          <>
+            <dt>
+              <label htmlFor="editing-language">Editing language</label>
+            </dt>
+            <dd>
+              <select
+                id="editing-language"
+                value={editing}
+                onChange={(event) => {
+                  const next = event.target.value
+                  setVisited((previous) => [...previous.filter((code) => code !== next), next])
+                }}
+              >
+                {locales.map((code) => (
+                  <option key={code} value={code}>
+                    {languageName(code)}
+                  </option>
+                ))}
+              </select>
+            </dd>
+          </>
+        ) : (
+          <>
+            <dt>Locale</dt>
+            <dd>{editing}</dd>
+          </>
+        )}
+        <dt>Source</dt>
+        <dd>{editing}.json</dd>
+      </dl>
+      <details
+        open={locales.some((locale) => !Object.hasOwn(selection.values, locale)) || !pluralKey}
+      >
+        <summary>Catalog values</summary>
+        <dl>
+          {locales.map((locale) => (
+            <div key={locale}>
+              <dt>{locale.toUpperCase()}</dt>
+              <dd lang={locale}>
+                {Object.hasOwn(selection.values, locale) ? (
+                  selection.values[locale]
+                ) : (
+                  <button className="missing-action" onClick={() => onAdd(selection.key, locale)}>
+                    Add {languageName(locale)} translation
+                  </button>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+
+      {locales
+        .filter((code) => visited.includes(code) && Object.hasOwn(selection.values, code))
+        .map((code) => (
+          <div key={code} hidden={editing !== code}>
+            <TranslationEditor
+              locale={code}
+              messageKey={selection.key}
+              onCatalogValue={(value) =>
+                onCatalogValue({ key: selection.key, locale: code }, value)
+              }
+            />
+          </div>
+        ))}
+    </>
   )
 }
