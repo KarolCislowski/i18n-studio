@@ -33,3 +33,7 @@ Locale selection and translation storage are independent. For example, `/checkou
 The first prototype would target Next.js App Router with `next-intl`. It would cover a small catalog of views, two locales, click-to-inspect support for marked text rendered by Server and Client Components, and local JSON editing with validation for ICU messages.
 
 **Status:** Early concept. The CLI and workflows above describe the proposed design.
+
+## Development
+
+See [Contributing](CONTRIBUTING.md) for the development workflow, [Architecture](docs/architecture.md) for the proposed runtime design and [Roadmap](docs/roadmap.md) for the first milestones.

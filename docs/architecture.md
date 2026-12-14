@@ -1,0 +1,32 @@
+# Architecture
+
+The [feature-first layout](decisions/0001-feature-first-architecture.md) is a project convention. The runtime design below is proposed for the first prototype. Package boundaries, transport and build tooling remain open.
+
+## Runtime responsibilities
+
+| Part | Responsibility |
+| --- | --- |
+| CLI | Start the application and Studio together on demand, report startup failures and shut down both processes. |
+| Next.js integration | Expose the effective locale, apply temporary preview settings and mark translated elements rendered by Server and Client Components. |
+| Browser bridge | Highlight marked elements and send the selected key, locale and rendered example to Studio during inspection. |
+| Studio UI | List views, group keys by configured namespace, show raw messages and rendered examples, and submit edits. |
+| Studio server | Validate requests and ICU messages, detect stale edits and coordinate storage. |
+| JSON adapter | Resolve configured catalogs and read or update a single message while preserving unrelated entries. |
+
+Ordinary development should work without Studio. Production builds must exclude the inspector, preview overrides and Studio write endpoints.
+
+## A checkout edit
+
+1. The developer opens the checkout view from Studio in a second tab. The application renders its own route with its existing session and data.
+2. The application resolves Swedish from the user profile. The developer previews Polish. Server and client rendering use Polish at the same URL. Clearing the override restores Swedish without writing to the profile.
+3. The developer clicks a marked button. The bridge reads its explicit key, such as `ui.checkout.pay`. Two buttons with identical labels can refer to different keys.
+4. Studio loads the raw Polish message and its revision. The rendered example may include formatted values, so it cannot substitute for the raw ICU source.
+5. The server validates the edit and checks the revision. An invalid message or a conflicting change leaves the file untouched and the draft available for correction.
+6. On success the application displays the updated label after refresh. The Git diff contains only the intended catalog edit.
+
+## Boundaries
+
+- The application owns locale selection. A catalog adapter owns translation storage. Localized database records such as product descriptions are a separate concern.
+- Keep filesystem access in the local server. Accept configured locales and keys, resolve paths on the server and reject writes outside the configured catalogs.
+- Restrict Studio to local development and validate the origin and session of requests that can modify files.
+- Keep domain rules independent of React, Next.js and the filesystem. For example, grouping a key by namespace requires only a key and the project rules.
