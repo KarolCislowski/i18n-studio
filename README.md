@@ -41,6 +41,12 @@ Choose **Add key** to create a message such as `views.cart.empty.title` in one l
 
 Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Save your draft before selecting another key or language. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
 
+## Find hardcoded text
+
+Open **Checkout** and turn on **Inspect**. A dashed amber outline marks **Free shipping**. Click the text in the preview or choose it under **Hardcoded text** in the sidebar. The dialog starts with the visible text and the preview language. Enter a key such as `views.checkout.shipping`, review the translation for that language and choose **Create**.
+
+This writes one catalog entry. Replace the literal in the component with `{t('views.checkout.shipping')}` to connect the new key. Until then, the text stays on the list. Use **Missing** to fill in other languages.
+
 ## Use Studio in another app
 
 The [Next.js integration guide](packages/cli/README.md) shows how to build a local package, configure views and languages, and connect a route. The playground uses the same package. See its [configuration](apps/playground-next/i18n-studio.config.ts) and [inspection wrapper](apps/playground-next/src/features/inspection/index.tsx).

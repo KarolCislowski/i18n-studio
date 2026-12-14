@@ -4,19 +4,21 @@ import { createMessage } from '../../shared/catalog'
 
 export type NewMessage = { key: string; locale: string }
 
+export type CreateDraft = NewMessage & { sourceText?: string }
+
 export function CreateDialog({
   initial,
   onCancel,
   onCreated,
 }: {
-  initial: NewMessage
+  initial: CreateDraft
   onCancel: () => void
   onCreated: (entry: NewMessage, value: string) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [key, setKey] = useState(initial.key)
   const [locale, setLocale] = useState(initial.locale)
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(initial.sourceText ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -49,6 +51,12 @@ export function CreateDialog({
         }}
       >
         <h2 id="create-title">{initial.key ? 'Add translation' : 'Add key'}</h2>
+        {initial.sourceText && (
+          <p className="source-hint">
+            This creates a catalog entry. Replace the hardcoded text in your component to use the
+            new key.
+          </p>
+        )}
         <label>
           Key
           <input

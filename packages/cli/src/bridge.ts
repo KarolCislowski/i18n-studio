@@ -16,6 +16,18 @@ function readValues(key: string, catalogs: Connection['catalogs']) {
   return values
 }
 
+function staticCopy(node: HTMLElement) {
+  if (
+    !node.hasAttribute('data-i18n-static') ||
+    node.isContentEditable ||
+    node.childElementCount ||
+    node.closest('[data-i18n-key], [translate="no"],[hidden]') ||
+    !node.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+  )
+    return
+  return node.textContent?.trim()
+}
+
 export function connectStudio({ origin, locale, catalogs }: Connection) {
   const studio = studioWindow()
   if (!studio) return
@@ -33,7 +45,14 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
           .filter(Boolean),
       ),
     ]
-    host.postMessage({ type: 'i18n:keys', keys }, origin)
+    const texts = [
+      ...new Set(
+        Array.from(document.querySelectorAll<HTMLElement>('[data-i18n-static]'), staticCopy).filter(
+          Boolean,
+        ),
+      ),
+    ]
+    host.postMessage({ type: 'i18n:keys', keys, texts }, origin)
   }
   function inspect(active: boolean) {
     document.body.classList.toggle('inspecting', active)
@@ -69,11 +88,14 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
   function click(event: MouseEvent) {
     if (!document.body.classList.contains('inspecting') || !(event.target instanceof Element))
       return
-    const target = event.target.closest<HTMLElement>('[data-i18n-key]')
+    const target = event.target.closest<HTMLElement>('[data-i18n-key], [data-i18n-static]')
     if (!target) return
+    const text = staticCopy(target)
+    if (!text && !target.dataset.i18nKey) return
     event.preventDefault()
     event.stopPropagation()
-    select(target)
+    if (text) host.postMessage({ type: 'i18n:static', text, locale }, origin)
+    else select(target)
   }
   function escape(event: KeyboardEvent) {
     if (event.key === 'Escape') inspect(false)
@@ -83,7 +105,8 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['data-i18n-key', 'hidden'],
+    characterData: true,
+    attributeFilter: ['data-i18n-key', 'data-i18n-static', 'hidden', 'translate', 'class', 'style'],
   })
   window.addEventListener('message', receive)
   window.addEventListener('resize', publish)

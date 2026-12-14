@@ -18,7 +18,7 @@ export function studioRules(): Rules {
   if (process.env.NODE_ENV !== 'development' || !process.env.I18N_STUDIO_ORIGIN) return {}
   return {
     '*.{tsx,jsx}': {
-      condition: { all: ['development', { not: 'foreign' }, { content: /next-intl/ }] },
+      condition: { all: ['development', { not: 'foreign' }] },
       loaders: ['i18n-studio/loader'],
     },
   }

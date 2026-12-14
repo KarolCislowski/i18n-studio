@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import { skipsStaticText, isStaticCopy } from './staticText.js'
 
 // Resolve local bindings without reading the consumer's filesystem or loading its type graph.
 function localChecker(file: ts.SourceFile) {
@@ -68,26 +69,22 @@ function translationKey(expression: ts.Expression, checker: ts.TypeChecker) {
   if (namespace !== undefined) return namespace ? namespace + '.' + key : key
 }
 
-function directTranslation(element: ts.JsxElement) {
+function onlyChild(element: ts.JsxElement) {
   const { tagName, attributes } = element.openingElement
   if (!ts.isIdentifier(tagName) || !/^\p{Ll}/u.test(tagName.text)) return
   if (
     attributes.properties.some(
-      (attr) => ts.isJsxAttribute(attr) && attr.name.getText() === 'data-i18n-key',
+      (attr) =>
+        ts.isJsxAttribute(attr) &&
+        ['data-i18n-key', 'data-i18n-static'].includes(attr.name.getText()),
     )
   )
     return
   const children = element.children.filter((child) => !ts.isJsxText(child) || child.text.trim())
-  const [child] = children
-  if (children.length !== 1 || !child || !ts.isJsxExpression(child)) return
-  const expression = child.expression
-  return expression && (ts.isCallExpression(expression) || ts.isIdentifier(expression))
-    ? expression
-    : undefined
+  return children.length === 1 ? children[0] : undefined
 }
 
 export default function instrument(source: string): string {
-  if (!source.includes('next-intl')) return source
   const file = ts.createSourceFile(
     'component.tsx',
     source,
@@ -96,25 +93,26 @@ export default function instrument(source: string): string {
     ts.ScriptKind.TSX,
   )
   let checker: ts.TypeChecker | undefined
-  const edits: { position: number; key: string }[] = []
-  function visit(node: ts.Node) {
+  const edits: { position: number; attribute: string }[] = []
+  const hasTranslator = source.includes('next-intl')
+  function visit(node: ts.Node, skipStatic = false) {
     if (ts.isJsxElement(node)) {
-      const expression = directTranslation(node)
-      if (expression) {
-        const key = translationKey(expression, (checker ??= localChecker(file)))
-        if (key) edits.push({ position: node.openingElement.tagName.end, key })
+      const opening = node.openingElement
+      skipStatic = skipStatic || skipsStaticText(opening)
+      const child = onlyChild(node)
+      const position = opening.tagName.end
+      if (child && !skipStatic && isStaticCopy(child)) {
+        edits.push({ position, attribute: 'data-i18n-static=""' })
+      } else if (hasTranslator && child && ts.isJsxExpression(child) && child.expression) {
+        const key = translationKey(child.expression, (checker ??= localChecker(file)))
+        if (key) edits.push({ position, attribute: 'data-i18n-key={' + JSON.stringify(key) + '}' })
       }
     }
-    ts.forEachChild(node, visit)
+    ts.forEachChild(node, (child) => visit(child, skipStatic))
   }
   visit(file)
-  for (const { position, key } of edits.reverse()) {
-    source =
-      source.slice(0, position) +
-      ' data-i18n-key={' +
-      JSON.stringify(key) +
-      '}' +
-      source.slice(position)
+  for (const { position, attribute } of edits.reverse()) {
+    source = source.slice(0, position) + ' ' + attribute + source.slice(position)
   }
   return source
 }

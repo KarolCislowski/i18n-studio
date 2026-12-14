@@ -271,3 +271,37 @@ test('switches configured checkout variants and updates the visible keys', async
   await page.getByRole('button', { name: 'Checkout', exact: true }).click()
   await expect(frame.getByRole('button', { name: 'Betala' })).toHaveCount(2)
 })
+
+test('discovers hardcoded text and creates a catalog key only after confirmation', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const path = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const before = readFileSync(path, 'utf8')
+  const list = page.getByRole('region', { name: 'Hardcoded text' })
+  await expect(list.getByRole('button')).toHaveCount(1)
+  const shipping = frame.getByText('Free shipping', { exact: true })
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await expect(shipping).toHaveCSS('outline-style', 'dashed')
+  await shipping.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Translation')).toHaveValue('Free shipping')
+  await expect(dialog.getByLabel('Language')).toHaveValue('sv')
+  await expect(dialog.getByLabel('Key')).toHaveValue('')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  expect(readFileSync(path, 'utf8')).toBe(before)
+  await list.getByRole('button', { name: /Free shipping/ }).click()
+  await dialog.getByLabel('Key').fill('views.checkout.shipping')
+  await dialog.getByLabel('Translation').fill('Fri frakt')
+  try {
+    await dialog.getByRole('button', { name: 'Create' }).click()
+    await expect(dialog).toBeHidden()
+    expect(JSON.parse(readFileSync(path, 'utf8')).views.checkout.shipping).toBe('Fri frakt')
+    await expect(shipping).toBeVisible()
+    await expect(page.getByRole('button', { name: 'views.checkout.shipping' })).toBeVisible()
+    await page.getByRole('button', { name: 'Empty cart' }).click()
+    await expect(list).toHaveCount(0)
+  } finally {
+    writeFileSync(path, before)
+  }
+})

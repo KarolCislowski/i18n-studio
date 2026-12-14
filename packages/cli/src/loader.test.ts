@@ -59,3 +59,22 @@ it('resolves a local constant label while leaving mutable and shadowed values al
  const content=<><h1>{title}</h1><p>{changing}</p></>`
   expect(instrument(source)).toBe(source.replace('<h1>', '<h1 data-i18n-key={"cart.title"}>'))
 })
+
+it('marks static JSX copy even in files without a translator', () => {
+  const source = `const content=<><p>Free shipping</p><span>{'Kup teraz'}</span><b>配送無料</b></>`
+  expect(instrument(source)).toBe(source.replace(/<(p|span|b)>/g, '<$1 data-i18n-static="">'))
+  expect(instrument(instrument(source))).toBe(instrument(source))
+})
+
+it('skips prices, dynamic values, non-copy elements and explicit opt-outs', () => {
+  const source = `import {useTranslations} from 'next-intl'
+ const content=<>
+ <strong>99 SEK</strong><span>EUR 19.95</span><i>42%</i><b>★</b>
+ <p>{user.name}</p><p>Hello {name}</p><span>{t('title')}</span>
+ <code>example</code><script>example</script><textarea>example</textarea>
+ <span data-i18n-key="label">Label</span>
+ <div translate="no"><span>Brand name</span></div>
+ <div contentEditable>Draft</div><Button>Label</Button>
+ </>`
+  expect(instrument(source)).toBe(source)
+})

@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { listCatalog, type CatalogRow } from '../../shared/catalog'
-import type { NewMessage } from './CreateDialog'
+import type { NewMessage, CreateDraft } from './CreateDialog'
 
 export function useExplorer() {
   const [rows, setRows] = useState<CatalogRow[]>([])
-  const [dialog, setDialog] = useState<NewMessage | null>(null)
+  const [dialog, setDialog] = useState<CreateDraft | null>(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   useEffect(() => {
@@ -36,7 +36,13 @@ export function useExplorer() {
       )
     })
   }
+  const addStatic = useCallback(
+    (sourceText: string, locale: string) =>
+      setDialog((current) => current ?? { key: '', locale, sourceText }),
+    [],
+  )
   return {
+    addStatic,
     rows,
     dialog,
     error,

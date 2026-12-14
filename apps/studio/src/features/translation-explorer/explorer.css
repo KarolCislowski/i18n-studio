@@ -121,3 +121,26 @@ dialog button[type='submit'] {
 dialog p {
   color: #a72936;
 }
+.static-copy {
+  max-height: 160px;
+  overflow: auto;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.static-copy h2 span {
+  background: #ffefd0;
+  color: #86460c;
+}
+.static-copy button {
+  text-align: left;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.static-copy svg {
+  color: #b45309;
+}
+dialog .source-hint {
+  color: var(--muted);
+  font-size: 13px;
+}

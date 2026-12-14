@@ -66,6 +66,12 @@ return (
 
 The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. The translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
 
+## Find hardcoded text
+
+The same rule detects text like `<button>Continue</button>` or `<p>{'Free shipping'}</p>` even in files without a translator. It checks a single literal child of a native element. Mixed content, dynamic expressions, attributes, code blocks, editable regions and numeric prices such as `99 SEK` are skipped. Use `translate="no"` on a subtree to exclude intentional literals such as brand names.
+
+Visible candidates appear under **Hardcoded text** once per distinct string. Turn on **Inspect** for dashed amber outlines. Select a candidate in either location to prefill the creation dialog. Check the language before saving because the literal can be in a different language from the active preview. Creating a key only writes to the selected JSON catalog. Replace the literal with a translation call in your component to finish the migration.
+
 ## Connect a route
 
 In a Server Component, pass the app's profile locale and supported locales to `getStudioLanguage`. Use the resulting locale wherever the app resolves messages, including the document language. This minimal `src/app/checkout/page.tsx` example uses a fixed English profile.

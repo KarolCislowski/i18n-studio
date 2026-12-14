@@ -4,6 +4,7 @@ import { locales } from '../../shared/languages'
 import type { CatalogRow } from '../../shared/catalog'
 import { buildTree, type Branch } from './tree'
 import './explorer.css'
+export { HardcodedText } from './HardcodedText'
 export { useExplorer } from './useExplorer'
 export { CreateDialog } from './CreateDialog'
 

@@ -27,6 +27,7 @@ export default function Checkout({
         <span>{t('views.checkout.product')}</span>
         <strong>99 SEK</strong>
       </p>
+      <small>Free shipping</small>
       <button type="button">{t('ui.checkout.pay')}</button>
       <ClientPayment locale={locale} common={messages.ui.common} />
     </main>

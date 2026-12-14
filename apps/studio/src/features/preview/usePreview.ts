@@ -6,7 +6,7 @@ import { project } from '../../shared/project'
 import { locales } from '../../shared/languages'
 const origin = project.appOrigin
 
-export function usePreview() {
+export function usePreview(onStatic: (text: string, locale: string) => void) {
   const [route, setRoute] = useState(project.views[0].path)
   const url = origin + route
   const frame = useRef<HTMLIFrameElement>(null)
@@ -17,6 +17,7 @@ export function usePreview() {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [language, setLanguage] = useState<LanguageState | null>(null)
   const [active, setActive] = useState(false)
+  const [texts, setTexts] = useState<string[]>([])
   const [keys, setKeys] = useState<string[]>([])
   const [error, setError] = useState('')
   function send(data: unknown) {
@@ -40,6 +41,7 @@ export function usePreview() {
     setError('')
     setLanguage(null)
     setKeys([])
+    setTexts([])
     setActive(false)
     if (outside || route !== path) setSelection(null)
     setRoute(path)
@@ -70,11 +72,28 @@ export function usePreview() {
           Array.isArray(data.keys) &&
           data.keys.every((key) => typeof key === 'string')
         ) {
+          setTexts(
+            'texts' in data &&
+              Array.isArray(data.texts) &&
+              data.texts.every((text) => typeof text === 'string' && text.trim())
+              ? data.texts
+              : [],
+          )
           setKeys(data.keys)
           const pending = pendingFocus.current
           pendingFocus.current = null
           if (pending && data.keys.includes(pending)) send({ type: 'i18n:focus', key: pending })
         }
+        if (
+          data.type === 'i18n:static' &&
+          'text' in data &&
+          typeof data.text === 'string' &&
+          data.text.trim() &&
+          'locale' in data &&
+          typeof data.locale === 'string' &&
+          locales.includes(data.locale)
+        )
+          onStatic(data.text, data.locale)
         if (data.type === 'i18n:mode' && 'active' in data && typeof data.active === 'boolean')
           setActive(data.active)
       }
@@ -88,7 +107,7 @@ export function usePreview() {
       window.removeEventListener('message', receive)
       window.removeEventListener('keydown', escape)
     }
-  }, [])
+  }, [onStatic])
   return {
     route,
     url,
@@ -99,6 +118,7 @@ export function usePreview() {
     language,
     active,
     keys,
+    texts,
     error,
     send,
     open,

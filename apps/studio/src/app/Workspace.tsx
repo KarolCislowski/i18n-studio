@@ -1,6 +1,10 @@
 import { project } from '../shared/project'
 import { locales } from '../shared/languages'
-import TranslationExplorer, { CreateDialog, useExplorer } from '../features/translation-explorer'
+import TranslationExplorer, {
+  CreateDialog,
+  HardcodedText,
+  useExplorer,
+} from '../features/translation-explorer'
 import { useState } from 'react'
 import { Languages, MousePointer2 } from 'lucide-react'
 import LanguagePreview from '../features/language-preview'
@@ -9,8 +13,8 @@ import Inspector from '../features/inspector'
 import { Preview, usePreview } from '../features/preview'
 
 export default function Workspace() {
-  const preview = usePreview()
   const explorer = useExplorer()
+  const preview = usePreview(explorer.addStatic)
   const locale =
     preview.language?.mode === 'profile'
       ? preview.language.profileLocale
@@ -53,6 +57,10 @@ export default function Workspace() {
             views={project.views}
             onOpen={(path) => preview.open(false, path)}
           >
+            <HardcodedText
+              texts={preview.texts}
+              onAdd={(text) => explorer.addStatic(text, locale)}
+            />
             <TranslationExplorer
               rows={explorer.rows}
               visible={preview.keys}

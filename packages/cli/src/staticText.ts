@@ -1,0 +1,45 @@
+import ts from 'typescript'
+
+const excluded = new Set([
+  'code',
+  'pre',
+  'script',
+  'style',
+  'textarea',
+  'template',
+  'noscript',
+  'title',
+  'option',
+])
+
+export function skipsStaticText({ tagName, attributes }: ts.JsxOpeningElement) {
+  return (
+    excluded.has(tagName.getText()) ||
+    attributes.properties.some((attr) => {
+      if (!ts.isJsxAttribute(attr)) return false
+      const name = attr.name.getText()
+      return (
+        name === 'contentEditable' ||
+        name === 'data-i18n-key' ||
+        name === 'data-i18n-static' ||
+        (name === 'translate' &&
+          attr.initializer &&
+          ts.isStringLiteral(attr.initializer) &&
+          attr.initializer.text === 'no')
+      )
+    })
+  )
+}
+
+export function isStaticCopy(child: ts.JsxChild) {
+  const value = ts.isJsxText(child)
+    ? child.text
+    : ts.isJsxExpression(child) && child.expression && ts.isStringLiteralLike(child.expression)
+      ? child.expression.text
+      : ''
+  const text = value.trim()
+  return (
+    /\p{L}/u.test(text.replace(/&(?:\w+|#\d+);/g, '')) &&
+    !/^(?:[A-Z]{3}\s*[\d.,\s]+|[\d.,\s]+\s*[A-Z]{3})$/.test(text)
+  )
+}

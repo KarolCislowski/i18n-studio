@@ -38,3 +38,8 @@ main button + button {
   color: #224e42;
   border: 1px solid currentColor;
 }
+main small {
+  display: block;
+  margin-bottom: 1rem;
+  color: #376357;
+}
