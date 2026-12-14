@@ -9,7 +9,7 @@ import {
   Globe,
 } from 'lucide-react'
 import { useState } from 'react'
-import { route, url, type usePreview } from './usePreview'
+import type { usePreview } from './usePreview'
 
 const devices = [
   ['Desktop', Monitor],
@@ -42,7 +42,7 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         </button>
         <code>
           <Globe />
-          {route}
+          {preview.route}
         </code>
         <div className="devices">
           {devices.map(([name, Icon]) => (
@@ -83,7 +83,7 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
             ref={preview.frame}
             key={preview.version}
             title="Application preview"
-            src={url}
+            src={preview.url}
             data-device={device}
           />
         )}

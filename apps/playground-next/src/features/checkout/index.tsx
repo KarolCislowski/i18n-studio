@@ -7,13 +7,23 @@ const catalogs = { pl, sv }
 export default function Checkout({
   locale,
   inspect = false,
+  empty = false,
 }: {
   locale: keyof typeof catalogs
   inspect?: boolean
+  empty?: boolean
 }) {
   const t = createTranslator({ locale, messages: catalogs[locale] })
   function translation(key: Parameters<typeof t>[0]) {
     return { label: t(key), marker: inspect ? { 'data-i18n-key': key } : {} }
+  }
+  if (empty) {
+    const heading = translation('views.checkout.empty')
+    return (
+      <main>
+        <h1 {...heading.marker}>{heading.label}</h1>
+      </main>
+    )
   }
   const title = translation('views.checkout.title')
   const product = translation('views.checkout.product')

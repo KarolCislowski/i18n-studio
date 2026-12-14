@@ -1,4 +1,3 @@
-import { locales } from '../src/shared/languages.ts'
 import { createHmac, randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { parse } from '@formatjs/icu-messageformat-parser'
@@ -19,7 +18,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-export function catalogApi(directory: string, origin: string) {
+export function catalogApi(directory: string, origin: string, locales: string[]) {
   const storage = jsonCatalogs(directory, locales)
   const secret = randomBytes(32)
   function sign(locale: string, key: string, revision: string, create = false) {

@@ -12,7 +12,7 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 
 - [x] Mark identical checkout labels with distinct keys across Server and Client Components.
 - [x] Verify embedded and external previews, highlighting, selection and exit with Playwright.
-- [ ] Replace the pnpm launcher with a dedicated CLI for external applications.
+- [x] Replace the pnpm launcher with a dedicated CLI for external applications.
 
 **Exit criterion** Selecting either label reliably shows its own key, effective locale and raw value in Studio.
 
@@ -28,7 +28,7 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 
 - [x] Browse nested namespaces, search keys and filter by the current view.
 - [x] Identify missing locales and create translation keys.
-- [ ] Add view variants.
+- [x] Add view variants using configured paths and query strings.
 
 ## Later exploration
 

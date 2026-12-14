@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
-import { isSelection } from './selection'
+import { isSelection as validate } from './selection'
 
+const isSelection = (value: unknown) => validate(value, ['sv', 'pl'])
 const selection = {
   type: 'i18n:select',
   key: 'ui.checkout.pay',

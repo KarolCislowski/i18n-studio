@@ -1,0 +1,58 @@
+import { describe, it, expect } from 'vitest'
+import { resolveProject, parseCommand } from './project'
+const input = {
+  appOrigin: 'http://localhost:3200',
+  studioPort: 4500,
+  messages: './messages',
+  languages: { en: 'English', de: 'German' },
+  views: [{ name: 'Product', path: '/item/42?color=blue' }],
+  groups: { Content: ['Product'] },
+}
+describe('project configuration', () => {
+  it('resolves catalogs relative to the consumer and exposes only preview settings', () => {
+    const project = resolveProject('/tmp/demo', input)
+    expect(project.directory).toBe('/tmp/demo/messages')
+    expect(project.origin).toBe('http://localhost:4500')
+    expect(project.client).toEqual({
+      appOrigin: input.appOrigin,
+      languages: input.languages,
+      views: input.views,
+      groups: input.groups,
+    })
+  })
+  it('keeps the preview cookie on the same host for IPv4 projects', () => {
+    expect(
+      resolveProject('/tmp/demo', { ...input, appOrigin: 'http://127.0.0.1:3200' }).origin,
+    ).toBe('http://127.0.0.1:4500')
+  })
+  it.each([
+    { views: [] },
+    { views: [{ name: 'A', path: '//example.com' }] },
+    { views: [{ name: 'A', path: '/\\example.com' }] },
+    { languages: {} },
+    { languages: { '../sv': 'Swedish' } },
+    { messages: '../outside' },
+    { appOrigin: 'https://example.com' },
+    { appOrigin: 'http://localhost:0' },
+    { studioPort: 3200 },
+    { studioPort: 0 },
+    { groups: { bad: 'oops' } },
+  ])('rejects invalid settings %j', (patch) => {
+    expect(() => resolveProject('/tmp/demo', { ...input, ...patch })).toThrow()
+  })
+  it('passes through arguments without shell interpretation', () => {
+    expect(parseCommand(['dev', '--', 'next', 'dev', '--hostname', 'localhost', 'a b'])).toEqual([
+      'next',
+      'dev',
+      '--hostname',
+      'localhost',
+      'a b',
+    ])
+  })
+  it.each([[], ['dev'], ['dev', '--'], ['build', '--', 'next']])(
+    'rejects an invalid command',
+    (...args) => {
+      expect(() => parseCommand(args)).toThrow(/dev --/)
+    },
+  )
+})

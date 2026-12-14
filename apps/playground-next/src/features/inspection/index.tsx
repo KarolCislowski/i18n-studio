@@ -1,123 +1,13 @@
-'use client'
-
-import { studioWindow } from './studioWindow'
-import type { PreviewMode } from '../../shared/i18n/preview'
-import { useLanguagePreview } from './useLanguagePreview'
-import { useEffect } from 'react'
+import { Inspection } from 'i18n-studio/client'
+import 'i18n-studio/inspection.css'
 import pl from '../../shared/i18n/pl.json'
 import sv from '../../shared/i18n/sv.json'
-import './inspection.css'
 
-const catalogs = { pl, sv }
-
-function readValues(key: string) {
-  const values: Record<string, string> = {}
-  for (const [locale, messages] of Object.entries(catalogs)) {
-    let value: unknown = messages
-    for (const part of key.split('.')) {
-      if (!value || typeof value !== 'object' || !Object.hasOwn(value, part)) {
-        value = undefined
-        break
-      }
-      value = Reflect.get(value, part)
-    }
-    if (typeof value === 'string') values[locale] = value
-  }
-  return values
-}
-
-export default function Inspection({
-  origin,
-  mode,
-  profileLocale,
-  locale,
-}: {
+export default function PlaygroundInspection(props: {
   origin: string
-  mode: PreviewMode
-  profileLocale: keyof typeof catalogs
-  locale: keyof typeof catalogs
+  locale: string
+  mode: string
+  profileLocale: string
 }) {
-  useLanguagePreview(origin, mode, profileLocale)
-  useEffect(() => {
-    const studio = studioWindow()
-    if (!studio) return
-    const host = studio
-    let selected: HTMLElement | undefined
-    const elements = () =>
-      Array.from(document.querySelectorAll<HTMLElement>('[data-i18n-key]')).filter(
-        (node) => node.getClientRects().length,
-      )
-    function publish() {
-      const keys = [
-        ...new Set(
-          elements()
-            .map((node) => node.dataset.i18nKey)
-            .filter(Boolean),
-        ),
-      ]
-      host.postMessage({ type: 'i18n:keys', keys }, origin)
-    }
-    function inspect(active: boolean) {
-      document.body.classList.toggle('inspecting', active)
-      if (!active) selected?.removeAttribute('data-studio-selected')
-      host.postMessage({ type: 'i18n:mode', active }, origin)
-    }
-    function select(node: HTMLElement) {
-      const key = node.dataset.i18nKey
-      if (!key) return
-      selected?.removeAttribute('data-studio-selected')
-      selected = node
-      node.setAttribute('data-studio-selected', '')
-      host.postMessage({ type: 'i18n:select', locale, key, values: readValues(key) }, origin)
-    }
-    function receive(event: MessageEvent<unknown>) {
-      if (event.origin !== origin || event.source !== host) return
-      const data = event.data
-      if (!data || typeof data !== 'object' || !('type' in data)) return
-      if (data.type === 'i18n:inspect' && 'active' in data && typeof data.active === 'boolean')
-        inspect(data.active)
-      if (data.type === 'i18n:focus' && 'key' in data && typeof data.key === 'string') {
-        const target = elements().find((node) => node.dataset.i18nKey === data.key)
-        if (target) {
-          inspect(true)
-          target.scrollIntoView({ block: 'center' })
-          select(target)
-        }
-      }
-    }
-    function click(event: MouseEvent) {
-      if (!document.body.classList.contains('inspecting') || !(event.target instanceof Element))
-        return
-      const target = event.target.closest<HTMLElement>('[data-i18n-key]')
-      if (!target) return
-      event.preventDefault()
-      event.stopPropagation()
-      select(target)
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') inspect(false)
-    }
-    const observer = new MutationObserver(publish)
-    observer.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['data-i18n-key', 'hidden'],
-    })
-    window.addEventListener('message', receive)
-    window.addEventListener('resize', publish)
-    document.addEventListener('click', click, true)
-    document.addEventListener('keydown', escape)
-    publish()
-    inspect(document.body.classList.contains('inspecting'))
-    return () => {
-      observer.disconnect()
-      selected?.removeAttribute('data-studio-selected')
-      window.removeEventListener('message', receive)
-      window.removeEventListener('resize', publish)
-      document.removeEventListener('click', click, true)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [origin, locale])
-  return null
+  return <Inspection {...props} catalogs={{ pl, sv }} />
 }

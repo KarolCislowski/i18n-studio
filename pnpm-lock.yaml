@@ -208,6 +208,10 @@ importers:
       react-dom:
         specifier: ^19
         version: 19.3.1(react@19.3.1)
+    devDependencies:
+      i18n-studio:
+        specifier: workspace:*
+        version: link:../../packages/cli
 
   apps/studio:
     dependencies:
@@ -239,6 +243,18 @@ importers:
       jsonc-parser:
         specifier: ^3.3.1
         version: 3.3.1
+
+  packages/cli:
+    devDependencies:
+      '@i18n-studio/studio':
+        specifier: workspace:*
+        version: link:../../apps/studio
+      next:
+        specifier: ^16
+        version: 16.5.1(@playwright/test@1.64.0)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19
+        version: 19.3.1
 
   packages/core: {}
 

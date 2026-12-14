@@ -1,0 +1,37 @@
+{
+  "name": "i18n-studio",
+  "version": "0.1.0-dev.0",
+  "type": "module",
+  "description": "Local translation inspector for Next.js development",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "bin": {
+    "i18n-studio": "bin/i18n-studio.mjs"
+  },
+  "exports": {
+    ".": "./dist/config.js",
+    "./bridge": "./dist/bridge.js",
+    "./next": "./dist/next.js",
+    "./client": "./dist/client.js",
+    "./inspection.css": "./dist/inspection.css"
+  },
+  "scripts": {
+    "build": "tsc && node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "build:integration": "tsc && node build.mjs --integration"
+  },
+  "peerDependencies": {
+    "next": ">=16",
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@i18n-studio/studio": "workspace:*",
+    "next": "^16",
+    "react": "^19"
+  }
+}

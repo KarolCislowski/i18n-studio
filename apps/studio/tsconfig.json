@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "paths": { "i18n-studio": ["../../packages/cli/src/config.ts"] },
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]

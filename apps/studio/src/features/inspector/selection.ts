@@ -1,4 +1,3 @@
-import { locales } from '../../shared/languages'
 export type Selection = {
   type: 'i18n:select'
   key: string
@@ -10,7 +9,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-export function isSelection(value: unknown): value is Selection {
+export function isSelection(value: unknown, locales: string[]): value is Selection {
   return (
     isRecord(value) &&
     value.type === 'i18n:select' &&

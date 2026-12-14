@@ -4,23 +4,26 @@
 
 Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the workspace root. See the [roadmap](docs/roadmap.md) for milestones.
 
-| Command             | Purpose                                                      |
-| ------------------- | ------------------------------------------------------------ |
-| `pnpm dev`          | Start the Next.js playground on localhost port 3000          |
-| `pnpm dev:studio`   | Start the React and Vite view catalog on localhost port 4400 |
-| `pnpm dev:i18n`     | Start both applications                                      |
-| `pnpm test:watch`   | Run Vitest in watch mode                                     |
-| `pnpm test`         | Run all tests once                                           |
-| `pnpm typecheck`    | Generate Next.js route types and check all workspaces        |
-| `pnpm lint`         | Check TypeScript and import boundaries with ESLint           |
-| `pnpm format`       | Apply Prettier                                               |
-| `pnpm format:check` | Verify formatting without editing files                      |
-| `pnpm build`        | Build both apps and the core package                         |
-| `pnpm check`        | Run tests, type checks, lint, formatting checks and builds   |
+| Command              | Purpose                                                        |
+| -------------------- | -------------------------------------------------------------- |
+| `pnpm dev`           | Start the Next.js playground on localhost port 3000            |
+| `pnpm dev:studio`    | Start the React and Vite view catalog on localhost port 4400   |
+| `pnpm dev:i18n`      | Build and run the CLI with the Next.js playground              |
+| `pnpm dev:workspace` | Run both development servers with Vite hot reload for Studio   |
+| `pnpm build:studio`  | Build the CLI, browser integration and editor                  |
+| `pnpm test:cli`      | Install the packed CLI offline and exercise a separate project |
+| `pnpm test:watch`    | Run Vitest in watch mode                                       |
+| `pnpm test`          | Run all tests once                                             |
+| `pnpm typecheck`     | Generate Next.js route types and check all workspaces          |
+| `pnpm lint`          | Check TypeScript and import boundaries with ESLint             |
+| `pnpm format`        | Apply Prettier                                                 |
+| `pnpm format:check`  | Verify formatting without editing files                        |
+| `pnpm build`         | Build both apps and the core package                           |
+| `pnpm check`         | Run tests, type checks, lint, formatting checks and builds     |
 
 ## Browser tests
 
-Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. Playwright starts dedicated Studio and playground servers on localhost ports 4411 and 3011. The servers use a disposable copy under `apps/playground-next/.next-e2e/site` so browser tests can edit catalogs without changing tracked files. The copy uses fixed catalogs from `tests/e2e/fixtures` to preserve the identical-label scenario during live editing. Keep these ports available. Run this suite separately from `pnpm check` for changes to the inspection workflow.
+Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. Playwright uses the built CLI to start dedicated Studio and playground servers on localhost ports 4411 and 3011. The servers use a disposable copy under `apps/playground-next/.next-e2e/site` so browser tests can edit catalogs without changing tracked files. The copy uses fixed catalogs from `tests/e2e/fixtures` to preserve the identical-label scenario during live editing. Keep these ports available. Run this suite separately from `pnpm check` for changes to the inspection workflow.
 
 ## Working on a change
 

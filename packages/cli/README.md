@@ -1,0 +1,74 @@
+# i18n Studio for Next.js
+
+Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+, Next.js 16 and React 19.
+
+## Install a local build
+
+From the Studio repository root, run `pnpm build:studio` and then `npm pack ./packages/cli`. In your Next.js project, run `pnpm add -D /absolute/path/to/i18n-studio-0.1.0-dev.0.tgz`. Install development dependencies in the build stage as well.
+
+## Configure the app
+
+Create `i18n-studio.config.ts` beside your app's package.json. Node executes this trusted TypeScript module at startup. Restart the CLI after changing it.
+
+```ts
+import { defineConfig } from 'i18n-studio'
+
+export default defineConfig({
+  appOrigin: 'http://localhost:3000',
+  studioPort: 4400,
+  messages: 'src/messages',
+  languages: { en: 'English', de: 'German' },
+  views: [
+    { name: 'Checkout', path: '/checkout' },
+    { name: 'Empty cart', path: '/checkout?cart=empty' },
+  ],
+  groups: { Content: ['checkout'] },
+})
+```
+
+Create `src/messages/en.json` and `src/messages/de.json` with nested keys such as `{"checkout":{"title":"Your cart"}}` and its translation. Each configured language needs a file. The first view opens automatically. Your application handles the query parameters for each variant.
+
+Add the following script to package.json and run `pnpm dev:i18n`. The app hostname and port must match `appOrigin`. Studio listens on the same loopback host at the configured port (default 4400).
+
+```json
+{
+  "scripts": {
+    "dev:i18n": "i18n-studio dev -- next dev --hostname localhost --port 3000"
+  }
+}
+```
+
+## Connect a route
+
+In a Server Component, pass the app's profile locale and supported locales to `getStudioLanguage`. Use the resulting locale wherever the app resolves messages, including the document language. This minimal `src/app/checkout/page.tsx` example uses a fixed English profile.
+
+```tsx
+import { getStudioLanguage } from 'i18n-studio/next'
+import en from '../../messages/en.json'
+import de from '../../messages/de.json'
+
+export default async function Checkout() {
+  const profileLocale = 'en'
+  const catalogs = { en, de }
+  const { origin, locale, mode } = await getStudioLanguage(profileLocale, ['en', 'de'] as const)
+  const title = catalogs[locale].checkout.title
+  if (process.env.NODE_ENV !== 'development' || !origin) return <h1>{title}</h1>
+  const { Inspection } = await import('i18n-studio/client')
+  return (
+    <>
+      <h1 data-i18n-key="checkout.title">{title}</h1>
+      <Inspection
+        origin={origin}
+        locale={locale}
+        profileLocale={profileLocale}
+        mode={mode}
+        catalogs={catalogs}
+      />
+    </>
+  )
+}
+```
+
+For highlighting, import `'i18n-studio/inspection.css'` in a development-only wrapper around the inspection component. Mount one inspector per page. Only pass messages suitable for the browser. The lower-level `connectStudio` export from `i18n-studio/bridge` handles DOM selection and returns a cleanup function. The Next.js client adds language switching and route refresh.
+
+Open [Studio](http://localhost:4400), turn on **Inspect** and select the heading. Saving updates the JSON file on disk. Review changes in Git. The preview cookie is shared across tabs on the same hostname. Running plain `next dev` without `I18N_STUDIO_ORIGIN` or building for production skips preview overrides.

@@ -1,5 +1,6 @@
-export const languages = { pl: 'Polish', sv: 'Swedish' }
+import { project } from './project'
+export const languages = project.languages
 export const locales = Object.keys(languages)
 export function languageName(locale: string) {
-  return Object.entries(languages).find(([code]) => code === locale)?.[1] ?? locale
+  return languages[locale] ?? locale
 }

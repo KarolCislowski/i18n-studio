@@ -1,10 +1,5 @@
-import { cookies } from 'next/headers'
+import { getStudioLanguage } from 'i18n-studio/next'
 import { profile } from './profile'
-import { previewCookie, resolvePreview } from './preview'
-
-export async function getLanguage() {
-  const origin = process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN
-  const override = origin ? (await cookies()).get(previewCookie)?.value : undefined
-  const mode = resolvePreview(override, Boolean(origin))
-  return { origin, mode, locale: mode === 'profile' ? profile.locale : mode }
+export function getLanguage() {
+  return getStudioLanguage(profile.locale, ['sv', 'pl'] as const)
 }

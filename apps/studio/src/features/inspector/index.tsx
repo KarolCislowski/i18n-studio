@@ -1,3 +1,4 @@
+import { project } from '../../shared/project'
 import { locales, languageName } from '../../shared/languages'
 import { MousePointerClick, SlidersHorizontal } from 'lucide-react'
 import TranslationEditor from '../translation-editor'
@@ -5,7 +6,7 @@ import { resolveGroup } from '@i18n-studio/core'
 import type { Selection } from './selection'
 export { isSelection, type Selection } from './selection'
 
-const groups = { 'Shared UI': ['ui.common'], 'View UI': ['ui.checkout'], Content: ['views'] }
+const groups = project.groups
 
 export default function Inspector({
   onAdd,

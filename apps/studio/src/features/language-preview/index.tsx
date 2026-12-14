@@ -1,4 +1,4 @@
-import { languages as names } from '../../shared/languages'
+import { languages as names, locales } from '../../shared/languages'
 type Locale = keyof typeof names
 export type LanguageState = {
   type: 'i18n:language'
@@ -13,9 +13,10 @@ export function isLanguageState(data: unknown): data is LanguageState {
     'type' in data &&
     data.type === 'i18n:language' &&
     'mode' in data &&
-    (data.mode === 'profile' || data.mode === 'sv' || data.mode === 'pl') &&
+    (data.mode === 'profile' || (typeof data.mode === 'string' && locales.includes(data.mode))) &&
     'profileLocale' in data &&
-    (data.profileLocale === 'sv' || data.profileLocale === 'pl')
+    typeof data.profileLocale === 'string' &&
+    locales.includes(data.profileLocale)
   )
 }
 
@@ -31,8 +32,11 @@ export default function LanguagePreview({
       Preview language
       <select value={state.mode} onChange={(event) => onChange(event.target.value)}>
         <option value="profile">Profile · {names[state.profileLocale]}</option>
-        <option value="pl">Polish</option>
-        <option value="sv">Swedish</option>
+        {Object.entries(names).map(([code, label]) => (
+          <option key={code} value={code}>
+            {label}
+          </option>
+        ))}
       </select>
     </label>
   )

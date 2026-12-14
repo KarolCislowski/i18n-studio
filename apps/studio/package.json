@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 4400 --strictPort",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr server/cli.ts --outDir dist/server",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

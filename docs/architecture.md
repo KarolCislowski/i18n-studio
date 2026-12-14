@@ -4,7 +4,9 @@ The [feature-first layout](decisions/0001-feature-first-architecture.md) is a pr
 
 ## Current inspection prototype
 
-`pnpm dev:i18n` supplies the Studio origin to the Next.js development server. Checkout loads the inspection bridge only in development with this origin configured. The bridge listens for clicks in the capture phase while inspection is active. It reads the closest marked key, looks up the raw messages in the fixture catalogs and sends a selection to the parent window or external opener with `postMessage`.
+The CLI loads `i18n-studio.config.ts` from the application directory, validates the local origins and catalog directory, and passes the view paths, language labels, namespace groups and application origin to the editor. The server bundles the JSON adapter and serves the compiled UI. The application owns the data for each view variant.
+
+`pnpm dev:i18n` supplies the Studio origin to the Next.js development server. Checkout loads the inspection bridge only in development with this origin configured. The bridge listens for clicks in the capture phase while inspection is active. It reads the closest marked key, looks up the raw messages in the supplied catalogs and sends a selection to the parent window or external opener with `postMessage`.
 
 Studio embeds the application in an iframe by default. The bridge reports marked keys on mount, DOM updates and resize. Choosing a key in Studio scrolls its first visible match into view and activates inspection. Both directions check the expected origin and window reference.
 
@@ -18,13 +20,13 @@ A Next.js router refresh re-renders the current route. The layout and checkout u
 
 ## Translation explorer
 
-The Studio server combines the keys from both JSON files. The sidebar builds a tree from dotted paths and reports an absent locale only when the corresponding property is missing. Preview keys are supplied separately so the view filter does not include unrelated catalog entries.
+The Studio server combines the keys from the configured JSON files. The sidebar builds a tree from dotted paths and reports an absent locale only when the corresponding property is missing. Preview keys are supplied separately so the view filter does not include unrelated catalog entries.
 
 Creation targets one locale. The server verifies that each path segment can be inserted without replacing a namespace or a string in either catalog. It issues a revision signature scoped to creation, then repeats the collision checks before writing. The adapter inserts the missing branch into the deepest existing object and leaves sibling text intact.
 
 ## Editing JSON messages
 
-During `pnpm dev:i18n`, Vite mounts a development middleware at `/api/catalog`. It accepts same-origin JSON POST requests up to 64 KiB. A read returns the raw value, a SHA-256 revision of the file and a signature bound to the server session, operation, locale, key and revision. A save requires this signature and valid ICU syntax. Syntax validation does not check whether the component provides every required argument.
+The CLI serves `/api/catalog`. The contributor command `pnpm dev:workspace` mounts the same handler through Vite. It accepts same-origin JSON POST requests up to 64 KiB. A read returns the raw value, a SHA-256 revision of the file and a signature bound to the server session, operation, locale, key and revision. A save requires this signature and valid ICU syntax. Syntax validation does not check whether the component provides every required argument.
 
 The JSON adapter resolves an existing string in a configured file using source offsets. It rejects ambiguous paths and symlinked files. It writes the replacement to a sibling temporary file, rechecks the source and renames the temporary file over the original. This detects stale edits without locking out external writers. An external write between the final check and rename can still race. Next.js refreshes the imported catalog through its development file watcher.
 

@@ -1,3 +1,4 @@
+import project from '../../apps/playground-next/i18n-studio.config.ts'
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const root = 'apps/playground-next'
@@ -11,3 +12,8 @@ cpSync('tests/e2e/fixtures', target + '/src/shared/i18n', { recursive: true })
 const config = JSON.parse(readFileSync(root + '/tsconfig.json', 'utf8'))
 config.extends = '../../../../tsconfig.base.json'
 writeFileSync(target + '/tsconfig.json', JSON.stringify(config))
+writeFileSync(
+  target + '/i18n-studio.config.ts',
+  'export default ' +
+    JSON.stringify({ ...project, appOrigin: 'http://localhost:3011', studioPort: 4411 }),
+)

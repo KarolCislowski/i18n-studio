@@ -1,3 +1,5 @@
+import { project } from '../shared/project'
+import { locales } from '../shared/languages'
 import TranslationExplorer, { CreateDialog, useExplorer } from '../features/translation-explorer'
 import { useState } from 'react'
 import { Languages, MousePointer2 } from 'lucide-react'
@@ -12,7 +14,7 @@ export default function Workspace() {
   const locale =
     preview.language?.mode === 'profile'
       ? preview.language.profileLocale
-      : (preview.language?.mode ?? 'sv')
+      : (preview.language?.mode ?? locales[0] ?? '')
   const [left, setLeft] = useState(true)
   const [right, setRight] = useState(true)
   return (
@@ -46,7 +48,11 @@ export default function Workspace() {
       </header>
       <div className="workspace">
         {left && (
-          <ViewCatalog onOpen={() => preview.open()}>
+          <ViewCatalog
+            current={preview.route}
+            views={project.views}
+            onOpen={(path) => preview.open(false, path)}
+          >
             <TranslationExplorer
               rows={explorer.rows}
               visible={preview.keys}

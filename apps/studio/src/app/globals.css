@@ -186,7 +186,7 @@ nav button {
   justify-content: start;
   padding: 9px 10px;
 }
-.view,
+.view[aria-current='page'],
 .key[aria-pressed='true'] {
   color: var(--purple);
   background: var(--tint);
@@ -242,6 +242,7 @@ main {
   flex-shrink: 0;
 }
 .toolbar code {
+  overflow-wrap: anywhere;
   flex: 1;
   gap: 9px;
   font-size: 12px;

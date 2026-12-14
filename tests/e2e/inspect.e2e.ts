@@ -71,7 +71,7 @@ test('previews Polish on the same route and restores the profile language', asyn
   expect(await checkout.locator('html').evaluate((el) => el.ownerDocument.URL)).toBe(url)
   await expect(page.getByText('sv.json')).toBeVisible()
   const cookies = await page.context().cookies(url)
-  expect(cookies.map((cookie) => cookie.name)).not.toContain('i18n-studio-playground-locale')
+  expect(cookies.map((cookie) => cookie.name)).not.toContain('i18n-studio-locale')
 })
 
 test('edits only the selected Polish message and keeps the draft on errors', async ({ page }) => {
@@ -256,4 +256,16 @@ test('explains a missing catalog API and loads the translation after retry', asy
   await page.unroute('**/api/catalog')
   await inspector.getByRole('button', { name: 'Retry' }).click()
   await expect(inspector.getByRole('textbox', { name: 'Translation' })).toHaveValue('Din varukorg')
+})
+
+test('switches configured checkout variants and updates the visible keys', async ({ page }) => {
+  const frame = await openCheckout(page)
+  await page.getByRole('button', { name: 'Empty cart' }).click({ timeout: 3000 })
+  await expect(frame.getByRole('heading', { name: 'Din varukorg är tom' })).toBeVisible()
+  await expect(page.locator('.toolbar code')).toHaveText('/checkout?cart=empty')
+  await page.getByRole('button', { name: 'Current view' }).click()
+  await expect(page.getByRole('button', { name: 'views.checkout.empty' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'ui.checkout.pay' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Checkout', exact: true }).click()
+  await expect(frame.getByRole('button', { name: 'Betala' })).toHaveCount(2)
 })

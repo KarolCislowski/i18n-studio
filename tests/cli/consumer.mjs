@@ -1,0 +1,98 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, execFileSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { resolve, join } from 'node:path'
+import { once } from 'node:events'
+import { createServer } from 'node:net'
+
+async function getPort() {
+  const server = createServer()
+  server.listen(0, 'localhost')
+  await once(server, 'listening')
+  const { port } = server.address()
+  await new Promise((resolve) => server.close(resolve))
+  return port
+}
+
+test(
+  'runs a packed CLI and a separate consumer from its own directory',
+  { timeout: 25000 },
+  async (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'studio-consumer-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const filename = execFileSync(
+      'npm',
+      ['pack', '--silent', '--ignore-scripts', '--pack-destination', dir],
+      { cwd: resolve('packages/cli'), encoding: 'utf8' },
+    ).trim()
+    writeFileSync(join(dir, 'package.json'), '{"type":"module","private":true}')
+    execFileSync(
+      'npm',
+      [
+        'install',
+        '--offline',
+        '--ignore-scripts',
+        '--legacy-peer-deps',
+        '--no-audit',
+        '--no-fund',
+        join(dir, filename),
+      ],
+      { cwd: dir },
+    )
+    const port = await getPort()
+    const appPort = await getPort()
+    const origin = 'http://localhost:' + port
+    const appOrigin = 'http://localhost:' + appPort
+    mkdirSync(join(dir, 'translations'))
+    writeFileSync(join(dir, 'translations/en.json'), '{"Test":{"hello":"Hello!"}}')
+    writeFileSync(
+      join(dir, 'i18n-studio.config.ts'),
+      `import {defineConfig} from 'i18n-studio'
+ export default defineConfig({appOrigin:'${appOrigin}',studioPort:${port},messages:'translations',languages:{en:'English'},views:[{name:'Custom',path:'/demo'}],groups:{Copy:['Test']}})`,
+    )
+    writeFileSync(
+      join(dir, 'demo.mjs'),
+      `import {createServer} from 'node:http'
+ createServer((req,res)=>res.end(process.env.I18N_STUDIO_ORIGIN+' '+process.argv[2])).listen(${appPort},'localhost',()=>console.log('consumer-ready'))`,
+    )
+    const cli = spawn(
+      join(dir, 'node_modules/.bin/i18n-studio'),
+      ['dev', '--', process.execPath, 'demo.mjs', 'arg with spaces'],
+      { cwd: dir },
+    )
+    const exit = once(cli, 'exit')
+    t.after(() => {
+      if (cli.exitCode === null) cli.kill('SIGTERM')
+    })
+    let log = ''
+    cli.stderr.on('data', (data) => {
+      log += data
+    })
+    await Promise.race([
+      new Promise((resolve) =>
+        cli.stdout.on('data', (chunk) => {
+          if (chunk.toString().includes('consumer-ready')) resolve()
+        }),
+      ),
+      exit.then(() => {
+        throw new Error(log)
+      }),
+    ])
+    assert.equal(await (await fetch(appOrigin)).text(), origin + ' arg with spaces')
+    const html = await (await fetch(origin)).text()
+    assert.match(html, /Custom/)
+    assert.doesNotMatch(html, /translations\/en.json/)
+    const response = await fetch(origin + '/api/catalog', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locale: 'en', key: 'Test.hello' }),
+    })
+    assert.equal((await response.json()).value, 'Hello!')
+    cli.kill('SIGTERM')
+    await exit
+    await assert.rejects(fetch(appOrigin))
+    await assert.rejects(fetch(origin))
+  },
+)

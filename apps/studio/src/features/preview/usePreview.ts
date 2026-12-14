@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { isLanguageState, type LanguageState } from '../language-preview'
 import { isSelection, type Selection } from '../inspector'
 
-const origin = import.meta.env.VITE_PLAYGROUND_ORIGIN ?? 'http://localhost:3000'
-export const route = '/checkout'
-export const url = origin + route
+import { project } from '../../shared/project'
+import { locales } from '../../shared/languages'
+const origin = project.appOrigin
 
 export function usePreview() {
+  const [route, setRoute] = useState(project.views[0].path)
+  const url = origin + route
   const frame = useRef<HTMLIFrameElement>(null)
   const pendingFocus = useRef<string | null>(null)
   const external = useRef<Window | null>(null)
@@ -25,7 +27,7 @@ export function usePreview() {
     }
     target.postMessage(data, origin)
   }
-  function open(outside = false) {
+  function open(outside = false, path = route) {
     const target = outside ? window.open(url, '_blank') : null
     if (outside && !target) {
       setError('Allow pop-ups to open the external preview.')
@@ -39,12 +41,13 @@ export function usePreview() {
     setLanguage(null)
     setKeys([])
     setActive(false)
-    if (outside) setSelection(null)
+    if (outside || route !== path) setSelection(null)
+    setRoute(path)
   }
   useEffect(() => {
     if (language) return
     const timer = setTimeout(
-      () => setError('Preview unavailable. Check the playground server or open externally.'),
+      () => setError('Preview unavailable. Check the application server or open externally.'),
       10000,
     )
     return () => clearTimeout(timer)
@@ -59,7 +62,7 @@ export function usePreview() {
         setError('')
         const locale = data.mode === 'profile' ? data.profileLocale : data.mode
         setSelection((current) => current && { ...current, locale })
-      } else if (isSelection(data)) setSelection(data)
+      } else if (isSelection(data, locales)) setSelection(data)
       else if (data && typeof data === 'object' && 'type' in data) {
         if (
           data.type === 'i18n:keys' &&
@@ -87,6 +90,8 @@ export function usePreview() {
     }
   }, [])
   return {
+    route,
+    url,
     frame,
     version,
     detached,
@@ -104,7 +109,7 @@ export function usePreview() {
         type: 'i18n:select',
         key,
         values,
-        locale: locale ?? Object.keys(values)[0] ?? 'sv',
+        locale: locale ?? Object.keys(values)[0] ?? locales[0] ?? '',
       })
       pendingFocus.current = keys.length ? null : key
       if (keys.includes(key)) send({ type: 'i18n:focus', key })
