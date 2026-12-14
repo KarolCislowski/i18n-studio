@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { requestEntry, type Entry } from './catalog'
+import { requestEntry, type Entry } from '../../shared/catalog'
 import './editor.css'
 
 type Props = { locale: string; messageKey: string; onCatalogValue: (value: string) => void }

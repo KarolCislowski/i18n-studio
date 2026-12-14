@@ -1,3 +1,4 @@
+import { locales } from '../src/shared/languages.ts'
 import { createHmac, randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { parse } from '@formatjs/icu-messageformat-parser'
@@ -19,11 +20,11 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 }
 
 export function catalogApi(directory: string, origin: string) {
-  const storage = jsonCatalogs(directory, ['pl', 'sv'])
+  const storage = jsonCatalogs(directory, locales)
   const secret = randomBytes(32)
-  function sign(locale: string, key: string, revision: string) {
+  function sign(locale: string, key: string, revision: string, create = false) {
     return createHmac('sha256', secret)
-      .update(JSON.stringify([locale, key, revision]))
+      .update(JSON.stringify([locale, key, revision, create]))
       .digest('hex')
   }
 
@@ -43,6 +44,9 @@ export function catalogApi(directory: string, origin: string) {
     }
     try {
       const body = await readBody(request)
+      if (body && typeof body === 'object' && 'operation' in body && body.operation === 'list') {
+        return reply(200, storage.list())
+      }
       if (
         !body ||
         typeof body !== 'object' ||
@@ -54,7 +58,12 @@ export function catalogApi(directory: string, origin: string) {
         return reply(400, { error: 'Expected a locale and translation key.' })
       }
       const { key, locale } = body
+      const create = 'operation' in body && body.operation === 'create'
       if (!('value' in body)) {
+        if (create) {
+          const { revision } = storage.prepare(locale, key)
+          return reply(200, { value: '', revision, token: sign(locale, key, revision, true) })
+        }
         const entry = storage.read(locale, key)
         return reply(200, { ...entry, token: sign(locale, key, entry.revision) })
       }
@@ -63,7 +72,7 @@ export function catalogApi(directory: string, origin: string) {
         !('revision' in body) ||
         typeof body.revision !== 'string' ||
         !('token' in body) ||
-        body.token !== sign(locale, key, body.revision)
+        body.token !== sign(locale, key, body.revision, create)
       ) {
         return reply(403, { error: 'Invalid editing session. Reload the translation.' })
       }
@@ -72,7 +81,8 @@ export function catalogApi(directory: string, origin: string) {
       } catch {
         return reply(422, { error: 'Invalid ICU message. Check the syntax before saving.' })
       }
-      const entry = storage.save(locale, key, body.value, body.revision)
+      const write = create ? storage.create : storage.save
+      const entry = write(locale, key, body.value, body.revision)
       return reply(200, { ...entry, token: sign(locale, key, entry.revision) })
     } catch (error) {
       if (error instanceof CatalogError)

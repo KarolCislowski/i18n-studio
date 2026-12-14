@@ -1,6 +1,6 @@
 # Roadmap
 
-The workspace includes a React view catalog, a Next.js checkout fixture and a core package. Inspection, language preview and editing existing JSON messages work across two tabs.
+The workspace includes a React view catalog, a Next.js checkout fixture and a core package. Inspection, language preview and creating and editing JSON messages work inside the Studio workspace or with an external preview tab.
 
 ## 1. Development baseline (complete)
 
@@ -11,7 +11,7 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 ## 2. Prove click-to-inspect
 
 - [x] Mark identical checkout labels with distinct keys across Server and Client Components.
-- [x] Verify tab communication, highlighting, selection and exit with Playwright.
+- [x] Verify embedded and external previews, highlighting, selection and exit with Playwright.
 - [ ] Replace the pnpm launcher with a dedicated CLI for external applications.
 
 **Exit criterion** Selecting either label reliably shows its own key, effective locale and raw value in Studio.
@@ -26,8 +26,10 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 
 ## 4. Expand the editor
 
-Add view variants, grouped key browsing, missing translations and key creation. Test that production builds exclude Studio behavior before distributing the integration.
+- [x] Browse nested namespaces, search keys and filter by the current view.
+- [x] Identify missing locales and create translation keys.
+- [ ] Add view variants.
 
 ## Later exploration
 
-Evaluate embedded preview, automatic metadata, hardcoded text discovery and additional storage adapters against real integration needs.
+Evaluate automatic metadata, hardcoded text discovery and additional storage adapters against real integration needs.

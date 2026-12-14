@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { describe, afterEach, beforeEach, expect, it } from 'vitest'
 import { jsonCatalogs } from './index'
 
 const original = '{\r\n  "ui": { "save" : "Same", "other":"Same" }\r\n}\r\n'
@@ -51,3 +51,59 @@ it.each(['{"ui":', '{"ui":{"save":"a","save":"b"}}'])(
     expect(readFileSync(file, 'utf8')).toBe(text)
   },
 )
+
+describe('catalog exploration', () => {
+  beforeEach(() => writeFileSync(join(dir, 'sv.json'), '{"ui":{"save":"","extra":"Hej"}}'))
+  it('lists the union of keys and distinguishes an empty string from a missing entry', () => {
+    expect(catalogs.list()).toEqual([
+      { key: 'ui.extra', values: { sv: 'Hej' } },
+      { key: 'ui.other', values: { pl: 'Same' } },
+      { key: 'ui.save', values: { pl: 'Same', sv: '' } },
+    ])
+  })
+  it('inserts a nested key without changing sibling text or the other locale', () => {
+    const { revision } = catalogs.prepare('pl', 'ui.cart.title')
+    catalogs.create('pl', 'ui.cart.title', 'Koszyk', revision)
+    expect(catalogs.read('pl', 'ui.cart.title').value).toBe('Koszyk')
+    expect(readFileSync(file, 'utf8')).toContain('"save" : "Same", "other":"Same"')
+    expect(readFileSync(join(dir, 'sv.json'), 'utf8')).toBe('{"ui":{"save":"","extra":"Hej"}}')
+  })
+  it('fills only an absent locale and refuses a stale insert', () => {
+    const { revision } = catalogs.prepare('pl', 'ui.extra')
+    writeFileSync(file, original + ' ')
+    expect(() => catalogs.create('pl', 'ui.extra', 'Hej', revision)).toThrow(/changed/)
+    catalogs.create('pl', 'ui.extra', 'Cześć', catalogs.prepare('pl', 'ui.extra').revision)
+    expect(catalogs.read('pl', 'ui.extra').value).toBe('Cześć')
+  })
+  it.each([
+    'ui',
+    'ui.save',
+    'ui.save.deep',
+    'ui.extra.deep',
+    'ui..save',
+    'ui.__proto__.x',
+    'constructor.foo',
+    'a.prototype',
+    ' space',
+    '',
+  ])('prevents conflicting or unsafe creation at %s', (key) => {
+    const { revision } = catalogs.read('pl', 'ui.save')
+    expect(() => catalogs.create('pl', key, 'New', revision)).toThrow(/key|namespace/)
+    expect(readFileSync(file, 'utf8')).toBe(original)
+  })
+})
+
+it('matches indentation and line endings when inserting a namespace', () => {
+  writeFileSync(join(dir, 'sv.json'), '{}')
+  const { revision } = catalogs.prepare('pl', 'cart.title')
+  catalogs.create('pl', 'cart.title', 'Koszyk', revision)
+  expect(readFileSync(file, 'utf8')).toBe(
+    original.replace('\r\n}', ',\r\n  "cart": {\r\n    "title": "Koszyk"\r\n  }\r\n}'),
+  )
+})
+it('keeps inline namespaces on a single line with spaces between properties', () => {
+  writeFileSync(join(dir, 'sv.json'), '{}')
+  const { revision } = catalogs.prepare('pl', 'ui.cart.title')
+  catalogs.create('pl', 'ui.cart.title', 'Koszyk', revision)
+  expect(readFileSync(file, 'utf8')).toContain('"other":"Same", "cart": { "title": "Koszyk" } }')
+})

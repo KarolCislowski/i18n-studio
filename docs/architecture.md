@@ -4,19 +4,27 @@ The [feature-first layout](decisions/0001-feature-first-architecture.md) is a pr
 
 ## Current inspection prototype
 
-`pnpm dev:i18n` supplies the Studio origin to the Next.js development server. Checkout loads the inspection toolbar only in development with this origin configured. The toolbar listens for clicks in the capture phase while inspection is active. It reads the closest marked key, looks up the raw messages in the fixture catalogs and sends a selection to the opener with `postMessage`.
+`pnpm dev:i18n` supplies the Studio origin to the Next.js development server. Checkout loads the inspection bridge only in development with this origin configured. The bridge listens for clicks in the capture phase while inspection is active. It reads the closest marked key, looks up the raw messages in the fixture catalogs and sends a selection to the parent window or external opener with `postMessage`.
+
+Studio embeds the application in an iframe by default. The bridge reports marked keys on mount, DOM updates and resize. Choosing a key in Studio scrolls its first visible match into view and activates inspection. Both directions check the expected origin and window reference.
 
 Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. Only the Studio development server accesses the catalog files for editing.
 
 ## Language preview
 
-Checkout announces its profile locale and preview mode to Studio when the bridge mounts or the mode changes. Studio sends preview commands only to the tab it opened. Checkout verifies the opener, origin and supported mode before setting a session cookie or removing it for profile mode.
+Checkout announces its profile locale and preview mode to Studio when the bridge mounts or the mode changes. Studio sends preview commands only to the active preview. Checkout verifies the parent or opener, origin and supported mode before setting a session cookie or removing it for profile mode.
 
 A Next.js router refresh re-renders the current route. The layout and checkout use the same request resolver for the document language, translations and inspector. Studio updates the selected key’s source after receiving the resulting mode. The shared cookie affects subsequent requests from other playground tabs on the same host. Without a configured development origin the resolver skips cookie access and uses the profile.
 
-## Editing existing JSON messages
+## Translation explorer
 
-During `pnpm dev:i18n`, Vite mounts a development middleware at `/api/catalog`. It accepts same-origin JSON POST requests up to 64 KiB. A read returns the raw value, a SHA-256 revision of the file and a signature bound to the server session, locale, key and revision. A save requires this signature and valid ICU syntax. Syntax validation does not check whether the component provides every required argument.
+The Studio server combines the keys from both JSON files. The sidebar builds a tree from dotted paths and reports an absent locale only when the corresponding property is missing. Preview keys are supplied separately so the view filter does not include unrelated catalog entries.
+
+Creation targets one locale. The server verifies that each path segment can be inserted without replacing a namespace or a string in either catalog. It issues a revision signature scoped to creation, then repeats the collision checks before writing. The adapter inserts the missing branch into the deepest existing object and leaves sibling text intact.
+
+## Editing JSON messages
+
+During `pnpm dev:i18n`, Vite mounts a development middleware at `/api/catalog`. It accepts same-origin JSON POST requests up to 64 KiB. A read returns the raw value, a SHA-256 revision of the file and a signature bound to the server session, operation, locale, key and revision. A save requires this signature and valid ICU syntax. Syntax validation does not check whether the component provides every required argument.
 
 The JSON adapter resolves an existing string in a configured file using source offsets. It rejects ambiguous paths and symlinked files. It writes the replacement to a sibling temporary file, rechecks the source and renames the temporary file over the original. This detects stale edits without locking out external writers. An external write between the final check and rename can still race. Next.js refreshes the imported catalog through its development file watcher.
 
@@ -35,7 +43,7 @@ Ordinary development should work without Studio. Production builds must exclude 
 
 ## A checkout edit
 
-1. The developer opens the checkout view from Studio in a second tab. The application renders its own route with its existing session and data.
+1. The developer opens the checkout view inside Studio. The application renders its own route with its existing session and data.
 2. The application resolves Swedish from the user profile. The developer previews Polish. Server and client rendering use Polish at the same URL. Clearing the override restores Swedish without writing to the profile.
 3. The developer clicks a marked button. The bridge reads its explicit key, such as `ui.checkout.pay`. Two buttons with identical labels can refer to different keys.
 4. Studio loads the raw Polish message and its revision. The rendered example may include formatted values, so it cannot substitute for the raw ICU source.

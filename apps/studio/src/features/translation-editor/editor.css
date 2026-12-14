@@ -17,7 +17,8 @@
   border: 1px solid #aaaec2;
   margin: 0.6rem 0 1rem;
 }
-.editor button {
+.editor button,
+.editor button:hover:not(:disabled) {
   font: 600 0.9rem system-ui;
   cursor: pointer;
   background: #5347bc;
@@ -27,6 +28,7 @@
   padding: 0.7rem 1rem;
 }
 .editor button:disabled {
+  opacity: 1;
   background: #e8e9f1;
   color: #575c70;
   cursor: default;

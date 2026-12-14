@@ -1,3 +1,4 @@
+import { locales } from '../../shared/languages'
 export type Selection = {
   type: 'i18n:select'
   key: string
@@ -17,7 +18,8 @@ export function isSelection(value: unknown): value is Selection {
     value.key.length > 0 &&
     typeof value.locale === 'string' &&
     isRecord(value.values) &&
-    Object.hasOwn(value.values, value.locale) &&
+    locales.includes(value.locale) &&
+    Object.keys(value.values).every((code) => locales.includes(code)) &&
     Object.values(value.values).every((message) => typeof message === 'string')
   )
 }

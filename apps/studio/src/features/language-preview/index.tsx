@@ -1,10 +1,10 @@
-type Locale = 'sv' | 'pl'
+import { languages as names } from '../../shared/languages'
+type Locale = keyof typeof names
 export type LanguageState = {
   type: 'i18n:language'
   mode: Locale | 'profile'
   profileLocale: Locale
 }
-const names = { pl: 'Polish', sv: 'Swedish' }
 
 export function isLanguageState(data: unknown): data is LanguageState {
   return (

@@ -14,6 +14,8 @@ export default [
       'ai-context-notes/**',
       '.github/modernize/.runtime/**',
       'coverage/**',
+      'test-results/**',
+      'playwright-report/**',
     ],
   },
   ...tseslint.configs.recommended,

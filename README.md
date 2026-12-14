@@ -13,23 +13,35 @@ pnpm install --frozen-lockfile
 pnpm dev:i18n
 ```
 
-Open [Studio](http://localhost:4400) and select **Checkout** to open the [Next.js playground](http://localhost:3000/checkout) in another tab. When working over SSH, forward both ports. The playground uses a Swedish profile fixture and includes Polish and Swedish JSON catalogs.
+Open [Studio](http://localhost:4400). The center panel loads [Checkout](http://localhost:3000/checkout) automatically. When working over SSH, forward both ports. The playground uses a Swedish profile fixture and includes Polish and Swedish JSON catalogs.
 
-1. In the new tab, turn on **Inspect translations** and hover over the title or either **Betala** button.
-2. Select a label and return to Studio. The first button maps to `ui.checkout.pay` (View UI). The second maps to `ui.common.pay` (Shared UI). Both are sample controls with no payment action.
+1. In the Studio toolbar, turn on **Inspect** and hover over the title or either **Betala** button.
+2. Click a label to open its translation in the right panel. You can also search the key list on the left and select a key to highlight its element. The first button maps to `ui.checkout.pay` (View UI). The second maps to `ui.common.pay` (Shared UI). Both are sample controls with no payment action.
 3. In Studio, change **Preview language** from **Profile · Swedish** to **Polish**. Checkout stays at the same address. Both buttons now say **Zapłać**, and the inspector keeps the selected key and shows `pl.json`.
 4. Change **Translation** to **Przejdź do płatności** and click **Save changes**. The selected button updates in the playground. Check the change with `git diff -- apps/playground-next/src/shared/i18n/pl.json`.
-5. Choose **Profile · Swedish** to remove the override. Press **Esc** in the playground to stop inspecting.
+5. Choose **Profile · Swedish** to remove the override. Press **Esc** in Studio or the playground to stop inspecting.
 
 The preview uses a browser session cookie shared by playground tabs on the same host. It survives a page reload and leaves the profile fixture unchanged. The standalone playground and production builds ignore this cookie.
 
-Studio listens to the most recently opened checkout tab. After reloading Studio, open Checkout again from the catalog. Use `pnpm dev` for the standalone playground without inspection.
+Use the preview toolbar to reload Checkout, collapse either side panel or change the preview width. Desktop fills the available space. Tablet and mobile cap the width at 768 and 390 CSS pixels respectively. Collapsing the inspector preserves the draft.
 
-The editor writes existing string values in the playground's Polish and Swedish JSON files. Save your draft before selecting another key or language. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
+If the application blocks embedding, choose **Open externally**. Studio connects to the new tab until you choose **Return to embedded preview**. Use `pnpm dev` for the standalone playground without inspection.
+
+## Explore translations
+
+The sidebar groups nested JSON messages by namespace. Search by full key or a fragment and use the filters to narrow the results.
+
+- **All** includes keys from both catalogs and the current view.
+- **View** lists only keys reported by the embedded or external preview.
+- **Missing** lists catalog keys absent from at least one language. The badge identifies the missing locale. An empty string counts as an existing translation.
+
+Choose **Add key** to create a message such as `views.cart.empty.title` in one language. Select it under **Missing** and use the inspector's **Add translation** action for the other language. Studio creates intermediate objects and rejects duplicate keys or paths that would replace an existing message or namespace. A new key appears on the page once a component renders it.
+
+Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Save your draft before selecting another key or language. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
 
 The current script runs both development servers through pnpm. A dedicated CLI for external applications is planned.
 
-## Planned workflow
+## Workflow
 
 1. Pick a view from the catalog, such as **Checkout · Empty cart**.
 2. Preview the page in the language selected by the app or choose another language for the current editing session.

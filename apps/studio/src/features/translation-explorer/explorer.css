@@ -1,0 +1,123 @@
+.keys h2 {
+  justify-content: flex-start;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.keys h2 button {
+  margin-left: auto;
+  width: auto;
+  padding: 5px;
+}
+.keys h2 svg {
+  width: 14px;
+}
+.scopes {
+  display: flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: #eaeef6;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+.scopes button {
+  width: auto;
+  flex: 1;
+  justify-content: center;
+  font-size: 12px;
+  padding: 5px 4px;
+  color: #535d72;
+  white-space: nowrap;
+}
+.scopes button[aria-pressed='true'] {
+  color: var(--purple);
+  background: white;
+  font-weight: 600;
+  box-shadow: 0 1px 3px #1622411f;
+}
+.tree {
+  overflow: auto;
+}
+.tree summary {
+  font: 600 13px/1.5 system-ui;
+  cursor: pointer;
+  padding: 5px;
+  color: #3b4355;
+  overflow-wrap: anywhere;
+}
+.tree summary::marker {
+  color: #818aa2;
+  font-size: 11px;
+}
+.children {
+  margin-left: 10px;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+.tree .key {
+  padding: 7px 5px;
+}
+.key small {
+  background: #ffefd0;
+  color: #86460c;
+  padding: 1px 4px;
+  border-radius: 4px;
+  margin-left: auto;
+}
+.add-key,
+.missing-action {
+  color: var(--purple);
+  font-weight: 600;
+  font-size: 13px;
+}
+.add-key {
+  margin-top: 14px;
+  border: 1px solid #d5d9e5;
+  background: white;
+  justify-content: center;
+}
+.missing-action {
+  padding: 0;
+  text-align: left;
+}
+dialog {
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  width: min(410px, 95vw);
+  padding: 24px;
+  box-shadow: 0 16px 70px #17133133;
+}
+dialog::backdrop {
+  background: #19233566;
+}
+dialog h2 {
+  font-size: 19px;
+}
+dialog label {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  font-weight: 600;
+}
+dialog :is(input, textarea, select) {
+  width: 100%;
+  font: 400 14px/1.5 system-ui;
+  border: 1px solid #c3cada;
+  border-radius: 7px;
+  padding: 9px;
+  color: inherit;
+  resize: vertical;
+}
+dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+dialog button[type='submit'] {
+  background: var(--purple);
+  color: white;
+  padding: 8px 18px;
+}
+dialog p {
+  color: #a72936;
+}

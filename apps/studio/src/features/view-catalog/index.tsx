@@ -1,23 +1,21 @@
-import type { MouseEventHandler } from 'react'
-export const playgroundOrigin = import.meta.env.VITE_PLAYGROUND_ORIGIN ?? 'http://localhost:3000'
+import { FileText } from 'lucide-react'
+import type { ReactNode } from 'react'
 
-export default function ViewCatalog({ onOpen }: { onOpen?: MouseEventHandler<HTMLAnchorElement> }) {
+export default function ViewCatalog({
+  children,
+  onOpen,
+}: {
+  children?: ReactNode
+  onOpen: () => void
+}) {
   return (
-    <>
-      <small>PLAYGROUND / NEXT.JS</small>
-      <h1>Views</h1>
-      <a
-        href={playgroundOrigin + '/checkout'}
-        onClick={onOpen}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <div>
-          <strong>Checkout</strong>
-          <code>/checkout</code>
-        </div>
-        <span>Open view ↗</span>
-      </a>
-    </>
+    <nav aria-label="View catalog">
+      <h2>Views</h2>
+      <button className="view" aria-current="page" onClick={onOpen}>
+        <FileText />
+        Checkout
+      </button>
+      {children}
+    </nav>
   )
 }

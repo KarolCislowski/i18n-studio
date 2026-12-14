@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from 'react'
+import { isLanguageState, type LanguageState } from '../language-preview'
+import { isSelection, type Selection } from '../inspector'
+
+const origin = import.meta.env.VITE_PLAYGROUND_ORIGIN ?? 'http://localhost:3000'
+export const route = '/checkout'
+export const url = origin + route
+
+export function usePreview() {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const pendingFocus = useRef<string | null>(null)
+  const external = useRef<Window | null>(null)
+  const [detached, setDetached] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const [language, setLanguage] = useState<LanguageState | null>(null)
+  const [active, setActive] = useState(false)
+  const [keys, setKeys] = useState<string[]>([])
+  const [error, setError] = useState('')
+  function send(data: unknown) {
+    const target = external.current ?? frame.current?.contentWindow
+    if (!target || target.closed) {
+      setError('Preview closed. Reload to reconnect.')
+      return
+    }
+    target.postMessage(data, origin)
+  }
+  function open(outside = false) {
+    const target = outside ? window.open(url, '_blank') : null
+    if (outside && !target) {
+      setError('Allow pop-ups to open the external preview.')
+      return
+    }
+    pendingFocus.current = null
+    external.current = target
+    setDetached(outside)
+    setVersion((v) => v + 1)
+    setError('')
+    setLanguage(null)
+    setKeys([])
+    setActive(false)
+    if (outside) setSelection(null)
+  }
+  useEffect(() => {
+    if (language) return
+    const timer = setTimeout(
+      () => setError('Preview unavailable. Check the playground server or open externally.'),
+      10000,
+    )
+    return () => clearTimeout(timer)
+  }, [version, language])
+  useEffect(() => {
+    function receive(event: MessageEvent<unknown>) {
+      const target = external.current ?? frame.current?.contentWindow
+      if (!target || event.source !== target || event.origin !== origin) return
+      const data = event.data
+      if (isLanguageState(data)) {
+        setLanguage(data)
+        setError('')
+        const locale = data.mode === 'profile' ? data.profileLocale : data.mode
+        setSelection((current) => current && { ...current, locale })
+      } else if (isSelection(data)) setSelection(data)
+      else if (data && typeof data === 'object' && 'type' in data) {
+        if (
+          data.type === 'i18n:keys' &&
+          'keys' in data &&
+          Array.isArray(data.keys) &&
+          data.keys.every((key) => typeof key === 'string')
+        ) {
+          setKeys(data.keys)
+          const pending = pendingFocus.current
+          pendingFocus.current = null
+          if (pending && data.keys.includes(pending)) send({ type: 'i18n:focus', key: pending })
+        }
+        if (data.type === 'i18n:mode' && 'active' in data && typeof data.active === 'boolean')
+          setActive(data.active)
+      }
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') send({ type: 'i18n:inspect', active: false })
+    }
+    window.addEventListener('message', receive)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('message', receive)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [])
+  return {
+    frame,
+    version,
+    detached,
+    selection,
+    language,
+    active,
+    keys,
+    error,
+    send,
+    open,
+    selectKey(key: string, values: Record<string, string>) {
+      const locale =
+        language && (language.mode === 'profile' ? language.profileLocale : language.mode)
+      setSelection({
+        type: 'i18n:select',
+        key,
+        values,
+        locale: locale ?? Object.keys(values)[0] ?? 'sv',
+      })
+      pendingFocus.current = keys.length ? null : key
+      if (keys.includes(key)) send({ type: 'i18n:focus', key })
+      else if (active) send({ type: 'i18n:inspect', active: false })
+    },
+    updateValue({ key, locale }: { key: string; locale: string }, value: string) {
+      setSelection((current) =>
+        current?.key === key
+          ? { ...current, values: { ...current.values, [locale]: value } }
+          : current,
+      )
+    },
+  }
+}

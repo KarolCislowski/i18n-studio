@@ -12,12 +12,12 @@ Repeat for the next behavior. If a requirement changes, document the new expecta
 
 ## Choose the smallest useful test
 
-| Level       | Example                                                                         | Environment                              |
-| ----------- | ------------------------------------------------------------------------------- | ---------------------------------------- |
-| Unit        | A configured namespace groups a key as shared UI.                               | Pure inputs and outputs                  |
-| Component   | A failed save keeps the draft and exposes an accessible error.                  | Rendered UI with user interactions       |
-| Integration | A stale revision prevents a JSON update.                                        | Real adapter and temporary catalog files |
-| End-to-end  | A click selects the correct key and the saved value appears in the application. | Running Studio and Next.js in two tabs   |
+| Level       | Example                                                                         | Environment                                         |
+| ----------- | ------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Unit        | A configured namespace groups a key as shared UI.                               | Pure inputs and outputs                             |
+| Component   | A failed save keeps the draft and exposes an accessible error.                  | Rendered UI with user interactions                  |
+| Integration | A stale revision prevents a JSON update.                                        | Real adapter and temporary catalog files            |
+| End-to-end  | A click selects the correct key and the saved value appears in the application. | Studio with an embedded or external Next.js preview |
 
 Colocate unit and component tests with their subjects. Keep cross-application scenarios in `tests/e2e/`. Use temporary fixtures for writes and clean them up after each test. Prefer real collaborators when practical. Replace only boundaries that make the test unreliable or unnecessarily expensive.
 

@@ -1,64 +1,96 @@
-import LanguagePreview, { isLanguageState, type LanguageState } from '../features/language-preview'
-import { useEffect, useRef, useState } from 'react'
-import ViewCatalog, { playgroundOrigin } from '../features/view-catalog'
-import Inspector, { isSelection, type Selection } from '../features/inspector'
+import TranslationExplorer, { CreateDialog, useExplorer } from '../features/translation-explorer'
+import { useState } from 'react'
+import { Languages, MousePointer2 } from 'lucide-react'
+import LanguagePreview from '../features/language-preview'
+import ViewCatalog from '../features/view-catalog'
+import Inspector from '../features/inspector'
+import { Preview, usePreview } from '../features/preview'
 
 export default function Workspace() {
-  const preview = useRef<Window | null>(null)
-  const [selection, setSelection] = useState<Selection | null>(null)
-  const [language, setLanguage] = useState<LanguageState | null>(null)
-  const [blocked, setBlocked] = useState(false)
-  useEffect(() => {
-    function receive(event: MessageEvent<unknown>) {
-      if (!preview.current || event.source !== preview.current || event.origin !== playgroundOrigin)
-        return
-      const data = event.data
-      if (isLanguageState(data)) {
-        setLanguage(data)
-        const locale = data.mode === 'profile' ? data.profileLocale : data.mode
-        setSelection((current) => current && { ...current, locale })
-      }
-      if (isSelection(event.data)) setSelection(event.data)
-    }
-    window.addEventListener('message', receive)
-    return () => window.removeEventListener('message', receive)
-  }, [])
+  const preview = usePreview()
+  const explorer = useExplorer()
+  const locale =
+    preview.language?.mode === 'profile'
+      ? preview.language.profileLocale
+      : (preview.language?.mode ?? 'sv')
+  const [left, setLeft] = useState(true)
+  const [right, setRight] = useState(true)
   return (
     <>
       <header>
-        <strong>i18n Studio</strong>
-        <span>Local workspace</span>
-      </header>
-      <main>
-        <ViewCatalog
-          onOpen={(event) => {
-            event.preventDefault()
-            preview.current = window.open(event.currentTarget.href, '_blank')
-            setBlocked(!preview.current)
-            setLanguage(null)
-            setSelection(null)
-          }}
-        />
-        {blocked && <p role="alert">Allow pop-ups to connect the playground.</p>}
-        {language && (
+        <h1>
+          <span>
+            <Languages />
+          </span>
+          i18n Studio
+        </h1>
+        <div className="connection" data-ready={Boolean(preview.language)}>
+          {preview.language ? 'Connected' : 'Connecting'}
+        </div>
+        {preview.language && (
           <LanguagePreview
-            state={language}
-            onChange={(mode) => {
-              preview.current?.postMessage({ type: 'i18n:preview', mode }, playgroundOrigin)
-            }}
+            state={preview.language}
+            onChange={(mode) => preview.send({ type: 'i18n:preview', mode })}
           />
         )}
+        <button
+          className="inspect"
+          aria-label="Inspect translations"
+          aria-pressed={preview.active}
+          disabled={!preview.language}
+          onClick={() => preview.send({ type: 'i18n:inspect', active: !preview.active })}
+        >
+          <MousePointer2 />
+          {preview.active ? 'Inspecting' : 'Inspect'}
+        </button>
+      </header>
+      <div className="workspace">
+        {left && (
+          <ViewCatalog onOpen={() => preview.open()}>
+            <TranslationExplorer
+              rows={explorer.rows}
+              visible={preview.keys}
+              selected={preview.selection?.key}
+              error={explorer.error}
+              onRefresh={explorer.refresh}
+              onAdd={() => explorer.setDialog({ key: '', locale })}
+              onSelect={(row) => {
+                setRight(true)
+                preview.selectKey(row.key, row.values)
+              }}
+            />
+          </ViewCatalog>
+        )}
+        <Preview
+          preview={preview}
+          left={left}
+          right={right}
+          toggleLeft={() => setLeft(!left)}
+          toggleRight={() => setRight(!right)}
+        />
         <Inspector
-          selection={selection}
-          onCatalogValue={({ key, locale }, value) => {
-            setSelection((current) =>
-              current?.key === key
-                ? { ...current, values: { ...current.values, [locale]: value } }
-                : current,
-            )
+          hidden={!right}
+          selection={preview.selection}
+          onAdd={(key, locale) => explorer.setDialog({ key, locale })}
+          onCatalogValue={(entry, value) => {
+            preview.updateValue(entry, value)
+            explorer.update(entry, value)
           }}
         />
-      </main>
+      </div>
+      {explorer.dialog && (
+        <CreateDialog
+          initial={explorer.dialog}
+          onCancel={() => explorer.setDialog(null)}
+          onCreated={(entry, value) => {
+            const row = explorer.rows.find((item) => item.key === entry.key)
+            explorer.update(entry, value)
+            explorer.setDialog(null)
+            setRight(true)
+            preview.selectKey(entry.key, { ...row?.values, [entry.locale]: value })
+          }}
+        />
+      )}
     </>
   )
 }

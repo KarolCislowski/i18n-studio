@@ -1,0 +1,127 @@
+import { KeyRound, Plus, RefreshCw, Search } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { locales } from '../../shared/languages'
+import type { CatalogRow } from '../../shared/catalog'
+import { buildTree, type Branch } from './tree'
+import './explorer.css'
+export { useExplorer } from './useExplorer'
+export { CreateDialog } from './CreateDialog'
+
+type Props = {
+  rows: CatalogRow[]
+  visible: string[]
+  selected: string | undefined
+  error: boolean
+  onRefresh: () => void
+  onAdd: () => void
+  onSelect: (row: CatalogRow) => void
+}
+
+export default function TranslationExplorer({
+  rows,
+  visible,
+  selected,
+  error,
+  onRefresh,
+  onAdd,
+  onSelect,
+}: Props) {
+  const [query, setQuery] = useState('')
+  const [scope, setScope] = useState('All')
+  const entries = new Map(rows.map((row) => [row.key, row]))
+  const missing = new Map<string, string[]>()
+  for (const row of rows) {
+    const absent = locales.filter((locale) => !Object.hasOwn(row.values, locale))
+    if (absent.length) missing.set(row.key, absent)
+  }
+  const keys =
+    scope === 'View'
+      ? visible
+      : scope === 'Missing'
+        ? [...missing.keys()]
+        : [...new Set([...entries.keys(), ...visible])]
+  const matches = keys.filter((key) => key.toLowerCase().includes(query.trim().toLowerCase()))
+  function renderBranch(branch: Branch): ReactNode {
+    return [...branch.children].map(([name, node]) => {
+      const key = node.key
+      const absent = key && missing.get(key)
+      return (
+        <div key={name}>
+          {node.children.size > 0 && (
+            <details open>
+              <summary>{name}</summary>
+              <div className="children">{renderBranch(node)}</div>
+            </details>
+          )}
+          {key && (
+            <button
+              aria-label={key}
+              className="key"
+              aria-pressed={selected === key}
+              title={key}
+              onClick={() => onSelect(entries.get(key) ?? { key, values: {} })}
+            >
+              <KeyRound />
+              <span>{name}</span>
+              {absent && (
+                <small title={'Missing ' + absent.join(', ')}>
+                  {absent.join(', ').toUpperCase()}
+                </small>
+              )}
+            </button>
+          )}
+        </div>
+      )
+    })
+  }
+  return (
+    <div className="keys">
+      <h2>
+        Translations <span>{matches.length}</span>
+        <button aria-label="Refresh translations" title="Refresh translations" onClick={onRefresh}>
+          <RefreshCw />
+        </button>
+      </h2>
+      <label className="search">
+        <Search />
+        <input
+          type="search"
+          aria-label="Search keys"
+          placeholder="Search keys"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </label>
+      <div className="scopes">
+        {['All', 'View', 'Missing'].map((name, index) => (
+          <button
+            key={name}
+            aria-label={['All keys', 'Current view', 'Missing translations'][index]}
+            aria-pressed={scope === name}
+            onClick={() => setScope(name)}
+          >
+            {name}
+            {name === 'Missing' ? ' ' + missing.size : ''}
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert">Cannot load catalogs. Try refreshing.</p>}
+      <div className="tree" key={scope + query}>
+        {renderBranch(buildTree(matches))}
+      </div>
+      {!matches.length && !error && (
+        <p>
+          {query
+            ? 'No matching keys'
+            : scope === 'Missing'
+              ? 'No missing translations'
+              : 'No keys detected'}
+        </p>
+      )}
+      <button className="add-key" onClick={onAdd}>
+        <Plus />
+        Add key
+      </button>
+    </div>
+  )
+}

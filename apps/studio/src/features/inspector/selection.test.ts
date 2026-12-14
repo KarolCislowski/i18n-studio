@@ -21,3 +21,7 @@ it.each([
 ])('ignores malformed selections (%j)', (value) => {
   expect(isSelection(value)).toBe(false)
 })
+
+it('accepts a known active locale even if only the other locale has a translation', () => {
+  expect(isSelection({ ...selection, values: { pl: 'Zapłać' } })).toBe(true)
+})

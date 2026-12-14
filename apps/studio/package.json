@@ -8,13 +8,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@i18n-studio/core": "workspace:*",
+    "lucide-react": "^1.91.0",
     "react": "^19",
     "react-dom": "^19",
-    "vite": "^8",
-    "@i18n-studio/core": "workspace:*"
+    "vite": "^8"
   },
   "devDependencies": {
-    "@i18n-studio/adapter-json": "workspace:*",
-    "@formatjs/icu-messageformat-parser": "^3.5.23"
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "@i18n-studio/adapter-json": "workspace:*"
   }
 }

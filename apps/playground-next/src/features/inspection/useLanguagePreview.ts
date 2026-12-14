@@ -1,3 +1,4 @@
+import { studioWindow } from './studioWindow'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { isPreviewRequest, previewCookie, type PreviewMode } from '../../shared/i18n/preview'
@@ -5,7 +6,7 @@ import { isPreviewRequest, previewCookie, type PreviewMode } from '../../shared/
 export function useLanguagePreview(origin: string, mode: PreviewMode, profileLocale: string) {
   const router = useRouter()
   useEffect(() => {
-    const studio: Window | null = window.opener
+    const studio = studioWindow()
     if (!studio) return
     function receive(event: MessageEvent<unknown>) {
       if (event.origin !== origin || event.source !== studio || !isPreviewRequest(event.data))

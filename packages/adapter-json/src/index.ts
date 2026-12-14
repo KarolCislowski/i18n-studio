@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
+import { insertMessage } from './insert.ts'
 import { parseTree, type ParseError, type Node } from 'jsonc-parser'
 
 export class CatalogError extends Error {}
@@ -23,42 +24,113 @@ function revision(text: string) {
   return createHash('sha256').update(text).digest('hex')
 }
 
-function locate(text: string, key: string) {
+function parseCatalog(text: string) {
   const errors: ParseError[] = []
-  let node: Node | undefined = parseTree(text, errors, { disallowComments: true })
-  if (!node || errors.length) throw new CatalogError('Invalid JSON catalog.')
-  for (const segment of key.split('.')) {
-    if (!segment || node?.type !== 'object') throw new CatalogError('Invalid translation key.')
-    const matches: Node[] =
-      node.children?.filter((property) => property.children?.[0]?.value === segment) ?? []
-    if (matches.length > 1) throw new CatalogError('Ambiguous catalog entry.')
-    node = matches[0]?.children?.[1]
+  const root = parseTree(text, errors, { disallowComments: true })
+  if (root?.type !== 'object' || errors.length) throw new CatalogError('Invalid JSON catalog.')
+  const messages = new Map<string, Node>()
+  const namespaces = new Map<string, Node>([['', root]])
+  function walk(node: Node, prefix: string) {
+    for (const property of node.children ?? []) {
+      const name = property.children?.[0]?.value
+      const child = property.children?.[1]
+      if (!child || typeof name !== 'string' || !name || name.includes('.'))
+        throw new CatalogError('Invalid catalog key.')
+      const key = prefix + name
+      if (messages.has(key) || namespaces.has(key))
+        throw new CatalogError('Ambiguous catalog entry.')
+      if (child.type === 'string') messages.set(key, child)
+      else if (child.type === 'object') {
+        namespaces.set(key, child)
+        walk(child, key + '.')
+      } else throw new CatalogError('Expected a string or namespace in the catalog.')
+    }
   }
-  if (node?.type !== 'string' || typeof node.value !== 'string')
-    throw new CatalogError('Unknown translation key.')
-  return { offset: node.offset, length: node.length, value: node.value }
+  walk(root, '')
+  return { messages, namespaces }
 }
 
+export type CatalogRow = { key: string; values: Record<string, string> }
+
 export function jsonCatalogs(directory: string, locales: readonly string[]) {
-  function load(locale: string, key: string) {
+  function load(locale: string) {
     if (!locales.includes(locale) || !/^[-A-Za-z0-9_]+$/.test(locale))
       throw new CatalogError('Unsupported locale.')
     const file = join(directory, locale + '.json')
     const stat = lstatSync(file)
     if (!stat.isFile()) throw new CatalogError('Expected a regular catalog file.')
     const text = readFileSync(file, 'utf8')
-    return { file, text, mode: stat.mode, ...locate(text, key) }
+    return { file, text, mode: stat.mode, ...parseCatalog(text) }
   }
 
+  function list(): CatalogRow[] {
+    const rows = new Map<string, Record<string, string>>()
+    for (const locale of locales) {
+      for (const [key, node] of load(locale).messages) {
+        const values = rows.get(key) ?? {}
+        values[locale] = node.value
+        rows.set(key, values)
+      }
+    }
+    return [...rows.keys()].sort().map((key) => ({ key, values: rows.get(key) ?? {} }))
+  }
+
+  function entry(catalog: ReturnType<typeof load>, key: string) {
+    const node = catalog.messages.get(key)
+    if (!node || typeof node.value !== 'string') throw new CatalogError('Unknown translation key.')
+    return { offset: node.offset, length: node.length, value: node.value }
+  }
   function read(locale: string, key: string): Entry {
-    const { text, value } = load(locale, key)
-    return { value, revision: revision(text) }
+    const catalog = load(locale)
+    return { value: entry(catalog, key).value, revision: revision(catalog.text) }
   }
 
+  function insertion(locale: string, key: string) {
+    const path = key.split('.')
+    if (
+      key.length > 512 ||
+      path.length > 32 ||
+      path.some(
+        (part) =>
+          !part || part.trim() !== part || ['__proto__', 'constructor', 'prototype'].includes(part),
+      )
+    )
+      throw new CatalogError('Invalid translation key.')
+    const target = load(locale)
+    if (target.messages.has(key))
+      throw new CatalogError('This key already exists in ' + locale + '.')
+    for (const language of locales) {
+      const catalog = language === locale ? target : load(language)
+      if (
+        catalog.namespaces.has(key) ||
+        path.some((_, i) => i > 0 && catalog.messages.has(path.slice(0, i).join('.')))
+      )
+        throw new CatalogError('The key conflicts with an existing namespace or message.')
+    }
+    return { target, path }
+  }
+  function prepare(locale: string, key: string) {
+    return { revision: revision(insertion(locale, key).target.text) }
+  }
+  function create(locale: string, key: string, value: string, expected: string): Entry {
+    const { target, path } = insertion(locale, key)
+    const updated = insertMessage(target.text, target.namespaces, path, value)
+    return commit(target, updated, value, expected)
+  }
   function save(locale: string, key: string, value: string, expected: string): Entry {
-    const { file, text, mode, offset, length } = load(locale, key)
+    const catalog = load(locale)
+    const { offset, length } = entry(catalog, key)
+    const updated =
+      catalog.text.slice(0, offset) + JSON.stringify(value) + catalog.text.slice(offset + length)
+    return commit(catalog, updated, value, expected)
+  }
+  function commit(
+    { text, file, mode }: ReturnType<typeof load>,
+    updated: string,
+    value: string,
+    expected: string,
+  ): Entry {
     if (revision(text) !== expected) throw new RevisionConflict()
-    const updated = text.slice(0, offset) + JSON.stringify(value) + text.slice(offset + length)
     if (updated === text) return { value, revision: expected }
     const temporary = file + '.' + randomUUID() + '.tmp'
     const descriptor = openSync(temporary, 'wx', mode)
@@ -77,5 +149,5 @@ export function jsonCatalogs(directory: string, locales: readonly string[]) {
     }
     return { value, revision: revision(updated) }
   }
-  return { read, save }
+  return { read, save, list, prepare, create }
 }

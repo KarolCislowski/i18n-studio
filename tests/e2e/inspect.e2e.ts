@@ -1,14 +1,22 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+async function openCheckout(page: Page) {
+  await page.goto('/')
+  const frame = page.locator('iframe[title="Application preview"]')
+  await expect(frame).toBeVisible()
+  await page.getByRole('button', { name: 'Checkout', exact: true }).click()
+  const checkout = frame.contentFrame()
+  await expect(checkout.getByRole('heading')).toBeVisible()
+  expect(page.context().pages()).toHaveLength(1)
+  return checkout
+}
 
 test('inspects identical server and client labels independently', async ({ page }) => {
-  await page.goto('/')
-  const opened = page.waitForEvent('popup')
-  await page.getByRole('link', { name: /Checkout/ }).click()
-  const checkout = await opened
+  const checkout = await openCheckout(page)
   const labels = checkout.getByRole('button', { name: 'Betala', exact: true })
   await expect(labels).toHaveCount(2)
-  const toggle = checkout.getByRole('button', { name: 'Inspect translations' })
+  const toggle = page.getByRole('button', { name: 'Inspect translations' })
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await labels.first().hover()
@@ -22,21 +30,18 @@ test('inspects identical server and client labels independently', async ({ page 
   await labels.last().click()
   await expect(inspector.getByText('ui.common.pay', { exact: true })).toBeVisible()
   await expect(inspector.getByText('Shared UI')).toBeVisible()
-  await checkout.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await labels.first().click()
   await expect(inspector.getByText('ui.common.pay', { exact: true })).toBeVisible()
 })
 
 test('previews Polish on the same route and restores the profile language', async ({ page }) => {
-  await page.goto('/')
-  const opened = page.waitForEvent('popup')
-  await page.getByRole('link', { name: /Checkout/ }).click()
-  const checkout = await opened
-  await checkout.getByRole('button', { name: 'Inspect translations' }).click()
+  const checkout = await openCheckout(page)
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
   await checkout.getByRole('button', { name: 'Betala' }).first().click()
   await expect(page.getByText('sv.json')).toBeVisible()
-  const url = checkout.url()
+  const url = await checkout.locator('html').evaluate((el) => el.ownerDocument.URL)
   const language = page.getByRole('combobox', { name: 'Preview language' })
   await expect(language).toHaveValue('profile')
   await language.selectOption('sv')
@@ -46,22 +51,26 @@ test('previews Polish on the same route and restores the profile language', asyn
   await expect(checkout.locator('html')).toHaveAttribute('lang', 'pl')
   await expect(checkout.getByRole('heading', { name: 'Twój koszyk' })).toBeVisible()
   await expect(checkout.getByRole('button', { name: 'Zapłać' })).toHaveCount(2)
-  await expect(checkout).toHaveURL(url)
+  expect(await checkout.locator('html').evaluate((el) => el.ownerDocument.URL)).toBe(url)
   await expect(page.getByText('pl.json')).toBeVisible()
-  await expect(page.getByText('ui.checkout.pay')).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Translation inspector' }).getByText('ui.checkout.pay'),
+  ).toBeVisible()
   await checkout.getByRole('button', { name: 'Zapłać' }).last().click()
-  await expect(page.getByText('ui.common.pay')).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Translation inspector' }).getByText('ui.common.pay'),
+  ).toBeVisible()
   await expect(page.getByText('pl.json')).toBeVisible()
-  await checkout.reload()
+  await page.getByRole('button', { name: 'Reload preview' }).click()
   await expect(checkout.locator('html')).toHaveAttribute('lang', 'pl')
-  await expect(checkout.getByRole('button', { name: 'Inspect translations' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Inspect translations' })).toBeVisible()
   await language.selectOption('profile')
   await expect(language).toHaveValue('profile')
   await expect(checkout.getByRole('button', { name: 'Betala' })).toHaveCount(2)
   await expect(checkout.locator('html')).toHaveAttribute('lang', 'sv')
-  await expect(checkout).toHaveURL(url)
+  expect(await checkout.locator('html').evaluate((el) => el.ownerDocument.URL)).toBe(url)
   await expect(page.getByText('sv.json')).toBeVisible()
-  const cookies = await checkout.context().cookies(url)
+  const cookies = await page.context().cookies(url)
   expect(cookies.map((cookie) => cookie.name)).not.toContain('i18n-studio-playground-locale')
 })
 
@@ -71,13 +80,10 @@ test('edits only the selected Polish message and keeps the draft on errors', asy
   const sv = directory + 'sv.json'
   const original = readFileSync(pl, 'utf8')
   const swedish = readFileSync(sv, 'utf8')
-  await page.goto('/')
-  const opened = page.waitForEvent('popup')
-  await page.getByRole('link', { name: /Checkout/ }).click()
-  const checkout = await opened
+  const checkout = await openCheckout(page)
   await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
   await expect(checkout.getByRole('button', { name: 'Zapłać' })).toHaveCount(2)
-  await checkout.getByRole('button', { name: 'Inspect translations' }).click()
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
   await checkout.getByRole('button', { name: 'Zapłać' }).last().click()
   const editor = page.getByRole('textbox', { name: 'Translation' })
   const save = page.getByRole('button', { name: 'Save changes' })
@@ -117,4 +123,121 @@ test('rejects foreign origins and unsigned writes', async ({ request, baseURL })
     data: { ...data, value: 'bad', revision: 'invalid', token: 'invalid' },
   })
   expect(unsigned.status()).toBe(403)
+})
+
+test('selects a visible key from the sidebar and changes preview width', async ({ page }) => {
+  const checkout = await openCheckout(page)
+  await page.getByRole('button', { name: 'views.checkout.title' }).click()
+  await expect(
+    page.getByRole('region', { name: 'Translation inspector' }).getByText('views.checkout.title'),
+  ).toBeVisible()
+  await expect(checkout.getByRole('heading')).toHaveCSS('outline-style', 'solid')
+  await page.getByRole('button', { name: 'Mobile preview' }).click()
+  await expect(page.locator('iframe')).toHaveCSS('width', '390px')
+  await page.getByRole('button', { name: 'Desktop preview' }).click()
+  await expect(page.locator('iframe')).not.toHaveCSS('width', '390px')
+})
+
+test('filters keys and keeps the draft when the inspector is collapsed', async ({ page }) => {
+  await openCheckout(page)
+  await page.getByRole('searchbox').fill('title')
+  await expect(page.getByRole('button', { name: 'ui.common.pay' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'views.checkout.title' }).click()
+  const editor = page.getByRole('textbox', { name: 'Translation' })
+  await expect(editor).toHaveValue('Din varukorg')
+  await editor.fill('Local draft')
+  const toggle = page.getByRole('button', { name: 'Toggle inspector' })
+  await toggle.click()
+  await expect(editor).toBeHidden()
+  await toggle.click()
+  await expect(editor).toHaveValue('Local draft')
+})
+
+test('can inspect externally and return to the embedded playground', async ({ page }) => {
+  await openCheckout(page)
+  const opened = page.waitForEvent('popup')
+  await page.getByRole('button', { name: 'Open externally' }).click()
+  const external = await opened
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await external.getByRole('heading').click()
+  await expect(page.getByRole('textbox', { name: 'Translation' })).toHaveValue('Din varukorg')
+  await page.getByRole('button', { name: 'Return to embedded preview' }).click()
+  await expect(page.frameLocator('iframe').getByRole('heading')).toBeVisible()
+})
+
+test('fits a narrow screen without horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 })
+  await openCheckout(page)
+  await page.getByRole('button', { name: 'views.checkout.title' }).click()
+  await expect(page.getByRole('textbox', { name: 'Translation' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+})
+
+test('creates a nested key, finds its missing locale and fills it without changing checkout', async ({
+  page,
+}) => {
+  const checkout = await openCheckout(page)
+  const directory = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const pl = directory + 'pl.json'
+  const sv = directory + 'sv.json'
+  const before = readFileSync(pl, 'utf8')
+  await page.getByRole('button', { name: 'Add key' }).click({ timeout: 4000 })
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Key').fill('ui.checkout.pay')
+  await dialog.getByLabel('Language').selectOption('pl')
+  await dialog.getByLabel('Translation').fill('Test')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('already exists')
+  expect(readFileSync(pl, 'utf8')).toBe(before)
+  await dialog.getByLabel('Key').fill('views.cart.empty.title')
+  await dialog.getByLabel('Translation').fill('{broken')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('ICU')
+  expect(readFileSync(pl, 'utf8')).toBe(before)
+  await dialog.getByLabel('Translation').fill('Pusty koszyk')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+  expect(JSON.parse(readFileSync(pl, 'utf8')).views.cart.empty.title).toBe('Pusty koszyk')
+  await page.reload()
+  await page.getByRole('button', { name: /Missing translations/ }).click()
+  const key = page.getByRole('button', { name: 'views.cart.empty.title' })
+  await expect(key).toBeVisible()
+  await expect(page.getByRole('button', { name: 'views.checkout.title' })).toHaveCount(0)
+  await key.click()
+  await page.getByRole('button', { name: 'Add Swedish translation' }).click()
+  await expect(dialog.getByLabel('Key')).toHaveValue('views.cart.empty.title')
+  await dialog.getByLabel('Translation').fill('Tom varukorg')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(key).toHaveCount(0)
+  await expect(page.getByText('No missing translations')).toBeVisible()
+  expect(JSON.parse(readFileSync(sv, 'utf8')).views.cart.empty.title).toBe('Tom varukorg')
+  await page.getByRole('button', { name: 'All keys' }).click()
+  await key.click()
+  await expect(page.getByRole('textbox', { name: 'Translation' })).toHaveValue('Tom varukorg')
+  await expect(checkout.getByText('Tom varukorg')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Current view' }).click()
+  await expect(key).toHaveCount(0)
+})
+
+test('can inspect a rendered label with an absent translation in another catalog', async ({
+  page,
+}) => {
+  const pl = 'apps/playground-next/.next-e2e/site/src/shared/i18n/pl.json'
+  const original = readFileSync(pl, 'utf8')
+  const messages = JSON.parse(original)
+  delete messages.ui.common.pay
+  writeFileSync(pl, JSON.stringify(messages))
+  try {
+    const checkout = await openCheckout(page)
+    await expect(page.getByRole('button', { name: 'ui.common.pay' }).locator('small')).toHaveText(
+      'PL',
+    )
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    await checkout.getByRole('button', { name: 'Betala' }).last().click()
+    await expect(page.getByRole('button', { name: 'Add Polish translation' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Translation' })).toHaveValue('Betala')
+  } finally {
+    writeFileSync(pl, original)
+  }
 })
