@@ -1,10 +1,23 @@
 # i18n Studio
 
-i18n Studio is a proposed local developer tool for inspecting and editing translations in a running Next.js app. Open a page, click a piece of text, and see the translation key, its value in the current language, and where that value is stored.
+i18n Studio is a local developer tool under development for inspecting and editing translations in a running Next.js app. Open a page, click a piece of text, and see the translation key, its value in the current language, and where that value is stored.
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
 
-## The workflow
+## Run the scaffold
+
+Use Node.js 24 or later and pnpm 12.18.0. From the repository root, run
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev:i18n
+```
+
+Open [Studio](http://localhost:4400) and select **Checkout** to open the [Next.js playground](http://localhost:3000/checkout) in another tab. When working over SSH, forward both ports. The playground uses a Swedish profile fixture and includes Polish and Swedish JSON catalogs. The payment button is a disabled sample control.
+
+The current script runs both development servers through pnpm. The CLI, inspection bridge, language switcher and editor described below are planned.
+
+## Planned workflow
 
 1. Pick a view from the catalog, such as **Checkout · Empty cart**.
 2. Preview the page in the language selected by the app or choose another language for the current editing session.
@@ -31,8 +44,6 @@ Locale selection and translation storage are independent. For example, `/checkou
 ## First prototype
 
 The first prototype would target Next.js App Router with `next-intl`. It would cover a small catalog of views, two locales, click-to-inspect support for marked text rendered by Server and Client Components, and local JSON editing with validation for ICU messages.
-
-**Status:** Early concept. The CLI and workflows above describe the proposed design.
 
 ## Development
 

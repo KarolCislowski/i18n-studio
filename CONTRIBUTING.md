@@ -1,6 +1,22 @@
 # Contributing to i18n Studio
 
-The project is in the design phase. There is no runnable workspace or test command yet. The [roadmap](docs/roadmap.md) describes the first development milestones.
+## Local development
+
+Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the workspace root. See the [roadmap](docs/roadmap.md) for milestones.
+
+| Command             | Purpose                                                      |
+| ------------------- | ------------------------------------------------------------ |
+| `pnpm dev`          | Start the Next.js playground on localhost port 3000          |
+| `pnpm dev:studio`   | Start the React and Vite view catalog on localhost port 4400 |
+| `pnpm dev:i18n`     | Start both applications                                      |
+| `pnpm test:watch`   | Run Vitest in watch mode                                     |
+| `pnpm test`         | Run all tests once                                           |
+| `pnpm typecheck`    | Generate Next.js route types and check all workspaces        |
+| `pnpm lint`         | Check TypeScript and import boundaries with ESLint           |
+| `pnpm format`       | Apply Prettier                                               |
+| `pnpm format:check` | Verify formatting without editing files                      |
+| `pnpm build`        | Build both apps and the core package                         |
+| `pnpm check`        | Run tests, type checks, lint, formatting checks and builds   |
 
 ## Working on a change
 

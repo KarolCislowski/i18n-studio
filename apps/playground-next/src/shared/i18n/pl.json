@@ -1,0 +1,4 @@
+{
+  "views": { "checkout": { "title": "Twój koszyk", "product": "Notes w kratkę" } },
+  "ui": { "checkout": { "pay": "Zapłać" } }
+}

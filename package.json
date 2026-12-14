@@ -1,0 +1,31 @@
+{
+  "name": "i18n-studio-workspace",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @i18n-studio/playground-next dev",
+    "dev:studio": "pnpm --filter @i18n-studio/studio dev",
+    "dev:i18n": "pnpm --parallel --filter './apps/*' run dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r run typecheck",
+    "build": "pnpm -r run build",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm test && pnpm typecheck && pnpm lint && pnpm format:check && pnpm build"
+  },
+  "devDependencies": {
+    "eslint": "^10",
+    "typescript-eslint": "^8",
+    "typescript": "^6",
+    "prettier": "^3",
+    "vitest": "^4",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
+  }
+}

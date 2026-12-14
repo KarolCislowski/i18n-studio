@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+ai-context-notes/
+**/.next/
+**/dist/
+**/next-env.d.ts
+coverage/

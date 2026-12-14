@@ -1,0 +1,16 @@
+{
+  "name": "@i18n-studio/playground-next",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname localhost --port 3000",
+    "build": "next build",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "next": "^16",
+    "next-intl": "^4"
+  }
+}

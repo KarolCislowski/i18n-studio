@@ -1,0 +1,10 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { expect, it } from 'vitest'
+import Checkout from './index'
+
+it.each([
+  ['pl', 'Zapłać'],
+  ['sv', 'Betala'],
+] as const)('renders the %s payment label', (locale, label) => {
+  expect(renderToStaticMarkup(<Checkout locale={locale} />)).toContain(label)
+})

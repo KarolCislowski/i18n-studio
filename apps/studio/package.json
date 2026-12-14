@@ -1,0 +1,16 @@
+{
+  "name": "@i18n-studio/studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 4400 --strictPort",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "vite": "^8",
+    "@i18n-studio/core": "workspace:*"
+  }
+}

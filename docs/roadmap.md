@@ -1,8 +1,8 @@
 # Roadmap
 
-The repository currently contains the product concept and development agreements. The milestones below describe planned work.
+The workspace includes a React view catalog, a Next.js checkout fixture and a core package. Inspection and editing are planned.
 
-## 1. Establish the development baseline
+## 1. Development baseline (complete)
 
 - Choose workspace tooling and a test runner. Configure strict TypeScript, linting, formatting and repeatable checks.
 - Document the commands in [Contributing](../CONTRIBUTING.md) and verify them from a clean checkout.
@@ -10,9 +10,9 @@ The repository currently contains the product concept and development agreements
 
 ## 2. Prove click-to-inspect
 
-- Build a small Next.js App Router playground with next-intl, Polish and Swedish catalogs, and a profile-based locale fixture.
+- Extend the Next.js playground with a client-rendered label alongside the server-rendered one.
 - Launch Studio alongside the app with an optional CLI command. Keep ordinary development independent.
-- Open a real checkout route from Studio in a second tab. Mark two identical labels with distinct keys across Server and Client Components.
+- Mark two identical checkout labels with distinct keys across Server and Client Components.
 
 **Exit criterion** Selecting either label reliably shows its own key, effective locale and raw value in Studio.
 

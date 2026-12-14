@@ -4,14 +4,14 @@ The [feature-first layout](decisions/0001-feature-first-architecture.md) is a pr
 
 ## Runtime responsibilities
 
-| Part | Responsibility |
-| --- | --- |
-| CLI | Start the application and Studio together on demand, report startup failures and shut down both processes. |
+| Part                | Responsibility                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| CLI                 | Start the application and Studio together on demand, report startup failures and shut down both processes.                           |
 | Next.js integration | Expose the effective locale, apply temporary preview settings and mark translated elements rendered by Server and Client Components. |
-| Browser bridge | Highlight marked elements and send the selected key, locale and rendered example to Studio during inspection. |
-| Studio UI | List views, group keys by configured namespace, show raw messages and rendered examples, and submit edits. |
-| Studio server | Validate requests and ICU messages, detect stale edits and coordinate storage. |
-| JSON adapter | Resolve configured catalogs and read or update a single message while preserving unrelated entries. |
+| Browser bridge      | Highlight marked elements and send the selected key, locale and rendered example to Studio during inspection.                        |
+| Studio UI           | List views, group keys by configured namespace, show raw messages and rendered examples, and submit edits.                           |
+| Studio server       | Validate requests and ICU messages, detect stale edits and coordinate storage.                                                       |
+| JSON adapter        | Resolve configured catalogs and read or update a single message while preserving unrelated entries.                                  |
 
 Ordinary development should work without Studio. Production builds must exclude the inspector, preview overrides and Studio write endpoints.
 
