@@ -6,6 +6,8 @@ mkdirSync(target, { recursive: true })
 for (const path of ['src', 'next.config.ts', 'package.json']) {
   cpSync(root + '/' + path, target + '/' + path, { recursive: true })
 }
+// Use stable labels even when a developer is editing the live playground.
+cpSync('tests/e2e/fixtures', target + '/src/shared/i18n', { recursive: true })
 const config = JSON.parse(readFileSync(root + '/tsconfig.json', 'utf8'))
 config.extends = '../../../../tsconfig.base.json'
 writeFileSync(target + '/tsconfig.json', JSON.stringify(config))

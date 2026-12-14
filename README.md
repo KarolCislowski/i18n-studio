@@ -27,6 +27,8 @@ Use the preview toolbar to reload Checkout, collapse either side panel or change
 
 If the application blocks embedding, choose **Open externally**. Studio connects to the new tab until you choose **Return to embedded preview**. Use `pnpm dev` for the standalone playground without inspection.
 
+If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
+
 ## Explore translations
 
 The sidebar groups nested JSON messages by namespace. Search by full key or a fragment and use the filters to narrow the results.

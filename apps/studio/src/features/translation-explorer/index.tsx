@@ -11,7 +11,7 @@ type Props = {
   rows: CatalogRow[]
   visible: string[]
   selected: string | undefined
-  error: boolean
+  error: string
   onRefresh: () => void
   onAdd: () => void
   onSelect: (row: CatalogRow) => void
@@ -105,7 +105,7 @@ export default function TranslationExplorer({
           </button>
         ))}
       </div>
-      {error && <p role="alert">Cannot load catalogs. Try refreshing.</p>}
+      {error && <p role="alert">{error}</p>}
       <div className="tree" key={scope + query}>
         {renderBranch(buildTree(matches))}
       </div>

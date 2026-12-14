@@ -22,8 +22,11 @@ export default function TranslationEditor({ locale, messageKey, onCatalogValue }
         setDraft(result.value)
         reportLoaded(result.value)
       })
-      .catch(() => {
-        if (current) setError('Could not load the translation. Try again.')
+      .catch((reason: unknown) => {
+        if (current)
+          setError(
+            reason instanceof Error ? reason.message : 'Could not load the translation. Try again.',
+          )
       })
     return () => {
       current = false

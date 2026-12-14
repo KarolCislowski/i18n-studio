@@ -5,7 +5,7 @@ import type { NewMessage } from './CreateDialog'
 export function useExplorer() {
   const [rows, setRows] = useState<CatalogRow[]>([])
   const [dialog, setDialog] = useState<NewMessage | null>(null)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     let current = true
@@ -13,11 +13,14 @@ export function useExplorer() {
       .then((data) => {
         if (current) {
           setRows(data)
-          setError(false)
+          setError('')
         }
       })
-      .catch(() => {
-        if (current) setError(true)
+      .catch((reason: unknown) => {
+        if (current)
+          setError(
+            reason instanceof Error ? reason.message : 'Cannot load catalogs. Try refreshing.',
+          )
       })
     return () => {
       current = false

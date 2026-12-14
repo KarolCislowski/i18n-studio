@@ -1,0 +1,4 @@
+{
+  "views": { "checkout": { "title": "Din varukorg", "product": "Rutigt anteckningsblock" } },
+  "ui": { "common": { "pay": "Betala" }, "checkout": { "pay": "Betala" } }
+}

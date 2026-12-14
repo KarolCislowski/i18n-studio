@@ -6,7 +6,12 @@ async function request(payload: unknown): Promise<unknown> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data: unknown = await response.json()
+  if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) {
+    throw new Error('Catalog API unavailable. Restart Studio with pnpm dev:i18n, then retry.')
+  }
+  const data: unknown = await response.json().catch(() => {
+    throw new Error(`Invalid catalog response (HTTP ${response.status}).`)
+  })
   if (data && typeof data === 'object') {
     if ('error' in data && typeof data.error === 'string') throw new Error(data.error)
   }

@@ -241,3 +241,19 @@ test('can inspect a rendered label with an absent translation in another catalog
     writeFileSync(pl, original)
   }
 })
+
+test('explains a missing catalog API and loads the translation after retry', async ({ page }) => {
+  const checkout = await openCheckout(page)
+  await page.route('**/api/catalog', async (route) => {
+    const body = route.request().postDataJSON()
+    if (body.operation === 'list') return route.continue()
+    return route.fulfill({ status: 404, body: '' })
+  })
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await checkout.getByRole('heading').click()
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  await expect(inspector.getByRole('alert')).toContainText('pnpm dev:i18n')
+  await page.unroute('**/api/catalog')
+  await inspector.getByRole('button', { name: 'Retry' }).click()
+  await expect(inspector.getByRole('textbox', { name: 'Translation' })).toHaveValue('Din varukorg')
+})
