@@ -28,6 +28,7 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 
 - [x] Browse nested namespaces, search keys and filter by the current view.
 - [x] Identify missing locales and create translation keys.
+- [x] Create a key in multiple languages with one submission.
 - [x] Add view variants using configured paths and query strings.
 - [x] Infer static next-intl keys in native JSX elements during Studio development.
 - [x] Discover hardcoded JSX text and create keys from the preview or sidebar.

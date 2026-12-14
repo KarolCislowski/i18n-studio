@@ -1,3 +1,4 @@
+import { createTranslations } from './creation.ts'
 import { createHmac, randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { parse } from '@formatjs/icu-messageformat-parser'
@@ -47,6 +48,15 @@ export function catalogApi(directory: string, origin: string, locales: string[],
         return reply(200, storage.list())
       }
       if (
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        (body.operation === 'extract' || body.operation === 'createMany')
+      ) {
+        const result = await createTranslations(storage, root, secret, body)
+        return reply(result.status, result.data)
+      }
+      if (
         !body ||
         typeof body !== 'object' ||
         !('key' in body) ||
@@ -57,42 +67,6 @@ export function catalogApi(directory: string, origin: string, locales: string[],
         return reply(400, { error: 'Expected a locale and translation key.' })
       }
       const { key, locale } = body
-      if ('operation' in body && body.operation === 'extract') {
-        if (!('value' in body) || typeof body.value !== 'string' || !('location' in body))
-          throw new CatalogError('Expected source location and translation.')
-        const { value, location } = body
-        try {
-          if (parse(value).some((node) => node.type !== 0)) throw new Error()
-        } catch {
-          throw new CatalogError(
-            'Use a plain ICU message without arguments for automatic replacement.',
-          )
-        }
-        const { prepareSource } = await import('./source.ts')
-        const plan = prepareSource(root, location, key)
-        const { revision } = storage.prepare(locale, key)
-        const token = createHmac('sha256', secret)
-          .update(
-            JSON.stringify([
-              'extract',
-              locale,
-              key,
-              value,
-              location,
-              revision,
-              plan.before,
-              plan.after,
-            ]),
-          )
-          .digest('hex')
-        if (!('token' in body))
-          return reply(200, { before: plan.before, after: plan.after, revision, token })
-        if (!('revision' in body) || body.revision !== revision) throw new RevisionConflict()
-        if (body.token !== token)
-          return reply(403, { error: 'Invalid change preview. Review the changes again.' })
-        const entry = plan.apply(() => storage.create(locale, key, value, revision))
-        return reply(200, entry)
-      }
       const create = 'operation' in body && body.operation === 'create'
       if (!('value' in body)) {
         if (create) {

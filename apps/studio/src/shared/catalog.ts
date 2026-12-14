@@ -61,16 +61,15 @@ export async function listCatalog(): Promise<CatalogRow[]> {
   if (!Array.isArray(data) || !data.every(isRow)) throw new Error('Invalid catalog response.')
   return data
 }
-export async function createMessage(locale: string, key: string, value: string) {
-  const entry = await requestEntry(locale, key, undefined, 'create')
-  return requestEntry(locale, key, { ...entry, value }, 'create')
+export type Creation = CatalogRow & { existing: Record<string, string>; location?: SourceLocation }
+function creationRequest(input: Creation) {
+  return { operation: input.location ? 'extract' : 'createMany', ...input }
 }
 
-export type Extraction = { locale: string; key: string; value: string; location: SourceLocation }
 export type Review = { before: string; after: string; revision: string; token: string }
 
-export async function reviewChanges(input: Extraction): Promise<Review> {
-  const data = await request({ operation: 'extract', ...input })
+export async function reviewChanges(input: Creation): Promise<Review> {
+  const data = await request(creationRequest(input))
   if (
     data &&
     typeof data === 'object' &&
@@ -86,8 +85,9 @@ export async function reviewChanges(input: Extraction): Promise<Review> {
     return { before: data.before, after: data.after, revision: data.revision, token: data.token }
   throw new Error('Invalid change preview.')
 }
-export async function applyChanges(input: Extraction, { revision, token }: Review) {
-  const data = await request({ operation: 'extract', ...input, revision, token })
-  if (!data || typeof data !== 'object' || !('value' in data) || data.value !== input.value)
-    throw new Error('Could not confirm changes. Check both files.')
+export async function applyChanges(input: Creation, { revision, token }: Review) {
+  const data = await request({ ...creationRequest(input), revision, token })
+  if (!isRow(data) || data.key !== input.key)
+    throw new Error('Could not confirm changes. Check the files.')
+  return data
 }

@@ -37,7 +37,9 @@ The sidebar groups nested JSON messages by namespace. Search by full key or a fr
 - **View** lists only keys reported by the embedded or external preview.
 - **Missing** lists catalog keys absent from at least one language. The badge identifies the missing locale. An empty string counts as an existing translation.
 
-Choose **Add key** to create a message such as `views.cart.empty.title` in one language. Select it under **Missing** and use the inspector's **Add translation** action for the other language. Studio creates intermediate objects and rejects duplicate keys or paths that would replace an existing message or namespace. A new key appears on the page once a component renders it.
+Choose **Add key** to create a message such as `views.cart.empty.title` in one or more languages. Each configured language has its own field, with the current preview language first. Fill in at least one field. Leave a field blank to add that translation later under **Missing**. Studio creates intermediate objects and rejects duplicate keys or paths that would replace an existing message or namespace. A new key appears on the page once a component renders it.
+
+In the **Key** field, start with an empty input to see the top-level namespaces. Type a dot to see the next level, or select a folder to append the dot automatically. For example, `views.checkout.` suggests `empty`, `product` and `title`. Type to filter the current level or enter a new name. Use the arrow keys and **Enter** to choose, **Esc** to dismiss the list or **Tab** to move on.
 
 Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Save your draft before selecting another key or language. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
 
@@ -45,11 +47,11 @@ Use **Refresh translations** to rescan the catalogs after external changes. The 
 
 Open **Checkout** and turn on **Inspect**. A dashed amber outline marks **Free shipping**. Click it or choose its source location under **Hardcoded text**. The dialog shows the component path and line number.
 
-1. Enter `views.checkout.shipping`. With the Swedish profile, change the text to `Fri frakt`.
-2. Choose **Preview changes**. Review the proposed `<small>{t('views.checkout.shipping')}</small>` and the entry for `sv.json`. **Back** lets you revise the draft. **Cancel** leaves both files unchanged.
-3. Choose **Apply changes** to update the component and the selected catalog. Check the refreshed view and the Git diff, then use **Missing** to add the Polish translation.
+1. Enter `views.checkout.shipping`. Enter `Fri frakt` for Swedish and `Darmowa dostawa` for Polish.
+2. Choose **Create & replace** to save directly, or choose **Preview changes** first. Review the proposed `<small>{t('views.checkout.shipping')}</small>` and the entries for `sv.json` and `pl.json`. **Back** lets you revise the draft. **Cancel** leaves the files unchanged.
+3. In the preview, choose **Apply changes** to update the component and both catalogs. Switch the preview language to check each translation and review the Git diff.
 
-Choose **Create** instead to write the catalog entry alone. This is also available when Studio cannot identify a suitable translator.
+To save only the catalog entries, clear **Replace text in component** and choose **Create**. To connect a previously created entry, select the literal again, enter the existing key. Saved translations are read-only. **Use existing key** updates the component while preserving the saved translation.
 
 ## Use Studio in another app
 

@@ -191,3 +191,43 @@ dialog:has(.change-preview) label {
 .change-preview ins:before {
   content: '+ ';
 }
+dialog label.replace-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+dialog .replace-source input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--purple);
+}
+dialog button.preview-changes {
+  background: var(--tint);
+  color: var(--purple);
+}
+dialog:has(.translation-fields) {
+  width: min(560px, 95vw);
+}
+.translation-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.translation-fields label {
+  margin: 0;
+  min-width: 0;
+}
+.translation-fields span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.translation-fields small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.translation-fields textarea:read-only {
+  background: #f4f6fb;
+  color: var(--muted);
+}

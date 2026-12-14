@@ -66,18 +66,24 @@ return (
 
 The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. The translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
 
+## Complete a key
+
+In **Add key** or the hardcoded text dialog, the **Key** field suggests one segment at a time from the configured catalogs. An empty field shows root names. Each dot opens the next level if children exist. Select a folder to continue down the tree or a key to finish the path. New paths are always allowed.
+
 ## Find hardcoded text
 
 The same rule detects text like `<button>Continue</button>` or `<p>{'Free shipping'}</p>` even in files without a translator. It checks a single literal child of a native element. Mixed content, dynamic expressions, attributes, code blocks, editable regions and numeric prices such as `99 SEK` are skipped. Use `translate="no"` on a subtree to exclude intentional literals such as brand names.
 
-**Hardcoded text** lists visible candidates by source location. Repeated renders of one location share a row. Turn on **Inspect** for dashed amber outlines. Select a row or click an outlined element, enter a full key and review the language and translation.
+**Hardcoded text** lists visible candidates by source location. Repeated renders of one location share a row. Turn on **Inspect** for dashed amber outlines. Select a row or click an outlined element, enter a full key and fill in one or more languages. The active language starts with the original text.
 
-- **Create** adds one catalog entry and leaves the component unchanged.
-- **Preview changes** shows the JSX before and after the edit, plus the key and value for the selected catalog. **Apply changes** writes both files. Use **Back** to edit the draft or **Cancel** to discard it.
+- **Create & replace** adds the key in each filled language and replaces the literal in the component. The preview is optional.
+- **Use existing key** appears when all supplied values are already saved. Saved values are read-only. You can also supply missing languages while connecting the key.
+- Clear **Replace text in component** and choose **Create** to save just the catalog entries.
+- **Preview changes** shows the JSX before and after the edit, plus each proposed catalog entry. **Apply changes** writes the component and the affected catalogs. Use **Back** to edit the draft or **Cancel** to discard it.
 
-Automatic replacement requires one matching translator already in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use plain messages without ICU arguments. Studio does not add imports, hooks or props. For dynamic namespaces, ambiguous bindings or components without a translator, use **Create** and wire the key manually.
+Automatic replacement requires one matching translator already in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use plain messages without ICU arguments. Studio does not add imports, hooks or props. For dynamic namespaces, ambiguous bindings or components without a translator, clear **Replace text in component**, choose **Create** and wire the key manually.
 
-If either file changes after review, refresh the preview and review again. Only the selected locale receives the new key. Use **Missing** to fill in other locales before relying on them.
+If a file changes after review, refresh the preview and review again. Blank fields are skipped. Use **Missing** to fill in those languages later.
 
 ## Connect a route
 

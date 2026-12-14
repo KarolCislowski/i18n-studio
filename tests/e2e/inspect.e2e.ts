@@ -187,17 +187,16 @@ test('creates a nested key, finds its missing locale and fills it without changi
   await page.getByRole('button', { name: 'Add key' }).click({ timeout: 4000 })
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Key').fill('ui.checkout.pay')
-  await dialog.getByLabel('Language').selectOption('pl')
-  await dialog.getByLabel('Translation').fill('Test')
+  await dialog.getByLabel('Polish translation').fill('Test')
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(dialog.getByRole('alert')).toContainText('already exists')
   expect(readFileSync(pl, 'utf8')).toBe(before)
   await dialog.getByLabel('Key').fill('views.cart.empty.title')
-  await dialog.getByLabel('Translation').fill('{broken')
+  await dialog.getByLabel('Polish translation').fill('{broken')
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(dialog.getByRole('alert')).toContainText('ICU')
   expect(readFileSync(pl, 'utf8')).toBe(before)
-  await dialog.getByLabel('Translation').fill('Pusty koszyk')
+  await dialog.getByLabel('Polish translation').fill('Pusty koszyk')
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(dialog).toBeHidden()
   expect(JSON.parse(readFileSync(pl, 'utf8')).views.cart.empty.title).toBe('Pusty koszyk')
@@ -209,7 +208,7 @@ test('creates a nested key, finds its missing locale and fills it without changi
   await key.click()
   await page.getByRole('button', { name: 'Add Swedish translation' }).click()
   await expect(dialog.getByLabel('Key')).toHaveValue('views.cart.empty.title')
-  await dialog.getByLabel('Translation').fill('Tom varukorg')
+  await dialog.getByLabel('Swedish translation').fill('Tom varukorg')
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(dialog).toBeHidden()
   await expect(key).toHaveCount(0)
@@ -286,14 +285,15 @@ test('discovers hardcoded text and creates a catalog key only after confirmation
   await expect(shipping).toHaveCSS('outline-style', 'dashed')
   await shipping.click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByLabel('Translation')).toHaveValue('Free shipping')
-  await expect(dialog.getByLabel('Language')).toHaveValue('sv')
+  await expect(dialog.getByLabel('Swedish translation')).toHaveValue('Free shipping')
+  await expect(dialog.getByLabel('Polish translation')).toHaveValue('')
   await expect(dialog.getByLabel('Key')).toHaveValue('')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   expect(readFileSync(path, 'utf8')).toBe(before)
   await list.getByRole('button', { name: /Free shipping/ }).click()
   await dialog.getByLabel('Key').fill('views.checkout.shipping')
-  await dialog.getByLabel('Translation').fill('Fri frakt')
+  await dialog.getByLabel('Swedish translation').fill('Fri frakt')
+  await dialog.getByLabel('Replace text in component').uncheck()
   try {
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(dialog).toBeHidden()
@@ -314,6 +314,8 @@ test('reviews a specific JSX change and rejects stale source and catalogs before
   const root = 'apps/playground-next/.next-e2e/site/src/'
   const file = root + 'features/checkout/index.tsx'
   const catalog = root + 'shared/i18n/sv.json'
+  const polish = root + 'shared/i18n/pl.json'
+  const polishBefore = readFileSync(polish, 'utf8')
   const original = readFileSync(file, 'utf8')
   const messages = readFileSync(catalog, 'utf8')
   const dialog = page.getByRole('dialog')
@@ -327,8 +329,12 @@ test('reviews a specific JSX change and rejects stale source and catalogs before
         original.slice(0, original.indexOf('Free shipping')).split('\n').length,
     )
     await dialog.getByLabel('Key').fill('views.checkout.shipping')
-    await dialog.getByLabel('Translation').fill('Fri frakt')
+    await dialog.getByLabel('Swedish translation').fill('Fri frakt')
+    await dialog.getByLabel('Polish translation').fill('Darmowa dostawa')
     await dialog.getByRole('button', { name: 'Preview changes' }).click()
+    await expect(dialog).toContainText('pl.json')
+    await expect(dialog).toContainText('Darmowa dostawa')
+    await expect(dialog).toContainText('sv.json')
     await expect(dialog).toContainText("<small>{t('views.checkout.shipping')}</small>")
   }
   const apply = dialog.getByRole('button', { name: 'Apply changes' })
@@ -342,17 +348,23 @@ test('reviews a specific JSX change and rejects stale source and catalogs before
     const { token, revision } = await preview.json()
     const tampered = await page.request.post('/api/catalog', {
       headers: { Origin: new URL(page.url()).origin },
-      data: { ...preview.request().postDataJSON(), token, revision, value: 'Different value' },
+      data: {
+        ...preview.request().postDataJSON(),
+        token,
+        revision,
+        values: { sv: 'Fri frakt', pl: 'Different value' },
+      },
     })
     expect(tampered.status()).toBe(403)
     expect(readFileSync(file, 'utf8')).toBe(original)
     expect(readFileSync(catalog, 'utf8')).toBe(messages)
-    writeFileSync(catalog, messages + '\n')
+    writeFileSync(polish, polishBefore + '\n')
     await apply.click()
     await expect(dialog.getByRole('alert')).toContainText(/catalog changed/i)
     expect(readFileSync(file, 'utf8')).toBe(original)
     await dialog.getByRole('button', { name: 'Cancel' }).click()
-    writeFileSync(catalog, messages)
+    expect(readFileSync(catalog, 'utf8')).toBe(messages)
+    writeFileSync(polish, polishBefore)
     await review()
     writeFileSync(file, original + '\n')
     await apply.click()
@@ -372,6 +384,7 @@ test('reviews a specific JSX change and rejects stale source and catalogs before
       original.replace('Free shipping', "{t('views.checkout.shipping')}"),
     )
     expect(JSON.parse(readFileSync(catalog, 'utf8')).views.checkout.shipping).toBe('Fri frakt')
+    expect(JSON.parse(readFileSync(polish, 'utf8')).views.checkout.shipping).toBe('Darmowa dostawa')
     await expect(frame.getByText('Fri frakt')).toHaveAttribute(
       'data-i18n-key',
       'views.checkout.shipping',
@@ -379,5 +392,118 @@ test('reviews a specific JSX change and rejects stale source and catalogs before
   } finally {
     writeFileSync(file, original)
     writeFileSync(catalog, messages)
+    writeFileSync(polish, polishBefore)
   }
+})
+
+for (const existing of [false, true]) {
+  test(
+    'replaces hardcoded text without opening preview using ' +
+      (existing ? 'an existing key' : 'a new key'),
+    async ({ page }) => {
+      const frame = await openCheckout(page)
+      const root = 'apps/playground-next/.next-e2e/site/src/'
+      const file = root + 'features/checkout/index.tsx'
+      const catalog = root + 'shared/i18n/sv.json'
+      const original = readFileSync(file, 'utf8')
+      const messages = readFileSync(catalog, 'utf8')
+      const key = existing ? 'views.checkout.product' : 'views.checkout.shipping'
+      const value = existing ? JSON.parse(messages).views.checkout.product : 'Fri frakt'
+      try {
+        await page.getByRole('button', { name: 'Inspect translations' }).click()
+        await frame.getByText('Free shipping', { exact: true }).click()
+        const dialog = page.getByRole('dialog')
+        await dialog.getByLabel('Key').fill(key)
+        if (existing) {
+          await expect(dialog.getByLabel('Swedish translation')).toHaveValue(value)
+          await expect(dialog.getByLabel('Swedish translation')).toHaveAttribute('readonly', '')
+        } else await dialog.getByLabel('Swedish translation').fill(value)
+        await dialog.getByRole('button', { name: existing ? 'Use existing key' : /Create/ }).click()
+        await expect(dialog).toBeHidden()
+        expect(readFileSync(file, 'utf8')).toBe(
+          original.replace('Free shipping', "{t('" + key + "')}"),
+        )
+        if (existing) expect(readFileSync(catalog, 'utf8')).toBe(messages)
+        else expect(JSON.parse(readFileSync(catalog, 'utf8')).views.checkout.shipping).toBe(value)
+        await expect(frame.locator('small')).toHaveText(value)
+        await expect(frame.locator('small')).toHaveAttribute('data-i18n-key', key)
+      } finally {
+        writeFileSync(file, original)
+        writeFileSync(catalog, messages)
+      }
+    },
+  )
+}
+
+test('creates multiple translations together and keeps both drafts after an ICU error', async ({
+  page,
+}) => {
+  await openCheckout(page)
+  const dir = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const paths = ['sv', 'pl'].map((code) => dir + code + '.json')
+  const original = paths.map((path) => readFileSync(path, 'utf8'))
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Add key' }).click()
+  await dialog.getByLabel('Key').fill('views.checkout.delivery')
+  await dialog.getByLabel('Swedish translation').fill('Frakt')
+  await dialog.getByLabel('Polish translation').fill('{broken')
+  const create = dialog.getByRole('button', { name: 'Create', exact: true })
+  try {
+    await create.click()
+    await expect(dialog.getByRole('alert')).toContainText('pl')
+    expect(paths.map((path) => readFileSync(path, 'utf8'))).toEqual(original)
+    await expect(dialog.getByLabel('Swedish translation')).toHaveValue('Frakt')
+    await dialog.getByLabel('Polish translation').fill('Dostawa')
+    await create.click()
+    await expect(dialog).toBeHidden()
+    expect(
+      paths.map((path) => JSON.parse(readFileSync(path, 'utf8')).views.checkout.delivery),
+    ).toEqual(['Frakt', 'Dostawa'])
+    await expect(
+      page.getByRole('region', { name: 'Translation inspector' }).getByText('Dostawa'),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'views.checkout.delivery' }).locator('small'),
+    ).toHaveCount(0)
+  } finally {
+    paths.forEach((path, i) => writeFileSync(path, original[i] ?? ''))
+  }
+})
+
+test('suggests one key segment at a time with the keyboard and pointer', async ({ page }) => {
+  await openCheckout(page)
+  await page.getByRole('button', { name: 'Add key' }).click()
+  const dialog = page.getByRole('dialog')
+  const key = dialog.getByLabel('Key', { exact: true })
+  const options = dialog.getByRole('option')
+  await expect(key).toBeFocused()
+  await expect(options).toHaveText(['ui', 'views'], { timeout: 2500 })
+  await options.first().click()
+  await expect(key).toHaveValue('ui.')
+  await expect(options).toHaveText(['checkout', 'common'])
+  await key.press('Escape')
+  await expect(dialog).toBeVisible()
+  await expect(options).toHaveCount(0)
+  await key.fill('views')
+  await key.press('End')
+  await key.press('.')
+  await expect(options.filter({ hasText: 'checkout' })).toBeVisible()
+  await key.pressSequentially('ch')
+  await expect(options).toHaveText(['checkout'])
+  await key.press('ArrowDown')
+  await key.press('Enter')
+  await expect(key).toHaveValue('views.checkout.')
+  await expect(options).toHaveText(['empty', 'product', 'title'])
+  await key.pressSequentially('ti')
+  await expect(options).toHaveText(['title'])
+  await options.first().click()
+  await expect(key).toHaveValue('views.checkout.title')
+  await expect(options).toHaveCount(0)
+  await key.fill('')
+  await expect(options).toHaveCount(2)
+  await key.fill('views.checkout.newLabel')
+  await expect(options).toHaveCount(0)
+  await key.press('Tab')
+  await expect(dialog.getByLabel('Swedish translation')).toBeFocused()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
 })

@@ -95,13 +95,14 @@ export default function Workspace() {
       {explorer.dialog && (
         <CreateDialog
           initial={explorer.dialog}
+          rows={explorer.rows}
           onCancel={() => explorer.setDialog(null)}
-          onCreated={(entry, value) => {
+          onCreated={(entry) => {
             const row = explorer.rows.find((item) => item.key === entry.key)
-            explorer.update(entry, value)
+            explorer.merge(entry)
             explorer.setDialog(null)
             setRight(true)
-            preview.selectKey(entry.key, { ...row?.values, [entry.locale]: value })
+            preview.selectKey(entry.key, { ...row?.values, ...entry.values })
           }}
         />
       )}

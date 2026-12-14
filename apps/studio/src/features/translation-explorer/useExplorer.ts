@@ -28,10 +28,12 @@ export function useExplorer() {
     }
   }, [revision])
   function update({ key, locale }: NewMessage, value: string) {
+    merge({ key, values: { [locale]: value } })
+  }
+  function merge({ key, values }: CatalogRow) {
     setRows((previous) => {
       const row = previous.find((item) => item.key === key)
-      if (row?.values[locale] === value) return previous
-      const updated = { key, values: { ...row?.values, [locale]: value } }
+      const updated = { key, values: { ...row?.values, ...values } }
       return [...previous.filter((item) => item.key !== key), updated].sort((a, b) =>
         a.key.localeCompare(b.key),
       )
@@ -48,6 +50,7 @@ export function useExplorer() {
     dialog,
     error,
     update,
+    merge,
     setDialog,
     refresh: () => setRevision((count) => count + 1),
   }

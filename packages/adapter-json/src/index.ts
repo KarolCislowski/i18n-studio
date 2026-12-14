@@ -85,7 +85,7 @@ export function jsonCatalogs(directory: string, locales: readonly string[]) {
     return { value: entry(catalog, key).value, revision: revision(catalog.text) }
   }
 
-  function insertion(locale: string, key: string) {
+  function insertion(locale: string, key: string, getCatalog = load) {
     const path = key.split('.')
     if (
       key.length > 512 ||
@@ -96,11 +96,11 @@ export function jsonCatalogs(directory: string, locales: readonly string[]) {
       )
     )
       throw new CatalogError('Invalid translation key.')
-    const target = load(locale)
+    const target = getCatalog(locale)
     if (target.messages.has(key))
       throw new CatalogError('This key already exists in ' + locale + '.')
     for (const language of locales) {
-      const catalog = language === locale ? target : load(language)
+      const catalog = language === locale ? target : getCatalog(language)
       if (
         catalog.namespaces.has(key) ||
         path.some((_, i) => i > 0 && catalog.messages.has(path.slice(0, i).join('.')))
@@ -149,5 +149,57 @@ export function jsonCatalogs(directory: string, locales: readonly string[]) {
     }
     return { value, revision: revision(updated) }
   }
-  return { read, save, list, prepare, create }
+  function prepareMany(
+    key: string,
+    values: Record<string, string>,
+    existing: Record<string, string> = {},
+  ) {
+    const snapshots = new Map<string, ReturnType<typeof load>>()
+    function snapshot(locale: string) {
+      const cached = snapshots.get(locale)
+      if (cached) return cached
+      const catalog = load(locale)
+      snapshots.set(locale, catalog)
+      return catalog
+    }
+    const changes = Object.entries(values).map(([locale, value]) => {
+      const { target, path } = insertion(locale, key, snapshot)
+      const updated = insertMessage(target.text, target.namespaces, path, value)
+      return { target, updated, value }
+    })
+    for (const [locale, value] of Object.entries(existing)) {
+      if (entry(snapshot(locale), key).value !== value) throw new RevisionConflict()
+    }
+    const fingerprint = revision(
+      JSON.stringify([...snapshots].map(([locale, catalog]) => [locale, revision(catalog.text)])),
+    )
+    function apply() {
+      const undo: Array<() => void> = []
+      try {
+        for (const [locale] of Object.entries(existing)) {
+          if (load(locale).text !== snapshot(locale).text) throw new RevisionConflict()
+        }
+        for (const { target, updated, value } of changes) {
+          const saved = commit(target, updated, value, revision(target.text))
+          undo.push(() => {
+            commit({ ...target, text: updated }, target.text, value, saved.revision)
+          })
+        }
+      } catch (error) {
+        let failed = false
+        for (const restore of undo.reverse()) {
+          try {
+            restore()
+          } catch {
+            failed = true
+          }
+        }
+        if (failed)
+          throw new CatalogError('Some catalogs could not be restored. Review the changed files.')
+        throw error
+      }
+    }
+    return { revision: fingerprint, apply }
+  }
+  return { read, save, list, prepare, create, prepareMany }
 }

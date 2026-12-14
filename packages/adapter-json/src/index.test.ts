@@ -107,3 +107,27 @@ it('keeps inline namespaces on a single line with spaces between properties', ()
   catalogs.create('pl', 'ui.cart.title', 'Koszyk', revision)
   expect(readFileSync(file, 'utf8')).toContain('"other":"Same", "cart": { "title": "Koszyk" } }')
 })
+
+describe('creating translations together', () => {
+  const values = { pl: 'Dostawa', sv: 'Frakt' }
+  beforeEach(() => writeFileSync(join(dir, 'sv.json'), '{}'))
+  it('prepares all languages without writes and commits the whole key', () => {
+    const plan = catalogs.prepareMany('ui.delivery', values)
+    expect(readFileSync(file, 'utf8')).toBe(original)
+    plan.apply()
+    expect(catalogs.list()).toContainEqual({ key: 'ui.delivery', values })
+  })
+  it('restores earlier catalogs if a later file changes during a save', () => {
+    const plan = catalogs.prepareMany('ui.delivery', values)
+    writeFileSync(join(dir, 'sv.json'), '{"other":"keep"}')
+    expect(() => plan.apply()).toThrow(/changed/)
+    expect(readFileSync(file, 'utf8')).toBe(original)
+    expect(readFileSync(join(dir, 'sv.json'), 'utf8')).toBe('{"other":"keep"}')
+  })
+  it('rejects duplicate entries without writing the other locale', () => {
+    expect(() => catalogs.prepareMany('ui.save', { sv: 'Spara', pl: 'Zapisz' })).toThrow(
+      /already exists/,
+    )
+    expect(readFileSync(join(dir, 'sv.json'), 'utf8')).toBe('{}')
+  })
+})

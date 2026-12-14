@@ -10,13 +10,13 @@ The CLI loads `i18n-studio.config.ts` from the application directory, validates 
 
 The playground calls `studioRules()` in its Next.js configuration. During Studio development, Turbopack runs `i18n-studio/loader` on local TSX and JSX files. The loader uses the optional TypeScript peer dependency to resolve local bindings within one file. It inserts a key attribute into the opening tag without adding wrapper elements or changing the translation call. Ambiguous cases stay unmarked. See the [integration guide](../packages/cli/README.md#enable-automatic-inspection-for-next-intl) for supported patterns.
 
-The loader marks eligible literal children with `data-i18n-static` containing a project-relative path, line, offset and SHA-256 source revision. The bridge groups visible candidates by source location for `i18n:keys`. Clicking a candidate sends `i18n:static` with the candidate and locale. The creation dialog offers catalog-only creation and a separate source review.
+The loader marks eligible literal children with `data-i18n-static` containing a project-relative path, line, offset and SHA-256 source revision. The bridge groups visible candidates by source location for `i18n:keys`. Clicking a candidate sends `i18n:static` with the candidate and locale. The dialog defaults to component replacement when a location is available. The user can opt out for catalog-only creation.
 
 ### Source replacement
 
-The server limits edits to regular JSX and TSX files inside the application, excluding symlinks, hidden paths and dependencies. It verifies the source revision and runs the same JSX analysis as the loader. The selected offset must still point to an eligible literal. The server generates a call using a single compatible translator in lexical scope. The browser receives the original and proposed element, and a session signature covering the source location, catalog revision, locale, key, value and JSX change.
+The server limits edits to regular JSX and TSX files inside the application, excluding symlinks, hidden paths and dependencies. It verifies the source revision and runs the same JSX analysis as the loader. The selected offset must still point to an eligible literal. The server generates a call using a single compatible translator in lexical scope. The browser receives the original and proposed element, and a session signature covering the source location, catalog revisions, key, translations and JSX change.
 
-On confirmation the server regenerates the edit and verifies the signature and both revisions. Each file is replaced using a sibling temporary file and rename. If the catalog write fails, Studio attempts to restore the component only if it still contains the generated version. A process interruption or concurrent external write can leave a partial edit. Review both files in Git after any failure.
+Direct replacement requests a signed plan and applies it in one interaction. Optional review displays the same plan before confirmation. Reusing a key binds the plan to its stored values and preserves those entries. On confirmation the server regenerates the edit and verifies the signature and all revisions. Each file is replaced using a sibling temporary file and rename. If the catalog write fails, Studio attempts to restore the component only if it still contains the generated version. A process interruption or concurrent external write can leave a partial edit. Review the affected files in Git after any failure.
 
 ### Preview connection
 
@@ -34,7 +34,7 @@ A Next.js router refresh re-renders the current route. The layout and checkout u
 
 The Studio server combines the keys from the configured JSON files. The sidebar builds a tree from dotted paths and reports an absent locale only when the corresponding property is missing. Preview keys are supplied separately so the view filter does not include unrelated catalog entries.
 
-Creation targets one locale. The server verifies that each path segment can be inserted without replacing a namespace or a string in either catalog. It issues a revision signature scoped to creation, then repeats the collision checks before writing. The adapter inserts the missing branch into the deepest existing object and leaves sibling text intact.
+Creation accepts one or more translations for the same key. The UI omits blank fields. The server validates every supplied ICU message, checks key collisions across configured catalogs and signs the entire set of proposed changes. The adapter prepares inserts from file snapshots, preserving unrelated text. If a later write fails, it attempts to restore earlier catalogs in reverse order, checking that the generated content is still current before each restore.
 
 ## Editing JSON messages
 
