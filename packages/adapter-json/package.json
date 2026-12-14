@@ -1,0 +1,13 @@
+{
+  "name": "@i18n-studio/adapter-json",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
+  }
+}

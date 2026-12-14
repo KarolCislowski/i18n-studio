@@ -4,7 +4,7 @@ i18n Studio is a local developer tool under development for inspecting and editi
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
 
-## Try the inspector
+## Inspect and edit a translation
 
 Use Node.js 24 or later and pnpm 12.18.0. From the repository root, run
 
@@ -18,13 +18,16 @@ Open [Studio](http://localhost:4400) and select **Checkout** to open the [Next.j
 1. In the new tab, turn on **Inspect translations** and hover over the title or either **Betala** button.
 2. Select a label and return to Studio. The first button maps to `ui.checkout.pay` (View UI). The second maps to `ui.common.pay` (Shared UI). Both are sample controls with no payment action.
 3. In Studio, change **Preview language** from **Profile · Swedish** to **Polish**. Checkout stays at the same address. Both buttons now say **Zapłać**, and the inspector keeps the selected key and shows `pl.json`.
-4. Choose **Profile · Swedish** to remove the override. Press **Esc** in the playground to stop inspecting.
+4. Change **Translation** to **Przejdź do płatności** and click **Save changes**. The selected button updates in the playground. Check the change with `git diff -- apps/playground-next/src/shared/i18n/pl.json`.
+5. Choose **Profile · Swedish** to remove the override. Press **Esc** in the playground to stop inspecting.
 
 The preview uses a browser session cookie shared by playground tabs on the same host. It survives a page reload and leaves the profile fixture unchanged. The standalone playground and production builds ignore this cookie.
 
 Studio listens to the most recently opened checkout tab. After reloading Studio, open Checkout again from the catalog. Use `pnpm dev` for the standalone playground without inspection.
 
-The current script runs both development servers through pnpm. The dedicated CLI and editor are planned.
+The editor writes existing string values in the playground's Polish and Swedish JSON files. Save your draft before selecting another key or language. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
+
+The current script runs both development servers through pnpm. A dedicated CLI for external applications is planned.
 
 ## Planned workflow
 

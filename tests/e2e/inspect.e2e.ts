@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 test('inspects identical server and client labels independently', async ({ page }) => {
@@ -62,4 +63,58 @@ test('previews Polish on the same route and restores the profile language', asyn
   await expect(page.getByText('sv.json')).toBeVisible()
   const cookies = await checkout.context().cookies(url)
   expect(cookies.map((cookie) => cookie.name)).not.toContain('i18n-studio-playground-locale')
+})
+
+test('edits only the selected Polish message and keeps the draft on errors', async ({ page }) => {
+  const directory = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const pl = directory + 'pl.json'
+  const sv = directory + 'sv.json'
+  const original = readFileSync(pl, 'utf8')
+  const swedish = readFileSync(sv, 'utf8')
+  await page.goto('/')
+  const opened = page.waitForEvent('popup')
+  await page.getByRole('link', { name: /Checkout/ }).click()
+  const checkout = await opened
+  await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+  await expect(checkout.getByRole('button', { name: 'Zapłać' })).toHaveCount(2)
+  await checkout.getByRole('button', { name: 'Inspect translations' }).click()
+  await checkout.getByRole('button', { name: 'Zapłać' }).last().click()
+  const editor = page.getByRole('textbox', { name: 'Translation' })
+  const save = page.getByRole('button', { name: 'Save changes' })
+  await expect(editor).toHaveValue('Zapłać')
+  await editor.fill('{broken')
+  await save.click()
+  await expect(page.getByRole('alert')).toContainText('ICU')
+  await expect(editor).toHaveValue('{broken')
+  expect(readFileSync(pl, 'utf8')).toBe(original)
+  await editor.fill('Przejdź do płatności')
+  await save.click()
+  await expect(page.getByRole('status')).toHaveText('Saved')
+  await expect(checkout.getByRole('button', { name: 'Przejdź do płatności' })).toHaveCount(1)
+  await expect(checkout.getByRole('button', { name: 'Zapłać' })).toHaveCount(1)
+  const updated = original.replace('Zapłać', 'Przejdź do płatności')
+  expect(readFileSync(pl, 'utf8')).toBe(updated)
+  expect(readFileSync(sv, 'utf8')).toBe(swedish)
+  await editor.fill('Draft')
+  const external = updated.replace('Przejdź do płatności', 'Opłać zamówienie')
+  writeFileSync(pl, external)
+  await save.click()
+  await expect(page.getByRole('alert')).toContainText('changed')
+  await expect(editor).toHaveValue('Draft')
+  expect(readFileSync(pl, 'utf8')).toBe(external)
+  await page.getByRole('button', { name: 'Discard draft and reload' }).click()
+  await expect(editor).toHaveValue('Opłać zamówienie')
+  await expect(page.locator('dd[lang=pl]')).toHaveText('Opłać zamówienie')
+})
+
+test('rejects foreign origins and unsigned writes', async ({ request, baseURL }) => {
+  const endpoint = '/api/catalog'
+  const data = { key: 'ui.common.pay', locale: 'pl' }
+  const foreign = await request.post(endpoint, { headers: { Origin: 'https://example.org' }, data })
+  expect(foreign.status()).toBe(403)
+  const unsigned = await request.post(endpoint, {
+    headers: { Origin: String(baseURL) },
+    data: { ...data, value: 'bad', revision: 'invalid', token: 'invalid' },
+  })
+  expect(unsigned.status()).toBe(403)
 })

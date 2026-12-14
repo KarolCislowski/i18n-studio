@@ -12,5 +12,9 @@
     "react-dom": "^19",
     "vite": "^8",
     "@i18n-studio/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@i18n-studio/adapter-json": "workspace:*",
+    "@formatjs/icu-messageformat-parser": "^3.5.23"
   }
 }

@@ -48,7 +48,16 @@ export default function Workspace() {
             }}
           />
         )}
-        <Inspector selection={selection} />
+        <Inspector
+          selection={selection}
+          onCatalogValue={({ key, locale }, value) => {
+            setSelection((current) =>
+              current?.key === key
+                ? { ...current, values: { ...current.values, [locale]: value } }
+                : current,
+            )
+          }}
+        />
       </main>
     </>
   )

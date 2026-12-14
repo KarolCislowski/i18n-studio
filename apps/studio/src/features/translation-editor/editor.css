@@ -1,0 +1,40 @@
+.editor {
+  border-top: 1px solid #dfe3ec;
+  padding-top: 1.25rem;
+}
+.editor label {
+  font-weight: 600;
+}
+.editor textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: 400 1rem/1.5 system-ui;
+  color: inherit;
+  padding: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #aaaec2;
+  margin: 0.6rem 0 1rem;
+}
+.editor button {
+  font: 600 0.9rem system-ui;
+  cursor: pointer;
+  background: #5347bc;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+}
+.editor button:disabled {
+  background: #e8e9f1;
+  color: #575c70;
+  cursor: default;
+}
+.editor [role='status'] {
+  margin-left: 1rem;
+  color: #176c48;
+}
+.editor [role='alert'] {
+  color: #a72936;
+}

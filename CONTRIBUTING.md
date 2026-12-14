@@ -20,7 +20,7 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the 
 
 ## Browser tests
 
-Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. Playwright starts dedicated Studio and playground servers on localhost ports 4411 and 3011. Keep these ports available. Run this suite separately from `pnpm check` for changes to the inspection workflow.
+Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. Playwright starts dedicated Studio and playground servers on localhost ports 4411 and 3011. The servers use a disposable copy under `apps/playground-next/.next-e2e/site` so browser tests can edit catalogs without changing tracked files. Keep these ports available. Run this suite separately from `pnpm check` for changes to the inspection workflow.
 
 ## Working on a change
 

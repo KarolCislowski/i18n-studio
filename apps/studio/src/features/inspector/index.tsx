@@ -1,10 +1,17 @@
+import TranslationEditor from '../translation-editor'
 import { resolveGroup } from '@i18n-studio/core'
 import type { Selection } from './selection'
 export { isSelection, type Selection } from './selection'
 
 const groups = { 'Shared UI': ['ui.common'], 'View UI': ['ui.checkout'], Content: ['views'] }
 
-export default function Inspector({ selection }: { selection: Selection | null }) {
+export default function Inspector({
+  selection,
+  onCatalogValue,
+}: {
+  selection: Selection | null
+  onCatalogValue: (selection: Selection, value: string) => void
+}) {
   return (
     <section aria-label="Translation inspector">
       <h2>Translation inspector</h2>
@@ -28,6 +35,12 @@ export default function Inspector({ selection }: { selection: Selection | null }
               </div>
             ))}
           </dl>
+          <TranslationEditor
+            key={JSON.stringify([selection.locale, selection.key])}
+            locale={selection.locale}
+            messageKey={selection.key}
+            onCatalogValue={(value) => onCatalogValue(selection, value)}
+          />
         </>
       ) : (
         <p>Open Checkout, turn on “Inspect translations” and select a highlighted label.</p>
