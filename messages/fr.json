@@ -1,0 +1,61 @@
+{
+  "Studio": {
+    "eyebrow": "ESPACE DE LOCALISATION",
+    "title": "i18n Studio",
+    "subtitle": "Explorez et ajustez les textes de votre application.",
+    "views": "Catalogue des vues",
+    "preview": "Aperçu en direct",
+    "inspector": "Inspecteur",
+    "chooseText": "Sélectionnez un texte marqué dans l’aperçu pour afficher sa traduction.",
+    "currentValue": "Traduction",
+    "save": "Enregistrer dans JSON",
+    "saved": "Enregistré dans messages/{locale}.json",
+    "invalid": "Corrigez le message ICU avant de l’enregistrer.",
+    "saving": "Enregistrement…",
+    "addKey": "Ajouter une clé",
+    "newKey": "nouvelle.cle",
+    "add": "Ajouter",
+    "sharedGroup": "Interface partagée",
+    "checkoutGroup": "Interface de la vue",
+    "productGroup": "Contenu de la page",
+    "emptyCart": "Commande · Panier vide",
+    "filledCart": "Commande · Panier exemple",
+    "productPage": "Produit · Article exemple",
+    "cartLabel": "VOTRE PANIER",
+    "emptyTitle": "Votre panier est vide",
+    "emptyDescription": "Vous n’avez encore rien ajouté.",
+    "emptyButton": "Découvrir les produits",
+    "filledTitle": "Votre panier est prêt",
+    "itemName": "Sac cabas quotidien",
+    "total": "Total",
+    "productLabel": "NOUVEAUTÉ",
+    "productDescription": "Un cabas en toile résistant pour le quotidien.",
+    "addToCart": "Ajouter au panier",
+    "price": "28,00 $",
+    "count": "{count, plural, one {# avis} other {# avis}}"
+  },
+  "Catalog": {
+    "shared": {
+      "continueShopping": "Continuer vos achats",
+      "checkout": "Commander"
+    },
+    "checkout": {
+      "empty": {
+        "title": "Votre panier est vide",
+        "message": "Vous n’avez encore rien ajouté.",
+        "browse": "Découvrir les produits"
+      },
+      "filled": {
+        "title": "Votre panier est prêt",
+        "item": "Sac cabas quotidien",
+        "total": "Total"
+      }
+    },
+    "product": {
+      "title": "Sac cabas en toile",
+      "description": "Un cabas en toile résistant pour le quotidien.",
+      "price": "28,00 $",
+      "reviews": "{count, plural, one {# avis} other {# avis}}"
+    }
+  }
+}

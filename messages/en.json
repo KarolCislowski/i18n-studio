@@ -1,0 +1,61 @@
+{
+  "Studio": {
+    "eyebrow": "LOCALIZATION WORKSPACE",
+    "title": "i18n Studio",
+    "subtitle": "Inspect and shape the words in your app.",
+    "views": "View catalog",
+    "preview": "Live preview",
+    "inspector": "Inspector",
+    "chooseText": "Select marked text in the preview to inspect its translation.",
+    "currentValue": "Translation",
+    "save": "Save to JSON",
+    "saved": "Saved to messages/{locale}.json",
+    "invalid": "Please fix the ICU message before saving.",
+    "saving": "Saving…",
+    "addKey": "Add key",
+    "newKey": "new.key",
+    "add": "Add",
+    "sharedGroup": "Shared UI",
+    "checkoutGroup": "View-specific UI",
+    "productGroup": "Page content",
+    "emptyCart": "Checkout · Empty cart",
+    "filledCart": "Checkout · Sample cart",
+    "productPage": "Product · Sample item",
+    "cartLabel": "YOUR CART",
+    "emptyTitle": "Your cart is empty",
+    "emptyDescription": "Looks like you haven't added anything yet.",
+    "emptyButton": "Explore products",
+    "filledTitle": "Your bag is ready",
+    "itemName": "Everyday tote",
+    "total": "Total",
+    "productLabel": "NEW ARRIVAL",
+    "productDescription": "A durable canvas tote for everyday essentials.",
+    "addToCart": "Add to cart",
+    "price": "$28.00",
+    "count": "{count, plural, one {# review} other {# reviews}}"
+  },
+  "Catalog": {
+    "shared": {
+      "continueShopping": "Continue shopping",
+      "checkout": "Checkout"
+    },
+    "checkout": {
+      "empty": {
+        "title": "Your cart is empty",
+        "message": "Looks like you haven't added anything yet.",
+        "browse": "Explore products"
+      },
+      "filled": {
+        "title": "Your bag is ready",
+        "item": "Everyday tote",
+        "total": "Total"
+      }
+    },
+    "product": {
+      "title": "Everyday canvas tote",
+      "description": "A durable canvas tote for everyday essentials.",
+      "price": "$28.00",
+      "reviews": "{count, plural, one {# review} other {# reviews}}"
+    }
+  }
+}

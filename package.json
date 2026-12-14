@@ -1,0 +1,19 @@
+{
+  "name": "i18n-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "next": "^16.5.1",
+    "next-intl": "^4.17.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
