@@ -17,11 +17,14 @@ Open [Studio](http://localhost:4400) and select **Checkout** to open the [Next.j
 
 1. In the new tab, turn on **Inspect translations** and hover over the title or either **Betala** button.
 2. Select a label and return to Studio. The first button maps to `ui.checkout.pay` (View UI). The second maps to `ui.common.pay` (Shared UI). Both are sample controls with no payment action.
-3. Compare the raw Swedish and Polish messages. Press **Esc** in the playground to stop inspecting.
+3. In Studio, change **Preview language** from **Profile · Swedish** to **Polish**. Checkout stays at the same address. Both buttons now say **Zapłać**, and the inspector keeps the selected key and shows `pl.json`.
+4. Choose **Profile · Swedish** to remove the override. Press **Esc** in the playground to stop inspecting.
+
+The preview uses a browser session cookie shared by playground tabs on the same host. It survives a page reload and leaves the profile fixture unchanged. The standalone playground and production builds ignore this cookie.
 
 Studio listens to the most recently opened checkout tab. After reloading Studio, open Checkout again from the catalog. Use `pnpm dev` for the standalone playground without inspection.
 
-The current script runs both development servers through pnpm. The dedicated CLI, language switcher and editor are planned.
+The current script runs both development servers through pnpm. The dedicated CLI and editor are planned.
 
 ## Planned workflow
 

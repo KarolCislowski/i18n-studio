@@ -1,5 +1,7 @@
 'use client'
 
+import type { PreviewMode } from '../../shared/i18n/preview'
+import { useLanguagePreview } from './useLanguagePreview'
 import { useEffect, useState } from 'react'
 import pl from '../../shared/i18n/pl.json'
 import sv from '../../shared/i18n/sv.json'
@@ -23,11 +25,16 @@ function readValues(key: string) {
 
 export default function Inspection({
   origin,
+  mode,
+  profileLocale,
   locale,
 }: {
   origin: string
+  mode: PreviewMode
+  profileLocale: keyof typeof catalogs
   locale: keyof typeof catalogs
 }) {
+  useLanguagePreview(origin, mode, profileLocale)
   const [ready, setReady] = useState(false)
   useEffect(() => {
     setReady(Boolean(window.opener))

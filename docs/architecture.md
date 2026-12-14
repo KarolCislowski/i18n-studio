@@ -8,6 +8,12 @@ The [feature-first layout](decisions/0001-feature-first-architecture.md) is a pr
 
 Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. No filesystem operations or database writes are exposed.
 
+## Language preview
+
+Checkout announces its profile locale and preview mode to Studio when the bridge mounts or the mode changes. Studio sends preview commands only to the tab it opened. Checkout verifies the opener, origin and supported mode before setting a session cookie or removing it for profile mode.
+
+A Next.js router refresh re-renders the current route. The layout and checkout use the same request resolver for the document language, translations and inspector. Studio updates the selected key’s source after receiving the resulting mode. The shared cookie affects subsequent requests from other playground tabs on the same host. Without a configured development origin the resolver skips cookie access and uses the profile.
+
 ## Runtime responsibilities
 
 | Part                | Responsibility                                                                                                                       |

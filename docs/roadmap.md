@@ -1,6 +1,6 @@
 # Roadmap
 
-The workspace includes a React view catalog, a Next.js checkout fixture and a core package. Inspection and editing are planned.
+The workspace includes a React view catalog, a Next.js checkout fixture and a core package. Inspection and language preview work across two tabs. Editing is planned.
 
 ## 1. Development baseline (complete)
 
@@ -18,9 +18,9 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 
 ## 3. Complete the first edit
 
-- Preview a different locale without changing the route or saved preference.
-- Save a single JSON translation and refresh the view. Reject invalid ICU and stale writes.
-- Automate the [first acceptance scenario](testing-strategy.md#first-acceptance-scenario).
+- [x] Preview a different locale without changing the route or saved preference.
+- [ ] Save a single JSON translation and refresh the view. Reject invalid ICU and stale writes.
+- [ ] Automate the [first acceptance scenario](testing-strategy.md#first-acceptance-scenario).
 
 **Exit criterion** The preview displays the saved value and the Git diff contains only the intended change.
 
