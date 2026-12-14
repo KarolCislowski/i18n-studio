@@ -1,3 +1,5 @@
+import type { NextConfig } from 'next'
+
 export type StudioView = { name: string; path: string }
 export type ClientConfig = {
   appOrigin: string
@@ -8,4 +10,16 @@ export type ClientConfig = {
 export type StudioConfig = ClientConfig & { messages: string; studioPort?: number }
 export function defineConfig(config: StudioConfig): StudioConfig {
   return config
+}
+
+type Rules = NonNullable<NonNullable<NextConfig['turbopack']>['rules']>
+
+export function studioRules(): Rules {
+  if (process.env.NODE_ENV !== 'development' || !process.env.I18N_STUDIO_ORIGIN) return {}
+  return {
+    '*.{tsx,jsx}': {
+      condition: { all: ['development', { not: 'foreign' }, { content: /next-intl/ }] },
+      loaders: ['i18n-studio/loader'],
+    },
+  }
 }

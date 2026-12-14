@@ -13,9 +13,8 @@ it('omits inspection metadata by default', () => {
   expect(renderToStaticMarkup(<Checkout locale="sv" />)).not.toContain('data-i18n-key')
 })
 
-it('renders an empty cart variant with its own key and no payment actions', () => {
-  const html = renderToStaticMarkup(<Checkout locale="pl" inspect empty />)
-  expect(html).toContain('views.checkout.empty')
+it('renders an empty cart variant with no payment actions', () => {
+  const html = renderToStaticMarkup(<Checkout locale="pl" empty />)
   expect(html).toContain('Twój koszyk jest pusty')
   expect(html).not.toContain('<button')
 })

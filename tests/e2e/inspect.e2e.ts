@@ -15,6 +15,8 @@ async function openCheckout(page: Page) {
 test('inspects identical server and client labels independently', async ({ page }) => {
   const checkout = await openCheckout(page)
   const labels = checkout.getByRole('button', { name: 'Betala', exact: true })
+  await expect(labels.first()).toHaveAttribute('data-i18n-key', 'ui.checkout.pay')
+  await expect(labels.last()).toHaveAttribute('data-i18n-key', 'ui.common.pay')
   await expect(labels).toHaveCount(2)
   const toggle = page.getByRole('button', { name: 'Inspect translations' })
   await toggle.click()

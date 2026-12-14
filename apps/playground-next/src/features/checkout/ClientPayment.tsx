@@ -1,15 +1,14 @@
 'use client'
 
+import { createTranslator } from 'next-intl'
+
 export default function ClientPayment({
-  label,
-  marker,
+  locale,
+  common,
 }: {
-  label: string
-  marker: { 'data-i18n-key'?: string }
+  locale: string
+  common: { pay: string }
 }) {
-  return (
-    <button type="button" {...marker}>
-      {label}
-    </button>
-  )
+  const t = createTranslator({ locale, messages: { ui: { common } }, namespace: 'ui.common' })
+  return <button type="button">{t('pay')}</button>
 }

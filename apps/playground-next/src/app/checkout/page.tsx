@@ -9,7 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const { default: Inspection } = await import('../../features/inspection')
   return (
     <>
-      <Checkout locale={locale} inspect empty={empty} />
+      <Checkout locale={locale} empty={empty} />
       <Inspection mode={mode} profileLocale={profile.locale} origin={origin} locale={locale} />
     </>
   )

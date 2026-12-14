@@ -38,12 +38,41 @@ Add the following script to package.json and run `pnpm dev:i18n`. The app hostna
 }
 ```
 
+## Enable automatic inspection for next-intl
+
+For Next.js with Turbopack, install TypeScript 5.4 or newer in your development environment and add the following rule to `next.config.ts`. If you already have rules, merge them and keep any existing loaders for the same glob.
+
+```ts
+import { studioRules } from 'i18n-studio'
+import type { NextConfig } from 'next'
+
+export default {
+  turbopack: { rules: studioRules() },
+} satisfies NextConfig
+```
+
+Restart `pnpm dev:i18n` after changing the config. The loader runs on local TSX and JSX files in Studio development. It recognizes named imports of `createTranslator` and `useTranslations` from `next-intl` and `getTranslations` from `next-intl/server`, including aliased imports. Assign the translator to a local `const` and use literal keys and namespaces.
+
+```tsx
+const t = useTranslations('checkout')
+const title = t('title')
+return (
+  <section>
+    <h1>{title}</h1>
+    <button>{t('pay')}</button>
+  </section>
+)
+```
+
+The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. The translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
+
 ## Connect a route
 
 In a Server Component, pass the app's profile locale and supported locales to `getStudioLanguage`. Use the resulting locale wherever the app resolves messages, including the document language. This minimal `src/app/checkout/page.tsx` example uses a fixed English profile.
 
 ```tsx
 import { getStudioLanguage } from 'i18n-studio/next'
+import { createTranslator } from 'next-intl'
 import en from '../../messages/en.json'
 import de from '../../messages/de.json'
 
@@ -51,12 +80,13 @@ export default async function Checkout() {
   const profileLocale = 'en'
   const catalogs = { en, de }
   const { origin, locale, mode } = await getStudioLanguage(profileLocale, ['en', 'de'] as const)
-  const title = catalogs[locale].checkout.title
+  const t = createTranslator({ locale, messages: catalogs[locale] })
+  const title = t('checkout.title')
   if (process.env.NODE_ENV !== 'development' || !origin) return <h1>{title}</h1>
   const { Inspection } = await import('i18n-studio/client')
   return (
     <>
-      <h1 data-i18n-key="checkout.title">{title}</h1>
+      <h1>{title}</h1>
       <Inspection
         origin={origin}
         locale={locale}

@@ -8,6 +8,8 @@ The CLI loads `i18n-studio.config.ts` from the application directory, validates 
 
 `pnpm dev:i18n` supplies the Studio origin to the Next.js development server. Checkout loads the inspection bridge only in development with this origin configured. The bridge listens for clicks in the capture phase while inspection is active. It reads the closest marked key, looks up the raw messages in the supplied catalogs and sends a selection to the parent window or external opener with `postMessage`.
 
+The playground calls `studioRules()` in its Next.js configuration. During Studio development, Turbopack runs `i18n-studio/loader` on local TSX and JSX files containing `next-intl`. The loader uses the optional TypeScript peer dependency to resolve local bindings within one file. It inserts a key attribute into the opening tag without adding wrapper elements or changing the translation call. Ambiguous cases stay unmarked. See the [integration guide](../packages/cli/README.md#enable-automatic-inspection-for-next-intl) for supported patterns.
+
 Studio embeds the application in an iframe by default. The bridge reports marked keys on mount, DOM updates and resize. Choosing a key in Studio scrolls its first visible match into view and activates inspection. Both directions check the expected origin and window reference.
 
 Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. Only the Studio development server accesses the catalog files for editing.

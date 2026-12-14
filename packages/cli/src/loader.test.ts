@@ -1,0 +1,61 @@
+import { expect, it } from 'vitest'
+import instrument from './loader'
+
+it.each([
+  [
+    "import {createTranslator} from 'next-intl'",
+    'createTranslator({locale,messages})',
+    'ui.checkout.pay',
+  ],
+  ["import {useTranslations as translate} from 'next-intl'", "translate('ui.common')", 'pay'],
+  [
+    "import {getTranslations} from 'next-intl/server'",
+    "await getTranslations({locale,namespace:'ui.common'})",
+    'pay',
+  ],
+])('tracks literal keys from %s', (imports, factory, key) => {
+  const code = `${imports}
+ async function Payment(){
+ const t = ${factory}
+ return <button type="button">{t('${key}', {count:1})}</button>
+ }`
+  const expected = key === 'pay' ? 'ui.common.pay' : key
+  const result = instrument(code)
+  expect(result).toBe(code.replace('<button', '<button data-i18n-key={"' + expected + '"}'))
+  expect(instrument(result)).toBe(result)
+})
+
+it('preserves explicit markers and skips ambiguous or unrelated expressions', () => {
+  const code = `import {useTranslations} from 'next-intl'
+ const t=useTranslations()
+ const dynamic=useTranslations(name)
+ function other(t){return <b>{t('wrong')}</b>}
+ const content=<>
+ <b data-i18n-key="override">{t('a')}</b>
+ <b>{t(key)}</b><b>{dynamic('key')}</b>
+ <b>{t('a')} {t('b')}</b>
+ <Label>{t('a')}</Label>
+ <input placeholder={t('a')} />
+ </>`
+  expect(instrument(code)).toBe(code)
+})
+
+it('handles multiple translators without changing text or markup structure', () => {
+  const source = `'use client'
+ import {useTranslations} from "next-intl"
+ const a=useTranslations('one'), b=useTranslations('two')
+ const buttons=<><button>{a('pay')}</button><button>{b('pay')}</button></>`
+  expect(instrument(source)).toContain(
+    '<button data-i18n-key={"one.pay"}>{a(\'pay\')}</button><button data-i18n-key={"two.pay"}>{b(\'pay\')}</button>',
+  )
+})
+
+it('resolves a local constant label while leaving mutable and shadowed values alone', () => {
+  const source = `import {useTranslations} from 'next-intl'
+ const t=useTranslations('cart')
+ const title=t('title')
+ let changing=t('total')
+ function other(title){return <b>{title}</b>}
+ const content=<><h1>{title}</h1><p>{changing}</p></>`
+  expect(instrument(source)).toBe(source.replace('<h1>', '<h1 data-i18n-key={"cart.title"}>'))
+})

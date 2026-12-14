@@ -18,7 +18,8 @@
     "./bridge": "./dist/bridge.js",
     "./next": "./dist/next.js",
     "./client": "./dist/client.js",
-    "./inspection.css": "./dist/inspection.css"
+    "./inspection.css": "./dist/inspection.css",
+    "./loader": "./dist/loader.js"
   },
   "scripts": {
     "build": "tsc && node build.mjs",
@@ -27,11 +28,18 @@
   },
   "peerDependencies": {
     "next": ">=16",
-    "react": ">=19"
+    "react": ">=19",
+    "typescript": ">=5.4"
   },
   "devDependencies": {
     "@i18n-studio/studio": "workspace:*",
     "next": "^16",
-    "react": "^19"
+    "react": "^19",
+    "typescript": "^6"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   }
 }

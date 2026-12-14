@@ -45,6 +45,8 @@ Use **Refresh translations** to rescan the catalogs after external changes. The 
 
 The [Next.js integration guide](packages/cli/README.md) shows how to build a local package, configure views and languages, and connect a route. The playground uses the same package. See its [configuration](apps/playground-next/i18n-studio.config.ts) and [inspection wrapper](apps/playground-next/src/features/inspection/index.tsx).
 
+The playground uses [automatic next-intl inspection](packages/cli/README.md#enable-automatic-inspection-for-next-intl). The two payment buttons use ordinary translation calls. Studio identifies their keys from the code during development.
+
 Choose **Empty cart** in the sidebar to preview `/checkout?cart=empty`. Switch the key filter to **View** to see how the visible messages change. Choose **Checkout** to return to the original page.
 
 ## Development
