@@ -13,5 +13,9 @@ it.each(['production', 'test', 'development'])('leaves normal %s builds unchange
 it('only adds a local JSX rule for a Studio development server', () => {
   vi.stubEnv('NODE_ENV', 'development')
   vi.stubEnv('I18N_STUDIO_ORIGIN', 'http://localhost:4400')
-  expect(studioRules()).toMatchObject({ '*.{tsx,jsx}': { loaders: ['i18n-studio/loader'] } })
+  expect(studioRules()).toMatchObject({
+    '*.{tsx,jsx}': {
+      loaders: [{ loader: 'i18n-studio/loader', options: { root: process.cwd() } }],
+    },
+  })
 })

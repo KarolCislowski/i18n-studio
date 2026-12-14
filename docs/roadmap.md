@@ -31,6 +31,7 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 - [x] Add view variants using configured paths and query strings.
 - [x] Infer static next-intl keys in native JSX elements during Studio development.
 - [x] Discover hardcoded JSX text and create keys from the preview or sidebar.
+- [x] Review and apply a JSX replacement at the selected source location together with a new catalog entry.
 
 ## Later exploration
 

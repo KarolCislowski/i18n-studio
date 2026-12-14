@@ -1,3 +1,4 @@
+import { replacement } from './jsx'
 import { expect, it } from 'vitest'
 import instrument from './loader'
 
@@ -77,4 +78,50 @@ it('skips prices, dynamic values, non-copy elements and explicit opt-outs', () =
  <div contentEditable>Draft</div><Button>Label</Button>
  </>`
   expect(instrument(source)).toBe(source)
+})
+
+it('identifies repeated literals by project-relative file, line and offset', () => {
+  const source = '<><b>Same</b>\n<b>Same</b></>'
+  const output = instrument.call(
+    { resourcePath: '/app/src/page.tsx', getOptions: () => ({ root: '/app' }) },
+    source,
+  )
+  expect(output).toContain('src/page.tsx')
+  expect(output).not.toContain('/app/')
+  expect(output).toContain('line\\":2')
+  expect(output).toContain('offset\\":17')
+})
+
+it('changes only the selected literal with a scoped translator and escapes keys', () => {
+  const source = `import {useTranslations as useT} from 'next-intl'
+ function Card(){const copy=useT('cart');return <><b>Same</b><b>Same</b></>}`
+  const result = replacement(source, source.lastIndexOf('Same'), "cart.it's")
+  expect(result?.updated).toBe(source.replace('Same</b></>', "{copy('it\\'s')}</b></>"))
+  expect(replacement(source, source.lastIndexOf('Same'), 'other.pay')).toBeUndefined()
+})
+it.each([
+  'const t=other()',
+  'const a=useTranslations(), b=useTranslations()',
+  'const t=useTranslations(dynamic)',
+])('refuses uncertain bindings %s', (init) => {
+  const source = `import {useTranslations} from 'next-intl'
+ function Card(){${init};return <b>Same</b>}`
+  expect(replacement(source, source.indexOf('Same'), 'cart.pay')).toBeUndefined()
+})
+
+it('never reuses a translator shadowed by a parameter', () => {
+  const source = `import {createTranslator} from 'next-intl'
+ const t=createTranslator({locale,messages})
+ function Card(t){return <b>Same</b>}`
+  expect(replacement(source, source.indexOf('Same'), 'cart.pay')).toBeUndefined()
+})
+
+it('preserves indentation around a multiline literal', () => {
+  const source = `import {useTranslations} from 'next-intl'
+ const t=useTranslations()
+ const el=<p>
+   Free shipping
+ </p>`
+  const updated = replacement(source, source.indexOf('Free shipping'), 'shipping')?.updated
+  expect(updated).toBe(source.replace('Free shipping', "{t('shipping')}"))
 })

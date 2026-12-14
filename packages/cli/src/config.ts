@@ -19,7 +19,7 @@ export function studioRules(): Rules {
   return {
     '*.{tsx,jsx}': {
       condition: { all: ['development', { not: 'foreign' }] },
-      loaders: ['i18n-studio/loader'],
+      loaders: [{ loader: 'i18n-studio/loader', options: { root: process.cwd() } }],
     },
   }
 }

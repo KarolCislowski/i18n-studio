@@ -5,6 +5,7 @@ if (!process.argv.includes('--integration')) {
     recursive: true,
     filter: (source) => !source.endsWith('/server'),
   })
+  rmSync('dist/server', { recursive: true, force: true })
   cpSync('../../apps/studio/dist/server', 'dist/server', { recursive: true })
 }
 cpSync('src/inspection.css', 'dist/inspection.css')

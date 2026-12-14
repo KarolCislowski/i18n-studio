@@ -4,9 +4,10 @@ import { projectHtml, resolveProject } from './server/project.ts'
 import playground from '../playground-next/i18n-studio.config.ts'
 import { resolve } from 'node:path'
 
-const project = resolveProject(resolve(import.meta.dirname, '../playground-next'), playground)
+const root = resolve(import.meta.dirname, '../playground-next')
+const project = resolveProject(root, playground)
 export default defineConfig({
-  ssr: { noExternal: true },
+  ssr: { noExternal: true, external: ['typescript'] },
   plugins: [
     {
       name: 'studio-catalog',
@@ -16,7 +17,7 @@ export default defineConfig({
         if (origin)
           server.middlewares.use(
             '/api/catalog',
-            catalogApi(project.directory, origin, Object.keys(project.client.languages)),
+            catalogApi(project.directory, origin, Object.keys(project.client.languages), root),
           )
       },
       transformIndexHtml(html) {

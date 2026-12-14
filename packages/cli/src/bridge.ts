@@ -1,3 +1,4 @@
+import { isLocation, type Candidate } from './location.js'
 import { studioWindow } from './studioWindow.js'
 export type Connection = { origin: string; locale: string; catalogs: Record<string, unknown> }
 function readValues(key: string, catalogs: Connection['catalogs']) {
@@ -16,7 +17,7 @@ function readValues(key: string, catalogs: Connection['catalogs']) {
   return values
 }
 
-function staticCopy(node: HTMLElement) {
+function staticCopy(node: HTMLElement): Candidate | undefined {
   if (
     !node.hasAttribute('data-i18n-static') ||
     node.isContentEditable ||
@@ -25,7 +26,18 @@ function staticCopy(node: HTMLElement) {
     !node.checkVisibility({ visibilityProperty: true, opacityProperty: true })
   )
     return
-  return node.textContent?.trim()
+  const text = node.textContent?.trim()
+  if (!text) return
+  const marker = node.dataset.i18nStatic
+  if (marker) {
+    try {
+      const location: unknown = JSON.parse(marker)
+      if (isLocation(location)) return { text, location }
+    } catch {
+      /* Allow a catalog-only entry for invalid metadata. */
+    }
+  }
+  return { text }
 }
 
 export function connectStudio({ origin, locale, catalogs }: Connection) {
@@ -45,13 +57,12 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
           .filter(Boolean),
       ),
     ]
-    const texts = [
-      ...new Set(
-        Array.from(document.querySelectorAll<HTMLElement>('[data-i18n-static]'), staticCopy).filter(
-          Boolean,
-        ),
-      ),
-    ]
+    const candidates = new Map<string, Candidate>()
+    for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-static]')) {
+      const candidate = staticCopy(node)
+      if (candidate) candidates.set(JSON.stringify(candidate.location ?? candidate.text), candidate)
+    }
+    const texts = [...candidates.values()]
     host.postMessage({ type: 'i18n:keys', keys, texts }, origin)
   }
   function inspect(active: boolean) {

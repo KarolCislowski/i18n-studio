@@ -10,7 +10,7 @@ async function run() {
   const [command, ...args] = parseCommand(process.argv.slice(2))
   const project = await loadProject(process.cwd())
   const { origin, directory, client, studioPort } = project
-  const catalog = catalogApi(directory, origin, Object.keys(client.languages))
+  const catalog = catalogApi(directory, origin, Object.keys(client.languages), process.cwd())
   const root = join(import.meta.dirname, '../studio')
   const index = projectHtml(readFileSync(join(root, 'index.html'), 'utf8'), client)
   const assets = new Map(

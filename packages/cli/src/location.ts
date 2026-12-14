@@ -1,0 +1,28 @@
+export type SourceLocation = { path: string; line: number; offset: number; revision: string }
+export type Candidate = { text: string; location?: SourceLocation }
+
+export function isLocation(input: unknown): input is SourceLocation {
+  return (
+    !!input &&
+    typeof input === 'object' &&
+    'path' in input &&
+    typeof input.path === 'string' &&
+    'line' in input &&
+    Number.isSafeInteger(input.line) &&
+    'offset' in input &&
+    Number.isSafeInteger(input.offset) &&
+    'revision' in input &&
+    typeof input.revision === 'string' &&
+    /^[a-f0-9]{64}$/.test(input.revision)
+  )
+}
+export function isCandidate(input: unknown): input is Candidate {
+  return (
+    !!input &&
+    typeof input === 'object' &&
+    'text' in input &&
+    typeof input.text === 'string' &&
+    !!input.text.trim() &&
+    (!('location' in input) || isLocation(input.location))
+  )
+}

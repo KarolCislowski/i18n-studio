@@ -1,11 +1,12 @@
+import type { Candidate } from '../../shared/candidate'
 import { Plus } from 'lucide-react'
 
 export function HardcodedText({
   texts,
   onAdd,
 }: {
-  texts: string[]
-  onAdd: (text: string) => void
+  texts: Candidate[]
+  onAdd: (text: Candidate) => void
 }) {
   if (!texts.length) return null
   return (
@@ -16,12 +17,19 @@ export function HardcodedText({
       {texts.map((text) => (
         <button
           type="button"
-          key={text}
+          key={JSON.stringify(text.location ?? text.text)}
           title="Create a translation key"
           onClick={() => onAdd(text)}
         >
           <Plus />
-          <span>{text}</span>
+          <span>
+            {text.text}
+            {text.location && (
+              <small>
+                {text.location.path}:{text.location.line}
+              </small>
+            )}
+          </span>
         </button>
       ))}
     </div>

@@ -1,3 +1,4 @@
+import type { Candidate } from '../../shared/candidate'
 import { useState, useEffect, useCallback } from 'react'
 import { listCatalog, type CatalogRow } from '../../shared/catalog'
 import type { NewMessage, CreateDraft } from './CreateDialog'
@@ -37,8 +38,8 @@ export function useExplorer() {
     })
   }
   const addStatic = useCallback(
-    (sourceText: string, locale: string) =>
-      setDialog((current) => current ?? { key: '', locale, sourceText }),
+    (candidate: Candidate, locale: string) =>
+      setDialog((current) => current ?? { key: '', locale, candidate }),
     [],
   )
   return {

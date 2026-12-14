@@ -1,3 +1,4 @@
+import { isCandidate, type Candidate } from '../../shared/candidate'
 import { useEffect, useRef, useState } from 'react'
 import { isLanguageState, type LanguageState } from '../language-preview'
 import { isSelection, type Selection } from '../inspector'
@@ -6,7 +7,7 @@ import { project } from '../../shared/project'
 import { locales } from '../../shared/languages'
 const origin = project.appOrigin
 
-export function usePreview(onStatic: (text: string, locale: string) => void) {
+export function usePreview(onStatic: (text: Candidate, locale: string) => void) {
   const [route, setRoute] = useState(project.views[0].path)
   const url = origin + route
   const frame = useRef<HTMLIFrameElement>(null)
@@ -17,7 +18,7 @@ export function usePreview(onStatic: (text: string, locale: string) => void) {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [language, setLanguage] = useState<LanguageState | null>(null)
   const [active, setActive] = useState(false)
-  const [texts, setTexts] = useState<string[]>([])
+  const [texts, setTexts] = useState<Candidate[]>([])
   const [keys, setKeys] = useState<string[]>([])
   const [error, setError] = useState('')
   function send(data: unknown) {
@@ -73,9 +74,7 @@ export function usePreview(onStatic: (text: string, locale: string) => void) {
           data.keys.every((key) => typeof key === 'string')
         ) {
           setTexts(
-            'texts' in data &&
-              Array.isArray(data.texts) &&
-              data.texts.every((text) => typeof text === 'string' && text.trim())
+            'texts' in data && Array.isArray(data.texts) && data.texts.every(isCandidate)
               ? data.texts
               : [],
           )
@@ -87,8 +86,7 @@ export function usePreview(onStatic: (text: string, locale: string) => void) {
         if (
           data.type === 'i18n:static' &&
           'text' in data &&
-          typeof data.text === 'string' &&
-          data.text.trim() &&
+          isCandidate(data.text) &&
           'locale' in data &&
           typeof data.locale === 'string' &&
           locales.includes(data.locale)

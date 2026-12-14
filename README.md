@@ -43,9 +43,13 @@ Use **Refresh translations** to rescan the catalogs after external changes. The 
 
 ## Find hardcoded text
 
-Open **Checkout** and turn on **Inspect**. A dashed amber outline marks **Free shipping**. Click the text in the preview or choose it under **Hardcoded text** in the sidebar. The dialog starts with the visible text and the preview language. Enter a key such as `views.checkout.shipping`, review the translation for that language and choose **Create**.
+Open **Checkout** and turn on **Inspect**. A dashed amber outline marks **Free shipping**. Click it or choose its source location under **Hardcoded text**. The dialog shows the component path and line number.
 
-This writes one catalog entry. Replace the literal in the component with `{t('views.checkout.shipping')}` to connect the new key. Until then, the text stays on the list. Use **Missing** to fill in other languages.
+1. Enter `views.checkout.shipping`. With the Swedish profile, change the text to `Fri frakt`.
+2. Choose **Preview changes**. Review the proposed `<small>{t('views.checkout.shipping')}</small>` and the entry for `sv.json`. **Back** lets you revise the draft. **Cancel** leaves both files unchanged.
+3. Choose **Apply changes** to update the component and the selected catalog. Check the refreshed view and the Git diff, then use **Missing** to add the Polish translation.
+
+Choose **Create** instead to write the catalog entry alone. This is also available when Studio cannot identify a suitable translator.
 
 ## Use Studio in another app
 

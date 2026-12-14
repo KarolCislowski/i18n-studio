@@ -70,7 +70,14 @@ The inspector receives `checkout.title` and `checkout.pay` even if both strings 
 
 The same rule detects text like `<button>Continue</button>` or `<p>{'Free shipping'}</p>` even in files without a translator. It checks a single literal child of a native element. Mixed content, dynamic expressions, attributes, code blocks, editable regions and numeric prices such as `99 SEK` are skipped. Use `translate="no"` on a subtree to exclude intentional literals such as brand names.
 
-Visible candidates appear under **Hardcoded text** once per distinct string. Turn on **Inspect** for dashed amber outlines. Select a candidate in either location to prefill the creation dialog. Check the language before saving because the literal can be in a different language from the active preview. Creating a key only writes to the selected JSON catalog. Replace the literal with a translation call in your component to finish the migration.
+**Hardcoded text** lists visible candidates by source location. Repeated renders of one location share a row. Turn on **Inspect** for dashed amber outlines. Select a row or click an outlined element, enter a full key and review the language and translation.
+
+- **Create** adds one catalog entry and leaves the component unchanged.
+- **Preview changes** shows the JSX before and after the edit, plus the key and value for the selected catalog. **Apply changes** writes both files. Use **Back** to edit the draft or **Cancel** to discard it.
+
+Automatic replacement requires one matching translator already in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use plain messages without ICU arguments. Studio does not add imports, hooks or props. For dynamic namespaces, ambiguous bindings or components without a translator, use **Create** and wire the key manually.
+
+If either file changes after review, refresh the preview and review again. Only the selected locale receives the new key. Use **Missing** to fill in other locales before relying on them.
 
 ## Connect a route
 

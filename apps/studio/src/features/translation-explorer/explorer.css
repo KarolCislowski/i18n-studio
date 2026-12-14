@@ -144,3 +144,50 @@ dialog .source-hint {
   color: var(--muted);
   font-size: 13px;
 }
+.static-copy small,
+.source-path {
+  display: block;
+  color: var(--muted);
+  font: 11px/1.5 monospace;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+dialog fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+dialog footer {
+  flex-wrap: wrap;
+}
+dialog:has(.source-path) {
+  width: min(540px, 95vw);
+}
+dialog:has(.change-preview) label {
+  margin: 8px 0;
+}
+.change-preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.change-preview :is(del, ins) {
+  display: block;
+  padding: 8px;
+  text-decoration: none;
+}
+.change-preview del {
+  background: #ffebed;
+  color: #942334;
+}
+.change-preview ins {
+  background: #e2f6ec;
+  color: #155d41;
+}
+.change-preview del:before {
+  content: '− ';
+}
+.change-preview ins:before {
+  content: '+ ';
+}

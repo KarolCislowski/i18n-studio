@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -303,5 +304,80 @@ test('discovers hardcoded text and creates a catalog key only after confirmation
     await expect(list).toHaveCount(0)
   } finally {
     writeFileSync(path, before)
+  }
+})
+
+test('reviews a specific JSX change and rejects stale source and catalogs before applying', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const root = 'apps/playground-next/.next-e2e/site/src/'
+  const file = root + 'features/checkout/index.tsx'
+  const catalog = root + 'shared/i18n/sv.json'
+  const original = readFileSync(file, 'utf8')
+  const messages = readFileSync(catalog, 'utf8')
+  const dialog = page.getByRole('dialog')
+  async function review() {
+    await page
+      .getByRole('region', { name: 'Hardcoded text' })
+      .getByRole('button', { name: /Free shipping/ })
+      .click()
+    await expect(dialog).toContainText(
+      'src/features/checkout/index.tsx:' +
+        original.slice(0, original.indexOf('Free shipping')).split('\n').length,
+    )
+    await dialog.getByLabel('Key').fill('views.checkout.shipping')
+    await dialog.getByLabel('Translation').fill('Fri frakt')
+    await dialog.getByRole('button', { name: 'Preview changes' }).click()
+    await expect(dialog).toContainText("<small>{t('views.checkout.shipping')}</small>")
+  }
+  const apply = dialog.getByRole('button', { name: 'Apply changes' })
+  try {
+    const response = page.waitForResponse(
+      (res) =>
+        res.url().endsWith('/api/catalog') && res.request().postDataJSON()?.operation === 'extract',
+    )
+    await review()
+    const preview = await response
+    const { token, revision } = await preview.json()
+    const tampered = await page.request.post('/api/catalog', {
+      headers: { Origin: new URL(page.url()).origin },
+      data: { ...preview.request().postDataJSON(), token, revision, value: 'Different value' },
+    })
+    expect(tampered.status()).toBe(403)
+    expect(readFileSync(file, 'utf8')).toBe(original)
+    expect(readFileSync(catalog, 'utf8')).toBe(messages)
+    writeFileSync(catalog, messages + '\n')
+    await apply.click()
+    await expect(dialog.getByRole('alert')).toContainText(/catalog changed/i)
+    expect(readFileSync(file, 'utf8')).toBe(original)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    writeFileSync(catalog, messages)
+    await review()
+    writeFileSync(file, original + '\n')
+    await apply.click()
+    await expect(dialog.getByRole('alert')).toContainText(/source changed/i)
+    expect(readFileSync(catalog, 'utf8')).toBe(messages)
+    expect(readFileSync(file, 'utf8')).toBe(original + '\n')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    writeFileSync(file, original)
+    await expect(frame.getByText('Free shipping')).toHaveAttribute(
+      'data-i18n-static',
+      new RegExp(createHash('sha256').update(original).digest('hex')),
+    )
+    await review()
+    await apply.click()
+    await expect(dialog).toBeHidden()
+    expect(readFileSync(file, 'utf8')).toBe(
+      original.replace('Free shipping', "{t('views.checkout.shipping')}"),
+    )
+    expect(JSON.parse(readFileSync(catalog, 'utf8')).views.checkout.shipping).toBe('Fri frakt')
+    await expect(frame.getByText('Fri frakt')).toHaveAttribute(
+      'data-i18n-key',
+      'views.checkout.shipping',
+    )
+  } finally {
+    writeFileSync(file, original)
+    writeFileSync(catalog, messages)
   }
 })
