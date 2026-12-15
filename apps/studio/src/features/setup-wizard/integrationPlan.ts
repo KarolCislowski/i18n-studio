@@ -1,5 +1,5 @@
-import type { ProfileLookup } from '../../../server/setup/profileLookups'
-import { profileAdapter } from './profileAdapter'
+import type { ProfileFunction } from '../../../server/setup/profileFunctions'
+import { profileAdapter, profileWriterAdapter } from './profileAdapter'
 import { dependencyPlan } from './dependencyPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import type { LanguagePolicy } from './resolveLanguage'
@@ -18,7 +18,7 @@ type IntegrationPlan = {
   files: FileProposal[]
 }
 
-export type SetupPolicy = LanguagePolicy & { profileLookup?: string }
+export type SetupPolicy = LanguagePolicy & { profileLookup?: string; profileWriter?: string }
 
 export function requestSource({ locales, defaultLocale, strategy }: LanguagePolicy) {
   const profile = strategy === 'profile'
@@ -58,7 +58,8 @@ const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
 function proposals(
   project: ProjectReport,
   policy: LanguagePolicy,
-  lookup?: ProfileLookup,
+  lookup?: ProfileFunction,
+  writer?: ProfileFunction,
 ): FileProposal[] {
   const base = project.directories[0] === 'src/app' ? 'src/shared/i18n' : 'shared/i18n'
   const { configs, layout, layoutSource, configSource } = project.integration
@@ -92,6 +93,12 @@ function proposals(
       path: base + '/getProfileLocale.ts',
       action: 'Create',
       content: profileAdapter(lookup),
+    })
+  if (writer)
+    files.push({
+      path: base + '/saveProfileLocale.ts',
+      action: 'Create',
+      content: profileWriterAdapter(writer, policy.locales),
     })
   for (const tag of policy.locales)
     files.push({ path: base + '/' + tag + '.json', action: 'Create', content: '{}\n' })
@@ -131,6 +138,9 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
   const { integration, intl } = project
   const notes: string[] = []
   const lookup = project.profileLookups.find((item) => item.id === policy.profileLookup)
+  const writer = project.profileWriters.find((item) => item.id === policy.profileWriter)
+  if (policy.profileWriter !== undefined && (!writer || !lookup || policy.strategy !== 'profile'))
+    notes.push('Select the current profile read and save functions again.')
   if (policy.profileLookup !== undefined && (!lookup || policy.strategy !== 'profile'))
     notes.push('The selected profile function changed. Go back and choose it again.')
   if (policy.strategy === 'url')
@@ -163,6 +173,10 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
     notes.push(
       'Connect getProfileLocale.ts to your authenticated server session. Until then, requests use the remembered language, browser preferences or the default language.',
     )
+  if (writer)
+    notes.push(
+      `Confirm that ${writer.name}(locale) in ${writer.path} checks the current session and saves only that user’s preference. Call saveProfileLocale from your settings form after an explicit choice. Studio never calls it.`,
+    )
   if (integration.aliases)
     notes.push('Existing path aliases stay unchanged. The request module uses relative imports.')
   if (project.routingFiles.length)
@@ -171,7 +185,7 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
     notes.push(
       'Locate the root layout for each route group and connect NextIntlClientProvider manually.',
     )
-  return { command, dependency, notes, files: proposals(project, policy, lookup) }
+  return { command, dependency, notes, files: proposals(project, policy, lookup, writer) }
 }
 
 export function canApply(report: ProjectReport, files: FileProposal[]) {

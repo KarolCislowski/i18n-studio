@@ -195,7 +195,7 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
   mkdirSync(join(cwd, 'server'))
   writeFileSync(
     join(cwd, 'server/session.ts'),
-    "throw Error('do not run'); export async function getUserLocale():Promise<string|null>{ return null }",
+    "throw Error('do not run'); export async function getUserLocale():Promise<string|null>{ return null }\nexport async function saveUserLocale(locale:string):Promise<boolean>{return false}",
   )
   const before = readdirSync(cwd, { recursive: true })
   const home = mkdtempSync(join(tmpdir(), 'studio-home-'))
@@ -282,9 +282,16 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     await page.getByRole('radio', { name: /User profile/ }).check()
     const lookup = page.getByLabel('Profile language function')
     await expect(lookup).toHaveValue('')
+    const writer = page.getByLabel('Save profile language')
+    await expect(writer).toBeDisabled()
     await lookup.selectOption({ label: 'getUserLocale · server/session.ts' })
+    await expect(writer).toHaveValue('')
+    await writer.selectOption({ label: 'saveUserLocale · server/session.ts' })
     await page.getByLabel('Additional languages').fill('en-x-custom')
     await page.getByRole('button', { name: 'Review plan' }).click()
+    await page.getByText('shared/i18n/saveProfileLocale.ts', { exact: true }).click()
+    await expect(page.locator('details[open]')).toContainText('saveUserLocale as writeLocale')
+    await page.getByText('shared/i18n/saveProfileLocale.ts', { exact: true }).click()
     await page.getByText('shared/i18n/getProfileLocale.ts', { exact: true }).click()
     await expect(page.locator('details[open]')).toContainText('getUserLocale as readLocale')
     await page.getByRole('button', { name: 'Apply changes' }).click()

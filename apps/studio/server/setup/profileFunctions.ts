@@ -5,7 +5,7 @@ import { join, posix } from 'node:path'
 import type { TypeNode } from 'typescript'
 
 type Compiler = typeof import('typescript')
-export type ProfileLookup = { id: string; name: string; path: string; module: string }
+export type ProfileFunction = { id: string; name: string; path: string; module: string }
 
 function localeType(ts: Compiler, node: TypeNode | undefined) {
   if (!node) return false
@@ -24,9 +24,38 @@ function localeType(ts: Compiler, node: TypeNode | undefined) {
   )
 }
 
-function exportedLookups(ts: Compiler, path: string, source: string) {
+function exportedFunctions(ts: Compiler, path: string, source: string) {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
-  const names: string[] = []
+  const names: { name: string; kind: 'profileLookups' | 'profileWriters' }[] = []
+  function candidate(
+    name: string,
+    fn: import('typescript').FunctionDeclaration | import('typescript').ArrowFunction,
+  ) {
+    if (
+      !fn.parameters.length &&
+      localeType(ts, fn.type) &&
+      /^(get|read|load|fetch)[A-Za-z0-9_]*(locale|language)$/i.test(name)
+    )
+      names.push({ name, kind: 'profileLookups' })
+    const param = fn.parameters[0]
+    const type = fn.type
+    if (
+      /^(set|save|update)[A-Za-z0-9_]*(locale|language)$/i.test(name) &&
+      fn.parameters.length === 1 &&
+      param &&
+      ts.isIdentifier(param.name) &&
+      !param.questionToken &&
+      !param.dotDotDotToken &&
+      !param.initializer &&
+      param.type?.kind === ts.SyntaxKind.StringKeyword &&
+      type &&
+      ts.isTypeReferenceNode(type) &&
+      type.typeName.getText() === 'Promise' &&
+      type.typeArguments?.length === 1 &&
+      type.typeArguments[0]?.kind === ts.SyntaxKind.BooleanKeyword
+    )
+      names.push({ name, kind: 'profileWriters' })
+  }
   for (const statement of file.statements) {
     if (
       ts.isExpressionStatement(statement) &&
@@ -42,32 +71,23 @@ function exportedLookups(ts: Compiler, path: string, source: string) {
     )
       continue
     if (ts.isFunctionDeclaration(statement)) {
-      if (
-        statement.name &&
-        statement.body &&
-        !statement.asteriskToken &&
-        !statement.parameters.length &&
-        localeType(ts, statement.type)
-      )
-        names.push(statement.name.text)
+      if (statement.name && statement.body && !statement.asteriskToken)
+        candidate(statement.name.text, statement)
     } else if (statement.declarationList.flags & ts.NodeFlags.Const) {
       for (const { name, initializer } of statement.declarationList.declarations) {
-        if (
-          ts.isIdentifier(name) &&
-          initializer &&
-          ts.isArrowFunction(initializer) &&
-          !initializer.parameters.length &&
-          localeType(ts, initializer.type)
-        )
-          names.push(name.text)
+        if (ts.isIdentifier(name) && initializer && ts.isArrowFunction(initializer))
+          candidate(name.text, initializer)
       }
     }
   }
-  return names.filter((name) => /^(get|read|load|fetch)[A-Za-z0-9_]*(locale|language)$/i.test(name))
+  return names
 }
 
-export function profileLookups(root: string, app: string | undefined) {
-  const result: ProfileLookup[] = []
+export function profileFunctions(root: string, app: string | undefined) {
+  const result: { profileLookups: ProfileFunction[]; profileWriters: ProfileFunction[] } = {
+    profileLookups: [],
+    profileWriters: [],
+  }
   if (!app) return result
   const prefix = app === 'src/app' ? 'src/' : ''
   const base = prefix + 'shared/i18n'
@@ -82,7 +102,8 @@ export function profileLookups(root: string, app: string | undefined) {
     }
     const names = new Set(entries.map((entry) => entry.name))
     for (const entry of entries) {
-      if (remaining <= 0 || result.length >= 50) return
+      if (remaining <= 0 || result.profileLookups.length + result.profileWriters.length >= 50)
+        return
       const path = dir + entry.name
       if (
         entry.isDirectory() &&
@@ -113,12 +134,12 @@ export function profileLookups(root: string, app: string | undefined) {
         const source = readFileSync(file, 'utf8')
         if (!/locale|language/i.test(source)) continue
         compiler ??= createRequire(import.meta.url)('typescript') as Compiler
-        for (const name of exportedLookups(compiler, path, source)) {
+        for (const { name, kind } of exportedFunctions(compiler, path, source)) {
           const id = createHash('sha256')
             .update(JSON.stringify([path, name, source]))
             .digest('hex')
-          result.push({ path, name, id, module: posix.relative(base, path.slice(0, -3)) })
-          if (result.length >= 50) return
+          result[kind].push({ path, name, id, module: posix.relative(base, path.slice(0, -3)) })
+          if (result.profileLookups.length + result.profileWriters.length >= 50) return
         }
       } catch {
         // Unreadable modules and projects without the optional TypeScript peer use manual setup.

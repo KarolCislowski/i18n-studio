@@ -1,5 +1,8 @@
-import { profileLookups } from './profileLookups'
-import { profileAdapter } from '../../src/features/setup-wizard/profileAdapter'
+import { profileFunctions } from './profileFunctions'
+import {
+  profileAdapter,
+  profileWriterAdapter,
+} from '../../src/features/setup-wizard/profileAdapter'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { matches, projectFile } from './fileChanges'
@@ -43,6 +46,7 @@ function declaredIntl(root: string) {
 
 type FileStatus =
   | 'lookupMissing'
+  | 'writerMissing'
   | 'unconfigured'
   | 'matched'
   | 'edited'
@@ -51,12 +55,22 @@ type FileStatus =
   | 'invalid'
   | 'unverified'
 
-function fileStatus(root: string, change: Change): FileStatus {
+function fileStatus(
+  root: string,
+  change: Change,
+  bindings: ReturnType<typeof profileFunctions>,
+  locales: string[],
+): FileStatus {
   if (matches(root, change)) {
+    if (change.path.endsWith('/saveProfileLocale.ts'))
+      return bindings.profileWriters.some(
+        (item) => profileWriterAdapter(item, locales) === change.from,
+      )
+        ? 'matched'
+        : 'writerMissing'
     if (!change.path.endsWith('/getProfileLocale.ts')) return 'matched'
     if (change.from === profileAdapter()) return 'unconfigured'
-    const app = change.path.startsWith('src/') ? 'src/app' : 'app'
-    return profileLookups(root, app).some((item) => profileAdapter(item) === change.from)
+    return bindings.profileLookups.some((item) => profileAdapter(item) === change.from)
       ? 'matched'
       : 'lookupMissing'
   }
@@ -80,10 +94,22 @@ function fileStatus(root: string, change: Change): FileStatus {
 }
 
 export function verifyIntegration(root: string, changes: Change[]) {
+  const reader = changes.find((change) => change.path.endsWith('/getProfileLocale.ts'))
+  const bindings = profileFunctions(
+    root,
+    reader ? (reader.path.startsWith('src/') ? 'src/app' : 'app') : undefined,
+  )
+  const locales = changes.flatMap(({ path }) =>
+    path.endsWith('.json') ? [path.slice(path.lastIndexOf('/') + 1, -5)] : [],
+  )
+
   return {
     declared: declaredIntl(root),
     installed: installedIntl(root),
-    files: changes.map((change) => ({ path: change.path, status: fileStatus(root, change) })),
+    files: changes.map((change) => ({
+      path: change.path,
+      status: fileStatus(root, change, bindings, locales),
+    })),
   }
 }
 export type Verification = ReturnType<typeof verifyIntegration>

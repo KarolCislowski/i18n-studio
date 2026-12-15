@@ -57,7 +57,11 @@ export default function SetupWizard({
   const [preferred, setPreferred] = useState('')
   const [strategy, setStrategy] = useState<Strategy>('browser')
   const [profileLookup, setProfileLookup] = useState('')
-  const selection = strategy === 'profile' && profileLookup ? { profileLookup } : {}
+  const [profileWriter, setProfileWriter] = useState('')
+  const selection =
+    strategy === 'profile' && profileLookup
+      ? { profileLookup, ...(profileWriter ? { profileWriter } : {}) }
+      : {}
   const [submitted, setSubmitted] = useState(false)
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
@@ -251,7 +255,13 @@ export default function SetupWizard({
                   onStrategy={setStrategy}
                   lookups={report.profileLookups}
                   profileLookup={profileLookup}
-                  onProfileLookup={setProfileLookup}
+                  onProfileLookup={(value) => {
+                    setProfileLookup(value)
+                    setProfileWriter('')
+                  }}
+                  writers={report.profileWriters}
+                  profileWriter={profileWriter}
+                  onProfileWriter={setProfileWriter}
                 />
               )}
               {step === 2 && (

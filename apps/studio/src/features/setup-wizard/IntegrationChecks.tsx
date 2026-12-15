@@ -3,6 +3,7 @@ import type { Verification } from '../../../server/setup/verification'
 
 const labels = {
   matched: 'Matches preview',
+  writerMissing: 'Check save function',
   lookupMissing: 'Check session function',
   unconfigured: 'Connect your session',
   changed: 'Review changes',
@@ -65,6 +66,12 @@ export default function IntegrationChecks({
           </li>
         ))}
       </ul>
+      {files.some((file) => file.status === 'writerMissing') && (
+        <p>
+          Check the import in saveProfileLocale.ts. The selected server function must take one
+          language code and return a Promise of a boolean.
+        </p>
+      )}
       {files.some((file) => file.status === 'lookupMissing') && (
         <p>
           Studio could not find the selected function with its original signature. Check the import

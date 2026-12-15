@@ -3,7 +3,8 @@ export function validatedPolicy(input: unknown) {
     !input ||
     typeof input !== 'object' ||
     Object.keys(input).some(
-      (key) => !['strategy', 'defaultLocale', 'locales', 'profileLookup'].includes(key),
+      (key) =>
+        !['strategy', 'defaultLocale', 'locales', 'profileLookup', 'profileWriter'].includes(key),
     ) ||
     !('strategy' in input) ||
     (input.strategy !== 'browser' && input.strategy !== 'profile') ||
@@ -19,6 +20,9 @@ export function validatedPolicy(input: unknown) {
     (input.strategy !== 'profile' || typeof profileLookup !== 'string')
   )
     throw Error('Invalid profile lookup')
+  const profileWriter = 'profileWriter' in input ? input.profileWriter : undefined
+  if (profileWriter !== undefined && (!profileLookup || typeof profileWriter !== 'string'))
+    throw Error('Invalid profile writer')
   const locales: string[] = input.locales
   if (
     !locales.length ||
@@ -36,6 +40,7 @@ export function validatedPolicy(input: unknown) {
     throw Error('Invalid languages')
   return {
     ...(profileLookup !== undefined ? { profileLookup } : {}),
+    ...(profileWriter !== undefined ? { profileWriter } : {}),
     strategy: input.strategy,
     locales,
     defaultLocale: input.defaultLocale,

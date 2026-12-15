@@ -156,3 +156,33 @@ it('skips ambiguous imports when a JavaScript file shares the TypeScript module 
   writeFileSync(join(root, 'auth.js'), "throw Error('wrong module')")
   expect(analyzeProject(root).profileLookups).toEqual([])
 })
+
+it('separates typed profile writers from readers without evaluating server code', () => {
+  const root = fixture({ dependencies: { next: '16' } })
+  mkdirSync(join(root, 'app'))
+  writeFileSync(
+    join(root, 'auth.ts'),
+    `
+    throw Error('private data')
+    export async function saveUserLocale(locale:string):Promise<boolean>{return true}
+    export const updateLanguage = async (value:string):Promise<boolean> => false
+    export function setLocale(id:string,locale:string):Promise<boolean>{throw Error()}
+    export function setUserLocale(locale:string):Promise<void>{throw Error()}
+    export function saveLanguage(locale?:string):Promise<boolean>{throw Error()}
+    export function setLanguage(...locale:string[]):Promise<boolean>{throw Error()}
+    export function deleteLanguage(locale:string):Promise<boolean>{throw Error()}
+    export function getLanguage():string{return 'en'}
+  `,
+  )
+  writeFileSync(
+    join(root, 'user.ts'),
+    "'use client'; export async function setLocale(value:string):Promise<boolean>{return true}",
+  )
+  const report = analyzeProject(root)
+  expect(report.profileWriters).toMatchObject([
+    { name: 'saveUserLocale', path: 'auth.ts', module: '../../auth', id: expect.any(String) },
+    { name: 'updateLanguage', path: 'auth.ts' },
+  ])
+  expect(report.profileLookups.map((item) => item.name)).toEqual(['getLanguage'])
+  expect(JSON.stringify(report)).not.toContain('private data')
+})

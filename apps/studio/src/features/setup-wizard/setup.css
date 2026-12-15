@@ -623,3 +623,6 @@ button:disabled {
 .catalog-link a:hover {
   background: #3c3198;
 }
+.profile-lookup > div + div {
+  margin-top: 20px;
+}

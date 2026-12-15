@@ -344,3 +344,56 @@ it('rejects a modified request module even if it still contains a policy', () =>
   writeFileSync(file, readFileSync(file, 'utf8') + 'throw Error()')
   expect(session.configured).toBeNull()
 })
+
+it('requires explicit current profile bindings and checks the save helper across restart and undo', () => {
+  const root = fixture()
+  const file = join(root, 'auth.ts')
+  const reader = 'export function getLocale(): string | null { return null }'
+  const source =
+    reader +
+    "\nexport async function saveLocale(locale:string):Promise<boolean>{throw Error('not during setup')}"
+  writeFileSync(file, source)
+  const session = setupChanges(root)
+  const profile = {
+    ...policy,
+    strategy: 'profile',
+    profileLookup: session.report.profileLookups[0]!.id,
+  } as const
+  const path = 'shared/i18n/saveProfileLocale.ts'
+  expect(integrationPlan(session.report, profile).files.map((f) => f.path)).not.toContain(path)
+  const profileWriter = session.report.profileWriters[0]!.id
+  const selection = { ...profile, profileWriter }
+  const preview = integrationPlan(session.report, selection).files.find((f) => f.path === path)
+  expect(preview?.content).toContain("import { saveLocale as writeLocale } from '../../auth'")
+  expect(preview?.content).toContain("import 'server-only'")
+  expect(() => session.apply({ ...policy, profileWriter })).toThrow()
+  expect(() => session.apply({ ...policy, strategy: 'profile', profileWriter })).toThrow()
+  expect(() => session.apply({ ...profile, profileWriter: profile.profileLookup })).toThrow()
+  expect(() => session.apply({ ...profile, profileWriter: {} })).toThrow()
+  writeFileSync(file, source + '\n')
+  expect(() => session.apply(selection)).toThrow()
+  session.refresh()
+  expect(() =>
+    session.apply({ ...selection, profileLookup: session.report.profileLookups[0]!.id }),
+  ).toThrow()
+  session.apply({
+    ...profile,
+    profileLookup: session.report.profileLookups[0]!.id,
+    profileWriter: session.report.profileWriters[0]!.id,
+  })
+  const adapter = join(root, path)
+  expect(readFileSync(adapter, 'utf8')).toBe(preview?.content)
+  expect(readFileSync(join(root, 'shared/i18n/request.ts'), 'utf8')).not.toContain(
+    'saveProfileLocale',
+  )
+  const recovered = setupChanges(root)
+  expect(recovered.verification?.files).toContainEqual({ path, status: 'matched' })
+  writeFileSync(file, reader)
+  expect(recovered.verification?.files).toContainEqual({ path, status: 'writerMissing' })
+  writeFileSync(adapter, 'edited')
+  expect(() => recovered.undo()).toThrow()
+  writeFileSync(adapter, preview!.content)
+  recovered.undo()
+  expect(readdirSync(root)).not.toContain('shared')
+  expect(readFileSync(file, 'utf8')).toBe(reader)
+})

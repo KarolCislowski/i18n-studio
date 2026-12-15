@@ -51,6 +51,31 @@ Read the authenticated session for each request. Do not share a cached preferenc
 
 **Integration checks** shows **Connect your session** for an unchanged manual adapter. For a selected function, **Check session function** means the export could no longer be detected. Editing it triggers **Review changes** and blocks automatic undo. Studio never runs the lookup to verify it. Test a signed-in user and a guest at the same URL with conflicting profile and cookie preferences.
 
+### Save an explicit profile language choice
+
+**Save profile language** defaults to **Read only**. Select a detected **Profile language function** first. Then select your app’s server function for saving the language. Changing the reader clears the save selection. Review both imports before applying the plan.
+
+Studio looks for a named export such as `saveUserLocale(locale: string): Promise<boolean>` in the same locations as the reader. Names must start with set, save or update and end with Locale or Language. The function must take one required string and explicitly return `Promise<boolean>`. If no function matches, add a typed wrapper in your app and restart the wizard before applying.
+
+Your function must check the current session on every call, authorize the update and persist the choice for that user only. Return `true` after saving and `false` for guests or denied changes. Studio can check the signature but cannot verify authorization. Never accept a user ID from the language form.
+
+When you select a writer, Studio generates `saveProfileLocale.ts` beside the reader. Call it from your existing settings form’s server action. For example, in a module beside the generated helper you can use the following action.
+
+```ts
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { saveProfileLocale } from './saveProfileLocale'
+
+export async function changeLanguage(form: FormData) {
+  const saved = await saveProfileLocale(form.get('locale'))
+  if (!saved) throw new Error('Could not save your language preference.')
+  revalidatePath('/', 'layout')
+}
+```
+
+The helper rejects values outside the configured language codes before calling the writer. Errors thrown by the writer propagate to the action. The wizard adds no form or public endpoint. Page visits, link navigation and the language simulator never invoke the helper. **Check save function** means the reviewed export or signature is missing. Undo removes the generated helper if unchanged and leaves your application functions and saved preferences intact.
+
 ### Review dependencies
 
 In **Runtime dependency**, check the proposed entry in the app’s package.json and the expected lockfile. **Add** proposes next-intl 4. **Move** preserves a compatible version from devDependencies. **Keep** indicates an existing runtime declaration. The preview lists lockfile names and expected actions. The package manager resolves the actual changes and may save a more specific range than the requested ^4.

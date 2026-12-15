@@ -71,6 +71,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Verify server rendering, client hydration and language changes in a production build of a generated TypeScript App Router project without Studio markers.
 - [x] Generate a server-side profile adapter with cookie, browser and default fallbacks.
 - [x] Select an existing typed server locale function and verify the binding after a restart.
+- [x] Connect an optional authenticated profile writer to a server-only save helper for explicit language changes.
 - [x] Preview an always-prefixed App Router migration and export route conflicts without changing files.
 - [ ] Support optional default-language prefixes, URL migration and per-route policies.
 

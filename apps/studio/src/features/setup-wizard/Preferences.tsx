@@ -1,4 +1,5 @@
-import type { ProfileLookup } from '../../../server/setup/profileLookups'
+import { useId } from 'react'
+import type { ProfileFunction } from '../../../server/setup/profileFunctions'
 import { languageName } from './languages'
 import { strategies, type Strategy } from './strategies'
 
@@ -9,7 +10,10 @@ type Props = {
   locales: string[]
   fallback: string
   strategy: Strategy
-  lookups: ProfileLookup[]
+  writers: ProfileFunction[]
+  profileWriter: string
+  onProfileWriter: (value: string) => void
+  lookups: ProfileFunction[]
   profileLookup: string
   onProfileLookup: (value: string) => void
   onSource: (value: string) => void
@@ -23,6 +27,9 @@ export default function Preferences({
   locales,
   fallback,
   strategy,
+  writers,
+  profileWriter,
+  onProfileWriter,
   lookups,
   profileLookup,
   onProfileLookup,
@@ -126,33 +133,81 @@ export default function Preferences({
       </fieldset>
       {strategy === 'profile' && (
         <section className="dependency-review profile-lookup">
-          <label>
-            <strong>Profile language function</strong>
-            <select
-              value={profileLookup}
-              onChange={(event) => onProfileLookup(event.target.value)}
-              aria-describedby="lookup-help"
-            >
-              <option value="">Connect manually later</option>
-              {profileLookup && !lookups.some((item) => item.id === profileLookup) && (
-                <option value={profileLookup} disabled>
-                  Function changed — choose again
-                </option>
-              )}
-              {lookups.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {item.path}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p id="lookup-help">
-            {lookups.length
-              ? 'Choose a server function that reads the current session without arguments. It should return a language code or null for guests. Studio checks the signature only.'
-              : 'No compatible TypeScript function found. Studio will generate getProfileLocale.ts for you to connect.'}
-          </p>
+          <ProfileSelect
+            label="Profile language function"
+            value={profileLookup}
+            onChange={onProfileLookup}
+            options={lookups}
+            placeholder="Connect manually later"
+            help={
+              lookups.length
+                ? 'Choose a server function that reads the current session without arguments. It should return a language code or null for guests. Studio checks the signature only.'
+                : 'No compatible TypeScript function found. Studio will generate getProfileLocale.ts for you to connect.'
+            }
+          />
+          <ProfileSelect
+            label="Save profile language"
+            value={profileWriter}
+            onChange={onProfileWriter}
+            options={writers}
+            placeholder="Read only"
+            disabled={!lookups.some((item) => item.id === profileLookup)}
+            help={
+              !profileLookup
+                ? 'Choose a profile language function first to enable saving.'
+                : writers.length
+                  ? 'Choose a server function that checks the session and saves the language for the signed-in user. Your settings form must call the generated helper.'
+                  : 'No compatible save function found. Export a server function such as saveUserLocale(locale: string): Promise<boolean>.'
+            }
+          />
         </section>
       )}
     </>
+  )
+}
+
+function ProfileSelect({
+  label,
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled,
+  help,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  options: ProfileFunction[]
+  placeholder: string
+  disabled?: boolean
+  help: string
+}) {
+  const id = useId()
+  return (
+    <div>
+      <label>
+        <strong>{label}</strong>
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-describedby={id}
+          disabled={disabled}
+        >
+          <option value="">{placeholder}</option>
+          {value && !options.some((item) => item.id === value) && (
+            <option value={value} disabled>
+              Function changed — choose again
+            </option>
+          )}
+          {options.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name} · {item.path}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p id={id}>{help}</p>
+    </div>
   )
 }
