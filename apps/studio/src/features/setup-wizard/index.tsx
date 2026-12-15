@@ -1,3 +1,4 @@
+import type { Verification } from '../../../server/setup/verification'
 import { useState, useEffect, useRef } from 'react'
 import { Languages, ArrowRight, ArrowLeft, Check, ShieldCheck } from 'lucide-react'
 import type { ProjectReport } from '../../../server/setup/analyze'
@@ -18,12 +19,14 @@ export default function SetupWizard({
     token: string
     revision: string
     applied: boolean
+    verification: Verification | null
     packageRecovery: boolean
     interrupted: boolean
     paths: string[]
   }
 }) {
   const [report, setReport] = useState<ProjectReport>(initial)
+  const [verification, setVerification] = useState(initial.verification)
   const [revision, setRevision] = useState(initial.revision)
   const [paths, setPaths] = useState(initial.paths)
   const [restored, setRestored] = useState(initial.applied)
@@ -51,7 +54,7 @@ export default function SetupWizard({
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
   const plan = { sourceLocale: locales[0] ?? '', defaultLocale, locales, strategy }
-  async function change(action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install') {
+  async function change(action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify') {
     setBusy(true)
     setMessage('')
     try {
@@ -73,6 +76,10 @@ export default function SetupWizard({
         return
       }
       if (!response.ok) {
+        if (action === 'verify') {
+          setMessage('Could not verify the current setup. Reload this page and try again.')
+          return
+        }
         if (action === 'install') {
           const { installation } = await response.json()
           if (installation === 'resolve')
@@ -112,6 +119,9 @@ export default function SetupWizard({
         )
         return
       }
+      const result = await response.json()
+      setVerification(result.verification)
+      if (action === 'verify') return
       if (applied) {
         setStep(0)
         setMessage(
@@ -124,7 +134,6 @@ export default function SetupWizard({
               : 'Changes kept.',
         )
       }
-      const result = await response.json()
       setRestored(false)
       setRevision(result.revision)
       setPaths(result.paths)
@@ -193,6 +202,7 @@ export default function SetupWizard({
                     : 'Changes applied'}
               </h1>
               <RecoveryActions
+                verification={verification}
                 packageRecovery={packageRecovery}
                 paths={paths}
                 busy={busy}

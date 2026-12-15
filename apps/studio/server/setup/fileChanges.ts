@@ -31,13 +31,17 @@ export function matches(root: string, change: Change) {
   }
 }
 
-export function verify(root: string, change: Change) {
-  const file = join(root, change.path)
+export function projectFile(root: string, path: string) {
+  const file = join(root, path)
   if (relative(root, file).startsWith('..')) throw Error('Invalid path')
   for (let dir = dirname(file); dir !== root; dir = dirname(dir)) {
     const info = lstatSync(dir, { throwIfNoEntry: false })
     if (info && !info.isDirectory()) throw Error('Unexpected parent')
   }
+  return file
+}
+export function verify(root: string, change: Change) {
+  const file = projectFile(root, change.path)
   const info = lstatSync(file, { throwIfNoEntry: false })
   if (
     info &&

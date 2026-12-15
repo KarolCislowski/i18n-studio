@@ -1,3 +1,4 @@
+import { installedIntl } from './verification'
 import { packageTool, type runPackageTool } from './packageTool'
 import { lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -86,15 +87,7 @@ export async function installDependency(
   try {
     await run(root, [...snapshot.tool.install], snapshot.tool)
     checkRoot()
-    const installed = JSON.parse(
-      readFileSync(join(root, 'node_modules/next-intl/package.json'), 'utf8'),
-    )
-    if (
-      installed.name !== 'next-intl' ||
-      typeof installed.version !== 'string' ||
-      !/^4\.\d+\.\d+$/.test(installed.version)
-    )
-      throw Error('Missing next-intl 4')
+    if (!installedIntl(root)) throw Error('Missing next-intl 4')
     if (!undo.every((change) => matches(root, change))) throw Error('Package files changed')
   } catch {
     try {

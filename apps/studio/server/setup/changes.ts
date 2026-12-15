@@ -1,3 +1,4 @@
+import { verifyIntegration } from './verification'
 import { runPackageTool } from './packageTool'
 import { recoveryStore } from './recovery'
 import { randomUUID } from 'node:crypto'
@@ -64,6 +65,17 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
     store.clear()
   }
   return {
+    get verification() {
+      const record = store.current
+      if (record?.phase !== 'applied') return null
+      try {
+        checkRoot()
+        store.check()
+      } catch {
+        return null
+      }
+      return verifyIntegration(root, record.changes)
+    },
     get report() {
       return report
     },

@@ -32,6 +32,7 @@ export async function setupWizard(root: string, args: string[]) {
           ...session.report,
           token,
           applied: session.applied,
+          verification: session.verification,
           packageRecovery: session.packageRecovery,
           interrupted: session.interrupted,
           paths: session.paths,
@@ -54,6 +55,7 @@ export async function setupWizard(root: string, args: string[]) {
       "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     )
     if (
+      req.url === '/api/setup/verify' ||
       req.url === '/api/setup/apply' ||
       req.url === '/api/setup/install' ||
       req.url === '/api/setup/refresh' ||

@@ -178,6 +178,18 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     expect(readdirSync(cwd, { recursive: true })).toEqual(before)
     await page.getByRole('button', { name: 'Apply changes' }).click()
     await expect(page.getByRole('button', { name: 'Undo changes' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Integration checks' })).toBeVisible()
+    await expect(
+      page.getByText('Could not verify next-intl 4 in local node_modules.'),
+    ).toBeVisible()
+    mkdirSync(join(cwd, 'node_modules/next-intl'), { recursive: true })
+    writeFileSync(
+      join(cwd, 'node_modules/next-intl/package.json'),
+      '{"name":"next-intl","version":"4.17.3"}',
+    )
+    await page.getByRole('button', { name: 'Run checks again' }).click()
+    await expect(page.getByText('All checks passed.')).toBeVisible()
+    rmSync(join(cwd, 'node_modules'), { recursive: true })
     expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toContain('NextIntlClientProvider')
     child.kill('SIGTERM')
     await exit
@@ -188,7 +200,12 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     await expect(page.getByRole('heading', { name: 'Previous setup found' })).toBeVisible()
     await expect(page.getByText('shared/i18n/pl.json', { exact: true })).toBeVisible()
     const catalog = join(cwd, 'shared/i18n/pl.json')
+    await expect(
+      page.getByText('Could not verify next-intl 4 in local node_modules.'),
+    ).toBeVisible()
     writeFileSync(catalog, '{"label":"Zapisz"}')
+    await page.getByRole('button', { name: 'Run checks again' }).click()
+    await expect(page.getByText('Edited JSON object')).toBeVisible()
     await page.getByRole('button', { name: 'Undo changes' }).click()
     await expect(page.getByRole('status')).toContainText('shared/i18n/pl.json')
     expect(readFileSync(catalog, 'utf8')).toContain('Zapisz')
@@ -215,6 +232,7 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     await expect(page.getByText('Changes kept.')).toBeVisible()
     await page.reload()
     await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Integration checks' })).toHaveCount(0)
     expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toContain('NextIntlClientProvider')
   } finally {
     child.kill('SIGTERM')

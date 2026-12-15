@@ -220,3 +220,44 @@ it('rescans after a manual install and invalidates the previous review', () => {
   wizard.undo()
   expect(readFileSync(path, 'utf8')).toBe(installed)
 })
+
+it('checks current dependency metadata and all generated files without writing or running project code', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  expect(session.verification).toBeNull()
+  session.apply(policy)
+  expect(session.verification).toMatchObject({ declared: true, installed: false })
+  mkdirSync(join(root, 'node_modules/next-intl'), { recursive: true })
+  const pkg = join(root, 'node_modules/next-intl/package.json')
+  writeFileSync(pkg, JSON.stringify({ name: 'next-intl', version: '4.17.3' }))
+  const revision = session.revision
+  const checks = session.verification!
+  expect(checks.installed).toBe(true)
+  expect(checks.files.map((file) => file.path)).toEqual(session.paths)
+  expect(checks.files.every((file) => file.status === 'matched')).toBe(true)
+  writeFileSync(join(root, 'package.json'), '{"dependencies":{"next":"16"}}')
+  writeFileSync(pkg, JSON.stringify({ name: 'next-intl', version: '3.0.0' }))
+  const config = join(root, 'next.config.ts')
+  writeFileSync(config, 'throw Error("private source")')
+  rmSync(join(root, 'shared/i18n/request.ts'))
+  writeFileSync(join(root, 'shared/i18n/pl.json'), '{"hello":"Cześć"}')
+  writeFileSync(join(root, 'shared/i18n/en.json'), '{')
+  const restarted = setupChanges(root)
+  expect(restarted.verification).toEqual(session.verification)
+  expect(session.verification).toMatchObject({
+    declared: false,
+    installed: false,
+    files: expect.arrayContaining([
+      { path: 'next.config.ts', status: 'changed' },
+      { path: 'shared/i18n/request.ts', status: 'missing' },
+      { path: 'shared/i18n/pl.json', status: 'edited' },
+      { path: 'shared/i18n/en.json', status: 'invalid' },
+    ]),
+  })
+  expect(JSON.stringify(session.verification)).not.toMatch(/private source|Cześć/)
+  expect(session.revision).toBe(revision)
+  expect(readFileSync(config, 'utf8')).toContain('private source')
+  expect(() => session.undo()).toThrow()
+  session.keep()
+  expect(session.verification).toBeNull()
+})

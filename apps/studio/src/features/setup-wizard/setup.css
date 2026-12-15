@@ -553,3 +553,42 @@ button:disabled {
   color: white;
   background: var(--purple);
 }
+.integration-checks ul {
+  padding: 0;
+  max-height: 640px;
+  overflow: auto;
+}
+.integration-checks li {
+  margin: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 14px;
+}
+.integration-checks code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.integration-checks small {
+  margin-left: auto;
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 42%;
+}
+.integration-checks .check-warning {
+  color: #a45612;
+}
+@media (max-width: 560px) {
+  .integration-checks li:has(code) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .integration-checks small {
+    grid-column: 2;
+    margin: 0;
+    max-width: none;
+    text-align: left;
+    font-weight: 400;
+  }
+}

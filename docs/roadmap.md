@@ -65,7 +65,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Install next-intl on supported standalone pnpm 12 projects and restore package files on failure.
 - [x] Recover package files after an interrupted pnpm installation.
 - [x] Install and recover next-intl on standalone Yarn Classic 1.22 and Yarn 4 node_modules projects.
-- [ ] Verify the integration and extend package manager support.
+- [x] Check dependency metadata, generated configuration and catalogs after applying changes.
+- [ ] Extend package manager support.
 - [ ] Extend integration to profile adapters, URL prefixes and per-route policies.
 
 ## Later exploration

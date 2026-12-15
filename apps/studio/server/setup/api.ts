@@ -33,6 +33,14 @@ export async function setupApi(
       res.writeHead(412).end()
       return
     }
+    if (req.url === '/api/setup/verify') {
+      const verification = session.verification
+      if (!verification) throw Error('Verification unavailable')
+      res
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ verification }))
+      return
+    }
     if (req.url === '/api/setup/install') await session.install(JSON.parse(body))
     else if (req.url === '/api/setup/apply') session.apply(JSON.parse(body))
     else if (req.url === '/api/setup/refresh') session.refresh()
@@ -42,6 +50,7 @@ export async function setupApi(
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(
       JSON.stringify({
         report: session.report,
+        verification: session.verification,
         paths: session.paths,
         revision: session.revision,
       }),

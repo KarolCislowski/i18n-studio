@@ -1,14 +1,18 @@
+import IntegrationChecks from './IntegrationChecks'
+import type { Verification } from '../../../server/setup/verification'
 import { useState } from 'react'
 
 type Props = {
+  verification: Verification | null
   packageRecovery: boolean
   paths: string[]
   interrupted: boolean
   busy: boolean
-  onChange: (action: 'undo' | 'keep') => void
+  onChange: (action: 'undo' | 'keep' | 'verify') => void
 }
 
 export default function RecoveryActions({
+  verification,
   packageRecovery,
   paths,
   interrupted,
@@ -25,13 +29,17 @@ export default function RecoveryActions({
             ? 'A previous operation stopped before it finished. Undo restores the original state of the files below.'
             : 'Restart Next.js to try the configuration. Undo restores the original files and removes the files created by the wizard.'}
       </p>
-      <ul className="recovery-files">
-        {paths.map((path) => (
-          <li key={path}>
-            <code>{path}</code>
-          </li>
-        ))}
-      </ul>
+      {verification ? (
+        <IntegrationChecks checks={verification} busy={busy} onVerify={() => onChange('verify')} />
+      ) : (
+        <ul className="recovery-files">
+          {paths.map((path) => (
+            <li key={path}>
+              <code>{path}</code>
+            </li>
+          ))}
+        </ul>
+      )}
       <p>
         Recovery stops if it finds later edits. You can reopen this wizard on the same computer to
         decide later.
