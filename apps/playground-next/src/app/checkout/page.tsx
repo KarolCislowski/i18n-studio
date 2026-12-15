@@ -7,13 +7,18 @@ export default async function Page({
 }: {
   searchParams: Promise<{
     cart?: string
+    __i18nLanguage?: string | string[]
     __i18nStudio?: string | string[]
     __i18nRegion?: string | string[]
   }>
 }) {
-  const { origin, mode, locale } = await getLanguage()
+  const params =
+    process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN
+      ? await searchParams
+      : {}
+  const { origin, mode, locale } = await getLanguage(params.__i18nLanguage)
   if (process.env.NODE_ENV !== 'development' || !origin) return <Checkout locale={locale} />
-  const { cart, __i18nStudio: pseudo, __i18nRegion } = await searchParams
+  const { cart, __i18nStudio: pseudo, __i18nRegion } = params
   const { regionalSample } = await import('../../features/checkout/regionalSample')
   const { previewMessages } = await import('../../shared/i18n/previewMessages')
   const { default: Inspection } = await import('../../features/inspection')

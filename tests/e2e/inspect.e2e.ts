@@ -1153,3 +1153,113 @@ test('cancels a narrow locale dialog without interrupting inspection or applying
   await open.click()
   await expect(dialog.getByLabel('Direction')).toHaveValue('ltr')
 })
+
+test('isolates comparison frames and synchronizes inspection and scrolling in both directions', async ({
+  page,
+}) => {
+  await openCheckout(page)
+  const compare = page.getByRole('button', { name: 'Compare languages' })
+  await compare.click({ timeout: 2000 })
+  const first = page.frameLocator('iframe[title="Preview 1"]')
+  const second = page.frameLocator('iframe[title="Preview 2"]')
+  await expect(first.getByRole('heading')).toHaveText('Din varukorg')
+  await expect(second.getByRole('heading')).toHaveText('Twój koszyk')
+  await expect(second.locator('html')).toHaveAttribute('lang', 'pl')
+  await first.getByRole('textbox').fill('keep')
+  const other = page.getByLabel('Language for preview 2')
+  await other.selectOption('sv')
+  await expect(second.getByRole('heading')).toHaveText('Din varukorg')
+  await other.selectOption('pl')
+  await expect(second.getByRole('heading')).toHaveText('Twój koszyk')
+  await expect(first.getByRole('textbox')).toHaveValue('keep')
+  const inspect = page.getByRole('button', { name: 'Inspect translations' })
+  await inspect.click()
+  await expect(second.locator('body')).toHaveClass(/inspecting/)
+  await second.getByRole('heading').click()
+  const editor = page.getByRole('textbox', { name: 'Translation', exact: true })
+  await expect(editor).toHaveValue('Twój koszyk')
+  await expect(first.getByRole('heading')).toHaveAttribute('data-studio-selected', '')
+  await first.getByRole('button', { name: 'Betala' }).first().click()
+  await expect(editor).toHaveValue('Betala')
+  await expect(second.getByRole('button', { name: 'Zapłać' }).first()).toHaveAttribute(
+    'data-studio-selected',
+    '',
+  )
+  await first.getByRole('textbox').press('Escape')
+  await expect(second.locator('body')).not.toHaveClass(/inspecting/)
+  for (const frame of [first, second])
+    await frame.locator('body').evaluate((el) => (el.style.minHeight = '2500px'))
+  await first.locator('body').evaluate(() => window.scrollTo(0, 800))
+  await expect.poll(() => second.locator('body').evaluate(() => window.scrollY)).toBeCloseTo(800, 0)
+  await second.locator('body').evaluate(() => window.scrollTo(0, 250))
+  await expect.poll(() => first.locator('body').evaluate(() => window.scrollY)).toBeCloseTo(250, 0)
+  await page.getByRole('button', { name: 'Empty cart', exact: true }).click()
+  await expect(first.getByRole('heading')).toHaveText('Din varukorg är tom')
+  await expect(second.getByRole('heading')).toHaveText('Twój koszyk jest pusty')
+  await page.getByLabel('Language for preview 1').selectOption('pl')
+  await expect(first.getByRole('heading')).toHaveText('Twój koszyk jest pusty')
+  expect((await page.context().cookies()).map((item) => item.name)).not.toContain(
+    'i18n-studio-locale',
+  )
+  await compare.click()
+  await expect(page.frameLocator('iframe').getByRole('heading')).toHaveText('Din varukorg är tom')
+})
+
+test('keeps the single preview cookie and rejects mismatched comparison selections', async ({
+  page,
+}) => {
+  const checkout = await openCheckout(page)
+  await page.getByLabel('Preview language').selectOption('pl')
+  await expect(checkout.getByRole('heading')).toHaveText('Twój koszyk')
+  const compare = page.getByRole('button', { name: 'Compare languages' })
+  await compare.click()
+  const first = page.frameLocator('iframe[title="Preview 1"]')
+  const second = page.frameLocator('iframe[title="Preview 2"]')
+  await expect(first.getByRole('heading')).toHaveText('Twój koszyk')
+  await expect(second.getByRole('heading')).toHaveText('Din varukorg')
+  await page.getByRole('button', { name: 'views.checkout.title' }).click()
+  await expect(second.getByRole('heading')).toHaveAttribute('data-studio-selected', '')
+  const editor = page.getByRole('textbox', { name: 'Translation', exact: true })
+  await expect(editor).toHaveValue('Twój koszyk')
+  await second
+    .locator('body')
+    .evaluate(() =>
+      window.parent.postMessage(
+        { type: 'i18n:select', locale: 'pl', key: 'ui.common.pay', values: { pl: 'Wrong' } },
+        'http://localhost:4411',
+      ),
+    )
+  await page.getByLabel('Language for preview 2').selectOption('pl')
+  await expect(second.getByRole('heading')).toHaveText('Twój koszyk')
+  await expect(editor).toHaveValue('Twój koszyk')
+  await page.setViewportSize({ width: 375, height: 760 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+  await compare.click()
+  await expect(page.getByLabel('Preview language')).toHaveValue('pl')
+  await expect(checkout.getByRole('heading')).toHaveText('Twój koszyk')
+})
+
+test('starts with a pair and expands to a grid on demand for larger catalogs', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window !== window.top) return
+    Object.defineProperty(window, '__STUDIO_PROJECT__', {
+      configurable: true,
+      set(config: { languages: Record<string, string> }) {
+        Object.assign(config.languages, { en: 'English', de: 'German', fr: 'French' })
+        Object.defineProperty(window, '__STUDIO_PROJECT__', { value: config })
+      },
+    })
+  })
+  await openCheckout(page)
+  await page.getByRole('button', { name: 'Compare languages' }).click()
+  await expect(page.locator('iframe')).toHaveCount(2, { timeout: 1500 })
+  const grid = page.getByRole('button', { name: 'Grid layout' })
+  await grid.click()
+  await expect(page.locator('iframe')).toHaveCount(4)
+  await page.getByLabel('Language for preview 4').selectOption('sv')
+  await expect(page.frameLocator('iframe[title="Preview 4"]').getByRole('heading')).toHaveText(
+    'Din varukorg',
+  )
+  await grid.click()
+  await expect(page.locator('iframe')).toHaveCount(2)
+})

@@ -8,8 +8,10 @@ export function resolvePreview<L extends string>(
   value: unknown,
   enabled: boolean,
   locales: readonly L[],
+  frameLocale?: unknown,
 ): L | 'profile' {
-  return enabled && isLocale(value, locales) ? value : 'profile'
+  const requested = frameLocale === undefined ? value : frameLocale
+  return enabled && isLocale(requested, locales) ? requested : 'profile'
 }
 
 export type PreviewMode = ReturnType<typeof resolvePreview>

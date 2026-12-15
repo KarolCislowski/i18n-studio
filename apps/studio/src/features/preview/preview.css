@@ -14,3 +14,60 @@
   background: var(--tint);
   color: var(--purple);
 }
+.toolbar:has(.compare) {
+  flex-wrap: wrap;
+}
+.compare {
+  font-weight: 600;
+  font-size: 12px;
+  gap: 6px;
+  border: 1px solid var(--line);
+}
+.compare[aria-pressed='true'] {
+  color: var(--purple);
+  background: var(--tint);
+}
+.canvas.comparison {
+  display: grid;
+  padding: 10px;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(320px, 1fr);
+  overflow: auto;
+  align-items: stretch;
+}
+.comparison-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.comparison-pane label {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  color: var(--purple);
+  font-weight: 600;
+  padding: 4px 10px;
+  gap: 10px;
+  max-width: 100%;
+}
+.comparison-pane select {
+  min-width: 0;
+  background: white;
+  color: #202538;
+  border: 0;
+  padding: 4px;
+}
+.comparison-pane iframe {
+  min-height: 0;
+  flex: 1;
+}
+@media (max-width: 700px) {
+  .canvas.comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

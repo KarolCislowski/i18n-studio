@@ -35,7 +35,7 @@ export default function Workspace() {
           {preview.language ? 'Connected' : 'Connecting'}
         </div>
         <FormatPlayground />
-        {preview.language && (
+        {preview.language && !preview.comparing && (
           <LanguagePreview
             state={preview.language}
             onChange={(mode) => preview.send({ type: 'i18n:preview', mode })}

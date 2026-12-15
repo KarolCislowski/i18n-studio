@@ -37,3 +37,11 @@ it('accepts only scoped text previews and explicit resets for the current locale
     expect(isSampleRequest(invalid, 'sv')).toBe(false)
   }
 })
+
+it('resolves comparison languages without falling through to a shared override', () => {
+  const locales = ['sv', 'pl']
+  expect(resolvePreview('sv', true, locales, 'pl')).toBe('pl')
+  expect(resolvePreview('sv', true, locales, ['pl', 'sv'])).toBe('profile')
+  expect(resolvePreview('sv', true, locales, 'it')).toBe('profile')
+  expect(resolvePreview('sv', false, locales, 'pl')).toBe('profile')
+})

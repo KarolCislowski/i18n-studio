@@ -86,6 +86,22 @@ The loader recognizes literal translation keys and local constant results in `pl
 
 Studio follows native input, textarea and select labels and looks up translated text in elements referenced by `aria-labelledby` and `aria-describedby`. Keep those references as element IDs. The inspector lists translation sources and does not compute the final screen reader announcement.
 
+## Compare languages
+
+Enable `comparison` on `<Inspection>` for pages that resolve the reserved `__i18nLanguage` query parameter. Read it only in Studio development. In a Next.js page, pass the raw value from `searchParams` to the third argument of `getStudioLanguage`.
+
+```tsx
+const frameLocale =
+  process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN
+    ? (await searchParams).__i18nLanguage
+    : undefined
+const { origin, locale, mode } = await getStudioLanguage(profileLocale, ['en', 'de'], frameLocale)
+```
+
+Use the returned locale for both server and client messages and pass `mode` and `locale` to the inspection component. Comparison panes ignore the shared language cookie. An unsupported or repeated parameter falls back to the profile. A missing parameter keeps the single preview behavior. The bridge sets the document language after hydration because Next.js layouts do not receive page search parameters.
+
+**Compare** opens a pair of views. Projects with more languages can expand to a grid of up to four. Selecting a translation highlights matching keys across panes. Page scrolling synchronizes by relative vertical position.
+
 ## Simulate regional settings
 
 Opt in with `<Inspection localeSimulator {...props} />` on routes that support regional overrides. In a Next.js Server Component, read the reserved query parameter after the Studio development guard. Import `regionalPreview` from `i18n-studio/next` and pass the result to your formatting code.
@@ -250,4 +266,4 @@ export default async function Checkout() {
 
 For highlighting, import `'i18n-studio/inspection.css'` in a development-only wrapper around the inspection component. Mount one inspector per page. Only pass messages suitable for the browser. The lower-level `connectStudio` export from `i18n-studio/bridge` handles DOM selection and returns a cleanup function. The Next.js client adds language switching and route refresh.
 
-Open [Studio](http://localhost:4400), turn on **Inspect** and select the heading. Saving updates the JSON file on disk. Review changes in Git. The preview cookie is shared across tabs on the same hostname. Running plain `next dev` without `I18N_STUDIO_ORIGIN` or building for production skips preview overrides.
+Open [Studio](http://localhost:4400), turn on **Inspect** and select the heading. Saving updates the JSON file on disk. Review changes in Git. The single preview cookie is shared across tabs on the same hostname. Running plain `next dev` without `I18N_STUDIO_ORIGIN` or building for production skips preview overrides.

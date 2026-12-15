@@ -21,13 +21,21 @@ Open [Studio](http://localhost:4400). The center panel loads [Checkout](http://l
 4. Change **Translation** to **Przejdź do płatności** and click **Save changes**. The selected button updates in the playground. Check the change with `git diff -- apps/playground-next/src/shared/i18n/pl.json`.
 5. Choose **Profile · Swedish** to remove the override. Press **Esc** in Studio or the playground to stop inspecting.
 
-The preview uses a browser session cookie shared by playground tabs on the same host. It survives a page reload and leaves the profile fixture unchanged. The standalone playground and production builds ignore this cookie.
+The single preview uses a browser session cookie shared by playground tabs on the same host. It survives a page reload and leaves the profile fixture unchanged. The standalone playground and production builds ignore this cookie.
 
 Use the preview toolbar to reload Checkout, collapse either side panel or change the preview width. Desktop fills the available space. Tablet and mobile cap the width at 768 and 390 CSS pixels respectively. Collapsing the inspector preserves the draft.
 
 If the application blocks embedding, choose **Open externally**. Studio connects to the new tab until you choose **Return to embedded preview**. Use `pnpm dev` for the standalone playground without inspection.
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
+
+## Compare languages
+
+Click **Compare** in the embedded toolbar to open the current route in two languages. Each pane has a language selector. Changing one reloads only that pane. Projects with three or more languages also offer **Grid** for up to four panes. Narrow screens stack the panes vertically.
+
+Turn on **Inspect** and click a translation in either pane. The inspector opens that language and highlights the same key in the other panes where available. Vertical page scrolling follows the same percentage in each pane. Nested scroll areas remain independent.
+
+View changes, device sizes, pseudolocalization and regional settings apply to all panes. Click **Compare** again to return to the previous single preview language. External preview and **Show in app** are available in single view. Switching layouts can reload the application. Save translation drafts before changing the selected language or key.
 
 ## Inspect labels and attributes
 

@@ -49,7 +49,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Compare formatting presets across project languages and additional locales.
 - [x] Inspect translated labels, placeholders, image alternatives, titles and ARIA names and descriptions.
 - [x] Simulate regional settings independently of the preview language.
-- [ ] Isolate language overrides and compare multiple previews of the same route.
+- [x] Compare isolated languages in a pair or grid with synchronized selection and page scrolling.
 - [ ] Add translation memory, context, terminology and rich text workflows.
 
 ## Later exploration

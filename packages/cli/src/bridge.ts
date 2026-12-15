@@ -1,3 +1,4 @@
+import { scrollSync } from './scrollSync.js'
 import { attributes, elementParts, inspectable, markers, references } from './elementParts.js'
 import { isSampleRequest } from './preview.js'
 import { createSampleText } from './sampleText.js'
@@ -48,6 +49,10 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
   if (!studio) return
   const host = studio
   const samples = host === window.parent ? createSampleText() : null
+  const scroll =
+    host === window.parent && new URL(location.href).searchParams.has('__i18nLanguage')
+      ? scrollSync(host, origin)
+      : null
   let selected: HTMLElement | undefined
   const elements = () =>
     Array.from(document.querySelectorAll<HTMLElement>(inspectable)).filter(
@@ -70,13 +75,14 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     if (!active) selected?.removeAttribute('data-studio-selected')
     host.postMessage({ type: 'i18n:mode', active }, origin)
   }
-  function select(node: HTMLElement, requested?: string) {
+  function select(node: HTMLElement, requested?: string, silent = false) {
     const parts = elementParts(node)
     const key = requested ?? parts[0]?.key
     if (!key) return
     selected?.removeAttribute('data-studio-selected')
     selected = node
     node.setAttribute('data-studio-selected', '')
+    if (silent) return
     host.postMessage(
       { type: 'i18n:select', locale, key, parts, values: readValues(key, catalogs) },
       origin,
@@ -94,11 +100,21 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
       samples.update(data, elements())
     if (data.type === 'i18n:inspect' && 'active' in data && typeof data.active === 'boolean')
       inspect(data.active)
-    if (data.type === 'i18n:focus' && 'key' in data && typeof data.key === 'string') {
+    if (data.type === 'i18n:scroll' && 'ratio' in data) scroll?.apply(data.ratio)
+    if (
+      (data.type === 'i18n:focus' || data.type === 'i18n:highlight') &&
+      'key' in data &&
+      typeof data.key === 'string'
+    ) {
       const matches = (node: HTMLElement) =>
         elementParts(node).some((part) => part.key === data.key)
       const target =
         selected?.getClientRects().length && matches(selected) ? selected : elements().find(matches)
+      if (data.type === 'i18n:highlight') {
+        selected?.removeAttribute('data-studio-selected')
+        if (target) select(target, data.key, true)
+        return
+      }
       if (target) {
         inspect(true)
         target.scrollIntoView({ block: 'center' })
@@ -127,7 +143,10 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     else select(target)
   }
   function escape(event: KeyboardEvent) {
-    if (event.key === 'Escape') inspect(false)
+    if (event.key === 'Escape') {
+      inspect(false)
+      if (scroll) host.postMessage({ type: 'i18n:escape' }, origin)
+    }
   }
   const observer = new MutationObserver(publish)
   observer.observe(document.body, {
@@ -155,6 +174,7 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
   publish()
   inspect(document.body.classList.contains('inspecting'))
   return () => {
+    scroll?.dispose()
     observer.disconnect()
     samples?.dispose()
     selected?.removeAttribute('data-studio-selected')

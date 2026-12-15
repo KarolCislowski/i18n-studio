@@ -1,7 +1,8 @@
+import { useComparison } from './comparison'
 import type { RegionalSettings } from 'i18n-studio'
 import { previewUrl } from './pseudolocalization'
 import { isCandidate, type Candidate } from '../../shared/candidate'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffectEvent, useEffect, useRef, useState } from 'react'
 import { isLanguageState, type LanguageState } from '../language-preview'
 import { isSelection, type InspectorSelection } from '../inspector'
 
@@ -10,6 +11,8 @@ import { locales } from '../../shared/languages'
 const origin = project.appOrigin
 
 export function usePreview(onStatic: (text: Candidate, locale: string) => void) {
+  const comparison = useComparison()
+  const comparing = comparison.languages.length > 0
   const [route, setRoute] = useState(project.views[0].path)
   const [pseudo, setPseudo] = useState('off')
   const [regional, setRegional] = useState<RegionalSettings>()
@@ -35,6 +38,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
   const [keys, setKeys] = useState<string[]>([])
   const [error, setError] = useState('')
   function send(data: unknown) {
+    if (comparing) return comparison.send(data)
     const target = external.current ?? frame.current?.contentWindow
     if (!target || target.closed) {
       setError('Preview closed. Reload to reconnect.')
@@ -69,79 +73,92 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     )
     return () => clearTimeout(timer)
   }, [version, language])
-  useEffect(() => {
-    function receive(event: MessageEvent<unknown>) {
-      const target = external.current ?? frame.current?.contentWindow
-      if (!target || event.source !== target || event.origin !== origin) return
-      const data = event.data
-      if (isLanguageState(data)) {
-        setLanguage(data)
-        setError('')
-        const locale = data.mode === 'profile' ? data.profileLocale : data.mode
-        setSelection((current) =>
-          current && current.locale !== locale
-            ? {
-                type: current.type,
-                key: current.key,
-                values: current.values,
-                locale,
-                ...(current.parts ? { parts: current.parts } : {}),
-              }
-            : current,
+  const receive = useEffectEvent((event: MessageEvent<unknown>) => {
+    const target = external.current ?? frame.current?.contentWindow
+    if (comparing) {
+      if (!comparison.receive(event, active, key)) return
+    } else if (!target || event.source !== target || event.origin !== origin) return
+    const data = event.data
+    if (isLanguageState(data)) {
+      setLanguage(data)
+      setError('')
+      const locale = data.mode === 'profile' ? data.profileLocale : data.mode
+      setSelection((current) =>
+        current && current.locale !== locale
+          ? {
+              type: current.type,
+              key: current.key,
+              values: current.values,
+              locale,
+              ...(current.parts ? { parts: current.parts } : {}),
+            }
+          : current,
+      )
+    } else if (isSelection(data, locales)) {
+      const { type, key, locale, values, parts } = data
+      if (comparing) setLanguage((current) => (current ? { ...current, mode: locale } : current))
+      setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
+    } else if (data && typeof data === 'object' && 'type' in data) {
+      if (
+        data.type === 'i18n:keys' &&
+        'keys' in data &&
+        Array.isArray(data.keys) &&
+        data.keys.every((key) => typeof key === 'string')
+      ) {
+        setTexts(
+          'texts' in data && Array.isArray(data.texts) && data.texts.every(isCandidate)
+            ? data.texts
+            : [],
         )
-      } else if (isSelection(data, locales)) {
-        const { type, key, locale, values, parts } = data
-        setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
-      } else if (data && typeof data === 'object' && 'type' in data) {
-        if (
-          data.type === 'i18n:keys' &&
-          'keys' in data &&
-          Array.isArray(data.keys) &&
-          data.keys.every((key) => typeof key === 'string')
-        ) {
-          setTexts(
-            'texts' in data && Array.isArray(data.texts) && data.texts.every(isCandidate)
-              ? data.texts
-              : [],
-          )
-          setSampleKeys(
-            'sampleKeys' in data &&
-              Array.isArray(data.sampleKeys) &&
-              data.sampleKeys.every((item) => typeof item === 'string')
-              ? data.sampleKeys
-              : [],
-          )
-          setKeys(data.keys)
-          const pending = pendingFocus.current
-          pendingFocus.current = null
-          if (pending && data.keys.includes(pending)) send({ type: 'i18n:focus', key: pending })
-        }
-        if (
-          data.type === 'i18n:static' &&
-          'text' in data &&
-          isCandidate(data.text) &&
-          'locale' in data &&
-          typeof data.locale === 'string' &&
-          locales.includes(data.locale)
+        setSampleKeys(
+          'sampleKeys' in data &&
+            Array.isArray(data.sampleKeys) &&
+            data.sampleKeys.every((item) => typeof item === 'string')
+            ? data.sampleKeys
+            : [],
         )
-          onStatic(data.text, data.locale)
-        if (data.type === 'i18n:mode' && 'active' in data && typeof data.active === 'boolean')
-          setActive(data.active)
+        setKeys(data.keys)
+        const pending = pendingFocus.current
+        pendingFocus.current = null
+        if (pending && data.keys.includes(pending)) send({ type: 'i18n:focus', key: pending })
       }
+      if (
+        data.type === 'i18n:static' &&
+        'text' in data &&
+        isCandidate(data.text) &&
+        'locale' in data &&
+        typeof data.locale === 'string' &&
+        locales.includes(data.locale)
+      )
+        onStatic(data.text, data.locale)
+      if (data.type === 'i18n:mode' && 'active' in data && typeof data.active === 'boolean')
+        setActive(data.active)
     }
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]'))
-        send({ type: 'i18n:inspect', active: false })
-    }
+  })
+  const escape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape' && !document.querySelector('dialog[open]'))
+      send({ type: 'i18n:inspect', active: false })
+  })
+  useEffect(() => {
     window.addEventListener('message', receive)
     window.addEventListener('keydown', escape)
     return () => {
       window.removeEventListener('message', receive)
       window.removeEventListener('keydown', escape)
     }
-  }, [onStatic])
+  }, [])
   return {
-    showSample: !detached && key && sampleKeys.includes(key) ? showSample : undefined,
+    comparing,
+    comparison,
+    toggleComparison() {
+      comparison.toggle(
+        language?.mode === 'profile'
+          ? language.profileLocale
+          : (language?.mode ?? locales[0] ?? ''),
+      )
+      open()
+    },
+    showSample: !comparing && !detached && key && sampleKeys.includes(key) ? showSample : undefined,
     route,
     url: previewUrl(url, pseudo, regional),
     regional,

@@ -42,6 +42,12 @@ Core transforms a copy of the active catalog before formatting. The parser ident
 
 Routes advertise `localeSimulator` on the language handshake. Studio stores the regional settings in memory and serializes them as JSON in the embedded URL under `__i18nRegion`. Reset removes this override. The Next.js helper validates the locale, time zone, currency, direction and hour cycle during Studio development. Consumers choose where to apply these settings. Checkout temporarily replaces the ICU price with a currency sample and displays two fixed instants across the Stockholm daylight saving transition. Pseudolocalization can still force RTL.
 
+## Comparison
+
+The optional `comparison` capability enables a pair or grid of embedded views. Each URL carries a validated `__i18nLanguage` override. The page resolves its catalogs independently of cookies. The bridge sets the document language on mount and ignores cookie commands in those frames. Single preview and external mode retain their previous cookie behavior.
+
+Studio checks the app origin and matches the sending window against mounted frames. A selection must also match its pane's locale. The source pane drives the inspector. Other panes receive a silent `i18n:highlight` command to avoid selection loops. The bridge sends a normalized vertical position in `i18n:scroll` and ignores the scroll event caused by applying a remote position.
+
 ## Language preview
 
 Checkout announces its profile locale and preview mode to Studio when the bridge mounts or the mode changes. Studio sends preview commands only to the active preview. Checkout verifies the parent or opener, origin and supported mode before setting a session cookie or removing it for profile mode.

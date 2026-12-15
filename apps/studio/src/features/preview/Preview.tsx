@@ -1,7 +1,11 @@
+import { comparisonUrl } from './comparison'
+import { locales, languageName } from '../../shared/languages'
 import LocaleSimulator from '../locale-simulator'
 import { pseudoModes } from './pseudolocalization'
 import './preview.css'
 import {
+  Columns2,
+  LayoutGrid,
   Monitor,
   Smartphone,
   Tablet,
@@ -66,6 +70,30 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         {!preview.detached && (preview.language?.localeSimulator || preview.regional) && (
           <LocaleSimulator current={preview.regional} onChange={preview.changeRegional} />
         )}
+        {!preview.detached &&
+          (preview.comparing || (preview.language?.comparison && locales.length > 1)) && (
+            <button
+              className="compare"
+              aria-label="Compare languages"
+              aria-pressed={preview.comparing}
+              onClick={preview.toggleComparison}
+            >
+              <Columns2 />
+              Compare
+            </button>
+          )}
+        {preview.comparing && locales.length > 2 && (
+          <button
+            className="compare"
+            title="Grid layout"
+            aria-label="Grid layout"
+            aria-pressed={preview.comparison.languages.length > 2}
+            onClick={preview.comparison.toggleGrid}
+          >
+            <LayoutGrid />
+            Grid
+          </button>
+        )}
         <div className="devices">
           {devices.map(([name, Icon]) => (
             <button
@@ -81,6 +109,7 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
           ))}
         </div>
         <button
+          disabled={preview.comparing}
           title="Open externally"
           aria-label="Open externally"
           onClick={() => preview.open(true)}
@@ -97,9 +126,38 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         </button>
       </div>
       {preview.error && <p role="alert">{preview.error}</p>}
-      <div className="canvas">
+      <div className={preview.comparing ? 'canvas comparison' : 'canvas'}>
         {preview.detached ? (
           <button onClick={() => preview.open()}>Return to embedded preview</button>
+        ) : preview.comparing ? (
+          preview.comparison.languages.map((locale, index) => (
+            <div className="comparison-pane" key={index}>
+              <label>
+                {index + 1}
+                <select
+                  aria-label={'Language for preview ' + (index + 1)}
+                  value={locale}
+                  onChange={(event) => preview.comparison.change(index, event.target.value)}
+                >
+                  {locales.map((code) => (
+                    <option key={code} value={code}>
+                      {languageName(code)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {preview.comparison.unavailable.includes(index) && (
+                <span role="alert">Language unavailable on this route.</span>
+              )}
+              <iframe
+                key={preview.version + ':' + locale}
+                ref={(frame) => preview.comparison.register(index, frame)}
+                title={'Preview ' + (index + 1)}
+                src={comparisonUrl(preview.url, locale)}
+                data-device={device}
+              />
+            </div>
+          ))
         ) : (
           <iframe
             ref={preview.frame}

@@ -9,5 +9,7 @@ export default function PlaygroundInspection(props: {
   mode: string
   profileLocale: string
 }) {
-  return <Inspection localeSimulator pseudolocalization {...props} catalogs={{ pl, sv }} />
+  return (
+    <Inspection comparison localeSimulator pseudolocalization {...props} catalogs={{ pl, sv }} />
+  )
 }
