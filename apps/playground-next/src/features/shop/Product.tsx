@@ -1,0 +1,72 @@
+import { useState } from 'react'
+import { createTranslator } from 'next-intl'
+import { Pack } from './Artwork'
+import { Notes, CoffeeCard } from './CoffeeCard'
+import { coffees, type Coffee } from './products'
+import { changeQuantity, maxQuantity, type Basket } from './basket'
+import type { ShopContext } from './context'
+
+type Props = { shop: ShopContext; product: Coffee; basket: Basket; update: (next: Basket) => void }
+export function Product({ shop, product, basket, update }: Props) {
+  const { locale, messages } = shop
+  const t = createTranslator({ locale, messages, namespace: 'views.shop.product' })
+  const catalog = createTranslator({ locale, messages, namespace: 'views.shop.catalog' })
+  const [added, setAdded] = useState(false)
+  const related = coffees.filter((coffee) => coffee.id !== product.id).slice(0, 3)
+  return (
+    <>
+      <a className="back" href={shop.href()}>
+        <span aria-hidden="true">←</span> <span>{t('back')}</span>
+      </a>
+      <div className="detail">
+        <Pack product={product} />
+        <section>
+          <div className="meta">{shop.origin(product)} · 250 g</div>
+          <h1>{product.name}</h1>
+          <p>
+            <Notes shop={shop} product={product} />
+          </p>
+          <strong className="price">{shop.price(product.price)}</strong>
+          <button
+            className="primary"
+            disabled={basket[product.id] === maxQuantity}
+            onClick={() => {
+              update(changeQuantity(basket, product.id, 1))
+              setAdded(true)
+            }}
+          >
+            {t('add')}
+          </button>
+          {added && (
+            <div role="status" className="added">
+              <span>{t('added')}</span>
+              <a href={shop.href('cart')}>{t('open')}</a>
+            </div>
+          )}
+          <dl>
+            <dt>{t('origin')}</dt>
+            <dd>{shop.origin(product)}</dd>
+            <dt>{t('method')}</dt>
+            {product.method === 'espresso' ? (
+              <dd>{catalog('espresso')}</dd>
+            ) : (
+              <dd>{catalog('filter')}</dd>
+            )}
+            <dt>{t('roast')}</dt>
+            <dd>{t('level', { level: product.roast })}</dd>
+          </dl>
+          <details open>
+            <summary>{t('brew')}</summary>
+            <p>{t('recipe', { method: product.method })}</p>
+          </details>
+        </section>
+      </div>
+      <h2>{t('related')}</h2>
+      <div className="cards">
+        {related.map((item) => (
+          <CoffeeCard key={item.id} shop={shop} product={item} />
+        ))}
+      </div>
+    </>
+  )
+}

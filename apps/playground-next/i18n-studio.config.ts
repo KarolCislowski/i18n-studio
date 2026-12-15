@@ -7,6 +7,9 @@ export default {
   views: [
     { name: 'Checkout', path: '/checkout' },
     { name: 'Empty cart', path: '/checkout?cart=empty' },
+    { name: 'Coffee shop', path: '/shop' },
+    { name: 'Product details', path: '/shop/duna' },
+    { name: 'Shopping cart', path: '/shop/cart' },
   ],
   richTextTags: { 'views.checkout.offer': ['link', 'strong'] },
   groups: { 'Shared UI': ['ui.common'], 'View UI': ['ui.checkout'], Content: ['views'] },

@@ -11,7 +11,76 @@
       "discountLabel": "Kod rabatowy",
       "discountHint": "Wpisz kod",
       "empty": "Twój koszyk jest pusty"
+    },
+    "shop": {
+      "nav": {
+        "shop": "Kawa",
+        "cart": "Koszyk",
+        "shipping": "Darmowa dostawa od {amount}"
+      },
+      "catalog": {
+        "title": "Nasze kawy",
+        "intro": "Kawa ziarnista palona w małych partiach w Malmö.",
+        "all": "Wszystkie",
+        "filter": "Przelew",
+        "espresso": "Espresso",
+        "decaf": "Bezkofeinowa",
+        "search": "Szukaj kawy lub kraju",
+        "sort": "Sortuj",
+        "featured": "Polecane",
+        "low": "Cena rosnąco",
+        "high": "Cena malejąco",
+        "results": "{count, plural, one {# kawa} few {# kawy} many {# kaw} other {# kawy}}",
+        "empty": "Brak wyników",
+        "clear": "Wyczyść filtry"
+      },
+      "notes": {
+        "sol": "Orzech laskowy, karmel i mleczna czekolada",
+        "duna": "Gorzka czekolada, wiśnia i migdały",
+        "luna": "Jaśmin, brzoskwinia i bergamotka",
+        "rio": "Kakao, wanilia i czerwone jabłka",
+        "nora": "Prażone migdały, figi i melasa",
+        "alto": "Czarna porzeczka, rabarbar i miód"
+      },
+      "product": {
+        "back": "Wszystkie kawy",
+        "add": "Dodaj do koszyka",
+        "added": "Dodano do koszyka",
+        "open": "Zobacz koszyk",
+        "origin": "Pochodzenie",
+        "roast": "Stopień palenia",
+        "level": "{level, select, light {Jasny} medium {Średni} other {Ciemny}}",
+        "method": "Metoda parzenia",
+        "brew": "Wskazówki parzenia",
+        "recipe": "{method, select, espresso {Zmiel drobno 18 g kawy. Zaparz 36 g espresso w 25–30 sekund.} other {Użyj 15 g średnio zmielonej kawy na 250 ml wody o temperaturze 94 °C. Parz przez trzy minuty.}}",
+        "related": "Może Ci też zasmakować"
+      },
+      "cart": {
+        "title": "Twój koszyk",
+        "empty": "Koszyk jest pusty",
+        "count": "{count, plural, one {# opakowanie} few {# opakowania} many {# opakowań} other {# opakowania}}",
+        "less": "Zmniejsz ilość",
+        "more": "Zwiększ ilość",
+        "remove": "Usuń",
+        "delivery": "Dostawa",
+        "home": "Kurier",
+        "pickup": "Odbiór w Malmö",
+        "free": "Bezpłatnie",
+        "subtotal": "Wartość produktów",
+        "total": "Razem",
+        "order": "Złóż zamówienie testowe",
+        "confirmed": "Dziękujemy za zamówienie!",
+        "demo": "Sklep demonstracyjny. Nie pobieramy płatności ani nie wysyłamy produktów.",
+        "continue": "Kontynuuj zakupy"
+      }
     }
   },
-  "ui": { "common": { "pay": "Zapłać" }, "checkout": { "pay": "Zapłać" } }
+  "ui": {
+    "common": {
+      "pay": "Zapłać"
+    },
+    "checkout": {
+      "pay": "Zapłać"
+    }
+  }
 }

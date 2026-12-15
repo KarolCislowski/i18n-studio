@@ -208,6 +208,16 @@ Open **Checkout** and turn on **Inspect**. A dashed amber outline marks **Free s
 
 To save only the catalog entries, clear **Replace text in component** and choose **Create**. To connect a previously created entry, select the literal again, enter the existing key. Saved translations are read-only. **Use existing key** updates the component while preserving the saved translation.
 
+## Explore the coffee shop
+
+Choose **Coffee shop** in Studio or open [the storefront](http://localhost:3000/shop). Filter the six coffees by category, search for a name or country, and sort by price. The **View** list follows the rendered cards. Select **Espresso** and check that the tasting notes for Sol disappear from the list.
+
+Open **Product details** for [Duna](http://localhost:3000/shop/duna) or choose a product card. Inspect the roast level or brewing instructions to try ICU select messages. Press **Esc** to stop inspecting before using the store controls.
+
+Add a bag and open **Shopping cart**. Switch to Polish and change the quantity to see the plural forms in `views.shop.cart.count`. Compare pickup with home delivery. Home delivery costs 39 SEK and is free from 250 SEK. The regional simulator changes price formatting and currency labels without converting amounts.
+
+The basket uses browser session storage for this tab. The test order clears it and shows a local confirmation. No payment, personal data or order is sent to a service. The original **Checkout** example remains independent.
+
 ## Use Studio in another app
 
 The [Next.js integration guide](packages/cli/README.md) shows how to build a local package, configure views and languages, and connect a route. The playground uses the same package. See its [configuration](apps/playground-next/i18n-studio.config.ts) and [inspection wrapper](apps/playground-next/src/features/inspection/index.tsx).

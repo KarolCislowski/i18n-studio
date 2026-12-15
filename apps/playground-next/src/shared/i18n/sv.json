@@ -11,7 +11,76 @@
       "discountLabel": "Rabattkod",
       "discountHint": "Ange kod",
       "empty": "Din varukorg är tom"
+    },
+    "shop": {
+      "nav": {
+        "shop": "Kaffe",
+        "cart": "Varukorg",
+        "shipping": "Fri frakt från {amount}"
+      },
+      "catalog": {
+        "title": "Vårt kaffe",
+        "intro": "Hela bönor, rostade i små satser i Malmö.",
+        "all": "Alla",
+        "filter": "Bryggkaffe",
+        "espresso": "Espresso",
+        "decaf": "Koffeinfritt",
+        "search": "Sök kaffe eller land",
+        "sort": "Sortera",
+        "featured": "Utvalda",
+        "low": "Lägst pris",
+        "high": "Högst pris",
+        "results": "{count, plural, one {# kaffe} other {# kaffesorter}}",
+        "empty": "Inga träffar",
+        "clear": "Rensa filter"
+      },
+      "notes": {
+        "sol": "Hasselnöt, kola och mjölkchoklad",
+        "duna": "Mörk choklad, körsbär och mandel",
+        "luna": "Jasmin, persika och bergamott",
+        "rio": "Kakao, vanilj och röda äpplen",
+        "nora": "Rostad mandel, fikon och melass",
+        "alto": "Svarta vinbär, rabarber och honung"
+      },
+      "product": {
+        "back": "Alla kaffesorter",
+        "add": "Lägg i varukorgen",
+        "added": "Tillagt i varukorgen",
+        "open": "Visa varukorgen",
+        "origin": "Ursprung",
+        "roast": "Rostning",
+        "level": "{level, select, light {Ljus} medium {Mellan} other {Mörk}}",
+        "method": "Bryggmetod",
+        "brew": "Bryggtips",
+        "recipe": "{method, select, espresso {Finmal 18 g kaffe. Sikta på 36 g espresso på 25–30 sekunder.} other {Använd 15 g mellanmalet kaffe till 250 ml vatten vid 94 °C. Brygg i tre minuter.}}",
+        "related": "Du kanske också gillar"
+      },
+      "cart": {
+        "title": "Din varukorg",
+        "empty": "Varukorgen är tom",
+        "count": "{count, plural, one {# påse} other {# påsar}}",
+        "less": "Minska antal",
+        "more": "Öka antal",
+        "remove": "Ta bort",
+        "delivery": "Leverans",
+        "home": "Hemleverans",
+        "pickup": "Hämta i Malmö",
+        "free": "Gratis",
+        "subtotal": "Delsumma",
+        "total": "Totalt",
+        "order": "Gör en testbeställning",
+        "confirmed": "Tack för din beställning!",
+        "demo": "Testbutik. Ingen betalning eller leverans sker.",
+        "continue": "Fortsätt handla"
+      }
     }
   },
-  "ui": { "common": { "pay": "Betala" }, "checkout": { "pay": "Betala" } }
+  "ui": {
+    "common": {
+      "pay": "Betala"
+    },
+    "checkout": {
+      "pay": "Betala"
+    }
+  }
 }
