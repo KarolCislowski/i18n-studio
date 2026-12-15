@@ -62,7 +62,11 @@ Routes advertise `localeSimulator` on the language handshake. Studio stores the 
 
 The bridge reports the application path, query and fragment via `i18n:route` on connection, navigation and page restoration. The Navigation API handles history updates where available. Hash, history and DOM events provide fallbacks. Studio checks the sender and origin, accepts only local paths and removes reserved preview parameters. Each iframe keeps its initial source until explicitly remounted. This allows the toolbar to follow the current address without reloading the navigating document. Other comparison panes remount at the new route with their own language overrides.
 
+The toolbar keeps a draft of the address until submission. It accepts root-relative paths and absolute HTTP or HTTPS URLs on the configured application origin. The address field and the bridge share route normalization. The bridge accepts only root-relative paths. Valid submissions use the same navigation as sidebar views, including history, comparison languages and regional overrides.
+
 The preview owns an in-memory history of application routes for the current Studio session. Navigation from the sidebar and connected documents shares a single history across comparison panes. Reloads and preview setting changes keep the current entry. The bridge reports replacement and traversal events when available, so Studio can replace the current address or revisit an adjacent entry. Toolbar actions remount the embedded preview at the selected address without navigating the Studio window.
+
+Address suggestions combine up to ten distinct previous routes with configured views. Recent routes are ordered by last visit and kept independently of the forward stack so they survive a change of direction. Studio filters names and paths locally and validates a selected suggestion just like a typed address. Suggestions never write to browser storage or project configuration.
 
 ## Comparison
 

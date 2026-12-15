@@ -1,3 +1,4 @@
+import { PreviewAddress } from './PreviewAddress'
 import { comparisonUrl } from './comparison'
 import { locales, languageName } from '../../shared/languages'
 import LocaleSimulator from '../locale-simulator'
@@ -15,7 +16,6 @@ import {
   ExternalLink,
   PanelLeft,
   PanelRight,
-  Globe,
 } from 'lucide-react'
 import { useState, type ComponentPropsWithRef } from 'react'
 import type { usePreview } from './usePreview'
@@ -67,10 +67,13 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         <button aria-label="Reload preview" title="Reload preview" onClick={() => preview.open()}>
           <RotateCw />
         </button>
-        <code>
-          <Globe />
-          {preview.route}
-        </code>
+        <PreviewAddress
+          key={preview.version + ':' + preview.route}
+          route={preview.route}
+          recent={preview.recent}
+          detached={preview.detached}
+          onNavigate={(path) => preview.open(false, path)}
+        />
         {!preview.detached &&
           (preview.language?.pseudolocalization || preview.pseudo !== 'off') && (
             <select

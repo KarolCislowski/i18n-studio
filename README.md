@@ -57,9 +57,17 @@ Automatic merging supports a single `plural`, `selectordinal` or `select` expres
 
 To abandon your draft immediately, choose **Discard draft and reload**.
 
-## Compare languages
+## Navigate the preview
+
+Select **Preview address** in the toolbar and enter an application path such as `/shop/luna?size=250#notes`. You can also paste a full URL with the same protocol, host and port as the configured application. Press **Enter** or choose **Go to address** to open the page without adding it to the sidebar. Press **Escape** or move focus outside the address bar to cancel. The field is read-only while the preview is in a separate tab.
+
+Focus **Preview address** to see recently visited pages followed by configured views. Type part of a view name or path to filter the list. Click a suggestion or use **↑** and **↓** followed by **Enter**. With no suggestion highlighted, **Enter** opens the typed address. **Escape** cancels the edit.
+
+Studio remembers up to ten distinct previous addresses in the current tab, including query parameters and fragments. A configured view that also appears in recent history keeps its name and appears only once. Reloading Studio clears the list of recent addresses.
 
 Use **Back** and **Forward** to revisit addresses in the embedded preview. The history includes sidebar views and links opened in the application. In **Compare**, all panes move together. Reloading keeps your place, and visiting a different address after going back clears the forward list. Studio reloads the destination, so temporary page state such as unsaved form input may reset. In a separate tab, use the browser’s own controls.
+
+## Compare languages
 
 The toolbar follows navigation inside connected previews. **Reload preview**, **Open externally** and **Compare** use the current application path, including query parameters and fragments. Studio hides its own language, pseudolocalization and region parameters. When you follow a link in a comparison pane, the other panes open the same path in their own languages.
 

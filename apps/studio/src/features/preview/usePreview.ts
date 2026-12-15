@@ -178,6 +178,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     },
     showSample: !comparing && !detached && key && sampleKeys.includes(key) ? showSample : undefined,
     route,
+    recent: history.recent,
     back: !detached && back ? () => load(back()) : undefined,
     forward: !detached && forward ? () => load(forward()) : undefined,
     url: previewUrl(url, pseudo, regional),

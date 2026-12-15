@@ -67,8 +67,7 @@ h2,
 .devices,
 .connection,
 .search,
-.preview-language,
-.toolbar code {
+.preview-language {
   display: flex;
   align-items: center;
 }
@@ -241,16 +240,6 @@ main {
   overflow: auto;
   flex-shrink: 0;
 }
-.toolbar code {
-  overflow-wrap: anywhere;
-  flex: 1;
-  gap: 9px;
-  font-size: 12px;
-  margin: 0 8px;
-}
-.toolbar code svg {
-  width: 14px;
-}
 .devices {
   background: #f1f3f8;
   border-radius: 7px;
@@ -409,13 +398,6 @@ main [role='alert'] {
   .toolbar {
     padding: 4px;
     gap: 0;
-  }
-  .toolbar code {
-    margin: 0;
-    font-size: 11px;
-  }
-  .toolbar code svg {
-    display: none;
   }
   .empty {
     padding: 12px 0;

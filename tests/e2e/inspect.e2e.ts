@@ -274,7 +274,9 @@ test('switches configured checkout variants and updates the visible keys', async
   await expect(view).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Empty cart' }).click({ timeout: 3000 })
   await expect(frame.getByRole('heading', { name: 'Din varukorg är tom' })).toBeVisible()
-  await expect(page.locator('.toolbar code')).toHaveText('/checkout?cart=empty')
+  await expect(page.getByRole('combobox', { name: 'Preview address' })).toHaveValue(
+    '/checkout?cart=empty',
+  )
   await expect(empty).toBeVisible()
   await expect(pay).toHaveCount(0)
   const diagnostics = page.getByRole('button', { name: 'Diagnostics' })
