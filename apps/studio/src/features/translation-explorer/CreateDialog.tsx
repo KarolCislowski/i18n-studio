@@ -1,11 +1,15 @@
-import PluralEditor from '../../shared/plural-editor'
+import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import { VariableSamples, VariableField, AddVariable } from '../../shared/variables'
-import { readInterpolation, type Samples, type Variable, readPlural } from '@i18n-studio/core'
+import { readInterpolation, type Samples, type Variable, readVariant } from '@i18n-studio/core'
 import { KeyInput } from './KeyInput'
 import type { Candidate } from '../../shared/candidate'
 import { useEffect, useRef, useState } from 'react'
 import { languages } from '../../shared/languages'
 import { reviewChanges, applyChanges, type Review, type CatalogRow } from '../../shared/catalog'
+
+type VariantKind = keyof typeof variantLabels
+const defaults = { plural: 'count', select: 'status', selectordinal: 'position' }
+const modes = ['plural', 'select', 'selectordinal'] as const
 
 export type NewMessage = { key: string; locale: string }
 
@@ -27,8 +31,8 @@ export function CreateDialog({
   const [drafts, setDrafts] = useState<Record<string, string>>({
     [initial.locale]: initial.candidate?.text ?? '',
   })
-  const [mode, setMode] = useState<'plain' | 'variables' | 'plural'>('plain')
-  const pluralMode = mode === 'plural'
+  const [mode, setMode] = useState<'plain' | 'variables' | VariantKind>('plain')
+  const variantMode = mode === 'plain' || mode === 'variables' ? null : mode
   const variableMode = mode === 'variables'
   const [samples, setSamples] = useState<Samples>({})
   const [variables, setVariables] = useState<Variable[]>(() => {
@@ -39,13 +43,16 @@ export function CreateDialog({
     }
     return []
   })
-  const [plurals, setPlurals] = useState<Record<string, string>>({})
+  const [variants, setVariants] = useState<Partial<Record<VariantKind, Record<string, string>>>>({})
   const source = initial.key ? rows.find((row) => row.key === initial.key)?.values : undefined
-  const argument =
-    Object.entries(source ?? {})
-      .map(([locale, text]) => readPlural(text, locale)?.argument)
-      .find(Boolean) ?? 'count'
-  const template = '{' + argument + ', plural, other {}}'
+  const reference = variantMode
+    ? Object.entries(source ?? {})
+        .map(([locale, text]) => readVariant(text, locale))
+        .find((model) => model?.kind === variantMode)
+    : null
+  const argument = variantMode ? (reference?.argument ?? defaults[variantMode]) : ''
+  const template = '{' + argument + ', ' + variantMode + ', other {}}'
+  const translations = variantMode ? (variants[variantMode] ?? {}) : drafts
   const location = initial.candidate?.location
   const [replace, setReplace] = useState(Boolean(location))
   const codes = initial.key
@@ -53,11 +60,12 @@ export function CreateDialog({
     : [initial.locale, ...Object.keys(languages).filter((code) => code !== initial.locale)]
   const existing = replace ? (rows.find((row) => row.key === key)?.values ?? {}) : {}
   const values = Object.fromEntries(
-    Object.entries(pluralMode ? plurals : drafts).filter(
+    Object.entries(translations).filter(
       ([code, text]) =>
         !Object.hasOwn(existing, code) &&
         text.trim() &&
-        (!pluralMode || readPlural(text, code)?.forms.some((form) => form.value.trim()) !== false),
+        (!variantMode ||
+          readVariant(text, code)?.forms.some((form) => form.value.trim()) !== false),
     ),
   )
   const hasExisting = Object.keys(existing).length > 0
@@ -89,10 +97,15 @@ export function CreateDialog({
             )
         }
       }
-      if (pluralMode) {
+      if (variantMode) {
         for (const [code, text] of Object.entries(values)) {
-          const message = readPlural(text, code)
-          if (!message || message.forms.some((form) => !form.value.trim()))
+          const message = readVariant(text, code)
+          if (
+            !message ||
+            message.kind !== variantMode ||
+            message.argument !== argument ||
+            message.forms.some((form) => !form.value.trim())
+          )
             throw new Error(
               'Complete all forms for ' + languages[code] + ' or remove unused forms.',
             )
@@ -149,9 +162,16 @@ export function CreateDialog({
               >
                 Variables
               </button>
-              <button type="button" aria-pressed={pluralMode} onClick={() => setMode('plural')}>
-                Plural forms
-              </button>
+              {modes.map((kind) => (
+                <button
+                  type="button"
+                  key={kind}
+                  aria-pressed={mode === kind}
+                  onClick={() => setMode(kind)}
+                >
+                  {variantLabels[kind]}
+                </button>
+              ))}
             </div>
           )}
           <KeyInput
@@ -180,10 +200,11 @@ export function CreateDialog({
                   />
                 </>
               )}
-              {pluralMode && (
+              {variantMode && (
                 <p className="source-hint">
                   Start with the default text, then add exceptions. Your component must supply a
-                  number named <strong>{argument}</strong>.
+                  {variantMode === 'select' ? 'string' : 'number'} named <strong>{argument}</strong>
+                  .
                 </p>
               )}
               {codes.length > 1 && (
@@ -204,20 +225,29 @@ export function CreateDialog({
                         onChange={(value) => setDrafts({ ...drafts, [code]: value })}
                       />
                     )
-                  if (pluralMode) {
-                    const text = plurals[code] ?? template
-                    const message = readPlural(text, code)
-                    const update = (value: string) => setPlurals({ ...plurals, [code]: value })
+                  if (variantMode) {
+                    const text = translations[code] ?? template
+                    const message = readVariant(text, code)
+                    const update = (value: string) =>
+                      setVariants({
+                        ...variants,
+                        [variantMode]: { ...translations, [code]: value },
+                      })
                     return (
                       <div
-                        className="plural-language"
+                        className="variant-language"
                         role="group"
                         aria-label={languages[code]}
                         key={code}
                       >
                         <strong>{languages[code]}</strong>
                         {message ? (
-                          <PluralEditor message={message} locale={code} onChange={update} />
+                          <VariantEditor
+                            key={variantMode}
+                            message={message}
+                            locale={code}
+                            onChange={update}
+                          />
                         ) : (
                           <label>
                             Check the message syntax

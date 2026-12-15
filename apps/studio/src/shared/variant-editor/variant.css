@@ -1,17 +1,17 @@
-.plural {
+.variant {
   min-width: 0;
   margin-bottom: 1rem;
 }
-.plural .samples,
-.plural > label:first-child,
-.plural .add-form {
+.variant .samples,
+.variant > label:first-child,
+.variant .add-form {
   display: flex;
   align-items: center;
   gap: 0.3rem;
   margin: 0.5rem 0;
   justify-content: space-between;
 }
-.plural :is(input, select, textarea) {
+.variant :is(input, select, textarea) {
   font: 400 0.9rem/1.5 system-ui;
   color: inherit;
   border: 1px solid #aaaec2;
@@ -20,18 +20,18 @@
   padding: 0.4rem;
   box-sizing: border-box;
 }
-.plural input {
+.variant input {
   width: 38%;
 }
-.plural .add-form select {
+.variant .add-form select {
   flex: 1;
 }
-.plural .add-form input {
+.variant .add-form input {
   width: 3.3rem;
 }
-.plural .samples button,
-.plural .add-form button,
-.plural .form-heading button {
+.variant .samples button,
+.variant .add-form button,
+.variant .form-heading button {
   background: #eeedf9;
   color: #483ea8;
   padding: 0.5rem 0.4rem;
@@ -39,60 +39,60 @@
   white-space: nowrap;
   border-radius: 6px;
 }
-.plural .samples button {
+.variant .samples button {
   flex: 1;
 }
-.plural .samples button[aria-pressed='true'],
-.plural button:hover:not(:disabled) {
+.variant .samples button[aria-pressed='true'],
+.variant button:hover:not(:disabled) {
   color: white;
   background: #5347bc;
 }
-.plural .example {
+.variant .example {
   background: #f2f1ff;
   border-radius: 8px;
   padding: 0.7rem;
   overflow-wrap: anywhere;
   font-weight: 600;
 }
-.plural small,
-.plural .active {
+.variant small,
+.variant .active {
   color: #493eb2;
 }
-.plural p {
+.variant p {
   color: #575c70;
   font-size: 0.82rem;
 }
-.plural .form-heading {
+.variant .form-heading {
   position: relative;
   margin: 0.75rem 0;
 }
-.plural .form-actions {
+.variant .form-actions {
   display: flex;
   align-items: center;
   gap: 0.2rem;
   flex-wrap: wrap;
   font-size: 0.81rem;
 }
-.plural .form-actions strong {
+.variant .form-actions strong {
   margin-right: auto;
   overflow-wrap: anywhere;
 }
-.plural .form-actions button {
+.variant .form-actions button {
   background: transparent;
   color: #483ea8;
   padding: 0.15rem;
   font-size: 0.74rem;
 }
-.plural .form-actions button:nth-of-type(2) {
+.variant .form-actions button:nth-of-type(2) {
   color: #9e3641;
 }
-.plural .form-actions button:hover:not(:disabled) {
+.variant .form-actions button:hover:not(:disabled) {
   background: #eeedf9;
   color: #483ea8;
   padding: 0.15rem;
   font-size: 0.74rem;
 }
-.plural .form-heading textarea {
+.variant .form-heading textarea {
   width: 100%;
   display: block;
   margin: 0.3rem 0 0;
@@ -100,22 +100,22 @@
   field-sizing: content;
   resize: vertical;
 }
-.plural .active textarea {
+.variant .active textarea {
   border-color: #5347bc;
   box-shadow: 0 0 0 1px #5347bc;
 }
-.plural .add-form button:disabled {
+.variant .add-form button:disabled {
   background: #eceef3;
   color: #697187;
   cursor: default;
 }
-dialog:has(.plural) {
+dialog:has(.variant) {
   width: min(760px, 95vw);
 }
-.translation-fields:has(.plural) {
+.translation-fields:has(.variant) {
   grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
 }
-.translation-fields .plural-language {
+.translation-fields .variant-language {
   padding: 1rem;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -124,4 +124,18 @@ dialog:has(.plural) {
 dialog .modes button[aria-pressed='true'] {
   background: var(--purple);
   color: white;
+}
+
+.variant > label select {
+  width: 50%;
+}
+.variant .add-form input:first-child {
+  flex: 1;
+}
+dialog .modes {
+  flex-wrap: wrap;
+}
+dialog .modes button {
+  font-size: 0.84rem;
+  padding: 0.5rem;
 }

@@ -3,6 +3,8 @@
     "checkout": {
       "title": "Din varukorg",
       "itemCount": "{count, plural, =0 {Inga varor} one {# vara} other {# varor}}",
+      "paymentStatus": "{status, select, pending {Väntar på betalning} paid {Betald} failed {Betalningen misslyckades} other {Okänd betalningsstatus}}",
+      "deliveryDay": "{position, selectordinal, one {Leverans den #:a dagen} other {Leverans den #:e dagen}}",
       "price": "{amount, number} {currency}",
       "product": "Rutigt anteckningsblock",
       "empty": "Din varukorg är tom"

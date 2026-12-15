@@ -25,3 +25,12 @@ it.each([
 ] as const)('renders the cart count for %s', (locale, text) => {
   expect(renderToStaticMarkup(<Checkout locale={locale} />)).toContain(text)
 })
+
+it.each([
+  ['pl', 'Oczekiwanie na płatność', 'Dostawa w 2. dniu'],
+  ['sv', 'Väntar på betalning', 'Leverans den 2:a dagen'],
+] as const)('renders payment status and delivery day in %s', (locale, status, day) => {
+  const html = renderToStaticMarkup(<Checkout locale={locale} />)
+  expect(html).toContain(status)
+  expect(html).toContain(day)
+})

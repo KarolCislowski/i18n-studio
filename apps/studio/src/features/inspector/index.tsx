@@ -5,7 +5,7 @@ import { locales, languageName } from '../../shared/languages'
 import { MousePointerClick, SlidersHorizontal } from 'lucide-react'
 import TranslationEditor from '../translation-editor'
 import './inspector.css'
-import { diagnose, readInterpolation, readPlural, resolveGroup } from '@i18n-studio/core'
+import { diagnose, readInterpolation, readVariant, resolveGroup } from '@i18n-studio/core'
 import type { Selection } from './selection'
 export { isSelection, type Selection } from './selection'
 
@@ -69,7 +69,7 @@ function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryPr
     visited.length > 1 ||
     Object.entries(selection.values).some(
       ([code, text]) =>
-        readPlural(text, code) !== null || !!readInterpolation(text)?.variables.length,
+        readVariant(text, code) !== null || !!readInterpolation(text)?.variables.length,
     )
   return (
     <>

@@ -2,8 +2,8 @@ import type { SampleProps } from '../../shared/SamplePreview'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { requestEntry, type Entry } from '../../shared/catalog'
 import { VariableField, VariableSamples } from '../../shared/variables'
-import { readPlural, readInterpolation, type Samples } from '@i18n-studio/core'
-import PluralEditor from '../../shared/plural-editor'
+import { readVariant, readInterpolation, type Samples } from '@i18n-studio/core'
+import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import './editor.css'
 
 type Props = SampleProps & {
@@ -33,7 +33,7 @@ export default function TranslationEditor({
     const expected = reference && readInterpolation(reference)?.variables
     return source && expected && expected.length ? expected : source?.variables
   }, [entry, reference])
-  const plural = useMemo(() => readPlural(draft, locale), [draft, locale])
+  const variant = useMemo(() => readVariant(draft, locale), [draft, locale])
   function change(value: string) {
     setDraft(value)
     setSaved(false)
@@ -88,21 +88,21 @@ export default function TranslationEditor({
       {entry ? (
         <>
           <fieldset disabled={saving}>
-            {plural && (
+            {variant && (
               <div className="modes">
                 <button
                   type="button"
                   aria-pressed={!sourceMode}
                   onClick={() => setSourceMode(false)}
                 >
-                  Plural forms
+                  {variantLabels[variant.kind]}
                 </button>
                 <button type="button" aria-pressed={sourceMode} onClick={() => setSourceMode(true)}>
                   ICU source
                 </button>
               </div>
             )}
-            {variables?.length && !plural ? (
+            {variables?.length && !variant ? (
               <>
                 <VariableSamples variables={variables} samples={samples} onChange={setSamples} />
                 <VariableField
@@ -115,10 +115,10 @@ export default function TranslationEditor({
                   onChange={change}
                 />
               </>
-            ) : plural && !sourceMode ? (
-              <PluralEditor
+            ) : variant && !sourceMode ? (
+              <VariantEditor
                 showSample={saving ? undefined : showSample}
-                message={plural}
+                message={variant}
                 locale={locale}
                 onChange={change}
               />
@@ -127,7 +127,7 @@ export default function TranslationEditor({
                 Translation
                 <textarea
                   lang={locale}
-                  rows={plural ? 7 : 3}
+                  rows={variant ? 7 : 3}
                   value={draft}
                   onChange={(event) => {
                     setSourceMode(true)

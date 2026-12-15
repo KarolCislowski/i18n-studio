@@ -502,7 +502,15 @@ test('suggests one key segment at a time with the keyboard and pointer', async (
   await key.press('ArrowDown')
   await key.press('Enter')
   await expect(key).toHaveValue('views.checkout.')
-  await expect(options).toHaveText(['empty', 'itemCount', 'price', 'product', 'title'])
+  await expect(options).toHaveText([
+    'deliveryDay',
+    'empty',
+    'itemCount',
+    'paymentStatus',
+    'price',
+    'product',
+    'title',
+  ])
   await key.pressSequentially('ti')
   await expect(options).toHaveText(['title'])
   await options.first().click()
@@ -842,5 +850,75 @@ test('opens the missing locale from diagnostics and rescans after creating it', 
     await expect(issues).toContainText('No issues found')
   } finally {
     paths.forEach((path, i) => writeFileSync(path, original[i] ?? ''))
+  }
+})
+
+test('previews payment options and ordinal delivery days in the app', async ({ page }) => {
+  const frame = await openCheckout(page)
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  await page.getByRole('button', { name: 'views.checkout.paymentStatus' }).click({ timeout: 2500 })
+  const option = inspector.getByRole('combobox', { name: 'Preview option' })
+  await option.selectOption('paid')
+  await inspector.getByRole('button', { name: 'Show in app' }).click()
+  await expect(frame.getByText('Betald', { exact: true })).toBeVisible()
+  await option.selectOption('other')
+  await expect(frame.getByText('Okänd betalningsstatus', { exact: true })).toBeVisible()
+  await inspector.getByRole('textbox', { name: 'paid form' }).fill('Klart')
+  await inspector.getByRole('button', { name: 'ICU source' }).click()
+  await expect(inspector.getByRole('textbox', { name: 'Translation', exact: true })).toHaveValue(
+    /paid \{Klart\}/,
+  )
+  await inspector.getByRole('button', { name: 'Select options' }).click()
+  await expect(inspector.getByRole('textbox', { name: 'paid form' })).toHaveValue('Klart')
+  await page.getByRole('button', { name: 'views.checkout.deliveryDay' }).click()
+  await expect(frame.getByText('Väntar på betalning', { exact: true })).toBeVisible()
+  const position = inspector.getByRole('spinbutton', { name: 'Preview position' })
+  await position.fill('12')
+  await expect(inspector.getByLabel('Formatted message')).toHaveText('Leverans den 12:e dagen')
+  await position.fill('22')
+  await inspector.getByRole('button', { name: 'Show in app' }).click()
+  await expect(frame.getByText('Leverans den 22:a dagen', { exact: true })).toBeVisible()
+})
+
+test('creates select and ordinal templates with separate drafts', async ({ page }) => {
+  await openCheckout(page)
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const before = readFileSync(file, 'utf8')
+  const dialog = page.getByRole('dialog')
+  const swedish = dialog.getByRole('group', { name: 'Swedish' })
+  const add = page.getByRole('button', { name: 'Add key' })
+  const create = dialog.getByRole('button', { name: 'Create', exact: true })
+  try {
+    await add.click()
+    await dialog.getByLabel('Key').fill('views.checkout.state')
+    await dialog.getByRole('button', { name: 'Select options' }).click({ timeout: 2000 })
+    await swedish.getByRole('textbox', { name: 'other form' }).fill('Okänd')
+    await swedish.getByLabel('Option name').fill('paid')
+    await swedish.getByRole('button', { name: 'Add option' }).click()
+    await swedish.getByRole('textbox', { name: 'paid form' }).fill('Betald')
+    await swedish.getByLabel('Option name').fill('paid')
+    await expect(swedish.getByRole('button', { name: 'Add option' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Ordinal forms' }).click()
+    await expect(swedish.getByRole('textbox', { name: 'other form' })).toHaveValue('')
+    await dialog.getByRole('button', { name: 'Select options' }).click()
+    await create.click()
+    await expect(dialog).toBeHidden()
+    expect(JSON.parse(readFileSync(file, 'utf8')).views.checkout.state).toBe(
+      '{status, select, paid {Betald} other {Okänd}}',
+    )
+    await add.click()
+    await dialog.getByLabel('Key').fill('views.checkout.rank')
+    await dialog.getByRole('button', { name: 'Ordinal forms' }).click()
+    await swedish.getByRole('textbox', { name: 'other form' }).fill('#:e')
+    await swedish.getByLabel('Form type').selectOption('one')
+    await swedish.getByRole('button', { name: 'Add form' }).click()
+    await swedish.getByRole('textbox', { name: 'one form' }).fill('#:a')
+    await create.click()
+    await expect(dialog).toBeHidden()
+    expect(JSON.parse(readFileSync(file, 'utf8')).views.checkout.rank).toBe(
+      '{position, selectordinal, one {#:a} other {#:e}}',
+    )
+  } finally {
+    writeFileSync(file, before)
   }
 })

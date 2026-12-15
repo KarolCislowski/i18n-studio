@@ -29,6 +29,8 @@ export default function Checkout({
         <strong>{t('views.checkout.price', { amount: 99, currency: 'SEK' })}</strong>
       </p>
       <small>Free shipping</small>
+      <small>{t('views.checkout.deliveryDay', { position: 2 })}</small>
+      <small>{t('views.checkout.paymentStatus', { status: 'pending' })}</small>
       <button type="button">{t('ui.checkout.pay')}</button>
       <ClientPayment locale={locale} common={messages.ui.common} />
     </main>

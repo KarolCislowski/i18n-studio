@@ -1,5 +1,11 @@
 export { resolveGroup, type NamespaceGroups } from './features/translation-groups/index.js'
-export { readPlural, type PluralMessage } from './features/messages/index.js'
+export {
+  readVariant,
+  validOption,
+  type VariantMessage,
+  readPlural,
+  type PluralMessage,
+} from './features/messages/index.js'
 export {
   readInterpolation,
   type Variable,
