@@ -27,7 +27,7 @@ export default function FilePreview({
       {preview.notes.map((note) => (
         <p key={note}>{note}</p>
       ))}
-      {preview.files.length === 0 && policy.strategy === 'browser' && (
+      {preview.files.length === 0 && policy.strategy !== 'url' && (
         <RefreshDependencies busy={busy} onRefresh={onRefresh} />
       )}
       {preview.files.length > 0 && (

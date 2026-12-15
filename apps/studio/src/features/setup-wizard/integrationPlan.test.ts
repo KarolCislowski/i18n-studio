@@ -71,11 +71,10 @@ it('withholds incompatible recipes and installation commands', () => {
   ]) {
     expect(integrationPlan(project, policy)).toMatchObject({ files: [], command: null })
   }
-  for (const strategy of ['profile', 'url'] as const)
-    expect(integrationPlan(report, { ...policy, strategy })).toMatchObject({
-      files: [],
-      command: null,
-    })
+  expect(integrationPlan(report, { ...policy, strategy: 'url' })).toMatchObject({
+    files: [],
+    command: null,
+  })
 })
 
 it.each([
@@ -150,4 +149,20 @@ it('avoids a command when another lockfile is linked into the project', () => {
   const plan = integrationPlan(analyzeProject(root), policy)
   expect(plan.command).toBeNull()
   expect(plan.notes.join(' ')).toContain('lockfile')
+})
+
+it('generates a server profile adapter only for the profile strategy', () => {
+  const project = analyzeProject(fixture())
+  const preview = integrationPlan(project, { ...policy, strategy: 'profile' })
+  const adapter = preview.files.find((file) => file.path === 'src/shared/i18n/getProfileLocale.ts')
+  expect(adapter?.action).toBe('Create')
+  expect(adapter?.content).toContain('return null')
+  const request = preview.files.find((file) => file.path.endsWith('/request.ts'))?.content
+  expect(request).toContain("import { getProfileLocale } from './getProfileLocale'")
+  expect(request).toContain('await getProfileLocale()')
+  expect(request).toContain('"strategy": "profile"')
+  expect(request).toContain('NEXT_LOCALE')
+  expect(request).toContain('accept-language')
+  expect(preview.command).toBe('yarn add next-intl@^4')
+  expect(JSON.stringify(integrationPlan(project, policy))).not.toContain('getProfileLocale')
 })

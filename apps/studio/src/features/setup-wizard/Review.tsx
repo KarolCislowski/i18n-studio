@@ -46,10 +46,7 @@ export default function Review({
         </div>
       </dl>
       <LanguageSimulator policy={plan} />
-      <p>
-        {strategy?.detail}{' '}
-        {plan.strategy === 'profile' && 'You will need to connect your server-side profile lookup.'}
-      </p>
+      <p>{strategy?.detail}</p>
       <FilePreview
         report={report}
         policy={plan}

@@ -16,7 +16,7 @@ function validatedPolicy(input: unknown) {
     typeof input !== 'object' ||
     Object.keys(input).length !== 3 ||
     !('strategy' in input) ||
-    input.strategy !== 'browser' ||
+    (input.strategy !== 'browser' && input.strategy !== 'profile') ||
     !('defaultLocale' in input) ||
     typeof input.defaultLocale !== 'string' ||
     !('locales' in input) ||
@@ -38,7 +38,7 @@ function validatedPolicy(input: unknown) {
     )
   )
     throw Error('Invalid languages')
-  return { strategy: 'browser', locales, defaultLocale: input.defaultLocale } as const
+  return { strategy: input.strategy, locales, defaultLocale: input.defaultLocale } as const
 }
 
 export function setupChanges(directory: string, stateDirectory?: string, run = runPackageTool) {

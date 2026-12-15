@@ -32,7 +32,7 @@ function validChange(change: Change) {
     return typeof change.to === 'string' && isSimpleLayout(change.to)
   return (
     change.to === undefined &&
-    /^(?:src\/)?shared\/i18n\/(?:request\.ts|resolveLanguage\.ts|[a-zA-Z0-9-]+\.json)$/.test(
+    /^(?:src\/)?shared\/i18n\/(?:request\.ts|resolveLanguage\.ts|getProfileLocale\.ts|[a-zA-Z0-9-]+\.json)$/.test(
       change.path,
     )
   )

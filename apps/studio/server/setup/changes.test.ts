@@ -261,3 +261,19 @@ it('checks current dependency metadata and all generated files without writing o
   session.keep()
   expect(session.verification).toBeNull()
 })
+
+it('flags the profile adapter until edited and protects it after a restart', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  const path = 'shared/i18n/getProfileLocale.ts'
+  session.apply({ ...policy, strategy: 'profile' })
+  const adapter = readFileSync(join(root, path), 'utf8')
+  const restarted = setupChanges(root)
+  expect(restarted.verification?.files).toContainEqual({ path, status: 'unconfigured' })
+  writeFileSync(join(root, path), 'throw Error("never execute")')
+  expect(restarted.verification?.files).toContainEqual({ path, status: 'changed' })
+  expect(() => restarted.undo()).toThrow()
+  writeFileSync(join(root, path), adapter)
+  restarted.undo()
+  expect(readdirSync(root)).not.toContain('shared')
+})

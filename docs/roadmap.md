@@ -67,7 +67,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Install and recover next-intl on standalone Yarn Classic 1.22 and Yarn 4 node_modules projects.
 - [x] Check dependency metadata, generated configuration and catalogs after applying changes.
 - [x] Install and recover next-intl in standalone npm 10 and 11 projects.
-- [ ] Extend integration to profile adapters, URL prefixes and per-route policies.
+- [x] Generate a server-side profile adapter with cookie, browser and default fallbacks.
+- [ ] Extend integration to URL prefixes and per-route policies.
 
 ## Later exploration
 

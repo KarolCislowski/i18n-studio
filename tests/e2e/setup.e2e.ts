@@ -64,6 +64,9 @@ test('plans a multilingual application without loading configuration or writing 
     await page.getByLabel('Remembered language').selectOption('en')
     await expect(result).toContainText('English (en)')
     await page.getByLabel('Signed in').check()
+    await expect(
+      page.getByText('src/shared/i18n/getProfileLocale.ts', { exact: true }),
+    ).toBeVisible()
     await page.getByLabel('Profile language').selectOption('sv')
     await expect(result).toContainText('Swedish (sv)')
     await page.getByLabel('Signed in').uncheck()
@@ -219,9 +222,16 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toBe(layout)
     expect(readdirSync(cwd, { recursive: true })).toEqual(before)
     await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('radio', { name: /User profile/ }).check()
     await page.getByRole('button', { name: 'Review plan' }).click()
     await page.getByRole('button', { name: 'Apply changes' }).click()
     await page.getByRole('button', { name: 'Undo changes' }).waitFor()
+    await expect(page.getByText('Connect your session', { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('Connect your session', { exact: true })).toBeVisible()
+    expect(readFileSync(join(cwd, 'shared/i18n/request.ts'), 'utf8')).toContain(
+      'await getProfileLocale()',
+    )
     await stale.getByRole('button', { name: 'Undo changes' }).click()
     await expect(
       stale.getByText('The setup has changed. Reload this page before continuing.'),

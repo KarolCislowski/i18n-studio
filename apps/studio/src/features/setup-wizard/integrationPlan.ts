@@ -16,13 +16,28 @@ type IntegrationPlan = {
   files: FileProposal[]
 }
 
+const profileAdapter = `// Server only. Read the authenticated session for the current request.
+// Return null for guests and users without a saved language.
+// Do not cache a user's preference across requests.
+export async function getProfileLocale(): Promise<string | null> {
+  // Replace this with your session lookup, for example:
+  // const session = await getSession()
+  // return session?.user?.locale ?? null
+  return null
+}
+`
+
 function requestSource({ locales, defaultLocale, strategy }: LanguagePolicy) {
+  const profile = strategy === 'profile'
+  const profileImport = profile ? "import { getProfileLocale } from './getProfileLocale'\n" : ''
+  const lookup = profile ? '  const profile = await getProfileLocale()\n' : ''
+  const preference = profile ? "    signedIn: profile !== null,\n    profile: profile ?? '',\n" : ''
   const loaders = locales
     .map((tag) => "  '" + tag + "': () => import('./" + tag + ".json'),")
     .join('\n')
   return `import { cookies, headers } from 'next/headers'
 import { getRequestConfig } from 'next-intl/server'
-import { resolveLanguage } from './resolveLanguage'
+${profileImport}import { resolveLanguage } from './resolveLanguage'
 
 const policy = ${JSON.stringify({ locales, defaultLocale, strategy }, null, 2)} as const
 
@@ -31,8 +46,8 @@ ${loaders}
 }
 
 export default getRequestConfig(async () => {
-  const { locale } = resolveLanguage(policy, {
-    cookie: (await cookies()).get('NEXT_LOCALE')?.value ?? '',
+${lookup}  const { locale } = resolveLanguage(policy, {
+${preference}    cookie: (await cookies()).get('NEXT_LOCALE')?.value ?? '',
     browser: (await headers()).get('accept-language') ?? '',
   })
   const load = catalogs[locale as keyof typeof catalogs]
@@ -71,6 +86,8 @@ const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
     { path: base + '/request.ts', action: 'Create', content: requestSource(policy) },
     { path: base + '/resolveLanguage.ts', action: 'Create', content: resolver },
   )
+  if (policy.strategy === 'profile')
+    files.push({ path: base + '/getProfileLocale.ts', action: 'Create', content: profileAdapter })
   for (const tag of policy.locales)
     files.push({ path: base + '/' + tag + '.json', action: 'Create', content: '{}\n' })
   if (layout && layoutSource) {
@@ -108,9 +125,9 @@ const locale = await getLocale()
 export function integrationPlan(project: ProjectReport, policy: LanguagePolicy): IntegrationPlan {
   const { integration, intl } = project
   const notes: string[] = []
-  if (policy.strategy !== 'browser')
+  if (policy.strategy === 'url')
     notes.push(
-      'Select Browser preference to preview files. Profile and URL integrations require custom wiring.',
+      'URL prefixes require custom routing. Select Browser preference or User profile to preview files.',
     )
   if (
     project.router !== 'App Router' ||
@@ -132,6 +149,10 @@ export function integrationPlan(project: ProjectReport, policy: LanguagePolicy):
   if (notes.length) return { notes, files: [], command: null }
   const { command, dependency, notes: dependencyNotes } = dependencyPlan(project)
   notes.push(...dependencyNotes)
+  if (policy.strategy === 'profile')
+    notes.push(
+      'Connect getProfileLocale.ts to your authenticated server session. Until then, requests use the remembered language, browser preferences or the default language.',
+    )
   if (integration.aliases)
     notes.push('Existing path aliases stay unchanged. The request module uses relative imports.')
   if (project.routingFiles.length)

@@ -3,6 +3,7 @@ import type { Verification } from '../../../server/setup/verification'
 
 const labels = {
   matched: 'Matches preview',
+  unconfigured: 'Connect your session',
   changed: 'Review changes',
   edited: 'Edited JSON object',
   missing: 'Missing file',
@@ -63,6 +64,13 @@ export default function IntegrationChecks({
           </li>
         ))}
       </ul>
+      {files.some((file) => file.status === 'unconfigured') && (
+        <p>
+          In <code>getProfileLocale.ts</code>, return the signed-in user’s saved language from your
+          server session. Return <code>null</code> for guests or missing preferences. Until
+          connected, the app uses the remembered language, browser preferences or the default.
+        </p>
+      )}
       {!installed && (
         <p>
           Check your package manager and install dependencies if needed. Hoisted packages and

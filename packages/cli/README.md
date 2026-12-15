@@ -18,9 +18,24 @@ On **Review**, use **Try a visit** to test a guest or a signed-in profile. The p
 
 ### Preview next-intl files
 
-For a Next.js 16 App Router app with TypeScript, choose **Browser preference** and open **Integration preview** on the review screen. Expand **Create** entries for the proposed configuration, request module, language resolver and empty JSON catalogs. **Review** entries show how to merge changes into an existing Next.js configuration or layout. Keep your wrappers and providers. The request module reads the `NEXT_LOCALE` cookie and browser preferences on the server. It leaves routes unchanged and does not set cookies.
+For a Next.js 16 App Router app with TypeScript, choose **Browser preference** or **User profile** and open **Integration preview** on the review screen. Expand **Create** entries for the proposed configuration, request module, language resolver and empty JSON catalogs. **Review** entries show how to merge changes into an existing Next.js configuration or layout. Keep your wrappers and providers. The request module reads the `NEXT_LOCALE` cookie and browser preferences on the server. It leaves routes unchanged and does not set cookies.
 
 **Download file preview** saves a separate `i18n-preview.json` containing the proposed files, notes and optional package command. Downloading the preview runs no command. If next-intl 4 is already declared, the preview covers configuration only. Inspect workspace dependencies manually. The wizard checks common paths and literal configuration patterns without evaluating project code. Dynamic settings may require additional review. Existing integration files, static export or conflicting libraries can prevent a preview. You can still download the language plan.
+
+### Connect a user profile
+
+**User profile** adds `getProfileLocale.ts` beside the generated request module in `shared/i18n` or `src/shared/i18n`. The initial function returns `null`, so the app works for guests before authentication is connected. Replace the function body with a call to your own server-side session service. For example, if your app already exposes `getSession`, import it from your authentication module and use the following implementation.
+
+```ts
+export async function getProfileLocale(): Promise<string | null> {
+  const session = await getSession()
+  return session?.user?.locale ?? null
+}
+```
+
+Read the authenticated session for each request. Do not share a cached preference across users. Return `null` for guests and users without a preference. A supported profile language wins over `NEXT_LOCALE`. Missing or unsupported values fall back to the cookie, then `Accept-Language`, then the default language. The adapter does not write profile data. Handle session failures according to your application's authentication policy.
+
+**Integration checks** shows **Connect your session** while the generated adapter is unchanged. Editing it triggers **Review changes** and blocks automatic undo. Studio never runs the lookup to verify it. Test a signed-in user and a guest at the same URL with conflicting profile and cookie preferences.
 
 ### Review dependencies
 
@@ -51,7 +66,7 @@ If the CLI stops during installation, wait for the package manager to exit and r
 
 ### Apply and undo configuration
 
-To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and refresh the dependency review after installation. Automatic edits currently support a plain TypeScript root layout with a single children slot, an absent or empty TypeScript Next.js configuration, and the browser strategy. Custom layouts and wrappers stay manual. Expand **Update** to compare removed and added lines. Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
+To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and refresh the dependency review after installation. Automatic edits currently support a plain TypeScript root layout with a single children slot, an absent or empty TypeScript Next.js configuration, and the browser or profile strategy. Custom layouts and wrappers stay manual. Expand **Update** to compare removed and added lines. Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
 
 **Integration checks** runs after applying changes and when reopening a completed setup with its recovery record. It checks the runtime declaration and local next-intl 4 package metadata separately. A hoisted or Plug’n’Play installation may need manual verification. Each generated file is compared with the preview. For edited catalogs, Studio distinguishes JSON objects from invalid JSON or a different top-level type. It does not validate translation keys or run Next.js. Choose **Run checks again** after a repair. This leaves files and undo history intact.
 

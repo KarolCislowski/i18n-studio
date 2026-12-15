@@ -39,10 +39,12 @@ function declaredIntl(root: string) {
   }
 }
 
-type FileStatus = 'matched' | 'edited' | 'changed' | 'missing' | 'invalid' | 'unverified'
+type FileStatus =
+  'unconfigured' | 'matched' | 'edited' | 'changed' | 'missing' | 'invalid' | 'unverified'
 
 function fileStatus(root: string, change: Change): FileStatus {
-  if (matches(root, change)) return 'matched'
+  if (matches(root, change))
+    return change.path.endsWith('/getProfileLocale.ts') ? 'unconfigured' : 'matched'
   try {
     const file = projectFile(root, change.path)
     const stat = lstatSync(file, { throwIfNoEntry: false })
