@@ -22,9 +22,17 @@ For a Next.js 16 App Router app with TypeScript, choose **Browser preference** a
 
 **Download file preview** saves a separate `i18n-preview.json` containing the proposed files, notes and optional package command. No command runs. If next-intl 4 is already declared, the preview covers configuration only. Inspect workspace dependencies manually. The wizard checks common paths and literal configuration patterns without evaluating project code. Dynamic settings may require additional review. Existing integration files, static export or conflicting libraries can prevent a preview. You can still download the language plan.
 
+### Review dependencies
+
+In **Runtime dependency**, check the proposed entry in the app’s package.json and the expected lockfile. **Add** proposes next-intl 4. **Move** preserves a compatible version from devDependencies. **Keep** indicates an existing runtime declaration. The preview lists lockfile names and expected actions. The package manager resolves the actual changes and may save a more specific range than the requested ^4.
+
+For a standalone app with a known package manager, choose **Copy command** and run it in the app directory. Conflicts, linked lockfiles, Plug’n’Play and workspaces require manual review. Studio checks simple package.json workspace patterns and flags pnpm workspace files for confirmation. It does not read lockfile contents.
+
+Choose **Check dependencies again** after installation. The wizard rereads the project without resetting your language choices. This checks declarations, not the contents of node_modules. Other open tabs must reload to use the new review.
+
 ### Apply and undo configuration
 
-To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and restart the wizard after installation. Automatic edits currently support a plain TypeScript root layout with a single children slot, an absent or empty TypeScript Next.js configuration, and the browser strategy. Custom layouts and wrappers stay manual. Expand **Update** to compare removed and added lines. Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
+To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and refresh the dependency review after installation. Automatic edits currently support a plain TypeScript root layout with a single children slot, an absent or empty TypeScript Next.js configuration, and the browser strategy. Custom layouts and wrappers stay manual. Expand **Update** to compare removed and added lines. Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
 
 Run `i18n-studio init` again from the same directory under the same user account to reopen the recovery screen. **Undo changes** restores the original files and removes generated files. It stops before writing if a file has been edited or removed. Review the reported path before retrying. Other files in generated directories stay in place. **Keep changes** followed by **Forget undo history** removes the recovery record and leaves the project untouched.
 

@@ -158,11 +158,13 @@ export function setupChanges(directory: string, stateDirectory?: string) {
     if (!current.isDirectory() || original.ino !== current.ino || original.dev !== current.dev)
       throw Error('Project directory changed')
   }
+  let reviewId = randomUUID()
   let report = analyzeProject(root)
   const store = recoveryStore(root, stateDirectory)
   function finish() {
     store.clear()
     report = analyzeProject(root)
+    reviewId = randomUUID()
   }
   return {
     get report() {
@@ -175,10 +177,17 @@ export function setupChanges(directory: string, stateDirectory?: string) {
       return !!store.current && store.current.phase !== 'applied'
     },
     get revision() {
-      return store.current?.id ?? 'new'
+      return store.current?.id ?? reviewId
     },
     get paths() {
       return store.current?.changes.map((change) => change.path) ?? []
+    },
+    refresh() {
+      checkRoot()
+      store.check()
+      if (store.current) throw Error('Resolve previous changes before refreshing')
+      report = analyzeProject(root)
+      reviewId = randomUUID()
     },
     apply(input: unknown) {
       checkRoot()

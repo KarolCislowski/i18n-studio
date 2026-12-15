@@ -32,6 +32,7 @@ export async function setupApi(
       return
     }
     if (req.url === '/api/setup/apply') session.apply(JSON.parse(body))
+    else if (req.url === '/api/setup/refresh') session.refresh()
     else if (req.url === '/api/setup/keep' && JSON.parse(body)?.confirm === true) session.keep()
     else if (req.url === '/api/setup/undo') session.undo()
     else throw Error('Invalid request')

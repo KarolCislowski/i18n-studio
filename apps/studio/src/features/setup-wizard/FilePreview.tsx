@@ -1,3 +1,4 @@
+import DependencyReview, { RefreshDependencies } from './DependencyReview'
 import FileDiff from './FileDiff'
 import { canApply } from './integrationPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
@@ -9,9 +10,13 @@ import { FileDown } from 'lucide-react'
 export default function FilePreview({
   report,
   policy,
+  busy,
+  onRefresh,
 }: {
   report: ProjectReport
   policy: LanguagePolicy
+  busy: boolean
+  onRefresh: () => void
 }) {
   const preview = integrationPlan(report, policy)
   return (
@@ -20,13 +25,18 @@ export default function FilePreview({
       {preview.notes.map((note) => (
         <p key={note}>{note}</p>
       ))}
+      {preview.files.length === 0 && policy.strategy === 'browser' && (
+        <RefreshDependencies busy={busy} onRefresh={onRefresh} />
+      )}
       {preview.files.length > 0 && (
         <>
-          {preview.command && (
-            <>
-              <p>Proposed dependency command for this app</p>
-              <pre>{preview.command}</pre>
-            </>
+          {preview.dependency && (
+            <DependencyReview
+              dependency={preview.dependency}
+              command={preview.command}
+              busy={busy}
+              onRefresh={onRefresh}
+            />
           )}
           <p>
             Expand a file to see its contents. Review entries are merge instructions. Catalogs start

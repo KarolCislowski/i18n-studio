@@ -203,3 +203,20 @@ it('rejects unexpected recovery targets and invalid replacement source', () => {
   writeFileSync(record, JSON.stringify(journal))
   expect(() => setupChanges(root)).toThrow()
 })
+
+it('rescans after a manual install and invalidates the previous review', () => {
+  const root = fixture()
+  const path = join(root, 'package.json')
+  const installed = readFileSync(path, 'utf8')
+  writeFileSync(path, '{"dependencies":{"next":"16"}}')
+  const wizard = setupChanges(root)
+  const revision = wizard.revision
+  writeFileSync(path, installed)
+  wizard.refresh()
+  expect(wizard.revision).not.toBe(revision)
+  expect(wizard.report.runtimeIntl).toBe(true)
+  wizard.apply(policy)
+  expect(() => wizard.refresh()).toThrow()
+  wizard.undo()
+  expect(readFileSync(path, 'utf8')).toBe(installed)
+})

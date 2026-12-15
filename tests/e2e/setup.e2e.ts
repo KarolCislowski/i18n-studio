@@ -101,6 +101,11 @@ test('plans a multilingual application without loading configuration or writing 
     await expect(result).toContainText('Swedish (sv)')
     await expect(result.locator('code')).toHaveText('/projects/13324')
     await expect(page.getByText('yarn add next-intl@^4', { exact: true })).toBeVisible()
+    await expect(page.getByText('Create yarn.lock', { exact: true })).toBeVisible()
+    await expect(page.getByText('Yarn 4.18.0', { exact: true })).toBeVisible()
+    await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+    await page.getByRole('button', { name: 'Copy command' }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('yarn add next-intl@^4')
     await page.getByText('src/shared/i18n/request.ts', { exact: true }).click()
     await expect(page.locator('pre').filter({ hasText: 'getRequestConfig' })).toContainText(
       'accept-language',
@@ -115,6 +120,20 @@ test('plans a multilingual application without loading configuration or writing 
     })
     expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
     expect(readdirSync(cwd, { recursive: true })).toEqual(before)
+    expect(preview.dependency.action).toBe('Add')
+    const installed = JSON.parse(manifest)
+    installed.dependencies['next-intl'] = '^3'
+    writeFileSync(join(cwd, 'package.json'), JSON.stringify(installed))
+    await page.getByRole('button', { name: 'Check dependencies again' }).click()
+    await expect(page.getByText(/Check the existing translation dependencies/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Check dependencies again' })).toBeVisible()
+    installed.dependencies['next-intl'] = '^4'
+    writeFileSync(join(cwd, 'package.json'), JSON.stringify(installed))
+    writeFileSync(join(cwd, 'yarn.lock'), '')
+    await page.getByRole('button', { name: 'Check dependencies again' }).click()
+    await expect(page.getByText('next-intl is already declared.', { exact: false })).toBeVisible()
+    await expect(page.getByText('yarn add next-intl@^4', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('en, pl, sv', { exact: true })).toBeVisible()
   } finally {
     if (child.exitCode === null) child.kill('SIGTERM')
     await exit

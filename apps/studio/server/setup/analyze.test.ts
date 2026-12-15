@@ -105,3 +105,16 @@ it('reports integration boundaries without exposing file contents', () => {
   })
   expect(JSON.stringify(report)).not.toContain('secret')
 })
+
+it('distinguishes a workspace member from a sibling outside its patterns', () => {
+  const workspace = fixture({ workspaces: ['apps/*'], packageManager: 'yarn@1.22.22' })
+  for (const [path, role] of [
+    ['apps/store', 'member'],
+    ['other/store', 'unmatched'],
+  ] as const) {
+    const root = join(workspace, path)
+    mkdirSync(root, { recursive: true })
+    writeFileSync(join(root, 'package.json'), '{}')
+    expect(analyzeProject(root)).toMatchObject({ workspaceRole: role, managerVersion: '1.22.22' })
+  }
+})

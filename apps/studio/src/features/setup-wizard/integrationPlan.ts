@@ -1,3 +1,4 @@
+import { dependencyPlan } from './dependencyPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import type { LanguagePolicy } from './resolveLanguage'
 import resolver from './resolveLanguage.ts?raw'
@@ -8,7 +9,12 @@ export type FileProposal = {
   content: string
   before?: string
 }
-type IntegrationPlan = { command: string | null; notes: string[]; files: FileProposal[] }
+type IntegrationPlan = {
+  dependency?: ReturnType<typeof dependencyPlan>['dependency']
+  command: string | null
+  notes: string[]
+  files: FileProposal[]
+}
 
 function requestSource({ locales, defaultLocale, strategy }: LanguagePolicy) {
   const loaders = locales
@@ -99,14 +105,8 @@ const locale = await getLocale()
   return files
 }
 
-const commands = new Map([
-  ['Yarn', 'yarn add'],
-  ['pnpm', 'pnpm add'],
-  ['npm', 'npm install'],
-  ['Bun', 'bun add'],
-])
 export function integrationPlan(project: ProjectReport, policy: LanguagePolicy): IntegrationPlan {
-  const { integration, manager, intl } = project
+  const { integration, intl } = project
   const notes: string[] = []
   if (policy.strategy !== 'browser')
     notes.push(
@@ -130,16 +130,8 @@ export function integrationPlan(project: ProjectReport, policy: LanguagePolicy):
   )
     notes.push('Check the existing translation dependencies for compatibility with next-intl 4.')
   if (notes.length) return { notes, files: [], command: null }
-  const tool = commands.get(manager)
-  const command =
-    tool && !intl && !project.pnp && !project.conflictingManagers && !project.workspace
-      ? tool + ' next-intl@^4'
-      : null
-  if (intl) notes.push('next-intl is already declared. Only configuration changes are proposed.')
-  else if (!command)
-    notes.push(
-      'Confirm the package manager and workspace boundaries before adding next-intl 4 to the app.',
-    )
+  const { command, dependency, notes: dependencyNotes } = dependencyPlan(project)
+  notes.push(...dependencyNotes)
   if (integration.aliases)
     notes.push('Existing path aliases stay unchanged. The request module uses relative imports.')
   if (project.routingFiles.length)
@@ -148,7 +140,7 @@ export function integrationPlan(project: ProjectReport, policy: LanguagePolicy):
     notes.push(
       'Locate the root layout for each route group and connect NextIntlClientProvider manually.',
     )
-  return { command, notes, files: proposals(project, policy) }
+  return { command, dependency, notes, files: proposals(project, policy) }
 }
 
 export function canApply(report: ProjectReport, files: FileProposal[]) {

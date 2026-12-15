@@ -7,7 +7,17 @@ import { strategies } from './strategies'
 import { Download } from 'lucide-react'
 
 type Plan = LanguagePolicy & { sourceLocale: string }
-export default function Review({ plan, report }: { plan: Plan; report: ProjectReport }) {
+export default function Review({
+  plan,
+  report,
+  busy,
+  onRefresh,
+}: {
+  plan: Plan
+  report: ProjectReport
+  busy: boolean
+  onRefresh: () => void
+}) {
   const strategy = strategies.find((item) => item.id === plan.strategy)
   return (
     <>
@@ -38,7 +48,7 @@ export default function Review({ plan, report }: { plan: Plan; report: ProjectRe
         {strategy?.detail}{' '}
         {plan.strategy === 'profile' && 'You will need to connect your server-side profile lookup.'}
       </p>
-      <FilePreview report={report} policy={plan} />
+      <FilePreview report={report} policy={plan} busy={busy} onRefresh={onRefresh} />
       <button
         className="primary"
         type="button"

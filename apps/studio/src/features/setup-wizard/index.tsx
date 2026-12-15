@@ -46,7 +46,7 @@ export default function SetupWizard({
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
   const plan = { sourceLocale: locales[0] ?? '', defaultLocale, locales, strategy }
-  async function change(action: 'apply' | 'undo' | 'keep') {
+  async function change(action: 'apply' | 'undo' | 'keep' | 'refresh') {
     setBusy(true)
     setMessage('')
     try {
@@ -68,6 +68,10 @@ export default function SetupWizard({
         return
       }
       if (!response.ok) {
+        if (action === 'refresh') {
+          setMessage('Could not read the project. Check package.json and try again.')
+          return
+        }
         if (response.status === 409) {
           const { conflict } = await response.json()
           if (conflict) {
@@ -95,6 +99,8 @@ export default function SetupWizard({
       setRevision(result.revision)
       setPaths(result.paths)
       setReport(result.report)
+      if (action === 'refresh')
+        setMessage('Project checked. Review the updated integration preview.')
     } catch {
       setMessage('Connection lost. Reload this page and check the project files.')
     } finally {
@@ -181,7 +187,14 @@ export default function SetupWizard({
                   onStrategy={setStrategy}
                 />
               )}
-              {step === 2 && <Review report={report} plan={plan} />}
+              {step === 2 && (
+                <Review
+                  report={report}
+                  plan={plan}
+                  busy={busy}
+                  onRefresh={() => change('refresh')}
+                />
+              )}
               {submitted && invalid.length > 0 && (
                 <p role="alert">
                   Check these language codes: {invalid.join(', ')}. Try en or pt-BR.

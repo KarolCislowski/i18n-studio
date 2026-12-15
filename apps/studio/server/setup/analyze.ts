@@ -1,6 +1,6 @@
 import { templates } from './templates'
 import { lstatSync, readFileSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, relative, matchesGlob } from 'node:path'
 
 function file(root: string, path: string) {
   return lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() ?? false
@@ -32,38 +32,78 @@ const locks = new Map([
   ['bun.lock', 'Bun'],
   ['bun.lockb', 'Bun'],
 ])
+type WorkspaceRole = 'standalone' | 'root' | 'member' | 'unmatched' | 'unknown'
+function workspaceRole(root: string, dir: string, workspaces: unknown): WorkspaceRole {
+  if (root === dir) return 'root'
+  const patterns = Array.isArray(workspaces) ? workspaces : record(workspaces).packages
+  if (
+    !Array.isArray(patterns) ||
+    !patterns.length ||
+    !patterns.every(
+      (pattern) => typeof pattern === 'string' && /^[a-zA-Z0-9_.*@/-]+$/.test(pattern),
+    )
+  )
+    return 'unknown'
+  return patterns.some((pattern) => matchesGlob(relative(dir, root), pattern.replace(/\/$/, '')))
+    ? 'member'
+    : 'unmatched'
+}
+
 function packageManager(root: string, manifest: Record<string, unknown>) {
   let manager = ''
+  let managerVersion: string | undefined
   let pnp = false
-  let workspace = false
+  let role: WorkspaceRole = 'standalone'
+  const lockfiles: { path: string; scope: 'App' | 'Workspace' }[] = []
   const managers = new Set<string>()
+  let unsupportedManager = false
+  let irregularLock = false
   for (let dir = root; ; dir = dirname(dir)) {
     const current = dir === root ? manifest : file(dir, 'package.json') ? manifestAt(dir) : {}
-    if (dir === root || current.workspaces || file(dir, 'pnpm-workspace.yaml')) {
-      workspace ||= !!current.workspaces || file(dir, 'pnpm-workspace.yaml')
+    const pnpmWorkspace = file(dir, 'pnpm-workspace.yaml')
+    if (current.workspaces || pnpmWorkspace)
+      role = workspaceRole(root, dir, pnpmWorkspace ? undefined : current.workspaces)
+    if (dir === root || role !== 'standalone') {
       pnp ||= file(dir, '.pnp.cjs')
-      const name =
-        typeof current.packageManager === 'string'
-          ? current.packageManager.split('@')[0]
-          : undefined
-      const declared = [...locks.values()].find((item) => item.toLowerCase() === name)
-      const found = new Set(
-        [...locks].filter(([path]) => file(dir, path)).map(([, label]) => label),
+      const declaration = typeof current.packageManager === 'string' ? current.packageManager : ''
+      const declared = [...locks.values()].find(
+        (item) => item.toLowerCase() === declaration.split('@')[0],
       )
-      if (declared) managers.add(declared)
-      for (const item of found) managers.add(item)
-      manager ||= declared ?? (found.size > 1 ? 'Conflicting lockfiles' : ([...found][0] ?? ''))
+      if (declaration && !declared) unsupportedManager = true
+      if (declared) {
+        managers.add(declared)
+        manager ||= declared
+        if (manager === declared)
+          managerVersion ??= declaration.match(/@(\d+\.\d+\.\d+)(?:\+[^\s]+)?$/)?.[1]
+      }
+      for (const [path, label] of locks) {
+        const info = lstatSync(join(dir, path), { throwIfNoEntry: false })
+        if (!info) continue
+        irregularLock ||= !info.isFile()
+        managers.add(label)
+        lockfiles.push({ path, scope: dir === root ? 'App' : 'Workspace' })
+      }
     }
     if (
       dirname(dir) === dir ||
       directory(dir, '.git') ||
       file(dir, '.git') ||
-      current.workspaces ||
-      file(dir, 'pnpm-workspace.yaml')
+      role !== 'standalone'
     )
       break
   }
-  return { manager: manager || 'Unknown', pnp, workspace, conflictingManagers: managers.size > 1 }
+  manager ||= managers.size > 1 ? 'Conflicting lockfiles' : ([...managers][0] ?? 'Unknown')
+  return {
+    manager,
+    managerVersion,
+    lockfiles,
+    irregularLock,
+    unsupportedManager,
+    pnp,
+    workspace: role !== 'standalone',
+    workspaceRole: role,
+    conflictingManagers: managers.size > 1,
+  }
 }
 
 function integrationFiles(root: string, app: string | undefined) {

@@ -77,3 +77,77 @@ it('withholds incompatible recipes and installation commands', () => {
       command: null,
     })
 })
+
+it.each([
+  ['npm@11.2.0', 'package-lock.json', 'npm install'],
+  ['pnpm@10.1.0', 'pnpm-lock.yaml', 'pnpm add'],
+  ['yarn@1.22.22', 'yarn.lock', 'yarn add'],
+  ['yarn@4.1.1', 'yarn.lock', 'yarn add'],
+  ['bun@1.2.1', 'bun.lock', 'bun add'],
+])('previews the runtime dependency and lockfile for %s', (packageManager, lock, command) => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ packageManager, dependencies: { next: '16' } }),
+  )
+  const fresh = integrationPlan(analyzeProject(root), policy)
+  expect(fresh.command).toBe(command + ' next-intl@^4')
+  expect(fresh.dependency).toMatchObject({
+    action: 'Add',
+    version: '^4',
+    lockfiles: [{ path: lock, action: 'Create', scope: 'App' }],
+  })
+  writeFileSync(join(root, lock), 'private dependency data')
+  const existing = integrationPlan(analyzeProject(root), policy)
+  expect(existing.dependency).toMatchObject({
+    lockfiles: [{ path: lock, action: 'Update', scope: 'App' }],
+  })
+  expect(JSON.stringify(existing)).not.toContain('private dependency data')
+})
+it('flags conflicting evidence and never recommends a second lockfile', () => {
+  const root = fixture()
+  writeFileSync(join(root, 'package-lock.json'), '{}')
+  const preview = integrationPlan(analyzeProject(root), policy)
+  expect(preview.command).toBeNull()
+  expect(preview.dependency).toMatchObject({
+    lockfiles: [{ path: 'package-lock.json', action: 'Review' }],
+  })
+  expect(preview.notes.join(' ')).toContain('conflict')
+})
+it('preserves the version when moving next-intl out of devDependencies', () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ dependencies: { next: '16' }, devDependencies: { 'next-intl': '~4.3.2' } }),
+  )
+  expect(integrationPlan(analyzeProject(root), policy)).toMatchObject({
+    command: null,
+    dependency: { action: 'Move', version: '~4.3.2' },
+  })
+})
+it('shows a shared workspace lockfile and withholds standalone instructions', () => {
+  const root = fixture()
+  writeFileSync(join(root, 'yarn.lock'), '')
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ workspaces: ['apps/*'], packageManager: 'yarn@4.2.1' }),
+  )
+  const app = join(root, 'apps/store')
+  mkdirSync(join(app, 'app'), { recursive: true })
+  writeFileSync(join(app, 'package.json'), JSON.stringify({ dependencies: { next: '16' } }))
+  writeFileSync(join(app, 'tsconfig.json'), '{}')
+  const result = integrationPlan(analyzeProject(app), policy)
+  expect(result.command).toBeNull()
+  expect(result.dependency).toMatchObject({
+    lockfiles: [{ path: 'yarn.lock', scope: 'Workspace', action: 'Review' }],
+  })
+  expect(result.notes.join(' ')).toContain('workspace')
+})
+
+it('avoids a command when another lockfile is linked into the project', () => {
+  const root = fixture()
+  symlinkSync(join(root, 'tsconfig.json'), join(root, 'yarn.lock'))
+  const plan = integrationPlan(analyzeProject(root), policy)
+  expect(plan.command).toBeNull()
+  expect(plan.notes.join(' ')).toContain('lockfile')
+})

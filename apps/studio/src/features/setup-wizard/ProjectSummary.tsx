@@ -12,8 +12,8 @@ export default function ProjectSummary({ report }: { report: ProjectReport }) {
     report.libraries.length > 0 &&
       'Review the existing translation setup before adding another provider.',
     report.pnp && 'Yarn Plug’n’Play detected. Check Turbopack compatibility before installation.',
-    report.manager === 'Conflicting lockfiles' &&
-      'Multiple lockfiles found. Confirm the package manager before installation.',
+    (report.conflictingManagers || report.lockfiles.length > 1) &&
+      'Conflicting package manager information found. Confirm the package manager before installation.',
   ]
   const details = [
     { label: 'Next.js', value: report.next, icon: Box },

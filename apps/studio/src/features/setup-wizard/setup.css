@@ -517,3 +517,28 @@ button:disabled {
   padding: 4px 0;
   overflow-wrap: anywhere;
 }
+.dependency-review {
+  background: #f7f8fd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 18px 0 24px;
+  padding: 16px;
+}
+.dependency-review h3 {
+  font-size: 15px;
+}
+.dependency-review dd {
+  font-size: 14px;
+  text-align: right;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.dependency-review button {
+  background: white;
+  border: 1px solid var(--line);
+  margin-top: 8px;
+  color: var(--purple);
+  display: inline-flex;
+  margin-right: 8px;
+  max-width: 100%;
+}
