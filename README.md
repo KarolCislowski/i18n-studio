@@ -59,6 +59,8 @@ To abandon your draft immediately, choose **Discard draft and reload**.
 
 ## Compare languages
 
+The toolbar follows navigation inside connected previews. **Reload preview**, **Open externally** and **Compare** use the current application path, including query parameters and fragments. Studio hides its own language, pseudolocalization and region parameters. When you follow a link in a comparison pane, the other panes open the same path in their own languages.
+
 Click **Compare** in the embedded toolbar to open the current route in two languages. Each pane has a language selector. Changing one reloads only that pane. Projects with three or more languages also offer **Grid** for up to four panes. Narrow screens stack the panes vertically.
 
 Turn on **Inspect** and click a translation in either pane. The inspector opens that language and highlights the same key in the other panes where available. Vertical page scrolling follows the same percentage in each pane. Nested scroll areas remain independent.

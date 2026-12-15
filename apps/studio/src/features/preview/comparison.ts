@@ -12,6 +12,7 @@ export function comparisonUrl(url: string, locale: string) {
 
 export function useComparison() {
   const [languages, setLanguages] = useState<string[]>([])
+  const [revisions, setRevisions] = useState<number[]>([])
   const frames = useRef(new Map<number, HTMLIFrameElement>())
   const source = useRef(0)
   const [unavailable, setUnavailable] = useState<number[]>([])
@@ -39,7 +40,12 @@ export function useComparison() {
       broadcast(data)
     else post(source.current, data)
   }
-  function receive(event: MessageEvent<unknown>, active: boolean, key?: string) {
+  function receive(
+    event: MessageEvent<unknown>,
+    active: boolean,
+    followRoute: (path: unknown) => boolean,
+    key?: string,
+  ) {
     const index = languages.findIndex(
       (_, i) => frames.current.get(i)?.contentWindow === event.source,
     )
@@ -66,6 +72,14 @@ export function useComparison() {
       return true
     }
     if (!data || typeof data !== 'object' || !('type' in data)) return false
+    if (data.type === 'i18n:route' && 'path' in data) {
+      if (followRoute(data.path)) {
+        setRevisions((previous) =>
+          languages.map((_, i) => (previous[i] ?? 0) + (index === i ? 0 : 1)),
+        )
+      }
+      return false
+    }
     if (
       data.type === 'i18n:scroll' &&
       'ratio' in data &&
@@ -82,6 +96,7 @@ export function useComparison() {
   }
   return {
     languages,
+    revisions,
     unavailable,
     toggleGrid,
     send,

@@ -1,3 +1,4 @@
+import { previewRoute } from './route'
 import { useComparison } from './comparison'
 import type { RegionalSettings } from 'i18n-studio'
 import { previewUrl } from './pseudolocalization'
@@ -73,10 +74,20 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     )
     return () => clearTimeout(timer)
   }, [version, language])
+  function followRoute(path: unknown) {
+    const next = previewRoute(path, origin)
+    if (!next || next === route) return false
+    if (next.split('#')[0] !== route.split('#')[0]) {
+      pendingFocus.current = null
+      setSelection(null)
+    }
+    setRoute(next)
+    return true
+  }
   const receive = useEffectEvent((event: MessageEvent<unknown>) => {
     const target = external.current ?? frame.current?.contentWindow
     if (comparing) {
-      if (!comparison.receive(event, active, key)) return
+      if (!comparison.receive(event, active, followRoute, key)) return
     } else if (!target || event.source !== target || event.origin !== origin) return
     const data = event.data
     if (isLanguageState(data)) {
@@ -99,6 +110,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
       if (comparing) setLanguage((current) => (current ? { ...current, mode: locale } : current))
       setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
     } else if (data && typeof data === 'object' && 'type' in data) {
+      if (data.type === 'i18n:route' && 'path' in data) followRoute(data.path)
       if (
         data.type === 'i18n:keys' &&
         'keys' in data &&

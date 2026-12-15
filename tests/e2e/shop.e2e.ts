@@ -63,6 +63,7 @@ test('filters and sorts the shop at phone width and keeps cart lines across page
     ).toBe(true)
   await fits()
   await page.getByRole('link', { name: /Sol/ }).click()
+  await expect(page.getByRole('heading', { name: 'Sol', exact: true })).toBeVisible()
   await fits()
   await page.getByRole('button', { name: 'Lägg i varukorgen' }).click()
   await page.goto('http://localhost:3011/shop/cart')
@@ -70,4 +71,61 @@ test('filters and sorts the shop at phone width and keeps cart lines across page
   await fits()
   await page.getByRole('button', { name: 'Ta bort' }).click()
   await expect(page.getByRole('heading', { name: 'Varukorgen är tom' })).toBeVisible()
+})
+
+test('follows shop navigation on reload and from either comparison pane', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Coffee shop', exact: true }).click()
+  const shop = page.frameLocator('iframe[title="Application preview"]')
+  const toolbar = page.locator('.toolbar code')
+  const compare = page.getByRole('button', { name: 'Compare languages' })
+  await shop.getByRole('link', { name: /Duna/ }).click()
+  await expect(toolbar).toHaveText('/shop/duna')
+  await expect(page.getByRole('button', { name: 'Product details' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await page.getByRole('button', { name: 'Reload preview' }).click()
+  await expect(shop.getByRole('heading', { name: 'Duna' })).toBeVisible()
+  await expect(page.locator('iframe')).toHaveAttribute('src', /\/shop\/duna$/)
+  await compare.click()
+  const sv = page.frameLocator('iframe[title="Preview 1"]')
+  const pl = page.frameLocator('iframe[title="Preview 2"]')
+  await expect(sv.getByRole('button', { name: 'Lägg i varukorgen' })).toBeVisible()
+  await pl.getByRole('link', { name: 'Wszystkie kawy' }).click()
+  await expect(toolbar).toHaveText('/shop')
+  await expect(sv.getByRole('heading', { name: 'Vårt kaffe' })).toBeVisible()
+  await expect(pl.getByRole('heading', { name: 'Nasze kawy' })).toBeVisible()
+  await sv.getByRole('link', { name: /Sol/ }).click()
+  await expect(toolbar).toHaveText('/shop/sol')
+  await expect(pl.getByRole('heading', { name: 'Sol', exact: true })).toBeVisible()
+  await compare.click()
+  await expect(shop.getByRole('heading', { name: 'Sol', exact: true })).toBeVisible()
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('button', { name: 'Open externally' }).click()
+  const external = await popup
+  await expect(external).toHaveURL(/\/shop\/sol$/)
+  await external.getByRole('link', { name: /Varukorg/ }).click()
+  await expect(toolbar).toHaveText('/shop/cart')
+  await page.getByRole('button', { name: 'Return to embedded preview' }).click()
+  await expect(shop.getByRole('heading', { name: 'Varukorgen är tom' })).toBeVisible()
+})
+
+test('tracks same-document navigation without resetting filters or exposing Studio options', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Coffee shop', exact: true }).click()
+  const shop = page.frameLocator('iframe[title="Application preview"]')
+  const toolbar = page.locator('.toolbar code')
+  await shop.getByRole('button', { name: 'Espresso', exact: true }).click()
+  const heading = shop.getByRole('heading', { name: 'Vårt kaffe' })
+  await heading.evaluate(() =>
+    history.pushState(null, '', '?tag=dark&__i18nStudio=rtl&tag=light#beans'),
+  )
+  await expect(toolbar).toHaveText('/shop?tag=dark&tag=light#beans')
+  await expect(shop.getByRole('article')).toHaveCount(2)
+  await heading.evaluate(() => history.back())
+  await expect(toolbar).toHaveText('/shop')
+  await expect(shop.getByRole('article')).toHaveCount(2)
 })

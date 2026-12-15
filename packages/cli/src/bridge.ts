@@ -1,3 +1,4 @@
+import { watchRoute } from './route.js'
 import { scrollSync } from './scrollSync.js'
 import { attributes, elementParts, inspectable, markers, references } from './elementParts.js'
 import { isSampleRequest } from './preview.js'
@@ -48,6 +49,7 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
   const studio = studioWindow()
   if (!studio) return
   const host = studio
+  const route = watchRoute(host, origin)
   const samples = host === window.parent ? createSampleText() : null
   const scroll =
     host === window.parent && new URL(location.href).searchParams.has('__i18nLanguage')
@@ -59,6 +61,8 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
       (node) => node.getClientRects().length,
     )
   function publish() {
+    // Also cover client routers in browsers without the Navigation API.
+    route.publish()
     const visible = elements()
     const sampleKeys = samples?.sync(visible) ?? []
     const keys = [...new Set(visible.flatMap((node) => elementParts(node).map((part) => part.key)))]
@@ -174,6 +178,7 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
   publish()
   inspect(document.body.classList.contains('inspecting'))
   return () => {
+    route.dispose()
     scroll?.dispose()
     observer.disconnect()
     samples?.dispose()

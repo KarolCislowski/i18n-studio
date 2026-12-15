@@ -116,7 +116,9 @@ Studio follows native input, textarea and select labels and looks up translated 
 
 ## Compare languages
 
-Enable `comparison` on `<Inspection>` for pages that resolve the reserved `__i18nLanguage` query parameter. Read it only in Studio development. In a Next.js page, pass the raw value from `searchParams` to the third argument of `getStudioLanguage`.
+The toolbar follows navigation inside connected previews. **Reload preview**, **Open externally** and **Compare** use the current application path, including query parameters and fragments. Studio hides its own language, pseudolocalization and region parameters. When you follow a link in a comparison pane, the other panes open the same path in their own languages.
+
+Keep the inspection bridge mounted on destination pages and preserve the Studio query parameters on internal links. Enable `comparison` on `<Inspection>` for pages that resolve the reserved `__i18nLanguage` query parameter. Read it only in Studio development. In a Next.js page, pass the raw value from `searchParams` to the third argument of `getStudioLanguage`.
 
 ```tsx
 const frameLocale =

@@ -15,8 +15,15 @@ import {
   PanelRight,
   Globe,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ComponentPropsWithRef } from 'react'
 import type { usePreview } from './usePreview'
+
+// Only a new frame should load the requested URL. Writing src again after
+// in-app navigation would reload the document and discard its local state.
+function PreviewFrame({ src, ...props }: ComponentPropsWithRef<'iframe'>) {
+  const [initialUrl] = useState(src)
+  return <iframe {...props} src={initialUrl} />
+}
 
 const devices = [
   ['Desktop', Monitor],
@@ -149,8 +156,8 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
               {preview.comparison.unavailable.includes(index) && (
                 <span role="alert">Language unavailable on this route.</span>
               )}
-              <iframe
-                key={preview.version + ':' + locale}
+              <PreviewFrame
+                key={[preview.version, locale, preview.comparison.revisions[index] ?? 0].join(':')}
                 ref={(frame) => preview.comparison.register(index, frame)}
                 title={'Preview ' + (index + 1)}
                 src={comparisonUrl(preview.url, locale)}
@@ -159,7 +166,7 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
             </div>
           ))
         ) : (
-          <iframe
+          <PreviewFrame
             ref={preview.frame}
             key={preview.version}
             title="Application preview"
