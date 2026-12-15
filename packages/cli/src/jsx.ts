@@ -60,10 +60,15 @@ function constantValue(identifier: ts.Identifier, checker: ts.TypeChecker) {
 
 function translationKey(expression: ts.Expression, checker: ts.TypeChecker) {
   const call = ts.isIdentifier(expression) ? constantValue(expression, checker) : expression
-  if (!call || !ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) return
+  if (!call || !ts.isCallExpression(call)) return
+  const translator =
+    ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === 'rich'
+      ? call.expression.expression
+      : call.expression
+  if (!ts.isIdentifier(translator)) return
   const key = literal(call.arguments[0])
   if (!key) return
-  const init = constantValue(call.expression, checker)
+  const init = constantValue(translator, checker)
   const factory = init && ts.isAwaitExpression(init) ? init.expression : init
   if (!factory || !ts.isCallExpression(factory)) return
   const namespace = namespaceOf(factory, checker)

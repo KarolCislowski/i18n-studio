@@ -17,7 +17,13 @@ export default defineConfig({
         if (origin)
           server.middlewares.use(
             '/api/catalog',
-            catalogApi(project.directory, origin, Object.keys(project.client.languages), root),
+            catalogApi(
+              project.directory,
+              origin,
+              Object.keys(project.client.languages),
+              root,
+              project.client.richTextTags,
+            ),
           )
       },
       transformIndexHtml(html) {

@@ -1,3 +1,4 @@
+import { richTextIssue } from '@i18n-studio/core'
 import { metadataStore, MetadataConflict } from './metadata.ts'
 import { createTranslations } from './creation.ts'
 import { createHmac, randomBytes } from 'node:crypto'
@@ -20,7 +21,13 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-export function catalogApi(directory: string, origin: string, locales: string[], root: string) {
+export function catalogApi(
+  directory: string,
+  origin: string,
+  locales: string[],
+  root: string,
+  richTextTags: Record<string, string[]> = {},
+) {
   const storage = jsonCatalogs(directory, locales)
   const secret = randomBytes(32)
   const metadata = metadataStore(root)
@@ -55,7 +62,7 @@ export function catalogApi(directory: string, origin: string, locales: string[],
         'operation' in body &&
         (body.operation === 'extract' || body.operation === 'createMany')
       ) {
-        const result = await createTranslations(storage, root, secret, body)
+        const result = await createTranslations(storage, root, secret, body, richTextTags)
         return reply(result.status, result.data)
       }
       if (
@@ -112,6 +119,15 @@ export function catalogApi(directory: string, origin: string, locales: string[],
         parse(body.value)
       } catch {
         return reply(422, { error: 'Invalid ICU message. Check the syntax before saving.' })
+      }
+      const tags = richTextTags[key]
+      if (Array.isArray(tags)) {
+        const issue = richTextIssue(
+          body.value,
+          create ? body.value : storage.read(locale, key).value,
+          tags,
+        )
+        if (issue) return reply(422, { error: issue })
       }
       const write = create ? storage.create : storage.save
       const entry = write(locale, key, body.value, body.revision)

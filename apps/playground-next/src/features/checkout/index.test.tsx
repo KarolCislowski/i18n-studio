@@ -34,3 +34,8 @@ it.each([
   expect(html).toContain(status)
   expect(html).toContain(day)
 })
+it('renders translated offer text with the application discount link', () => {
+  expect(renderToStaticMarkup(<Checkout locale="pl" />)).toContain(
+    '<a href="#discount">Kod rabatowy</a>',
+  )
+})

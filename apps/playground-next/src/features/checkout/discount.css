@@ -8,3 +8,12 @@
   border-radius: 8px;
   font: inherit;
 }
+.offer {
+  font-size: 0.875rem;
+  margin-top: 1rem;
+  text-align: center;
+  color: #376357;
+}
+.offer a {
+  color: inherit;
+}

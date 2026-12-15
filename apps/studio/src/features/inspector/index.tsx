@@ -83,6 +83,7 @@ function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryPr
   const editing = visited.at(-1) ?? selection.locale
   const issues = diagnose(selection.values, locales)
   const canSwitchLanguage =
+    Array.isArray(project.richTextTags?.[selection.key]) ||
     !!editRequest ||
     editing !== selection.locale ||
     visited.length > 1 ||

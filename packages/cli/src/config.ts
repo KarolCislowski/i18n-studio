@@ -6,6 +6,7 @@ export type ClientConfig = {
   languages: Record<string, string>
   views: [StudioView, ...StudioView[]]
   groups: Record<string, string[]>
+  richTextTags?: Record<string, string[]>
 }
 export type StudioConfig = ClientConfig & { messages: string; studioPort?: number }
 export function defineConfig(config: StudioConfig): StudioConfig {

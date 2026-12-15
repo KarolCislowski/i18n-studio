@@ -56,3 +56,12 @@ describe('project configuration', () => {
     },
   )
 })
+it('passes only valid rich text tag lists through the project configuration', () => {
+  const richTextTags = { 'cart.help': ['link', 'strong'] }
+  expect(resolveProject('/tmp/demo', { ...input, richTextTags }).client.richTextTags).toEqual(
+    richTextTags,
+  )
+  expect(() =>
+    resolveProject('/tmp/demo', { ...input, richTextTags: { bad: ['a href='] } }),
+  ).toThrow(/tag/i)
+})

@@ -52,7 +52,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Compare isolated languages in a pair or grid with synchronized selection and page scrolling.
 - [x] Suggest compatible translations for copying or reusing an existing key.
 - [x] Store shared key context, per-language reviews and preferred terminology outside application catalogs.
-- [ ] Support structured rich text editing.
+- [x] Support structured rich text editing.
 
 ## Later exploration
 

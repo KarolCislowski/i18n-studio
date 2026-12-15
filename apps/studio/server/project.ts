@@ -69,6 +69,20 @@ export function resolveProject(root: string, input: unknown) {
     namespaces[name] = values
   }
   const client: ClientConfig = { appOrigin, languages: labels, views: routes, groups: namespaces }
+  if (input.richTextTags !== undefined) {
+    if (!record(input.richTextTags)) throw new Error('Expected rich text tag lists by key.')
+    client.richTextTags = {}
+    for (const [key, tags] of Object.entries(input.richTextTags)) {
+      if (
+        !text(key) ||
+        key === '__proto__' ||
+        !Array.isArray(tags) ||
+        !tags.every((tag) => typeof tag === 'string' && /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(tag))
+      )
+        throw new Error('Invalid rich text tag list.')
+      client.richTextTags[key] = tags
+    }
+  }
   return {
     client,
     directory: resolve(root, messages),

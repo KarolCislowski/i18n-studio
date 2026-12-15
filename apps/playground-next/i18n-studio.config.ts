@@ -8,5 +8,6 @@ export default {
     { name: 'Checkout', path: '/checkout' },
     { name: 'Empty cart', path: '/checkout?cart=empty' },
   ],
+  richTextTags: { 'views.checkout.offer': ['link', 'strong'] },
   groups: { 'Shared UI': ['ui.common'], 'View UI': ['ui.checkout'], Content: ['views'] },
 } satisfies StudioConfig

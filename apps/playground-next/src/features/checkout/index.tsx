@@ -56,6 +56,13 @@ export default function Checkout({
       <input id="discount" placeholder={t('views.checkout.discountHint')} />
       <button type="button">{t('ui.checkout.pay')}</button>
       <ClientPayment locale={locale} common={messages.ui.common} />
+      <div className="offer">
+        {t.rich('views.checkout.offer', {
+          shop: 'Nord',
+          link: (chunks) => <a href="#discount">{chunks}</a>,
+          strong: (chunks) => <b>{chunks}</b>,
+        })}
+      </div>
     </main>
   )
 }

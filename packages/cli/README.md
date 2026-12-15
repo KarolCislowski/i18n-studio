@@ -186,7 +186,7 @@ Choose **Add key** → **Variables**. Give each variable a name, choose **Text**
 
 Samples never enter the catalog. For example, enter `amount` as a number and `currency` as text. Insert them with a space between them to produce `{amount, number} {currency}`. The component supplies both values, as in `t('price', { amount: 99, currency: 'SEK' })`. The currency is a label. Studio does not convert prices.
 
-The inspector recognizes unstyled number and text arguments. Nested messages, rich text and custom formats stay in the source editor. When extracting a literal, clear **Replace text in component** to create a key with variables. Supply the actual arguments in the component before using it.
+The inspector recognizes unstyled number and text arguments. Nested variants and custom formats stay in the source editor. When extracting a literal, clear **Replace text in component** to create a key with variables. Supply the actual arguments in the component before using it.
 
 ## Show samples in the embedded app
 
@@ -215,6 +215,18 @@ Edit a branch under **Plural forms** or switch to **ICU source** to edit the sam
 ## Complete a key
 
 In **Add key** or the hardcoded text dialog, the **Key** field suggests one segment at a time from the configured catalogs. An empty field shows root names. Each dot opens the next level if children exist. Select a folder to continue down the tree or a key to finish the path. New paths are always allowed.
+
+## Edit rich text
+
+List the renderer names supplied by your application's `t.rich()` call in `i18n-studio.config.ts`. Use the full message key, including its namespace.
+
+```ts
+richTextTags: { 'views.checkout.offer': ['link', 'strong'] },
+```
+
+In the playground, open **Checkout**, enable **Inspect translations** and click **Rabattkod** in the offer. Use the arrows to move text, tags and variables within the same level. Moving a tag moves its contents. Enter a sample for `shop` to preview the result. Switch **Editing language** to work on another translation without changing the app language.
+
+The preview shows formatted text. The application supplies the React components and link destinations. Studio supports nested tags, text arguments and unstyled numbers. Use **ICU source** for other formats. Keys without a tag list use the regular editor. For configured keys, Studio rejects unknown tags and invalid ICU and checks edits against the saved tags and arguments.
 
 ## Add context and review translations
 

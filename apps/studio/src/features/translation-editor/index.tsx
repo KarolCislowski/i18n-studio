@@ -1,9 +1,17 @@
+import RichTextEditor from './rich-text'
+import { project } from '../../shared/project'
 import { ContextPanel } from './ContextPanel'
 import type { SampleProps } from '../../shared/SamplePreview'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { requestEntry, type Entry } from '../../shared/catalog'
 import { VariableField, VariableSamples } from '../../shared/variables'
-import { readVariant, readInterpolation, type Samples } from '@i18n-studio/core'
+import {
+  readRichText,
+  richTextIssue,
+  readVariant,
+  readInterpolation,
+  type Samples,
+} from '@i18n-studio/core'
 import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import './editor.css'
 
@@ -36,6 +44,12 @@ export default function TranslationEditor({
     const expected = reference && readInterpolation(reference)?.variables
     return source && expected && expected.length ? expected : source?.variables
   }, [entry, reference])
+  const tags = project.richTextTags?.[messageKey]
+  const rich = useMemo(
+    () => (Array.isArray(tags) ? readRichText(draft, tags) : null),
+    [draft, tags],
+  )
+  const richError = entry && Array.isArray(tags) ? richTextIssue(draft, entry.value, tags) : null
   const variant = useMemo(() => readVariant(draft, locale), [draft, locale])
   function change(value: string) {
     setDraft(value)
@@ -65,7 +79,7 @@ export default function TranslationEditor({
   }, [locale, messageKey, reload])
 
   async function save() {
-    if (!entry || saving || draft === entry.value) return
+    if (!entry || richError || saving || draft === entry.value) return
     setSaving(true)
     setError('')
     try {
@@ -101,14 +115,14 @@ export default function TranslationEditor({
         {entry ? (
           <>
             <fieldset disabled={saving}>
-              {variant && (
+              {(variant || rich) && (
                 <div className="modes">
                   <button
                     type="button"
                     aria-pressed={!sourceMode}
                     onClick={() => setSourceMode(false)}
                   >
-                    {variantLabels[variant.kind]}
+                    {variant ? variantLabels[variant.kind] : 'Rich text'}
                   </button>
                   <button
                     type="button"
@@ -119,7 +133,15 @@ export default function TranslationEditor({
                   </button>
                 </div>
               )}
-              {variables?.length && !variant ? (
+              {rich && !sourceMode ? (
+                <RichTextEditor
+                  initial={rich}
+                  locale={locale}
+                  samples={samples}
+                  onSamples={setSamples}
+                  onChange={change}
+                />
+              ) : variables?.length && !variant && !Array.isArray(tags) ? (
                 <>
                   <VariableSamples variables={variables} samples={samples} onChange={setSamples} />
                   <VariableField
@@ -154,7 +176,8 @@ export default function TranslationEditor({
                 </label>
               )}
             </fieldset>
-            <button disabled={saving || draft === entry.value}>
+            {richError && <p role="alert">{richError}</p>}
+            <button disabled={saving || !!richError || draft === entry.value}>
               {saving ? 'Saving…' : 'Save changes'}
             </button>
           </>

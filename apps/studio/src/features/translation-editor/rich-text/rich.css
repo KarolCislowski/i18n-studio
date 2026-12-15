@@ -1,0 +1,66 @@
+.rich-preview {
+  background: #f5f4fc;
+  border: 1px solid #dfdbf8;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+}
+.rich-preview [data-part] {
+  color: var(--purple);
+}
+.rich-preview [data-part='link'] {
+  text-decoration: underline;
+}
+.rich-preview :is([data-part='strong'], [data-part='b']) {
+  font-weight: 700;
+}
+.rich-preview :is([data-part='em'], [data-part='i']) {
+  font-style: italic;
+}
+.rich-preview mark {
+  background: #ffefb9;
+  border-radius: 3px;
+}
+.rich-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin: 10px 0;
+}
+.rich-part {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 9px;
+  min-width: 0;
+}
+.rich-part .rich-parts {
+  margin: 0;
+}
+.rich-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--purple);
+  font-weight: 600;
+  font-size: 13px;
+}
+.rich-heading span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.editor .rich-heading button,
+.editor .rich-heading button:hover:not(:disabled) {
+  background: var(--tint);
+  color: var(--purple);
+  padding: 5px;
+  border-radius: 5px;
+}
+.editor .rich-heading button:disabled {
+  opacity: 0.35;
+}
+.editor .rich-part textarea {
+  margin: 4px 0;
+  padding: 6px 8px;
+  min-height: 36px;
+}

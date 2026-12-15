@@ -1,3 +1,4 @@
+import { richTextIssue } from '@i18n-studio/core'
 import { createHmac } from 'node:crypto'
 import { CatalogError, RevisionConflict, type jsonCatalogs } from '@i18n-studio/adapter-json'
 import { parse } from '@formatjs/icu-messageformat-parser'
@@ -16,6 +17,7 @@ export async function createTranslations(
   root: string,
   secret: Buffer,
   body: Record<string, unknown>,
+  richTextTags: Record<string, string[]> = {},
 ) {
   const { key, values, existing, operation } = body
   const replace = operation === 'extract'
@@ -40,6 +42,11 @@ export async function createTranslations(
           ? 'Use a plain ICU message without arguments for ' + locale + '.'
           : 'Invalid ICU message for ' + locale + '.',
       )
+    }
+    const tags = richTextTags[key]
+    if (Array.isArray(tags)) {
+      const issue = richTextIssue(value, value, tags)
+      if (issue) throw new CatalogError(issue)
     }
   }
   const source = replace

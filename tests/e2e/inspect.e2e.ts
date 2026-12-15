@@ -513,6 +513,7 @@ test('suggests one key segment at a time with the keyboard and pointer', async (
     'discountLabel',
     'empty',
     'itemCount',
+    'offer',
     'paymentStatus',
     'price',
     'product',
@@ -1460,5 +1461,75 @@ test('refreshes shared context when returning to an unsaved plural translation',
   } finally {
     if (before !== null) writeFileSync(path, before)
     else if (existsSync(path)) unlinkSync(path)
+  }
+})
+
+test('reorders rich text safely and keeps the checkout renderer in charge of the link', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const path = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const before = readFileSync(path, 'utf8')
+  try {
+    const link = frame.getByRole('link', { name: 'Rabattkod' })
+    await expect(link).toHaveAttribute('href', '#discount', { timeout: 2000 })
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    await link.click()
+    const panel = page.getByRole('region', { name: 'Translation inspector' })
+    await expect(panel.getByText('views.checkout.offer', { exact: true })).toBeVisible()
+    await panel.getByLabel('Sample for shop').fill('<img src=x>')
+    const preview = panel.getByRole('group', { name: 'Rich text preview' })
+    await expect(preview).toContainText('<img src=x>')
+    await expect(preview.locator('img,a')).toHaveCount(0)
+    await panel.getByRole('textbox', { name: 'Text in link' }).fill('Din kod')
+    await panel.getByRole('button', { name: 'Move link down' }).press('Enter')
+    await expect(panel.getByRole('button', { name: 'Move link down' })).toBeFocused({
+      timeout: 800,
+    })
+    await panel.getByRole('button', { name: 'Move link down' }).click()
+    await panel.getByRole('button', { name: 'Move shop up' }).click()
+    await panel.getByRole('button', { name: 'ICU source' }).click()
+    const editor = panel.getByRole('textbox', { name: 'Translation', exact: true })
+    const updated = ' · <strong>10 % rabatt</strong><link>Din kod</link>{shop} · '
+    await expect(editor).toHaveValue(updated)
+    await editor.fill('<script>Bad</script>')
+    await expect(panel.getByRole('alert')).toContainText('Unknown tag')
+    await expect(panel.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await editor.fill('<link>Broken')
+    await expect(panel.getByRole('alert')).toContainText('Invalid ICU')
+    expect(readFileSync(path, 'utf8')).toBe(before)
+    await editor.fill(updated)
+    await panel.getByRole('button', { name: 'Rich text', exact: true }).click()
+    await panel.getByRole('combobox', { name: 'Editing language' }).selectOption('pl')
+    await expect(panel.getByRole('textbox', { name: 'Text in link' })).toHaveValue('Kod rabatowy')
+    await panel.getByRole('combobox', { name: 'Editing language' }).selectOption('sv')
+    await expect(panel.getByRole('textbox', { name: 'Text in link' })).toHaveValue('Din kod')
+    await panel.getByRole('button', { name: 'Save changes' }).click()
+    await expect(panel.getByRole('status')).toHaveText('Saved')
+    expect(JSON.parse(readFileSync(path, 'utf8')).views.checkout.offer).toBe(updated)
+    await expect(frame.getByRole('link', { name: 'Din kod' })).toHaveAttribute('href', '#discount')
+  } finally {
+    writeFileSync(path, before)
+  }
+})
+
+test('rejects unknown renderers in a signed rich text edit', async ({ request, baseURL }) => {
+  const headers = { Origin: String(baseURL) }
+  const input = { locale: 'sv', key: 'views.checkout.offer' }
+  const path = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const before = readFileSync(path, 'utf8')
+  try {
+    const read = await request.post('/api/catalog', { headers, data: input })
+    expect(read.ok()).toBe(true)
+    const entry = await read.json()
+    const write = await request.post('/api/catalog', {
+      headers,
+      data: { ...input, ...entry, value: entry.value.replaceAll('strong', 'unknown') },
+    })
+    expect(write.status()).toBe(422)
+    expect((await write.json()).error).toContain('Unknown tag')
+    expect(readFileSync(path, 'utf8')).toBe(before)
+  } finally {
+    writeFileSync(path, before)
   }
 })

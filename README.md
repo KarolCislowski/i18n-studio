@@ -91,7 +91,7 @@ Samples never enter the catalog. For example, enter `amount` as a number and `cu
 
 In Checkout, inspect **99 SEK** or select `views.checkout.price`. Try 13.5 and EUR, then choose **Show in app**. The embedded price changes to **13,5 EUR** in Swedish. **Reset preview** restores **99 SEK**.
 
-The inspector recognizes unstyled number and text arguments. Nested messages, rich text and custom formats stay in the source editor. When extracting a literal, clear **Replace text in component** to create a key with variables. Supply the actual arguments in the component before using it.
+The inspector recognizes unstyled number and text arguments. Nested variants and custom formats stay in the source editor. When extracting a literal, clear **Replace text in component** to create a key with variables. Supply the actual arguments in the component before using it.
 
 ## Show samples in the embedded app
 
@@ -132,6 +132,18 @@ Choose **Add key** to create a message such as `views.cart.empty.title` in one o
 In the **Key** field, start with an empty input to see the top-level namespaces. Type a dot to see the next level, or select a folder to append the dot automatically. For example, `views.checkout.` suggests `empty`, `product` and `title`. Type to filter the current level or enter a new name. Use the arrow keys and **Enter** to choose, **Esc** to dismiss the list or **Tab** to move on.
 
 Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Save each draft before selecting another key or changing **Preview language**. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
+
+## Edit rich text
+
+List the renderer names supplied by your application's `t.rich()` call in `i18n-studio.config.ts`. Use the full message key, including its namespace.
+
+```ts
+richTextTags: { 'views.checkout.offer': ['link', 'strong'] },
+```
+
+In the playground, open **Checkout**, enable **Inspect translations** and click **Rabattkod** in the offer. Use the arrows to move text, tags and variables within the same level. Moving a tag moves its contents. Enter a sample for `shop` to preview the result. Switch **Editing language** to work on another translation without changing the app language.
+
+The preview shows formatted text. The application supplies the React components and link destinations. Studio supports nested tags, text arguments and unstyled numbers. Use **ICU source** for other formats. Keys without a tag list use the regular editor. For configured keys, Studio rejects unknown tags and invalid ICU and checks edits against the saved tags and arguments.
 
 ## Add context and review translations
 

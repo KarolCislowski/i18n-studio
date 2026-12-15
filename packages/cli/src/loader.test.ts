@@ -152,3 +152,10 @@ it('skips overridden attributes, custom components, ID references and input valu
  <img data-i18n-alt="manual" alt={t('other')} /></>`
   expect(instrument(source)).toBe(source)
 })
+
+it('marks rich translations without changing renderer functions or unrelated methods', () => {
+  const source = `import {useTranslations} from 'next-intl'
+ const t=useTranslations('cart')
+ const view=<><p>{t.rich('help',{link:chunks=><a href="/help">{chunks}</a>})}</p><b>{t.raw('help')}</b></>`
+  expect(instrument(source)).toBe(source.replace('<p>', '<p data-i18n-key={"cart.help"}>'))
+})

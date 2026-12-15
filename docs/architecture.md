@@ -26,6 +26,10 @@ Studio embeds the application in an iframe by default. The bridge reports marked
 
 Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. Only the Studio development server accesses the catalog files for editing.
 
+## Rich text
+
+The development loader identifies literal keys in `t.rich()` calls. The project configuration maps full keys to allowed renderer names in `richTextTags`. Core reads ICU source ranges to preserve unchanged fragments and quotes edited literals. The inspector represents tags as nested groups and renders sample values as React text. Only the application runs renderers. The catalog API validates configured tags independently of the browser and compares existing entries with proposed edits using ICU signatures.
+
 ## Context and glossary
 
 The `metadata` operation on the catalog endpoint reads and writes a versioned `i18n-studio.metadata.json` at the project root. The `messages` map holds guidance by key, `reviews` holds status and a SHA-256 digest of the saved text by key and locale, and `glossary` holds term pairs by locale. Approval is valid only for the matching text. Metadata is optional and is never imported by the application.
