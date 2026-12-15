@@ -1,0 +1,65 @@
+.translation-memory {
+  background: #f7f8fc;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.translation-memory h3 {
+  margin: 0 0 4px;
+  color: #303854;
+}
+.memory-match {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.memory-heading,
+.memory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.memory-heading {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.memory-heading code {
+  color: var(--purple);
+  font-size: 13px;
+}
+.memory-heading span {
+  font-size: 12px;
+  color: #246352;
+  background: #e0f5eb;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.memory-value {
+  margin: 3px 0;
+  color: #242b40;
+  white-space: pre-wrap;
+}
+.memory-value strong {
+  color: var(--muted);
+  font-size: 12px;
+  margin-right: 5px;
+}
+.memory-actions {
+  margin-top: 10px;
+}
+.memory-actions button {
+  font-weight: 600;
+  background: white;
+  color: var(--purple);
+  border: 1px solid #d5d0ee;
+  padding: 6px 9px;
+  gap: 5px;
+}
+.memory-actions svg {
+  width: 15px;
+}

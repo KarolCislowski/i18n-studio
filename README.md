@@ -133,6 +133,17 @@ In the **Key** field, start with an empty input to see the top-level namespaces.
 
 Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Save each draft before selecting another key or changing **Preview language**. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
 
+## Use translation memory
+
+When you add a key, fill a missing language or extract text from a component, Studio compares the message with saved translations in the same language. **Translation memory** shows up to three compatible suggestions with their keys, translations and matching language. Similarity measures spelling and phrasing. Check that the meaning fits your context.
+
+Try **Add key** with `views.checkout.payNow`. Enter `Betala nu` in Swedish and leave Polish blank. Review the matches for `Betala`, then copy one and adjust the Polish wording before saving.
+
+- **Copy translations** fills blank fields and keeps your key and typed drafts. Edit the values and confirm creation to save an independent entry.
+- **Reuse key** is available when replacing a literal in a component with a compatible plain message. It selects the existing key and shows the saved translations as read-only. Choose **Use existing key** to confirm or **Preview changes** to review the JSX first.
+
+Neither action alone writes files. Studio searches the loaded catalogs locally. It skips malformed ICU messages and incompatible variables, tags or select options. Different plural categories are allowed across languages.
+
 ## Find hardcoded text
 
 Open **Checkout** and turn on **Inspect**. A dashed amber outline marks **Free shipping**. Click it or choose its source location under **Hardcoded text**. The dialog shows the component path and line number.

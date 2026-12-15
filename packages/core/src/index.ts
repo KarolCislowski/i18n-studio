@@ -13,3 +13,4 @@ export {
 } from './features/messages/interpolation.js'
 export { diagnose, type Diagnostic } from './features/diagnostics/index.js'
 export { pseudoCatalog } from './features/pseudolocalization/index.js'
+export { translationMemory } from './features/translation-memory/index.js'

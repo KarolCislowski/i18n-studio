@@ -26,6 +26,12 @@ Studio embeds the application in an iframe by default. The bridge reports marked
 
 Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. Only the Studio development server accesses the catalog files for editing.
 
+## Translation memory
+
+Studio builds an in-memory index from the loaded catalog rows. Core shares ICU signature checks with diagnostics. It normalizes Unicode, case and whitespace per locale and compares literal character pairs using the Sørensen–Dice coefficient. Normalized source equality scores 100%. Partial matches need at least four characters and a score of 65%. Each key contributes its best matching language. The dialog filters out unusable matches before showing the top three.
+
+Copying populates empty draft fields. Reuse selects a plain key for component extraction when the saved row covers the filled languages. Both actions use the existing signed review and apply flow on confirmation. The index requires no external service or additional storage.
+
 ## Translation diagnostics
 
 The explorer derives diagnostics from the merged catalog rows. Each row is checked against the configured locale order. Core parses nonempty messages, skips invalid references and recursively collects the set of uses for each argument, option names for each select argument and tag names. These sets cover the entire message. The comparison ignores branch placement, repetition, formatting styles and locale-specific plural categories.

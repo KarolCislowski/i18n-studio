@@ -50,7 +50,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Inspect translated labels, placeholders, image alternatives, titles and ARIA names and descriptions.
 - [x] Simulate regional settings independently of the preview language.
 - [x] Compare isolated languages in a pair or grid with synchronized selection and page scrolling.
-- [ ] Add translation memory, context, terminology and rich text workflows.
+- [x] Suggest compatible translations for copying or reusing an existing key.
+- [ ] Add context, terminology and rich text workflows.
 
 ## Later exploration
 

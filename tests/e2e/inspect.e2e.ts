@@ -96,24 +96,28 @@ test('edits only the selected Polish message and keeps the draft on errors', asy
   await expect(page.getByRole('alert')).toContainText('ICU')
   await expect(editor).toHaveValue('{broken')
   expect(readFileSync(pl, 'utf8')).toBe(original)
-  await editor.fill('Przejdź do płatności')
-  await save.click()
-  await expect(page.getByRole('status')).toHaveText('Saved')
-  await expect(checkout.getByRole('button', { name: 'Przejdź do płatności' })).toHaveCount(1)
-  await expect(checkout.getByRole('button', { name: 'Zapłać' })).toHaveCount(1)
-  const updated = original.replace('Zapłać', 'Przejdź do płatności')
-  expect(readFileSync(pl, 'utf8')).toBe(updated)
-  expect(readFileSync(sv, 'utf8')).toBe(swedish)
-  await editor.fill('Draft')
-  const external = updated.replace('Przejdź do płatności', 'Opłać zamówienie')
-  writeFileSync(pl, external)
-  await save.click()
-  await expect(page.getByRole('alert')).toContainText('changed')
-  await expect(editor).toHaveValue('Draft')
-  expect(readFileSync(pl, 'utf8')).toBe(external)
-  await page.getByRole('button', { name: 'Discard draft and reload' }).click()
-  await expect(editor).toHaveValue('Opłać zamówienie')
-  await expect(page.locator('dd[lang=pl]')).toHaveText('Opłać zamówienie')
+  try {
+    await editor.fill('Przejdź do płatności')
+    await save.click()
+    await expect(page.getByRole('status')).toHaveText('Saved')
+    await expect(checkout.getByRole('button', { name: 'Przejdź do płatności' })).toHaveCount(1)
+    await expect(checkout.getByRole('button', { name: 'Zapłać' })).toHaveCount(1)
+    const updated = original.replace('Zapłać', 'Przejdź do płatności')
+    expect(readFileSync(pl, 'utf8')).toBe(updated)
+    expect(readFileSync(sv, 'utf8')).toBe(swedish)
+    await editor.fill('Draft')
+    const external = updated.replace('Przejdź do płatności', 'Opłać zamówienie')
+    writeFileSync(pl, external)
+    await save.click()
+    await expect(page.getByRole('alert')).toContainText('changed')
+    await expect(editor).toHaveValue('Draft')
+    expect(readFileSync(pl, 'utf8')).toBe(external)
+    await page.getByRole('button', { name: 'Discard draft and reload' }).click()
+    await expect(editor).toHaveValue('Opłać zamówienie')
+    await expect(page.locator('dd[lang=pl]')).toHaveText('Opłać zamówienie')
+  } finally {
+    writeFileSync(pl, original)
+  }
 })
 
 test('rejects foreign origins and unsigned writes', async ({ request, baseURL }) => {
@@ -1262,4 +1266,92 @@ test('starts with a pair and expands to a grid on demand for larger catalogs', a
   )
   await grid.click()
   await expect(page.locator('iframe')).toHaveCount(2)
+})
+
+test('copies translation memory into an independent key without replacing a typed draft', async ({
+  page,
+}) => {
+  await openCheckout(page)
+  const files = ['sv', 'pl'].map(
+    (code) => 'apps/playground-next/.next-e2e/site/src/shared/i18n/' + code + '.json',
+  )
+  const original = files.map((file) => readFileSync(file, 'utf8'))
+  try {
+    await page.getByRole('button', { name: 'Add key' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Key', { exact: true }).fill('views.checkout.newPay')
+    await dialog.getByLabel('Swedish translation').fill('Betala nu')
+    const memory = dialog.getByRole('region', { name: 'Translation memory' })
+    const hit = memory.getByRole('group', { name: 'ui.common.pay' })
+    await expect(hit).toBeVisible({ timeout: 2000 })
+    await expect(hit.getByRole('button', { name: 'Reuse key' })).toHaveCount(0)
+    await hit.getByRole('button', { name: 'Copy translations' }).click()
+    await expect(dialog.getByLabel('Swedish translation')).toHaveValue('Betala nu')
+    await expect(dialog.getByLabel('Polish translation')).toHaveValue('Zapłać')
+    await expect(dialog.getByLabel('Key', { exact: true })).toHaveValue('views.checkout.newPay')
+    expect(files.map((file) => readFileSync(file, 'utf8'))).toEqual(original)
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    files.forEach((file, index) => {
+      const catalog = JSON.parse(readFileSync(file, 'utf8'))
+      expect(catalog.views.checkout.newPay).toBe(['Betala nu', 'Zapłać'][index])
+      delete catalog.views.checkout.newPay
+      expect(catalog).toEqual(JSON.parse(original[index] ?? ''))
+    })
+  } finally {
+    original.forEach((text, index) => writeFileSync(files[index] ?? '', text))
+  }
+})
+
+test('reuses a translation memory key in JSX only after confirmation', async ({ page }) => {
+  const frame = await openCheckout(page)
+  const root = 'apps/playground-next/.next-e2e/site/src/'
+  const file = root + 'features/checkout/index.tsx'
+  const source = readFileSync(file, 'utf8')
+  const catalogs = () =>
+    ['sv', 'pl'].map((code) => readFileSync(root + 'shared/i18n/' + code + '.json', 'utf8'))
+  const before = catalogs()
+  try {
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    await frame.getByText('Free shipping', { exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Swedish translation').fill('Betala')
+    const hit = dialog.getByRole('group', { name: 'ui.common.pay' })
+    await hit.getByRole('button', { name: 'Reuse key' }).click({ timeout: 2000 })
+    await expect(dialog.getByLabel('Key', { exact: true })).toHaveValue('ui.common.pay')
+    await expect(dialog.getByLabel('Polish translation')).toHaveAttribute('readonly', '')
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    await dialog.getByRole('button', { name: 'Use existing key' }).click()
+    await expect(dialog).toBeHidden()
+    expect(readFileSync(file, 'utf8')).toBe(source.replace('Free shipping', "{t('ui.common.pay')}"))
+    expect(catalogs()).toEqual(before)
+  } finally {
+    writeFileSync(file, source)
+  }
+})
+
+test('offers translation memory for a missing language using the saved reference', async ({
+  page,
+}) => {
+  await page.route('**/api/catalog', async (route) => {
+    if (route.request().postDataJSON().operation !== 'list') return route.continue()
+    const response = await route.fetch()
+    const rows = await response.json()
+    rows.push({ key: 'views.checkout.paymentAction', values: { sv: 'Betala' } })
+    await route.fulfill({ response, json: rows })
+  })
+  await openCheckout(page)
+  await page.getByRole('button', { name: 'views.checkout.paymentAction' }).click()
+  await page.getByRole('button', { name: 'Add Polish translation' }).click()
+  await page.setViewportSize({ width: 375, height: 760 })
+  const dialog = page.getByRole('dialog')
+  const hit = dialog.getByRole('group', { name: 'ui.common.pay' })
+  await expect(hit).toContainText('Exact match')
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await hit.getByRole('button', { name: 'Copy translations' }).press('Enter')
+  await expect(dialog.getByLabel('Polish translation')).toHaveValue('Zapłać')
+  await expect(dialog.getByLabel('Key', { exact: true })).toHaveValue(
+    'views.checkout.paymentAction',
+  )
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
 })

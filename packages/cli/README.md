@@ -216,6 +216,15 @@ Edit a branch under **Plural forms** or switch to **ICU source** to edit the sam
 
 In **Add key** or the hardcoded text dialog, the **Key** field suggests one segment at a time from the configured catalogs. An empty field shows root names. Each dot opens the next level if children exist. Select a folder to continue down the tree or a key to finish the path. New paths are always allowed.
 
+## Use translation memory
+
+When you add a key, fill a missing language or extract text from a component, Studio compares the message with saved translations in the same language. **Translation memory** shows up to three compatible suggestions with their keys, translations and matching language. Similarity measures spelling and phrasing. Check that the meaning fits your context.
+
+- **Copy translations** fills blank fields and keeps your key and typed drafts. Edit the values and confirm creation to save an independent entry.
+- **Reuse key** is available when replacing a literal in a component with a compatible plain message. It selects the existing key and shows the saved translations as read-only. Choose **Use existing key** to confirm or **Preview changes** to review the JSX first.
+
+Neither action alone writes files. Studio searches the loaded catalogs locally. It skips malformed ICU messages and incompatible variables, tags or select options. Different plural categories are allowed across languages.
+
 ## Find hardcoded text
 
 The same rule detects text like `<button>Continue</button>` or `<p>{'Free shipping'}</p>` even in files without a translator. It checks a single literal child of a native element. Mixed content, dynamic expressions, attributes, code blocks, editable regions and numeric prices such as `99 SEK` are skipped. Use `translate="no"` on a subtree to exclude intentional literals such as brand names.

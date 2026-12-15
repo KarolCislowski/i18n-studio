@@ -1,3 +1,4 @@
+import { TranslationMemory } from './TranslationMemory'
 import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import { VariableSamples, VariableField, AddVariable } from '../../shared/variables'
 import { readInterpolation, type Samples, type Variable, readVariant } from '@i18n-studio/core'
@@ -280,6 +281,29 @@ export function CreateDialog({
                 })}
               </div>
             </>
+          )}
+          {!review && !hasExisting && (
+            <TranslationMemory
+              rows={rows}
+              target={key}
+              drafts={translations}
+              source={source}
+              codes={codes}
+              onReuse={
+                replace
+                  ? (next) => {
+                      setKey(next)
+                      setError('')
+                    }
+                  : undefined
+              }
+              onCopy={(additions) => {
+                const updated = { ...translations, ...additions }
+                if (variantMode) setVariants({ ...variants, [variantMode]: updated })
+                else setDrafts(updated)
+                setError('')
+              }}
+            />
           )}
           {location && !review && (
             <label className="replace-source">
