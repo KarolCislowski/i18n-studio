@@ -60,9 +60,14 @@ test(
         },
       },
     )
-    const wizard = spawn(join(dir, 'node_modules/.bin/i18n-studio'), ['init', '--no-open'], {
-      cwd: dir,
-    })
+    const wizardPort = await getPort()
+    const wizard = spawn(
+      join(dir, 'node_modules/.bin/i18n-studio'),
+      ['init', '--port', String(wizardPort), '--no-open'],
+      {
+        cwd: dir,
+      },
+    )
     const wizardExit = once(wizard, 'exit')
     try {
       const output = await Promise.race([
@@ -72,7 +77,7 @@ test(
         }),
       ])
       const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
-      assert.ok(url)
+      assert.equal(url, 'http://127.0.0.1:' + wizardPort)
       const html = await (await fetch(url)).text()
       assert.match(html, /id="project-report"/)
       const script = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]

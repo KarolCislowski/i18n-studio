@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { studioAssets } from '../assets.ts'
+import { setupOptions } from './options.ts'
 import { setupChanges } from './changes.ts'
 import { setupApi } from './api.ts'
 import { randomUUID } from 'node:crypto'
@@ -19,8 +20,7 @@ function launchBrowser(url: string) {
 }
 
 export async function setupWizard(root: string, args: string[]) {
-  if (args.length > 1 || (args.length === 1 && args[0] !== '--no-open'))
-    throw new Error('Usage: i18n-studio init [--no-open]')
+  const { port, open } = setupOptions(args)
   const session = setupChanges(root)
   const token = randomUUID()
   const assets = studioAssets('setup.html', (html) =>
@@ -40,7 +40,11 @@ export async function setupWizard(root: string, args: string[]) {
     ),
   )
   const server = createServer((req, res) => {
-    if (req.headers.host !== '127.0.0.1:' + req.socket.localPort) {
+    const localPort = req.socket.localPort
+    if (
+      req.headers.host !== '127.0.0.1:' + localPort &&
+      req.headers.host !== 'localhost:' + localPort
+    ) {
       res.writeHead(403).end()
       return
     }
@@ -58,13 +62,13 @@ export async function setupWizard(root: string, args: string[]) {
     }
     assets(req, res)
   })
-  server.listen(0, '127.0.0.1')
+  server.listen(port, '127.0.0.1')
   await once(server, 'listening')
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('Cannot start the setup wizard.')
   const url = 'http://127.0.0.1:' + address.port
   console.log('i18n Studio setup running at ' + url)
-  if (!args.length && process.stdout.isTTY) launchBrowser(url)
+  if (open && process.stdout.isTTY) launchBrowser(url)
   const stop = () => server.close()
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)

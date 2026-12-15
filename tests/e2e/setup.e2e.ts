@@ -147,7 +147,8 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
   try {
     const [data] = await once(child.stdout, 'data')
     const url = String(data).trim().split(' ').at(-1)!
-    await page.goto(url)
+    const localUrl = url.replace('127.0.0.1', 'localhost')
+    expect((await page.goto(localUrl))?.status()).toBe(200)
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByRole('button', { name: 'Polish', exact: true }).click()
     await page.getByRole('button', { name: 'Review plan' }).click()
