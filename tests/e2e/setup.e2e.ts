@@ -10,6 +10,7 @@ test('plans a multilingual application without loading configuration or writing 
 }) => {
   const cwd = mkdtempSync(join(tmpdir(), 'studio-wizard-'))
   const cli = resolve('packages/cli/bin/i18n-studio.mjs')
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
   const manifest = JSON.stringify({
     name: 'north-shop',
     packageManager: 'yarn@4.18.0',
@@ -99,6 +100,19 @@ test('plans a multilingual application without loading configuration or writing 
     await page.getByLabel('Browser languages').fill('en;q=0.1, sv-SE;q=0.8')
     await expect(result).toContainText('Swedish (sv)')
     await expect(result.locator('code')).toHaveText('/projects/13324')
+    await expect(page.getByText('yarn add next-intl@^4', { exact: true })).toBeVisible()
+    await page.getByText('src/shared/i18n/request.ts', { exact: true }).click()
+    await expect(page.locator('pre').filter({ hasText: 'getRequestConfig' })).toContainText(
+      'accept-language',
+    )
+    const previewDownload = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Download file preview' }).click()
+    const preview = JSON.parse(readFileSync(await (await previewDownload).path(), 'utf8'))
+    expect(preview.files).toContainEqual({
+      action: 'Create',
+      path: 'src/shared/i18n/pl.json',
+      content: '{}\n',
+    })
     expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
     expect(readdirSync(cwd, { recursive: true })).toEqual(before)
   } finally {

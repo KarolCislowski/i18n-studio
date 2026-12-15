@@ -1,4 +1,4 @@
-import type { Strategy } from './strategies'
+export type Strategy = 'browser' | 'profile' | 'url'
 
 export type LanguagePolicy = {
   locales: readonly string[]

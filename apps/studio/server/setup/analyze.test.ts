@@ -80,3 +80,28 @@ it('does not disclose private dependency URLs or file paths as version labels', 
   })
   expect(JSON.stringify(analyzeProject(root))).not.toContain('private')
 })
+
+it('reports integration boundaries without exposing file contents', () => {
+  const root = fixture({ workspaces: ['apps/*'], dependencies: { 'next-intl': '^4' } })
+  mkdirSync(join(root, 'src/app'), { recursive: true })
+  mkdirSync(join(root, 'src/shared/i18n'), { recursive: true })
+  writeFileSync(join(root, 'src/app/layout.tsx'), 'secret')
+  writeFileSync(
+    join(root, 'next.config.mjs'),
+    "export default withPlugin({output: 'export', key:'secret'})",
+  )
+  writeFileSync(join(root, 'tsconfig.json'), '{"compilerOptions":{"paths":{}}}')
+  const report = analyzeProject(root)
+  expect(report).toMatchObject({
+    workspace: true,
+    intl: '^4',
+    integration: {
+      configs: ['next.config.mjs'],
+      staticExport: true,
+      aliases: true,
+      layout: 'src/app/layout.tsx',
+      occupied: true,
+    },
+  })
+  expect(JSON.stringify(report)).not.toContain('secret')
+})

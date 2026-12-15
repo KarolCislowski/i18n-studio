@@ -34,9 +34,12 @@ const locks = new Map([
 function packageManager(root: string, manifest: Record<string, unknown>) {
   let manager = ''
   let pnp = false
+  let workspace = false
+  const managers = new Set<string>()
   for (let dir = root; ; dir = dirname(dir)) {
     const current = dir === root ? manifest : file(dir, 'package.json') ? manifestAt(dir) : {}
     if (dir === root || current.workspaces || file(dir, 'pnpm-workspace.yaml')) {
+      workspace ||= !!current.workspaces || file(dir, 'pnpm-workspace.yaml')
       pnp ||= file(dir, '.pnp.cjs')
       const name =
         typeof current.packageManager === 'string'
@@ -46,6 +49,8 @@ function packageManager(root: string, manifest: Record<string, unknown>) {
       const found = new Set(
         [...locks].filter(([path]) => file(dir, path)).map(([, label]) => label),
       )
+      if (declared) managers.add(declared)
+      for (const item of found) managers.add(item)
       manager ||= declared ?? (found.size > 1 ? 'Conflicting lockfiles' : ([...found][0] ?? ''))
     }
     if (
@@ -57,7 +62,43 @@ function packageManager(root: string, manifest: Record<string, unknown>) {
     )
       break
   }
-  return { manager: manager || 'Unknown', pnp }
+  return { manager: manager || 'Unknown', pnp, workspace, conflictingManagers: managers.size > 1 }
+}
+
+function integrationFiles(root: string, app: string | undefined) {
+  const prefix = app === 'src/app' ? 'src/' : ''
+  const stat = (path: string) => lstatSync(join(root, path), { throwIfNoEntry: false })
+  const shared = stat(prefix + 'shared')
+  const occupied = !!shared && (!shared.isDirectory() || !!stat(prefix + 'shared/i18n'))
+  const configs = ['ts', 'js', 'mjs', 'cjs', 'mts', 'cts']
+    .map((ext) => 'next.config.' + ext)
+    .filter((path) => stat(path))
+  const layout =
+    app &&
+    ['tsx', 'jsx', 'js', 'ts'].map((ext) => app + '/layout.' + ext).find((path) => file(root, path))
+  function matches(path: string, pattern: RegExp) {
+    const info = stat(path)
+    if (!info?.isFile() || info.size > 512000) return false
+    try {
+      return pattern.test(readFileSync(join(root, path), 'utf8'))
+    } catch {
+      return false
+    }
+  }
+  return {
+    configs,
+    layout,
+    occupied,
+    staticExport: configs.some((path) => matches(path, /\boutput["']?\s*:\s*["']export["']/)),
+    plugin: configs.some((path) => matches(path, /next-intl\/plugin/)),
+    aliases: ['tsconfig.json', 'jsconfig.json'].some((path) => matches(path, /"paths"\s*:/)),
+    existingRequest: ['', 'src/'].some(
+      (base) =>
+        (!base || directory(root, 'src')) &&
+        directory(root, base + 'i18n') &&
+        ['ts', 'js'].some((ext) => file(root, base + 'i18n/request.' + ext)),
+    ),
+  }
 }
 
 export function analyzeProject(root: string) {
@@ -90,6 +131,8 @@ export function analyzeProject(root: string) {
     name: typeof manifest.name === 'string' && manifest.name ? manifest.name : basename(root),
     next: version('next'),
     react: version('react'),
+    intl: version('next-intl'),
+    integration: integrationFiles(root, app),
     typescript: file(root, 'tsconfig.json') || !!version('typescript'),
     router:
       app && pages ? 'Mixed routers' : app ? 'App Router' : pages ? 'Pages Router' : 'Unknown',

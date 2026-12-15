@@ -439,3 +439,46 @@ code {
     padding: 18px;
   }
 }
+.file-preview {
+  margin: 24px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  min-width: 0;
+}
+.file-preview p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.file-preview details {
+  border-bottom: 1px solid var(--line);
+}
+.file-preview summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--purple);
+}
+.file-preview summary span {
+  font-weight: 600;
+  font-size: 12px;
+  margin-right: 12px;
+  display: inline-block;
+  min-width: 50px;
+}
+.file-preview code {
+  color: #202538;
+  overflow-wrap: anywhere;
+}
+.file-preview pre {
+  background: #202538;
+  color: #f6f5ff;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  overflow: auto;
+  max-height: 300px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.file-preview button {
+  margin-top: 16px;
+}

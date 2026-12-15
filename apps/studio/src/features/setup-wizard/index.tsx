@@ -83,7 +83,7 @@ export default function SetupWizard({ report }: { report: ProjectReport }) {
               onStrategy={setStrategy}
             />
           )}
-          {step === 2 && <Review plan={plan} />}
+          {step === 2 && <Review report={report} plan={plan} />}
           {submitted && invalid.length > 0 && (
             <p role="alert">Check these language codes: {invalid.join(', ')}. Try en or pt-BR.</p>
           )}

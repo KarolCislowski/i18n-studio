@@ -1,20 +1,14 @@
+import type { ProjectReport } from '../../../server/setup/analyze'
+import FilePreview from './FilePreview'
+import { downloadJson } from './downloadJson'
 import LanguageSimulator from './LanguageSimulator'
 import type { LanguagePolicy } from './resolveLanguage'
 import { strategies } from './strategies'
 import { Download } from 'lucide-react'
 
 type Plan = LanguagePolicy & { sourceLocale: string }
-export default function Review({ plan }: { plan: Plan }) {
+export default function Review({ plan, report }: { plan: Plan; report: ProjectReport }) {
   const strategy = strategies.find((item) => item.id === plan.strategy)
-  function download() {
-    const data = JSON.stringify({ version: 1, ...plan }, null, 2) + '\n'
-    const href = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = href
-    link.download = 'i18n-plan.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(href), 1000)
-  }
   return (
     <>
       <p>
@@ -44,7 +38,12 @@ export default function Review({ plan }: { plan: Plan }) {
         {strategy?.detail}{' '}
         {plan.strategy === 'profile' && 'You will need to connect your server-side profile lookup.'}
       </p>
-      <button className="primary" type="button" onClick={download}>
+      <FilePreview report={report} policy={plan} />
+      <button
+        className="primary"
+        type="button"
+        onClick={() => downloadJson('i18n-plan.json', { version: 1, ...plan })}
+      >
         <Download /> Download plan
       </button>
     </>

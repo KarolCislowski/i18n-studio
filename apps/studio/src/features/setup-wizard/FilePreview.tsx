@@ -1,0 +1,53 @@
+import type { ProjectReport } from '../../../server/setup/analyze'
+import type { LanguagePolicy } from './resolveLanguage'
+import { integrationPlan } from './integrationPlan'
+import { downloadJson } from './downloadJson'
+import { FileDown } from 'lucide-react'
+
+export default function FilePreview({
+  report,
+  policy,
+}: {
+  report: ProjectReport
+  policy: LanguagePolicy
+}) {
+  const preview = integrationPlan(report, policy)
+  return (
+    <section className="file-preview">
+      <h2>Integration preview</h2>
+      {preview.notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
+      {preview.files.length > 0 && (
+        <>
+          {preview.command && (
+            <>
+              <p>Proposed dependency command for this app</p>
+              <pre>{preview.command}</pre>
+            </>
+          )}
+          <p>
+            Expand a file to see its contents. Review entries are merge instructions. Catalogs start
+            empty and existing URLs stay unchanged.
+          </p>
+          {preview.files.map((file) => (
+            <details key={file.path}>
+              <summary>
+                <span>{file.action}</span>
+                <code>{file.path}</code>
+              </summary>
+              <pre>{file.content}</pre>
+            </details>
+          ))}
+          <button
+            type="button"
+            onClick={() => downloadJson('i18n-preview.json', { version: 1, ...preview })}
+          >
+            <FileDown />
+            Download file preview
+          </button>
+        </>
+      )}
+    </section>
+  )
+}

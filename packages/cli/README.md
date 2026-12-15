@@ -14,6 +14,12 @@ Review the router, declared dependencies, package manager and existing integrati
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. Otherwise, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
 
+### Preview next-intl files
+
+For a Next.js 16 App Router app with TypeScript, choose **Browser preference** and open **Integration preview** on the review screen. Expand **Create** entries for the proposed configuration, request module, language resolver and empty JSON catalogs. **Review** entries show how to merge changes into an existing Next.js configuration or layout. Keep your wrappers and providers. The request module reads the `NEXT_LOCALE` cookie and browser preferences on the server. It leaves routes unchanged and does not set cookies.
+
+**Download file preview** saves a separate `i18n-preview.json` containing the proposed files, notes and optional package command. No command runs. If next-intl 4 is already declared, the preview covers configuration only. Inspect workspace dependencies manually. The wizard checks common paths and literal configuration patterns without evaluating project code. Dynamic settings may require additional review. Existing integration files, static export or conflicting libraries can prevent a preview. You can still download the language plan.
+
 ## Configure the app
 
 Create `i18n-studio.config.ts` beside your app's package.json. Node executes this trusted TypeScript module at startup. Restart the CLI after changing it.

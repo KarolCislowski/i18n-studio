@@ -23,4 +23,4 @@ export const strategies = [
     example: '/{locale}/projects/13324',
   },
 ] as const
-export type Strategy = (typeof strategies)[number]['id']
+export type { Strategy } from './resolveLanguage'

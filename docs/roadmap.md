@@ -58,7 +58,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 
 - [x] Analyze a project without running its configuration, select languages and a strategy, and export a draft.
 - [x] Simulate language selection for guests and signed-in users before generating code.
-- [ ] Preview file and dependency changes for an App Router integration with unchanged URLs.
+- [x] Preview file and dependency changes for an App Router integration with unchanged URLs.
 - [ ] Apply reviewed changes with conflict detection, verification and rollback.
 - [ ] Extend integration to profile adapters, URL prefixes and per-route policies.
 
