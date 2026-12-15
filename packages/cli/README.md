@@ -24,7 +24,11 @@ For a Next.js 16 App Router app with TypeScript, choose **Browser preference** o
 
 ### Connect a user profile
 
-**User profile** adds `getProfileLocale.ts` beside the generated request module in `shared/i18n` or `src/shared/i18n`. The initial function returns `null`, so the app works for guests before authentication is connected. Replace the function body with a call to your own server-side session service. For example, if your app already exposes `getSession`, import it from your authentication module and use the following implementation.
+**User profile** adds `getProfileLocale.ts` beside the generated request module in `shared/i18n` or `src/shared/i18n`. Under **Profile language function**, choose an existing server function or leave **Connect manually later** selected. Review the import and function name before applying. The generated adapter calls the selected function at request time. It never edits the selected module. If the file changes before applying, refresh the project and select the function again.
+
+Discovery requires the optional TypeScript peer. Studio looks for named function declarations and exported const arrow functions in .ts files under the app's source root, including auth, server, lib, shared and features. It considers paths related to authentication, users, sessions, profiles, locales, languages or server code. Names must start with get, read, load or fetch and end with Locale or Language. Functions must take no arguments and explicitly return string, optionally combined with null or undefined, or a Promise of that type. Studio skips client modules, links and ambiguous module names. Discovery is bounded and checks syntax only. Confirm that the function reads the authenticated user and is safe to call on the server.
+
+With manual setup the initial function returns `null`, so the app works for guests before authentication is connected. Replace the function body with a call to your own server-side session service. For example, if your app already exposes `getSession`, import it from your authentication module and use the following implementation.
 
 ```ts
 export async function getProfileLocale(): Promise<string | null> {
@@ -35,7 +39,7 @@ export async function getProfileLocale(): Promise<string | null> {
 
 Read the authenticated session for each request. Do not share a cached preference across users. Return `null` for guests and users without a preference. A supported profile language wins over `NEXT_LOCALE`. Missing or unsupported values fall back to the cookie, then `Accept-Language`, then the default language. The adapter does not write profile data. Handle session failures according to your application's authentication policy.
 
-**Integration checks** shows **Connect your session** while the generated adapter is unchanged. Editing it triggers **Review changes** and blocks automatic undo. Studio never runs the lookup to verify it. Test a signed-in user and a guest at the same URL with conflicting profile and cookie preferences.
+**Integration checks** shows **Connect your session** for an unchanged manual adapter. For a selected function, **Check session function** means the export could no longer be detected. Editing it triggers **Review changes** and blocks automatic undo. Studio never runs the lookup to verify it. Test a signed-in user and a guest at the same URL with conflicting profile and cookie preferences.
 
 ### Review dependencies
 

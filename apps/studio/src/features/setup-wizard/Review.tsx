@@ -2,11 +2,11 @@ import type { ProjectReport } from '../../../server/setup/analyze'
 import FilePreview from './FilePreview'
 import { downloadJson } from './downloadJson'
 import LanguageSimulator from './LanguageSimulator'
-import type { LanguagePolicy } from './resolveLanguage'
+import type { SetupPolicy } from './integrationPlan'
 import { strategies } from './strategies'
 import { Download } from 'lucide-react'
 
-type Plan = LanguagePolicy & { sourceLocale: string }
+type Plan = SetupPolicy & { sourceLocale: string }
 export default function Review({
   plan,
   report,

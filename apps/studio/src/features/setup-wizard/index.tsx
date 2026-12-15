@@ -54,10 +54,12 @@ export default function SetupWizard({
   const [extra, setExtra] = useState('')
   const [preferred, setPreferred] = useState('')
   const [strategy, setStrategy] = useState<Strategy>('browser')
+  const [profileLookup, setProfileLookup] = useState('')
+  const selection = strategy === 'profile' && profileLookup ? { profileLookup } : {}
   const [submitted, setSubmitted] = useState(false)
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
-  const plan = { sourceLocale: locales[0] ?? '', defaultLocale, locales, strategy }
+  const plan = { sourceLocale: locales[0] ?? '', defaultLocale, locales, strategy, ...selection }
   async function change(action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify') {
     setBusy(true)
     setMessage('')
@@ -71,7 +73,7 @@ export default function SetupWizard({
         },
         body: JSON.stringify(
           action === 'apply'
-            ? { locales, defaultLocale, strategy }
+            ? { locales, defaultLocale, strategy, ...selection }
             : { confirm: action === 'keep' || action === 'install' },
         ),
       })
@@ -234,6 +236,9 @@ export default function SetupWizard({
                   onExtra={setExtra}
                   onDefault={setPreferred}
                   onStrategy={setStrategy}
+                  lookups={report.profileLookups}
+                  profileLookup={profileLookup}
+                  onProfileLookup={setProfileLookup}
                 />
               )}
               {step === 2 && (

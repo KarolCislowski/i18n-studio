@@ -277,3 +277,36 @@ it('flags the profile adapter until edited and protects it after a restart', () 
   restarted.undo()
   expect(readdirSync(root)).not.toContain('shared')
 })
+
+it('binds only a reviewed profile lookup and never owns the session module', () => {
+  const root = fixture()
+  mkdirSync(join(root, 'server'))
+  const file = join(root, 'server/session.ts')
+  const source = "export async function getUserLanguage():Promise<string|null>{ return 'pl' }"
+  writeFileSync(file, source)
+  const session = setupChanges(root)
+  const profile = {
+    ...policy,
+    strategy: 'profile',
+    profileLookup: session.report.profileLookups?.[0]?.id,
+  }
+  expect(profile.profileLookup).toEqual(expect.any(String))
+  expect(() => session.apply({ ...profile, profileLookup: '../other' })).toThrow()
+  expect(() => session.apply({ ...profile, strategy: 'browser' })).toThrow()
+  writeFileSync(file, source + '\n')
+  expect(() => session.apply(profile)).toThrow()
+  expect(readdirSync(root)).not.toContain('shared')
+  session.refresh()
+  expect(() => session.apply(profile)).toThrow()
+  session.apply({ ...profile, profileLookup: session.report.profileLookups[0]!.id })
+  const path = 'shared/i18n/getProfileLocale.ts'
+  const adapter = readFileSync(join(root, path), 'utf8')
+  expect(adapter).toContain("import { getUserLanguage as readLocale } from '../../server/session'")
+  expect(adapter).toContain('return (await readLocale()) ?? null')
+  const recovered = setupChanges(root)
+  expect(recovered.verification?.files).toContainEqual({ path, status: 'matched' })
+  writeFileSync(file, 'export const other = 1')
+  expect(recovered.verification?.files).toContainEqual({ path, status: 'lookupMissing' })
+  recovered.undo()
+  expect(readFileSync(file, 'utf8')).toBe('export const other = 1')
+})

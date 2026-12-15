@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { analyzeProject } from './analyze'
@@ -117,4 +117,42 @@ it('distinguishes a workspace member from a sibling outside its patterns', () =>
     writeFileSync(join(root, 'package.json'), '{}')
     expect(analyzeProject(root)).toMatchObject({ workspaceRole: role, managerVersion: '1.22.22' })
   }
+})
+
+it('offers only typed server language lookups without running or disclosing source', () => {
+  const root = fixture({ dependencies: { next: '16' } })
+  mkdirSync(join(root, 'src/app'), { recursive: true })
+  mkdirSync(join(root, 'src/shared/auth'), { recursive: true })
+  const dir = join(root, 'src/shared/auth')
+  writeFileSync(
+    join(dir, 'session.ts'),
+    `
+    throw Error('private data')
+    export async function getUserLocale(): Promise<string | null> { return null }
+    export const readLanguage = (): string | undefined => undefined
+    export function setLocale(): string { return 'sv' }
+    export function getLocale(id: string): string {return id}
+    export function getOtherLocale(): number {return 1}
+    // export function getFakeLanguage(): string {return 'sv'}
+  `,
+  )
+  writeFileSync(
+    join(dir, 'client.ts'),
+    "'use client'; export function getLanguage():string{return 'en'}",
+  )
+  symlinkSync(join(dir, 'session.ts'), join(dir, 'link.ts'))
+  const report = analyzeProject(root)
+  expect(report.profileLookups).toMatchObject([
+    { path: 'src/shared/auth/session.ts', name: 'getUserLocale', id: expect.any(String) },
+    { path: 'src/shared/auth/session.ts', name: 'readLanguage', id: expect.any(String) },
+  ])
+  expect(JSON.stringify(report)).not.toContain('private data')
+})
+
+it('skips ambiguous imports when a JavaScript file shares the TypeScript module name', () => {
+  const root = fixture({ dependencies: { next: '16' } })
+  mkdirSync(join(root, 'app'))
+  writeFileSync(join(root, 'auth.ts'), "export function getLocale():string{return 'en'}")
+  writeFileSync(join(root, 'auth.js'), "throw Error('wrong module')")
+  expect(analyzeProject(root).profileLookups).toEqual([])
 })

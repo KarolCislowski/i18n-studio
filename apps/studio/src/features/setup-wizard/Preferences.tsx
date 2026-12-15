@@ -1,3 +1,4 @@
+import type { ProfileLookup } from '../../../server/setup/profileLookups'
 import { languageName } from './languages'
 import { strategies, type Strategy } from './strategies'
 
@@ -8,6 +9,9 @@ type Props = {
   locales: string[]
   fallback: string
   strategy: Strategy
+  lookups: ProfileLookup[]
+  profileLookup: string
+  onProfileLookup: (value: string) => void
   onSource: (value: string) => void
   onExtra: (value: string) => void
   onDefault: (value: string) => void
@@ -19,6 +23,9 @@ export default function Preferences({
   locales,
   fallback,
   strategy,
+  lookups,
+  profileLookup,
+  onProfileLookup,
   onSource,
   onExtra,
   onDefault,
@@ -117,6 +124,35 @@ export default function Preferences({
           </label>
         ))}
       </fieldset>
+      {strategy === 'profile' && (
+        <section className="dependency-review profile-lookup">
+          <label>
+            <strong>Profile language function</strong>
+            <select
+              value={profileLookup}
+              onChange={(event) => onProfileLookup(event.target.value)}
+              aria-describedby="lookup-help"
+            >
+              <option value="">Connect manually later</option>
+              {profileLookup && !lookups.some((item) => item.id === profileLookup) && (
+                <option value={profileLookup} disabled>
+                  Function changed — choose again
+                </option>
+              )}
+              {lookups.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} · {item.path}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p id="lookup-help">
+            {lookups.length
+              ? 'Choose a server function that reads the current session without arguments. It should return a language code or null for guests. Studio checks the signature only.'
+              : 'No compatible TypeScript function found. Studio will generate getProfileLocale.ts for you to connect.'}
+          </p>
+        </section>
+      )}
     </>
   )
 }

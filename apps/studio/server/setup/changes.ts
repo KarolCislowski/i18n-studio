@@ -14,7 +14,9 @@ function validatedPolicy(input: unknown) {
   if (
     !input ||
     typeof input !== 'object' ||
-    Object.keys(input).length !== 3 ||
+    Object.keys(input).some(
+      (key) => !['strategy', 'defaultLocale', 'locales', 'profileLookup'].includes(key),
+    ) ||
     !('strategy' in input) ||
     (input.strategy !== 'browser' && input.strategy !== 'profile') ||
     !('defaultLocale' in input) ||
@@ -23,6 +25,12 @@ function validatedPolicy(input: unknown) {
     !Array.isArray(input.locales)
   )
     throw Error('Invalid policy')
+  const profileLookup = 'profileLookup' in input ? input.profileLookup : undefined
+  if (
+    profileLookup !== undefined &&
+    (input.strategy !== 'profile' || typeof profileLookup !== 'string')
+  )
+    throw Error('Invalid profile lookup')
   const locales: string[] = input.locales
   if (
     !locales.length ||
@@ -38,7 +46,12 @@ function validatedPolicy(input: unknown) {
     )
   )
     throw Error('Invalid languages')
-  return { strategy: input.strategy, locales, defaultLocale: input.defaultLocale } as const
+  return {
+    ...(profileLookup !== undefined ? { profileLookup } : {}),
+    strategy: input.strategy,
+    locales,
+    defaultLocale: input.defaultLocale,
+  } as const
 }
 
 export function setupChanges(directory: string, stateDirectory?: string, run = runPackageTool) {

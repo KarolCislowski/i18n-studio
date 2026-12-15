@@ -1,3 +1,5 @@
+import { profileLookups } from './profileLookups'
+import { profileAdapter } from '../../src/features/setup-wizard/profileAdapter'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { matches, projectFile } from './fileChanges'
@@ -40,11 +42,24 @@ function declaredIntl(root: string) {
 }
 
 type FileStatus =
-  'unconfigured' | 'matched' | 'edited' | 'changed' | 'missing' | 'invalid' | 'unverified'
+  | 'lookupMissing'
+  | 'unconfigured'
+  | 'matched'
+  | 'edited'
+  | 'changed'
+  | 'missing'
+  | 'invalid'
+  | 'unverified'
 
 function fileStatus(root: string, change: Change): FileStatus {
-  if (matches(root, change))
-    return change.path.endsWith('/getProfileLocale.ts') ? 'unconfigured' : 'matched'
+  if (matches(root, change)) {
+    if (!change.path.endsWith('/getProfileLocale.ts')) return 'matched'
+    if (change.from === profileAdapter()) return 'unconfigured'
+    const app = change.path.startsWith('src/') ? 'src/app' : 'app'
+    return profileLookups(root, app).some((item) => profileAdapter(item) === change.from)
+      ? 'matched'
+      : 'lookupMissing'
+  }
   try {
     const file = projectFile(root, change.path)
     const stat = lstatSync(file, { throwIfNoEntry: false })

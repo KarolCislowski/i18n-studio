@@ -2,7 +2,7 @@ import DependencyReview, { RefreshDependencies } from './DependencyReview'
 import FileDiff from './FileDiff'
 import { canApply } from './integrationPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
-import type { LanguagePolicy } from './resolveLanguage'
+import type { SetupPolicy } from './integrationPlan'
 import { integrationPlan } from './integrationPlan'
 import { downloadJson } from './downloadJson'
 import { FileDown } from 'lucide-react'
@@ -15,7 +15,7 @@ export default function FilePreview({
   onInstall,
 }: {
   report: ProjectReport
-  policy: LanguagePolicy
+  policy: SetupPolicy
   busy: boolean
   onInstall: () => void
   onRefresh: () => void

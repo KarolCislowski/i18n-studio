@@ -157,6 +157,11 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     JSON.stringify({ name: 'fika', dependencies: { next: '^16', 'next-intl': '^4' } }),
   )
   writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  mkdirSync(join(cwd, 'server'))
+  writeFileSync(
+    join(cwd, 'server/session.ts'),
+    "throw Error('do not run'); export async function getUserLocale():Promise<string|null>{ return null }",
+  )
   const before = readdirSync(cwd, { recursive: true })
   const home = mkdtempSync(join(tmpdir(), 'studio-home-'))
   const start = () =>
@@ -237,6 +242,21 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
       stale.getByText('The setup has changed. Reload this page before continuing.'),
     ).toBeVisible()
     await stale.close()
+    await page.getByRole('button', { name: 'Undo changes' }).click()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('radio', { name: /User profile/ }).check()
+    const lookup = page.getByLabel('Profile language function')
+    await expect(lookup).toHaveValue('')
+    await lookup.selectOption({ label: 'getUserLocale · server/session.ts' })
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await page.getByText('shared/i18n/getProfileLocale.ts', { exact: true }).click()
+    await expect(page.locator('details[open]')).toContainText('getUserLocale as readLocale')
+    await page.getByRole('button', { name: 'Apply changes' }).click()
+    await expect(page.getByRole('heading', { name: 'Integration checks' })).toBeVisible()
+    await expect(page.getByText('Connect your session', { exact: true })).toHaveCount(0)
+    expect(readFileSync(join(cwd, 'shared/i18n/getProfileLocale.ts'), 'utf8')).toContain(
+      '../../server/session',
+    )
     await page.getByRole('button', { name: 'Keep changes' }).click()
     await page.getByRole('button', { name: 'Forget undo history' }).click()
     await expect(page.getByText('Changes kept.')).toBeVisible()

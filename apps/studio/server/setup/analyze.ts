@@ -1,3 +1,4 @@
+import { profileLookups } from './profileLookups'
 import { supportsNpm } from './npm'
 import { supportsYarn } from './packageTool'
 import { templates } from './templates'
@@ -203,6 +204,7 @@ export function analyzeProject(root: string) {
       }),
     runtimeIntl: typeof record(manifest.dependencies)['next-intl'] === 'string',
     integration: integrationFiles(root, app),
+    profileLookups: profileLookups(root, app),
     typescript: file(root, 'tsconfig.json') || !!version('typescript'),
     router:
       app && pages ? 'Mixed routers' : app ? 'App Router' : pages ? 'Pages Router' : 'Unknown',

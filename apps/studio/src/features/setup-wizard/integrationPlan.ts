@@ -1,3 +1,5 @@
+import type { ProfileLookup } from '../../../server/setup/profileLookups'
+import { profileAdapter } from './profileAdapter'
 import { dependencyPlan } from './dependencyPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import type { LanguagePolicy } from './resolveLanguage'
@@ -16,16 +18,7 @@ type IntegrationPlan = {
   files: FileProposal[]
 }
 
-const profileAdapter = `// Server only. Read the authenticated session for the current request.
-// Return null for guests and users without a saved language.
-// Do not cache a user's preference across requests.
-export async function getProfileLocale(): Promise<string | null> {
-  // Replace this with your session lookup, for example:
-  // const session = await getSession()
-  // return session?.user?.locale ?? null
-  return null
-}
-`
+export type SetupPolicy = LanguagePolicy & { profileLookup?: string }
 
 function requestSource({ locales, defaultLocale, strategy }: LanguagePolicy) {
   const profile = strategy === 'profile'
@@ -56,7 +49,11 @@ ${preference}    cookie: (await cookies()).get('NEXT_LOCALE')?.value ?? '',
 `
 }
 
-function proposals(project: ProjectReport, policy: LanguagePolicy): FileProposal[] {
+function proposals(
+  project: ProjectReport,
+  policy: LanguagePolicy,
+  lookup?: ProfileLookup,
+): FileProposal[] {
   const base = project.directories[0] === 'src/app' ? 'src/shared/i18n' : 'shared/i18n'
   const { configs, layout, layoutSource, configSource } = project.integration
   const files: FileProposal[] = []
@@ -87,7 +84,11 @@ const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
     { path: base + '/resolveLanguage.ts', action: 'Create', content: resolver },
   )
   if (policy.strategy === 'profile')
-    files.push({ path: base + '/getProfileLocale.ts', action: 'Create', content: profileAdapter })
+    files.push({
+      path: base + '/getProfileLocale.ts',
+      action: 'Create',
+      content: profileAdapter(lookup),
+    })
   for (const tag of policy.locales)
     files.push({ path: base + '/' + tag + '.json', action: 'Create', content: '{}\n' })
   if (layout && layoutSource) {
@@ -122,9 +123,12 @@ const locale = await getLocale()
   return files
 }
 
-export function integrationPlan(project: ProjectReport, policy: LanguagePolicy): IntegrationPlan {
+export function integrationPlan(project: ProjectReport, policy: SetupPolicy): IntegrationPlan {
   const { integration, intl } = project
   const notes: string[] = []
+  const lookup = project.profileLookups.find((item) => item.id === policy.profileLookup)
+  if (policy.profileLookup !== undefined && (!lookup || policy.strategy !== 'profile'))
+    notes.push('The selected profile function changed. Go back and choose it again.')
   if (policy.strategy === 'url')
     notes.push(
       'URL prefixes require custom routing. Select Browser preference or User profile to preview files.',
@@ -149,7 +153,11 @@ export function integrationPlan(project: ProjectReport, policy: LanguagePolicy):
   if (notes.length) return { notes, files: [], command: null }
   const { command, dependency, notes: dependencyNotes } = dependencyPlan(project)
   notes.push(...dependencyNotes)
-  if (policy.strategy === 'profile')
+  if (lookup)
+    notes.push(
+      `The server will call ${lookup.name}() from ${lookup.path} for each request. Confirm it reads the current session and returns a language or null for guests. Studio does not run this function.`,
+    )
+  else if (policy.strategy === 'profile')
     notes.push(
       'Connect getProfileLocale.ts to your authenticated server session. Until then, requests use the remembered language, browser preferences or the default language.',
     )
@@ -161,7 +169,7 @@ export function integrationPlan(project: ProjectReport, policy: LanguagePolicy):
     notes.push(
       'Locate the root layout for each route group and connect NextIntlClientProvider manually.',
     )
-  return { command, dependency, notes, files: proposals(project, policy) }
+  return { command, dependency, notes, files: proposals(project, policy, lookup) }
 }
 
 export function canApply(report: ProjectReport, files: FileProposal[]) {
