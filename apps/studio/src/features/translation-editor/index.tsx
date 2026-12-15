@@ -1,3 +1,4 @@
+import { ConflictDialog } from './ConflictDialog'
 import type { createDraftSaver } from './createDraftSaver'
 export { createDraftSaver } from './createDraftSaver'
 import RichTextEditor from './rich-text'
@@ -5,7 +6,7 @@ import { project } from '../../shared/project'
 import { ContextPanel } from './ContextPanel'
 import type { SampleProps } from '../../shared/SamplePreview'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import { requestEntry, type Entry } from '../../shared/catalog'
+import { CatalogConflict, requestEntry, type Entry } from '../../shared/catalog'
 import { VariableField, VariableSamples } from '../../shared/variables'
 import {
   readRichText,
@@ -39,7 +40,9 @@ export default function TranslationEditor({
 }: Props) {
   const [entry, setEntry] = useState<Entry>()
   const [draft, setDraft] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState<Error>()
+  const [mergeCount, setMergeCount] = useState(0)
+  const [comparing, setComparing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [reload, setReload] = useState(0)
@@ -62,7 +65,7 @@ export default function TranslationEditor({
     if (dirty !== (draft !== entry?.value)) onDirtyChange(dirty)
     setDraft(value)
     setSaved(false)
-    setError('')
+    setError(undefined)
   }
   const reportLoaded = useEffectEvent(onCatalogValue)
 
@@ -78,7 +81,9 @@ export default function TranslationEditor({
       .catch((reason: unknown) => {
         if (current)
           setError(
-            reason instanceof Error ? reason.message : 'Could not load the translation. Try again.',
+            reason instanceof Error
+              ? reason
+              : new Error('Could not load the translation. Try again.'),
           )
       })
     return () => {
@@ -89,7 +94,7 @@ export default function TranslationEditor({
   async function save() {
     if (!entry || richError || saving || draft === entry.value) return
     setSaving(true)
-    setError('')
+    setError(undefined)
     try {
       const updated = await saveDraft(locale, messageKey, entry, draft)
       setEntry(updated)
@@ -97,7 +102,7 @@ export default function TranslationEditor({
       setSaved(true)
       onCatalogValue(updated.value)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not save this translation.')
+      setError(reason instanceof Error ? reason : new Error('Could not save this translation.'))
     } finally {
       setSaving(false)
     }
@@ -144,6 +149,7 @@ export default function TranslationEditor({
               )}
               {rich && !sourceMode ? (
                 <RichTextEditor
+                  key={mergeCount}
                   initial={rich}
                   locale={locale}
                   samples={samples}
@@ -196,11 +202,17 @@ export default function TranslationEditor({
         {saved && <span role="status">Saved</span>}
         {error && (
           <>
-            <p role="alert">{error}</p>
+            <p role="alert">{error.message}</p>
+            {entry && error instanceof CatalogConflict && (
+              <button type="button" aria-haspopup="dialog" onClick={() => setComparing(true)}>
+                Compare versions
+              </button>
+            )}
             <button
+              className={entry ? 'discard' : undefined}
               type="button"
               onClick={() => {
-                setError('')
+                setError(undefined)
                 onDirtyChange(false)
                 setEntry(undefined)
                 setReload((count) => count + 1)
@@ -211,6 +223,24 @@ export default function TranslationEditor({
           </>
         )}
       </form>
+      {active && entry && comparing && (
+        <ConflictDialog
+          locale={locale}
+          messageKey={messageKey}
+          original={entry.value}
+          draft={draft}
+          onClose={() => setComparing(false)}
+          onApply={(current, value) => {
+            setComparing(false)
+            setError(undefined)
+            setMergeCount((count) => count + 1)
+            setEntry(current)
+            setDraft(value)
+            onDirtyChange(value !== current.value)
+            onCatalogValue(current.value)
+          }}
+        />
+      )}
     </>
   )
 }

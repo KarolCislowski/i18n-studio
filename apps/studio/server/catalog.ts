@@ -122,11 +122,9 @@ export function catalogApi(
       }
       const tags = richTextTags[key]
       if (Array.isArray(tags)) {
-        const issue = richTextIssue(
-          body.value,
-          create ? body.value : storage.read(locale, key).value,
-          tags,
-        )
+        const original = create ? undefined : storage.read(locale, key)
+        if (original && original.revision !== body.revision) throw new RevisionConflict()
+        const issue = richTextIssue(body.value, original?.value ?? body.value, tags)
         if (issue) return reply(422, { error: issue })
       }
       const write = create ? storage.create : storage.save

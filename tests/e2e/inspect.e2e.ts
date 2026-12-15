@@ -1681,3 +1681,105 @@ test('saves two drafts in the same catalog without losing either edit', async ({
     writeFileSync(file, before)
   }
 })
+
+test('compares a conflicting translation and checks the reviewed revision again on save', async ({
+  page,
+}) => {
+  await openCheckout(page)
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const before = readFileSync(file, 'utf8')
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  const text = panel.getByRole('textbox', { name: 'Translation', exact: true })
+  const save = panel.getByRole('button', { name: 'Save changes' })
+  const compare = panel.getByRole('button', { name: 'Compare versions' })
+  const dialog = page.getByRole('dialog', { name: 'Compare versions' })
+  const result = dialog.getByRole('textbox', { name: 'Merged translation' })
+  const apply = dialog.getByRole('button', { name: 'Apply to editor' })
+  await page.getByRole('button', { name: 'views.checkout.title', exact: true }).click()
+  await expect(text).toHaveValue('Din varukorg')
+  await text.fill('Min varukorg')
+  try {
+    const external = before.replace('Din varukorg', 'Din nya varukorg')
+    writeFileSync(file, external)
+    await save.click()
+    await expect(panel.getByRole('alert')).toContainText('changed')
+    await compare.click()
+    await expect(dialog.getByText('Din nya varukorg', { exact: true })).toBeVisible()
+    await expect(dialog.getByText('Min varukorg', { exact: true }).first()).toBeVisible()
+    await expect(result).toHaveValue('Min varukorg')
+    await dialog.getByRole('button', { name: 'Use file version' }).click()
+    await expect(result).toHaveValue('Din nya varukorg')
+    await result.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(text).toHaveValue('Min varukorg')
+    await compare.click()
+    await result.fill('Min nya varukorg')
+    await apply.click()
+    await expect(text).toHaveValue('Min nya varukorg')
+    expect(readFileSync(file, 'utf8')).toBe(external)
+    const newer = before.replace('Din varukorg', 'Din uppdaterade varukorg')
+    writeFileSync(file, newer)
+    await save.click()
+    await compare.click()
+    await expect(dialog.getByText('Din uppdaterade varukorg', { exact: true })).toBeVisible()
+    await expect(result).toHaveValue('Min nya varukorg')
+    expect(readFileSync(file, 'utf8')).toBe(newer)
+    await page.setViewportSize({ width: 375, height: 740 })
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await result.fill('Min uppdaterade varukorg')
+    await apply.click()
+    await save.click()
+    await expect(panel.getByRole('status')).toHaveText('Saved')
+    expect(readFileSync(file, 'utf8')).toBe(
+      before.replace('Din varukorg', 'Min uppdaterade varukorg'),
+    )
+    await expect(panel.getByText(/^Drafts \(/)).toHaveCount(0)
+  } finally {
+    writeFileSync(file, before)
+  }
+})
+
+test('keeps the rich text draft on comparison failure and can adopt the file without writing', async ({
+  page,
+}) => {
+  await openCheckout(page)
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const before = readFileSync(file, 'utf8')
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  const dialog = page.getByRole('dialog', { name: 'Compare versions' })
+  await page.getByRole('button', { name: 'views.checkout.offer', exact: true }).click()
+  const link = panel.getByRole('textbox', { name: 'Text in link' })
+  await link.fill('Min kod')
+  try {
+    const external = before
+      .replace('<link>Rabattkod</link>', '<link>Ny kod</link>')
+      .replace(' · {shop}', '')
+    writeFileSync(file, external)
+    await panel.getByRole('button', { name: 'Save changes' }).click()
+    await expect(panel.getByRole('alert')).toContainText('changed')
+    let fail = true
+    await page.route('**/api/catalog', async (route) => {
+      const body = route.request().postDataJSON()
+      if (fail && body.operation === 'edit' && !('value' in body)) {
+        fail = false
+        return route.fulfill({
+          status: 500,
+          json: { error: 'Cannot read the latest translation.' },
+        })
+      }
+      await route.continue()
+    })
+    await panel.getByRole('button', { name: 'Compare versions' }).click()
+    await expect(dialog.getByRole('alert')).toContainText('Cannot read')
+    await dialog.getByRole('button', { name: 'Retry' }).click()
+    await expect(dialog.getByRole('textbox', { name: 'Merged translation' })).toHaveValue(/Min kod/)
+    await dialog.getByRole('button', { name: 'Use file version' }).click()
+    await dialog.getByRole('button', { name: 'Apply to editor' }).click()
+    await expect(link).toHaveValue('Ny kod')
+    await expect(panel.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await expect(panel.getByText(/^Drafts \(/)).toHaveCount(0)
+    expect(readFileSync(file, 'utf8')).toBe(external)
+  } finally {
+    writeFileSync(file, before)
+  }
+})

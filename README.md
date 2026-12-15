@@ -23,7 +23,7 @@ Open [Studio](http://localhost:4400). The center panel loads [Checkout](http://l
 
 Use **Editing language** in the inspector to edit any saved translation, including plain labels, without switching the application preview. The inspector lists languages with unsaved changes for the current key. **Save changes** writes only the selected language. Open **Drafts** to return to an unsaved translation by key and language, even after switching keys or changing **Preview language**.
 
-Drafts stay in memory in the current Studio tab. Save them before reloading or closing Studio. The browser may prompt you when leaving with unsaved edits. Saving another key in the same file from this inspector keeps your draft usable. A conflicting external edit blocks the save and leaves the draft available to copy before you choose **Discard draft and reload**.
+Drafts stay in memory in the current Studio tab. Save them before reloading or closing Studio. The browser may prompt you when leaving with unsaved edits. Saving another key in the same file from this inspector keeps your draft usable. A conflicting external edit blocks the save and keeps your draft.
 
 The single preview uses a browser session cookie shared by playground tabs on the same host. It survives a page reload and leaves the profile fixture unchanged. The standalone playground and production builds ignore this cookie.
 
@@ -32,6 +32,15 @@ Use the preview toolbar to reload Checkout, collapse either side panel or change
 If the application blocks embedding, choose **Open externally**. Studio connects to the new tab until you choose **Return to embedded preview**. Use `pnpm dev` for the standalone playground without inspection.
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
+
+### Resolve a translation conflict
+
+1. Choose **Compare versions** to load the latest value from the file alongside your draft. Both versions show the ICU source.
+2. Edit **Merged translation**. **Use file version** and **Use draft** replace the result with the selected text. **Cancel** leaves the original draft intact.
+3. Choose **Apply to editor** to review the result without writing to disk. Applying the unchanged file version clears the draft.
+4. Choose **Save changes** to write the merged translation. If the file changed again, compare the new version before saving.
+
+To abandon your draft immediately, choose **Discard draft and reload**.
 
 ## Compare languages
 

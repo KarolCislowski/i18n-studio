@@ -2,6 +2,8 @@ import { isMetadata, record, type Metadata } from './metadata'
 import type { SourceLocation } from './candidate'
 export type Entry = { value: string; revision: string; token: string }
 
+export class CatalogConflict extends Error {}
+
 async function request(payload: unknown): Promise<unknown> {
   const response = await fetch('/api/catalog', {
     method: 'POST',
@@ -15,7 +17,10 @@ async function request(payload: unknown): Promise<unknown> {
     throw new Error(`Invalid catalog response (HTTP ${response.status}).`)
   })
   if (data && typeof data === 'object') {
-    if ('error' in data && typeof data.error === 'string') throw new Error(data.error)
+    if ('error' in data && typeof data.error === 'string') {
+      if (response.status === 409) throw new CatalogConflict(data.error)
+      throw new Error(data.error)
+    }
   }
   if (!response.ok) throw new Error('Catalog request failed.')
   return data

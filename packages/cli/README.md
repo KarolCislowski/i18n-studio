@@ -68,7 +68,16 @@ The inspector receives `checkout.title` and `checkout.pay` even if both strings 
 
 Use **Editing language** in the inspector to edit any saved translation, including plain labels, without switching the application preview. The inspector lists languages with unsaved changes for the current key. **Save changes** writes only the selected language. Open **Drafts** to return to an unsaved translation by key and language, even after switching keys or changing **Preview language**.
 
-Drafts stay in memory in the current Studio tab. Save them before reloading or closing Studio. The browser may prompt you when leaving with unsaved edits. Saving another key in the same file from this inspector keeps your draft usable. A conflicting external edit blocks the save and leaves the draft available to copy before you choose **Discard draft and reload**.
+Drafts stay in memory in the current Studio tab. Save them before reloading or closing Studio. The browser may prompt you when leaving with unsaved edits. Saving another key in the same file from this inspector keeps your draft usable. A conflicting external edit blocks the save and keeps your draft.
+
+### Resolve a translation conflict
+
+1. Choose **Compare versions** to load the latest value from the file alongside your draft. Both versions show the ICU source.
+2. Edit **Merged translation**. **Use file version** and **Use draft** replace the result with the selected text. **Cancel** leaves the original draft intact.
+3. Choose **Apply to editor** to review the result without writing to disk. Applying the unchanged file version clears the draft.
+4. Choose **Save changes** to write the merged translation. If the file changed again, compare the new version before saving.
+
+To abandon your draft immediately, choose **Discard draft and reload**.
 
 ## Inspect translated attributes
 

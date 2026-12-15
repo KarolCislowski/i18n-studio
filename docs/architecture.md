@@ -86,6 +86,8 @@ The inspector keeps modified editors mounted by message key and editing locale w
 
 A successful edit changes the revision of the entire locale file. The inspector remembers the last revision it saved for each locale. When saving a second draft with a different revision, it requests a fresh signed entry and uses it only if the file revision matches that local save and the original translation value is unchanged. Otherwise the original signature and revision still apply. The adapter checks the revision again at write time.
 
+A translation save that returns HTTP 409 offers a comparison dialog. Opening it reads a fresh signed entry. Applying a merge updates the editor baseline to that entry while keeping the result local. Cancelling leaves the original baseline and draft intact. The next explicit save goes through the same revision and ICU checks. For configured rich text keys the server checks the revision before comparing signatures so an external change to the arguments is reported as a conflict.
+
 ### Embedded sample text
 
 The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.

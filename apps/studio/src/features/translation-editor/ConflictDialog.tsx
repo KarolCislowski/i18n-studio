@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { requestEntry, type Entry } from '../../shared/catalog'
+import { languageName } from '../../shared/languages'
+import './conflict.css'
+
+type Props = {
+  locale: string
+  messageKey: string
+  original: string
+  draft: string
+  onClose: () => void
+  onApply: (current: Entry, value: string) => void
+}
+
+export function ConflictDialog({ locale, messageKey, original, draft, onClose, onApply }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [current, setCurrent] = useState<Entry>()
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const [result, setResult] = useState(draft)
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  useEffect(() => {
+    let cancelled = false
+    requestEntry(locale, messageKey)
+      .then((entry) => {
+        if (!cancelled) setCurrent(entry)
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled)
+          setError(reason instanceof Error ? reason.message : 'Could not read the file version.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [locale, messageKey, retry])
+  return createPortal(
+    <dialog ref={ref} className="conflict" aria-labelledby="compare-title" onCancel={onClose}>
+      <h2 id="compare-title">Compare versions</h2>
+      <div className="conflict-key">
+        {messageKey} · {languageName(locale)}
+      </div>
+      {current ? (
+        <>
+          {current.value === original && (
+            <p className="conflict-note">The file changed, but this translation is unchanged.</p>
+          )}
+          <div className="versions">
+            <div>
+              <h3>File version</h3>
+              <div lang={locale} dir="auto">
+                {current.value}
+              </div>
+              <button type="button" onClick={() => setResult(current.value)}>
+                Use file version
+              </button>
+            </div>
+            <div>
+              <h3>Your draft</h3>
+              <div lang={locale} dir="auto">
+                {draft}
+              </div>
+              <button type="button" onClick={() => setResult(draft)}>
+                Use draft
+              </button>
+            </div>
+          </div>
+          <label>
+            Merged translation
+            <textarea
+              lang={locale}
+              dir="auto"
+              rows={4}
+              value={result}
+              onChange={(event) => setResult(event.target.value)}
+            />
+          </label>
+          <p className="conflict-note">
+            {result === current.value
+              ? 'Applying the file version clears this draft.'
+              : 'Review the result in the editor before saving.'}
+          </p>
+        </>
+      ) : error ? (
+        <>
+          <p role="alert">{error}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setError('')
+              setRetry((n) => n + 1)
+            }}
+          >
+            Retry
+          </button>
+        </>
+      ) : (
+        <div role="status">Loading file version…</div>
+      )}
+      <footer>
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        {current && (
+          <button type="button" className="apply" onClick={() => onApply(current, result)}>
+            Apply to editor
+          </button>
+        )}
+      </footer>
+    </dialog>,
+    document.body,
+  )
+}
