@@ -1,0 +1,118 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { lstatSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { CatalogError } from '@i18n-studio/adapter-json'
+import {
+  isContext,
+  isGlossary,
+  isMetadata,
+  isStatus,
+  record,
+  type Status,
+  type MessageContext,
+  type Metadata,
+  type Term,
+} from '../src/shared/metadata.ts'
+
+type Review = { status: Status; hash: string }
+type Data = {
+  version: 1
+  messages: Record<string, MessageContext>
+  reviews: Record<string, Record<string, Review>>
+  glossary: Record<string, Term[]>
+}
+function valid(value: unknown): value is Data {
+  return (
+    record(value) &&
+    value.version === 1 &&
+    record(value.messages) &&
+    Object.values(value.messages).every(isContext) &&
+    record(value.glossary) &&
+    Object.values(value.glossary).every(isGlossary) &&
+    record(value.reviews) &&
+    Object.values(value.reviews).every(
+      (row) =>
+        record(row) &&
+        Object.values(row).every(
+          (item) => record(item) && isStatus(item.status) && typeof item.hash === 'string',
+        ),
+    )
+  )
+}
+function hash(text: string) {
+  return createHash('sha256').update(text).digest('hex')
+}
+function get<T>(data: Record<string, T>, key: string) {
+  return Object.hasOwn(data, key) ? data[key] : undefined
+}
+function contents(file: string) {
+  const stat = lstatSync(file, { throwIfNoEntry: false })
+  if (!stat) return undefined
+  if (!stat.isFile()) throw new CatalogError('Expected a regular metadata file.')
+  return readFileSync(file, 'utf8')
+}
+function parse(text: string | undefined): Data {
+  if (text === undefined) return { version: 1, messages: {}, reviews: {}, glossary: {} }
+  try {
+    const data: unknown = JSON.parse(text)
+    if (valid(data)) return data
+  } catch {
+    // Reject unreadable metadata instead of replacing it with defaults.
+  }
+  throw new CatalogError('Invalid i18n-studio.metadata.json. Check the file before editing.')
+}
+export class MetadataConflict extends CatalogError {
+  constructor() {
+    super('Metadata or translation changed. Reload before saving.')
+  }
+}
+export function metadataStore(root: string) {
+  const file = join(root, 'i18n-studio.metadata.json')
+  function read(key: string, locale: string, translation: string) {
+    return session(parse(contents(file)), key, locale, translation)
+  }
+  function session(data: Data, key: string, locale: string, translation: string) {
+    const context = get(data.messages, key) ?? { description: '', usage: '', tone: '', limit: null }
+    const stored = get(get(data.reviews, key) ?? {}, locale)
+    const review =
+      stored?.status === 'Approved' && stored.hash !== hash(translation)
+        ? 'Needs review'
+        : (stored?.status ?? 'Unreviewed')
+    const value: Metadata = { ...context, review, terms: get(data.glossary, locale) ?? [] }
+    return { value, revision: hash(JSON.stringify([key, locale, translation, value])) }
+  }
+  function save(
+    key: string,
+    locale: string,
+    translation: string,
+    input: unknown,
+    revision: string,
+  ) {
+    if (!isMetadata(input))
+      throw new CatalogError('Check the character limit, review status and glossary terms.')
+    const before = contents(file)
+    const data = parse(before)
+    if (session(data, key, locale, translation).revision !== revision) throw new MetadataConflict()
+    const { description, usage, tone, limit, review, terms } = input
+    data.messages = { ...data.messages, [key]: { description, usage, tone, limit } }
+    data.reviews = {
+      ...data.reviews,
+      [key]: { ...get(data.reviews, key), [locale]: { status: review, hash: hash(translation) } },
+    }
+    data.glossary = {
+      ...data.glossary,
+      [locale]: terms.map(({ avoid, preferred }) => ({ avoid, preferred })),
+    }
+    const temp = file + '.' + randomUUID() + '.tmp'
+    writeFileSync(temp, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
+    try {
+      if (contents(file) !== before) throw new MetadataConflict()
+      renameSync(temp, file)
+    } catch (error) {
+      unlinkSync(temp)
+      throw error
+    }
+    return session(data, key, locale, translation)
+  }
+  return { read, save }
+}

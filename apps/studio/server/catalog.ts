@@ -1,3 +1,4 @@
+import { metadataStore, MetadataConflict } from './metadata.ts'
 import { createTranslations } from './creation.ts'
 import { createHmac, randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -22,6 +23,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 export function catalogApi(directory: string, origin: string, locales: string[], root: string) {
   const storage = jsonCatalogs(directory, locales)
   const secret = randomBytes(32)
+  const metadata = metadataStore(root)
   function sign(locale: string, key: string, revision: string, create = false) {
     return createHmac('sha256', secret)
       .update(JSON.stringify([locale, key, revision, create]))
@@ -67,6 +69,27 @@ export function catalogApi(directory: string, origin: string, locales: string[],
         return reply(400, { error: 'Expected a locale and translation key.' })
       }
       const { key, locale } = body
+      if ('operation' in body && body.operation === 'metadata') {
+        const signMetadata = (revision: string) =>
+          createHmac('sha256', secret)
+            .update(JSON.stringify(['metadata', locale, key, revision]))
+            .digest('hex')
+        const translation = storage.read(locale, key)
+        if ('translationRevision' in body && body.translationRevision !== translation.revision)
+          throw new MetadataConflict()
+        let result
+        if ('value' in body) {
+          if (
+            !('revision' in body) ||
+            typeof body.revision !== 'string' ||
+            !('token' in body) ||
+            body.token !== signMetadata(body.revision)
+          )
+            return reply(403, { error: 'Invalid metadata session. Reload before saving.' })
+          result = metadata.save(key, locale, translation.value, body.value, body.revision)
+        } else result = metadata.read(key, locale, translation.value)
+        return reply(200, { ...result, token: signMetadata(result.revision) })
+      }
       const create = 'operation' in body && body.operation === 'create'
       if (!('value' in body)) {
         if (create) {
@@ -95,7 +118,10 @@ export function catalogApi(directory: string, origin: string, locales: string[],
       return reply(200, { ...entry, token: sign(locale, key, entry.revision) })
     } catch (error) {
       if (error instanceof CatalogError)
-        return reply(error instanceof RevisionConflict ? 409 : 400, { error: error.message })
+        return reply(
+          error instanceof RevisionConflict || error instanceof MetadataConflict ? 409 : 400,
+          { error: error.message },
+        )
       return reply(500, { error: 'Could not access the translation catalog.' })
     }
   }

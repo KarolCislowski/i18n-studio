@@ -1,0 +1,92 @@
+import { it, expect, afterEach } from 'vitest'
+import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { metadataStore } from './metadata'
+const roots: string[] = []
+function setup() {
+  const root = mkdtempSync(join(tmpdir(), 'i18n-notes-'))
+  roots.push(root)
+  return { store: metadataStore(root), file: join(root, 'i18n-studio.metadata.json') }
+}
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+const context = {
+  description: 'Payment action',
+  usage: 'Checkout footer',
+  tone: 'Formal',
+  limit: 8,
+}
+const terms = [{ avoid: 'Köp', preferred: 'Betala' }]
+const value = { ...context, review: 'Approved', terms }
+it('shares key context across languages and glossary terms across keys without sharing approvals', () => {
+  const { store, file } = setup()
+  const initial = store.read('ui.pay', 'sv', 'Betala')
+  expect(existsSync(file)).toBe(false)
+  const next = store.save('ui.pay', 'sv', 'Betala', value, initial.revision)
+  expect(next.value).toEqual(value)
+  expect(store.read('ui.pay', 'pl', 'Zapłać').value).toEqual({
+    ...context,
+    terms: [],
+    review: 'Unreviewed',
+  })
+  expect(store.read('ui.buy', 'sv', 'Köp').value).toMatchObject({
+    description: '',
+    terms,
+    review: 'Unreviewed',
+  })
+  expect(store.read('ui.pay', 'sv', 'Betala nu').value.review).toBe('Needs review')
+  expect(store.read('ui.pay', 'sv', 'Betala').value.review).toBe('Approved')
+})
+it('refuses stale metadata and changed translations and preserves the latest file', () => {
+  const { store, file } = setup()
+  const { revision } = store.read('ui.pay', 'sv', 'Betala')
+  const next = store.save('ui.pay', 'sv', 'Betala', value, revision)
+  const saved = readFileSync(file, 'utf8')
+  expect(() => store.save('ui.pay', 'sv', 'Betala', { ...value, tone: '' }, revision)).toThrow(
+    /changed/i,
+  )
+  expect(() => store.save('ui.pay', 'sv', 'New', value, next.revision)).toThrow(/changed/i)
+  expect(readFileSync(file, 'utf8')).toBe(saved)
+})
+it('rejects invalid limits, incomplete terms and unknown statuses', () => {
+  const { store, file } = setup()
+  const { revision } = store.read('ui.pay', 'sv', 'Betala')
+  for (const invalid of [
+    { limit: 0 },
+    { limit: 1.5 },
+    { terms: [{ avoid: 'a', preferred: '' }] },
+    { review: 'unknown' },
+  ]) {
+    expect(() => store.save('ui.pay', 'sv', 'Betala', { ...value, ...invalid }, revision)).toThrow()
+  }
+  expect(existsSync(file)).toBe(false)
+})
+it('leaves malformed files and symbolic links untouched', () => {
+  const { file, store } = setup()
+  writeFileSync(file, '{}')
+  expect(() => store.read('ui.pay', 'sv', 'Betala')).toThrow()
+  const other = setup()
+  symlinkSync(file, other.file)
+  expect(() => other.store.read('ui.pay', 'sv', 'Betala')).toThrow(/regular/i)
+  expect(readFileSync(file, 'utf8')).toBe('{}')
+})
+it('preserves independent edits to other languages and keys', () => {
+  const { store } = setup()
+  const first = store.read('ui.pay', 'sv', 'Betala')
+  const second = store.read('ui.buy', 'pl', 'Kup')
+  store.save('ui.pay', 'sv', 'Betala', value, first.revision)
+  store.save(
+    'ui.buy',
+    'pl',
+    'Kup',
+    { ...value, terms: [], description: 'Buy product' },
+    second.revision,
+  )
+  expect(store.read('ui.pay', 'sv', 'Betala').value).toEqual(value)
+  expect(store.read('ui.buy', 'sv', 'Köp').value).toMatchObject({
+    description: 'Buy product',
+    terms,
+  })
+})

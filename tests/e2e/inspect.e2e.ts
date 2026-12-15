@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 async function openCheckout(page: Page) {
@@ -1354,4 +1354,111 @@ test('offers translation memory for a missing language using the saved reference
     'views.checkout.paymentAction',
   )
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+})
+
+test('keeps context, review and terminology outside catalogs and retains a conflicting draft', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const root = 'apps/playground-next/.next-e2e/site/'
+  const path = root + 'i18n-studio.metadata.json'
+  const before = existsSync(path) ? readFileSync(path, 'utf8') : null
+  const catalogs = () =>
+    ['sv', 'pl'].map((code) => readFileSync(root + 'src/shared/i18n/' + code + '.json', 'utf8'))
+  const original = catalogs()
+  const other = await browser.newPage({ baseURL: String(baseURL) })
+  async function edit(tab: Page) {
+    await openCheckout(tab)
+    await tab.getByRole('button', { name: 'ui.checkout.pay' }).click()
+    await tab.getByRole('button', { name: 'Context & glossary' }).click({ timeout: 2500 })
+    return tab.getByRole('dialog', { name: 'Context & glossary' })
+  }
+  try {
+    const dialog = await edit(page)
+    const stale = await edit(other)
+    await stale.getByLabel('Description').fill('Keep my draft')
+    await dialog.getByLabel('Description').fill('Confirm the order')
+    await dialog.getByLabel('Usage').fill('Checkout footer')
+    await dialog.getByLabel('Tone').fill('Formal')
+    await dialog.getByLabel('Character limit').fill('5')
+    await dialog.getByLabel('Review status').selectOption('Approved')
+    await dialog.getByRole('button', { name: 'Add term' }).click()
+    await dialog.getByLabel('Avoid').fill('Köp')
+    await dialog.getByLabel('Preferred term').fill('Betala')
+    await page.setViewportSize({ width: 375, height: 760 })
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await dialog.getByRole('button', { name: 'Save metadata' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByText('Confirm the order', { exact: true })).toBeVisible()
+    await expect(page.getByText(/6 \/ 5 characters/)).toBeVisible()
+    await expect(page.getByText('Approved', { exact: true })).toBeVisible()
+    await stale.getByRole('button', { name: 'Save metadata' }).click()
+    await expect(stale.getByRole('alert')).toContainText('changed')
+    await expect(stale.getByLabel('Description')).toHaveValue('Keep my draft')
+    await stale.getByRole('button', { name: 'Discard draft and reload' }).click()
+    await expect(stale.getByLabel('Description')).toHaveValue('Confirm the order')
+    await stale.getByRole('button', { name: 'Cancel' }).click()
+    await expect(other.getByText('Confirm the order', { exact: true })).toBeVisible({
+      timeout: 1500,
+    })
+    await page.getByRole('button', { name: 'Context & glossary' }).click()
+    await expect(dialog.getByText('Betala', { exact: true })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'ui.common.pay' }).click()
+    await page.getByRole('textbox', { name: 'Translation', exact: true }).fill('Köp nu')
+    await expect(page.getByText('Use “Betala” instead of “Köp”.')).toBeVisible()
+    await page.getByRole('textbox', { name: 'Translation', exact: true }).fill('Betala')
+    await expect(page.getByText('Use “Betala” instead of “Köp”.')).toHaveCount(0)
+    expect(catalogs()).toEqual(original)
+    expect(readFileSync(path, 'utf8')).toContain('Checkout footer')
+    const request = { operation: 'metadata', key: 'ui.checkout.pay', locale: 'sv' }
+    const headers = { Origin: String(baseURL) }
+    const response = await page.request.post('/api/catalog', { headers, data: request })
+    const session = await response.json()
+    const tampered = await page.request.post('/api/catalog', {
+      headers,
+      data: { ...request, ...session, key: 'ui.common.pay' },
+    })
+    expect(tampered.status()).toBe(403)
+  } finally {
+    await other.close()
+    if (before !== null) writeFileSync(path, before)
+    else if (existsSync(path)) unlinkSync(path)
+  }
+})
+
+test('refreshes shared context when returning to an unsaved plural translation', async ({
+  page,
+}) => {
+  const path = 'apps/playground-next/.next-e2e/site/i18n-studio.metadata.json'
+  const before = existsSync(path) ? readFileSync(path, 'utf8') : null
+  try {
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'views.checkout.itemCount' }).click()
+    const inspector = page.getByRole('region', { name: 'Translation inspector' })
+    const language = inspector.getByRole('combobox', { name: 'Editing language' })
+    const edit = inspector.getByRole('button', { name: 'Context & glossary' })
+    const one = inspector.getByRole('textbox', { name: 'one form' })
+    await expect(edit).toBeVisible()
+    await one.fill('# bok')
+    await language.selectOption('pl')
+    await edit.click()
+    const dialog = page.getByRole('dialog', { name: 'Context & glossary' })
+    await dialog.getByLabel('Description').fill('Number of products in the cart')
+    await dialog.getByLabel('Review status').selectOption('Approved')
+    await dialog.getByRole('button', { name: 'Save metadata' }).click()
+    await expect(dialog).toBeHidden()
+    await language.selectOption('sv')
+    await expect(one).toHaveValue('# bok')
+    await expect(
+      inspector.getByText('Number of products in the cart').filter({ visible: true }),
+    ).toBeVisible({ timeout: 2000 })
+    await edit.click()
+    await expect(dialog.getByLabel('Review status')).toBeDisabled()
+    await expect(dialog.getByLabel('Review status')).toHaveValue('Unreviewed')
+  } finally {
+    if (before !== null) writeFileSync(path, before)
+    else if (existsSync(path)) unlinkSync(path)
+  }
 })

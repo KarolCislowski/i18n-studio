@@ -1,3 +1,4 @@
+import { ContextPanel } from './ContextPanel'
 import type { SampleProps } from '../../shared/SamplePreview'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { requestEntry, type Entry } from '../../shared/catalog'
@@ -7,6 +8,7 @@ import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import './editor.css'
 
 type Props = SampleProps & {
+  active: boolean
   locale: string
   reference: string | undefined
   messageKey: string
@@ -14,6 +16,7 @@ type Props = SampleProps & {
 }
 
 export default function TranslationEditor({
+  active,
   showSample,
   reference,
   locale,
@@ -78,88 +81,103 @@ export default function TranslationEditor({
   }
 
   return (
-    <form
-      className="editor"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void save()
-      }}
-    >
-      {entry ? (
-        <>
-          <fieldset disabled={saving}>
-            {variant && (
-              <div className="modes">
-                <button
-                  type="button"
-                  aria-pressed={!sourceMode}
-                  onClick={() => setSourceMode(false)}
-                >
-                  {variantLabels[variant.kind]}
-                </button>
-                <button type="button" aria-pressed={sourceMode} onClick={() => setSourceMode(true)}>
-                  ICU source
-                </button>
-              </div>
-            )}
-            {variables?.length && !variant ? (
-              <>
-                <VariableSamples variables={variables} samples={samples} onChange={setSamples} />
-                <VariableField
-                  inspector
+    <>
+      {active && entry && (
+        <ContextPanel
+          key={entry.revision}
+          messageKey={messageKey}
+          locale={locale}
+          entry={entry}
+          draft={draft}
+        />
+      )}
+      <form
+        className="editor"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void save()
+        }}
+      >
+        {entry ? (
+          <>
+            <fieldset disabled={saving}>
+              {variant && (
+                <div className="modes">
+                  <button
+                    type="button"
+                    aria-pressed={!sourceMode}
+                    onClick={() => setSourceMode(false)}
+                  >
+                    {variantLabels[variant.kind]}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={sourceMode}
+                    onClick={() => setSourceMode(true)}
+                  >
+                    ICU source
+                  </button>
+                </div>
+              )}
+              {variables?.length && !variant ? (
+                <>
+                  <VariableSamples variables={variables} samples={samples} onChange={setSamples} />
+                  <VariableField
+                    inspector
+                    showSample={saving ? undefined : showSample}
+                    variables={variables}
+                    samples={samples}
+                    locale={locale}
+                    value={draft}
+                    onChange={change}
+                  />
+                </>
+              ) : variant && !sourceMode ? (
+                <VariantEditor
                   showSample={saving ? undefined : showSample}
-                  variables={variables}
-                  samples={samples}
+                  message={variant}
                   locale={locale}
-                  value={draft}
                   onChange={change}
                 />
-              </>
-            ) : variant && !sourceMode ? (
-              <VariantEditor
-                showSample={saving ? undefined : showSample}
-                message={variant}
-                locale={locale}
-                onChange={change}
-              />
-            ) : (
-              <label>
-                Translation
-                <textarea
-                  lang={locale}
-                  rows={variant ? 7 : 3}
-                  value={draft}
-                  onChange={(event) => {
-                    setSourceMode(true)
-                    change(event.target.value)
-                  }}
-                />
-              </label>
-            )}
-          </fieldset>
-          <button disabled={saving || draft === entry.value}>
-            {saving ? 'Saving…' : 'Save changes'}
-          </button>
-        </>
-      ) : (
-        !error && <p>Loading translation…</p>
-      )}
-      {saved && <span role="status">Saved</span>}
-      {error && (
-        <>
-          <p role="alert">{error}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setError('')
-              setEntry(undefined)
-              setReload((count) => count + 1)
-            }}
-          >
-            {entry ? 'Discard draft and reload' : 'Retry'}
-          </button>
-        </>
-      )}
-    </form>
+              ) : (
+                <label>
+                  Translation
+                  <textarea
+                    lang={locale}
+                    rows={variant ? 7 : 3}
+                    value={draft}
+                    onChange={(event) => {
+                      setSourceMode(true)
+                      change(event.target.value)
+                    }}
+                  />
+                </label>
+              )}
+            </fieldset>
+            <button disabled={saving || draft === entry.value}>
+              {saving ? 'Saving…' : 'Save changes'}
+            </button>
+          </>
+        ) : (
+          !error && <p>Loading translation…</p>
+        )}
+        {saved && <span role="status">Saved</span>}
+        {error && (
+          <>
+            <p role="alert">{error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setError('')
+                setEntry(undefined)
+                setReload((count) => count + 1)
+              }}
+            >
+              {entry ? 'Discard draft and reload' : 'Retry'}
+            </button>
+          </>
+        )}
+      </form>
+    </>
   )
 }

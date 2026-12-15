@@ -153,6 +153,7 @@ function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryPr
         .map((code) => (
           <div key={code} hidden={editing !== code}>
             <TranslationEditor
+              active={editing === code}
               reference={
                 selection.values[issues.find((issue) => issue.locale === code)?.reference ?? '']
               }

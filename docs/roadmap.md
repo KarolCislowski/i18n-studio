@@ -51,7 +51,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Simulate regional settings independently of the preview language.
 - [x] Compare isolated languages in a pair or grid with synchronized selection and page scrolling.
 - [x] Suggest compatible translations for copying or reusing an existing key.
-- [ ] Add context, terminology and rich text workflows.
+- [x] Store shared key context, per-language reviews and preferred terminology outside application catalogs.
+- [ ] Support structured rich text editing.
 
 ## Later exploration
 

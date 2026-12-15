@@ -79,3 +79,11 @@ export function compare(reference: Signature, actual: Signature) {
   compareSet('tag', reference.tags, actual.tags)
   return problems
 }
+
+export function messageLiterals(source: string): string[] {
+  try {
+    return signature(source).literals
+  } catch {
+    return []
+  }
+}

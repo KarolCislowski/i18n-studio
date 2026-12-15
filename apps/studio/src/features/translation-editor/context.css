@@ -1,0 +1,109 @@
+.context-panel {
+  font-size: 13px;
+  margin: 12px 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 6px;
+}
+.context-open,
+.metadata .add-term {
+  justify-self: start;
+  color: var(--purple);
+  font-weight: 600;
+  background: var(--tint);
+}
+.context-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.context-info:empty {
+  display: none;
+}
+.context-info span {
+  border-radius: 5px;
+  padding: 3px 6px;
+  background: #eff2f8;
+  font-weight: 600;
+}
+.context-info .over-limit,
+.term-warning {
+  background: #fff2da;
+  color: #81400d;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+dialog.metadata {
+  width: min(510px, 94vw);
+}
+.metadata code {
+  overflow-wrap: anywhere;
+  color: var(--purple);
+  font-size: 13px;
+}
+.metadata fieldset {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.metadata legend {
+  font-weight: 650;
+  color: var(--purple);
+  padding: 0 10px 0 0;
+}
+.metadata label {
+  min-width: 0;
+  margin: 6px 0;
+  font-size: 13px;
+  gap: 3px;
+}
+.metadata :is(input, textarea, select) {
+  min-width: 0;
+  padding: 7px 9px;
+}
+.metadata small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.metadata-pair,
+.term-row {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.term-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+.term-row button {
+  margin-bottom: 8px;
+}
+.metadata .add-term {
+  margin-top: 10px;
+}
+.metadata footer {
+  margin-top: 15px;
+}
+.metadata footer button[type='submit']:hover {
+  background: #4930ac;
+}
+@media (max-width: 440px) {
+  dialog.metadata {
+    padding: 16px;
+  }
+  .term-row {
+    gap: 4px;
+  }
+}
+.saved-translation {
+  background: #f4f6fb;
+  padding: 8px 10px;
+  border-radius: 6px;
+  max-height: 100px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

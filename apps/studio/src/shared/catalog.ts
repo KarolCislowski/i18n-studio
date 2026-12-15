@@ -1,3 +1,4 @@
+import { isMetadata, record, type Metadata } from './metadata'
 import type { SourceLocation } from './candidate'
 export type Entry = { value: string; revision: string; token: string }
 
@@ -90,4 +91,22 @@ export async function applyChanges(input: Creation, { revision, token }: Review)
   if (!isRow(data) || data.key !== input.key)
     throw new Error('Could not confirm changes. Check the files.')
   return data
+}
+
+export type MetadataSession = { value: Metadata; revision: string; token: string }
+export async function requestMetadata(
+  locale: string,
+  key: string,
+  translationRevision: string,
+  edit?: MetadataSession,
+): Promise<MetadataSession> {
+  const result = await request({ operation: 'metadata', key, locale, translationRevision, ...edit })
+  if (
+    !record(result) ||
+    !isMetadata(result.value) ||
+    typeof result.token !== 'string' ||
+    typeof result.revision !== 'string'
+  )
+    throw new Error('Invalid metadata response.')
+  return { value: result.value, revision: result.revision, token: result.token }
 }

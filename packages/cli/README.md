@@ -216,6 +216,16 @@ Edit a branch under **Plural forms** or switch to **ICU source** to edit the sam
 
 In **Add key** or the hardcoded text dialog, the **Key** field suggests one segment at a time from the configured catalogs. An empty field shows root names. Each dot opens the next level if children exist. Select a folder to continue down the tree or a key to finish the path. New paths are always allowed.
 
+## Add context and review translations
+
+Select a saved translation in the inspector and open **Context & glossary**. The dialog shows the key and the saved message. Use **Save metadata** to keep your notes independently of **Save changes** in the translation editor.
+
+- **Description**, **Usage**, **Tone** and **Character limit** apply to every language for that key. For example, explain whether “Pay” confirms an order or opens a payment screen. Usage is a manual note.
+- **Review status** applies to the saved text in one language. Save translation edits before approving them. An approved message shows **Needs review** when its text differs from the approved version.
+- **Add term** pairs wording to avoid with a preferred term for all keys in the editing language. The editor flags whole terms in ICU literal text as you type. Character counts include ICU source syntax. Both checks are advisory.
+
+Studio creates `i18n-studio.metadata.json` beside `i18n-studio.config.ts` on the first metadata save. You can version this file with your team. The application does not need it. A conflicting save keeps the draft open. Copy any notes you want to keep before choosing **Discard draft and reload**.
+
 ## Use translation memory
 
 When you add a key, fill a missing language or extract text from a component, Studio compares the message with saved translations in the same language. **Translation memory** shows up to three compatible suggestions with their keys, translations and matching language. Similarity measures spelling and phrasing. Check that the meaning fits your context.

@@ -26,6 +26,12 @@ Studio embeds the application in an iframe by default. The bridge reports marked
 
 Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. Only the Studio development server accesses the catalog files for editing.
 
+## Context and glossary
+
+The `metadata` operation on the catalog endpoint reads and writes a versioned `i18n-studio.metadata.json` at the project root. The `messages` map holds guidance by key, `reviews` holds status and a SHA-256 digest of the saved text by key and locale, and `glossary` holds term pairs by locale. Approval is valid only for the matching text. Metadata is optional and is never imported by the application.
+
+Studio checks the selected catalog entry, signs the metadata revision for that key and locale, and validates the editor's catalog revision. Concurrent edits to shared guidance or the same language's glossary invalidate the corresponding session. The server merges unrelated changes and rechecks file contents before renaming a temporary file. Invalid metadata and symbolic links are rejected. The existing 64 KiB request limit includes the editing language's glossary.
+
 ## Translation memory
 
 Studio builds an in-memory index from the loaded catalog rows. Core shares ICU signature checks with diagnostics. It normalizes Unicode, case and whitespace per locale and compares literal character pairs using the Sørensen–Dice coefficient. Normalized source equality scores 100%. Partial matches need at least four characters and a score of 65%. Each key contributes its best matching language. The dialog filters out unusable matches before showing the top three.
@@ -105,6 +111,6 @@ Ordinary development should work without Studio. Production builds must exclude 
 ## Boundaries
 
 - The application owns locale selection. A catalog adapter owns translation storage. Localized database records such as product descriptions are a separate concern.
-- Keep filesystem access in the local server. Accept configured locales and keys, resolve paths on the server and reject writes outside the configured catalogs.
+- Keep filesystem access in the local server. Accept configured locales and keys, resolve paths on the server and restrict writes to configured catalogs, reviewed component edits and the fixed project metadata file.
 - Restrict Studio to local development and validate the origin and session of requests that can modify files.
 - Keep domain rules independent of React, Next.js and the filesystem. For example, grouping a key by namespace requires only a key and the project rules.
