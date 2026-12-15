@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useMessageDiff } from './MessageDiff'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { languageName } from '../../shared/languages'
 import type { Version } from './history'
@@ -25,6 +26,8 @@ export function HistoryDialog({
   onRestore,
   onClose,
 }: Props) {
+  const [selected, setSelected] = useState(0)
+  const diff = useMessageDiff(versions[selected]?.value ?? current, current, locale)
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
@@ -40,10 +43,11 @@ export function HistoryDialog({
       <div className="history-key">
         {messageKey} · {languageName(locale)}
       </div>
+      {diff.legend}
       <div className="history-current">
         <strong>Current version</strong>
         <div lang={locale} dir="auto">
-          {current}
+          {diff.after}
         </div>
       </div>
       <p>
@@ -53,13 +57,20 @@ export function HistoryDialog({
       </p>
       <ol>
         {versions.map(({ value, replacedAt, action }, index) => (
-          <li key={index}>
+          <li key={index} data-selected={selected === index}>
             <div className="history-caption">
               {action === 'undo' ? 'Before undo' : 'Before save'} · {time.format(replacedAt)}
             </div>
             <div lang={locale} dir="auto">
-              {value}
+              {selected === index ? diff.before : value}
             </div>
+            <button
+              type="button"
+              aria-pressed={selected === index}
+              onClick={() => setSelected(index)}
+            >
+              Compare
+            </button>
             <button
               type="button"
               disabled={dirty || value === current}

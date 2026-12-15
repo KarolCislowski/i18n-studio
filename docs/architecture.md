@@ -94,6 +94,12 @@ The inspector keeps an in-memory history per key and locale for the lifetime of 
 
 Undo stages the previous text as a draft and saves through the same revision and validation checks as manual edits. A failed undo leaves that draft available for recovery. Restoring from the history list only stages a draft. Neither action can replace unsaved edits. The history contains no editing tokens and requires no new files or API endpoints.
 
+### Comparing messages
+
+Core uses ICU source locations to compare plural, ordinal and select options by argument, occurrence and selector, including nested options. It keeps original offsets so each version retains its own source order and spelling. If either message fails to parse, both are compared as plain text.
+
+Each comparison uses locale-aware word segmentation and a longest common subsequence after trimming shared ends. When the remaining token counts multiply to more than 250,000, Studio marks the unmatched middle as a single replacement to bound memory use. History compares the selected version with the current saved value. Conflict review compares the file with the local draft. The UI renders source fragments as React text inside deletion and insertion elements. Merge and restore actions always use the original strings.
+
 ### Embedded sample text
 
 The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.

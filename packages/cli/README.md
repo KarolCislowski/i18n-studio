@@ -76,11 +76,13 @@ After saving an existing translation, choose **Undo save** to write the previous
 
 Open **Version history** to review up to 20 previous versions per key and language, including text replaced by an undo. **Restore as draft** loads a version into the editor for review. Choose **Save changes** to write it. Save or revert any pending edits before undoing or restoring.
 
+The newest previous version is compared with **Current version** by default. Choose **Compare** on another entry to move the highlights without changing your draft. Strikethrough marks text removed from the selected version. Underlining marks additions in the current version. Studio compares ICU forms by selector, so moving a form alone leaves its contents unmarked.
+
 History covers successful inspector edits in the current Studio tab. Reloading or closing Studio clears it. Key creation, component replacements and metadata changes are outside this history.
 
 ### Resolve a translation conflict
 
-1. Choose **Compare versions** to load the latest value from the file alongside your draft. Both versions show the ICU source.
+1. Choose **Compare versions** to load the latest value from the file alongside your draft. Both versions show the ICU source. Strikethrough marks removals from the file version and underlining marks additions in your draft.
 2. Edit **Merged translation**. **Use file version** and **Use draft** replace the result with the selected text. **Cancel** leaves the original draft intact.
 3. Choose **Apply to editor** to review the result without writing to disk. Applying the unchanged file version clears the draft.
 4. Choose **Save changes** to write the merged translation. If the file changed again, compare the new version before saving.

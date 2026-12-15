@@ -21,3 +21,4 @@ export {
   richTextIssue,
   type RichPart,
 } from './features/messages/richText.js'
+export { diffMessage, type DiffPart } from './features/messages/diff.js'

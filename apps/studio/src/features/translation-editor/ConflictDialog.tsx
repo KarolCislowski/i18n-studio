@@ -1,3 +1,4 @@
+import { useMessageDiff } from './MessageDiff'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { requestEntry, type Entry } from '../../shared/catalog'
@@ -18,6 +19,7 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
   const [current, setCurrent] = useState<Entry>()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const diff = useMessageDiff(current?.value ?? draft, draft, locale)
   const [result, setResult] = useState(draft)
   useEffect(() => {
     ref.current?.showModal()
@@ -47,11 +49,12 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
           {current.value === original && (
             <p className="conflict-note">The file changed, but this translation is unchanged.</p>
           )}
+          {diff.legend}
           <div className="versions">
             <div>
               <h3>File version</h3>
-              <div lang={locale} dir="auto">
-                {current.value}
+              <div role="group" aria-label="File version" lang={locale} dir="auto">
+                {diff.before}
               </div>
               <button type="button" onClick={() => setResult(current.value)}>
                 Use file version
@@ -59,8 +62,8 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
             </div>
             <div>
               <h3>Your draft</h3>
-              <div lang={locale} dir="auto">
-                {draft}
+              <div role="group" aria-label="Your draft" lang={locale} dir="auto">
+                {diff.after}
               </div>
               <button type="button" onClick={() => setResult(draft)}>
                 Use draft
