@@ -6,6 +6,7 @@ type Props = {
   dependency: ReturnType<typeof dependencyPlan>['dependency']
   command: string | null
   busy: boolean
+  onInstall: () => void
   onRefresh: () => void
 }
 
@@ -36,7 +37,13 @@ export function RefreshDependencies({ busy, onRefresh }: Pick<Props, 'busy' | 'o
   )
 }
 
-export default function DependencyReview({ dependency, command, busy, onRefresh }: Props) {
+export default function DependencyReview({
+  dependency,
+  command,
+  busy,
+  onRefresh,
+  onInstall,
+}: Props) {
   const { manager, version, action, lockfiles } = dependency
   return (
     <section className="dependency-review">
@@ -69,18 +76,55 @@ export default function DependencyReview({ dependency, command, busy, onRefresh 
           </pre>
           {command && (
             <>
-              <p>Run this command in the app directory, then check dependencies again.</p>
+              <p>
+                {dependency.canInstall
+                  ? 'Install from the wizard or run this command manually.'
+                  : 'Run this command in the app directory, then check dependencies again.'}
+              </p>
               <pre>{command}</pre>
               <CopyCommand key={command} command={command} />
             </>
           )}
-          <p>
-            The package manager may save a more specific version range and update the lockfile. The
-            wizard does not run installation commands.
-          </p>
+          <p>The package manager may save a more specific version range and update the lockfile.</p>
         </>
       )}
+      {dependency.canInstall && <InstallDependencies busy={busy} onInstall={onInstall} />}
       <RefreshDependencies busy={busy} onRefresh={onRefresh} />
     </section>
+  )
+}
+
+function InstallDependencies({ busy, onInstall }: Pick<Props, 'busy' | 'onInstall'>) {
+  const [confirm, setConfirm] = useState(false)
+  if (!confirm)
+    return (
+      <button type="button" disabled={busy} onClick={() => setConfirm(true)}>
+        Install dependencies
+      </button>
+    )
+  return (
+    <div className="confirm-install">
+      <h3>Install next-intl 4 with pnpm?</h3>
+      <p>
+        pnpm may download packages and update package.json, pnpm-lock.yaml and node_modules. The
+        wizard disables lifecycle scripts and pnpm hooks.
+      </p>
+      <p>
+        On failure, the wizard attempts to restore the two package files. It cannot restore
+        node_modules. Undo changes only covers the later configuration step.
+      </p>
+      {busy ? (
+        <p role="status">Installing dependencies… Keep the CLI running.</p>
+      ) : (
+        <>
+          <button type="button" onClick={() => setConfirm(false)}>
+            Cancel
+          </button>
+          <button type="button" onClick={onInstall}>
+            Confirm installation
+          </button>
+        </>
+      )}
+    </div>
   )
 }

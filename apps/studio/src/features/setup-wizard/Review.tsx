@@ -12,10 +12,12 @@ export default function Review({
   report,
   busy,
   onRefresh,
+  onInstall,
 }: {
   plan: Plan
   report: ProjectReport
   busy: boolean
+  onInstall: () => void
   onRefresh: () => void
 }) {
   const strategy = strategies.find((item) => item.id === plan.strategy)
@@ -48,7 +50,13 @@ export default function Review({
         {strategy?.detail}{' '}
         {plan.strategy === 'profile' && 'You will need to connect your server-side profile lookup.'}
       </p>
-      <FilePreview report={report} policy={plan} busy={busy} onRefresh={onRefresh} />
+      <FilePreview
+        report={report}
+        policy={plan}
+        busy={busy}
+        onInstall={onInstall}
+        onRefresh={onRefresh}
+      />
       <button
         className="primary"
         type="button"

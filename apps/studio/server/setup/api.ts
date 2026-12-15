@@ -1,5 +1,7 @@
+import { InstallationFailure } from './install'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { RecoveryConflict, type setupChanges } from './changes'
+import { RecoveryConflict } from './fileChanges'
+import type { setupChanges } from './changes'
 
 export async function setupApi(
   req: IncomingMessage,
@@ -31,7 +33,8 @@ export async function setupApi(
       res.writeHead(412).end()
       return
     }
-    if (req.url === '/api/setup/apply') session.apply(JSON.parse(body))
+    if (req.url === '/api/setup/install') await session.install(JSON.parse(body))
+    else if (req.url === '/api/setup/apply') session.apply(JSON.parse(body))
     else if (req.url === '/api/setup/refresh') session.refresh()
     else if (req.url === '/api/setup/keep' && JSON.parse(body)?.confirm === true) session.keep()
     else if (req.url === '/api/setup/undo') session.undo()
@@ -45,6 +48,11 @@ export async function setupApi(
     )
   } catch (error) {
     const conflict = error instanceof RecoveryConflict ? error.path : undefined
-    res.writeHead(409, { 'Content-Type': 'application/json' }).end(JSON.stringify({ conflict }))
+    res.writeHead(409, { 'Content-Type': 'application/json' }).end(
+      JSON.stringify({
+        conflict,
+        installation: error instanceof InstallationFailure ? error.reason : undefined,
+      }),
+    )
   }
 }

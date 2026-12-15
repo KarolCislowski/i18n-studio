@@ -12,10 +12,12 @@ export default function FilePreview({
   policy,
   busy,
   onRefresh,
+  onInstall,
 }: {
   report: ProjectReport
   policy: LanguagePolicy
   busy: boolean
+  onInstall: () => void
   onRefresh: () => void
 }) {
   const preview = integrationPlan(report, policy)
@@ -32,6 +34,7 @@ export default function FilePreview({
         <>
           {preview.dependency && (
             <DependencyReview
+              onInstall={onInstall}
               dependency={preview.dependency}
               command={preview.command}
               busy={busy}

@@ -46,7 +46,7 @@ export default function SetupWizard({
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
   const plan = { sourceLocale: locales[0] ?? '', defaultLocale, locales, strategy }
-  async function change(action: 'apply' | 'undo' | 'keep' | 'refresh') {
+  async function change(action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install') {
     setBusy(true)
     setMessage('')
     try {
@@ -60,7 +60,7 @@ export default function SetupWizard({
         body: JSON.stringify(
           action === 'apply'
             ? { locales, defaultLocale, strategy }
-            : { confirm: action === 'keep' },
+            : { confirm: action === 'keep' || action === 'install' },
         ),
       })
       if (response.status === 412) {
@@ -68,6 +68,26 @@ export default function SetupWizard({
         return
       }
       if (!response.ok) {
+        if (action === 'install') {
+          const { installation } = await response.json()
+          if (installation === 'resolve')
+            setMessage(
+              'pnpm could not prepare next-intl. Check pnpm and registry access. Project files were not changed.',
+            )
+          else if (installation === 'restored')
+            setMessage(
+              'Installation failed. Package files were restored. Run pnpm install to reconcile node_modules.',
+            )
+          else if (installation === 'conflict')
+            setMessage(
+              'Could not restore the installation. Review package.json and pnpm-lock.yaml for edits before retrying.',
+            )
+          else
+            setMessage(
+              'Installation unavailable. Review your package files and check dependencies again.',
+            )
+          return
+        }
         if (action === 'refresh') {
           setMessage('Could not read the project. Check package.json and try again.')
           return
@@ -99,6 +119,8 @@ export default function SetupWizard({
       setRevision(result.revision)
       setPaths(result.paths)
       setReport(result.report)
+      if (action === 'install')
+        setMessage('next-intl installed. Review the configuration before applying it.')
       if (action === 'refresh')
         setMessage('Project checked. Review the updated integration preview.')
     } catch {
@@ -193,6 +215,7 @@ export default function SetupWizard({
                   plan={plan}
                   busy={busy}
                   onRefresh={() => change('refresh')}
+                  onInstall={() => change('install')}
                 />
               )}
               {submitted && invalid.length > 0 && (

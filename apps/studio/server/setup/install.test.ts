@@ -1,0 +1,143 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setupChanges } from './changes'
+
+const roots: string[] = []
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+const original = JSON.stringify({
+  name: 'fika',
+  packageManager: 'pnpm@12.18.0',
+  dependencies: { next: '^16' },
+})
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'studio-deps-'))
+  roots.push(root)
+  mkdirSync(join(root, 'app'))
+  writeFileSync(join(root, 'package.json'), original)
+  writeFileSync(join(root, 'tsconfig.json'), '{}')
+  return root
+}
+const read = (cwd: string, name = 'package.json') => readFileSync(join(cwd, name), 'utf8')
+function prepare(cwd: string) {
+  const manifest = JSON.parse(read(cwd))
+  manifest.dependencies['next-intl'] = '^4.17.2'
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify(manifest))
+  writeFileSync(join(cwd, 'pnpm-lock.yaml'), 'updated')
+}
+const confirmation = { confirm: true }
+it('stages next-intl with scripts disabled and refreshes the report after a frozen install', async () => {
+  const root = fixture()
+  const run = vi.fn(async (cwd: string, args: string[]) => {
+    expect(args).toContain('--ignore-scripts')
+    expect(args).toContain('--ignore-pnpmfile')
+    if (args[0] === 'add') {
+      expect(cwd).not.toBe(root)
+      expect(args).toContain('next-intl@^4')
+      expect(args).toContain('--lockfile-only')
+      prepare(cwd)
+    } else {
+      expect(cwd).toBe(root)
+      expect(args).toContain('--frozen-lockfile')
+      expect(read(cwd, 'pnpm-lock.yaml')).toBe('updated')
+      mkdirSync(join(root, 'node_modules/next-intl'), { recursive: true })
+      writeFileSync(
+        join(root, 'node_modules/next-intl/package.json'),
+        JSON.stringify({ name: 'next-intl', version: '4.17.2' }),
+      )
+    }
+  })
+  const wizard = setupChanges(root, undefined, run)
+  const before = wizard.revision
+  await wizard.install(confirmation)
+  expect(run).toHaveBeenCalledTimes(2)
+  expect(wizard.revision).not.toBe(before)
+  expect(wizard.report.intl).toBe('^4.17.2')
+  expect(wizard.applied).toBe(false)
+  await expect(wizard.install(confirmation)).rejects.toThrow()
+})
+it.each([true, false])(
+  'restores a failed install with an existing lockfile set to %s',
+  async (existing) => {
+    const root = fixture()
+    const lock = join(root, 'pnpm-lock.yaml')
+    if (existing) writeFileSync(lock, 'old lock\r\n')
+    const wizard = setupChanges(root, undefined, async (cwd) => {
+      if (cwd === root) throw Error('install failed')
+      prepare(cwd)
+    })
+    await expect(wizard.install(confirmation)).rejects.toThrow()
+    expect(read(root)).toBe(original)
+    if (existing) expect(read(root, 'pnpm-lock.yaml')).toBe('old lock\r\n')
+    else expect(existsSync(lock)).toBe(false)
+  },
+)
+it('preserves a concurrent edit on failure', async () => {
+  const root = fixture()
+  const wizard = setupChanges(root, undefined, async (cwd) => {
+    if (cwd === root) {
+      writeFileSync(join(root, 'package.json'), 'edited')
+      throw Error('failed')
+    }
+    prepare(cwd)
+  })
+  await expect(wizard.install(confirmation)).rejects.toThrow()
+  expect(read(root)).toBe('edited')
+})
+it('requires explicit confirmation and rejects caller-supplied commands and stale files', async () => {
+  const root = fixture()
+  const run = vi.fn()
+  const wizard = setupChanges(root, undefined, run)
+  for (const input of [{}, { confirm: false }, { confirm: true, command: 'other' }])
+    await expect(wizard.install(input)).rejects.toThrow()
+  writeFileSync(join(root, 'package.json'), original + '\n')
+  await expect(wizard.install(confirmation)).rejects.toThrow()
+  expect(run).not.toHaveBeenCalled()
+})
+it('blocks workspaces, conflicting lockfiles and unsupported managers', async () => {
+  for (const marker of ['pnpm-workspace.yaml', 'yarn.lock', '.npmrc']) {
+    const root = fixture()
+    writeFileSync(join(root, marker), '')
+    const run = vi.fn()
+    await expect(setupChanges(root, undefined, run).install(confirmation)).rejects.toThrow()
+    expect(run).not.toHaveBeenCalled()
+  }
+})
+it('detects an edited lockfile during resolution and serializes requests', async () => {
+  const root = fixture()
+  const lock = join(root, 'pnpm-lock.yaml')
+  writeFileSync(lock, 'start')
+  const wizard = setupChanges(root, undefined, async (cwd) => {
+    prepare(cwd)
+    writeFileSync(lock, 'changed')
+  })
+  const first = wizard.install(confirmation)
+  expect(() => wizard.refresh()).toThrow()
+  await expect(wizard.install(confirmation)).rejects.toThrow()
+  await expect(first).rejects.toThrow()
+  expect(read(root)).toBe(original)
+  expect(read(root, 'pnpm-lock.yaml')).toBe('changed')
+})
+
+it('restores both package files if pnpm exits successfully without installing the dependency', async () => {
+  const root = fixture()
+  const wizard = setupChanges(root, undefined, async (cwd) => {
+    if (cwd !== root) prepare(cwd)
+  })
+  await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'restored' })
+  expect(read(root)).toBe(original)
+  expect(existsSync(join(root, 'pnpm-lock.yaml'))).toBe(false)
+})
+
+it('rejects unrelated manifest edits in the staged result', async () => {
+  const root = fixture()
+  const wizard = setupChanges(root, undefined, async (cwd) => {
+    prepare(cwd)
+    writeFileSync(join(cwd, 'package.json'), read(cwd).replace('fika', 'unrelated'))
+  })
+  await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'resolve' })
+  expect(read(root)).toBe(original)
+})

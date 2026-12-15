@@ -12,7 +12,7 @@ With the CLI installed, run `pnpm exec i18n-studio init` or `yarn i18n-studio in
 
 For VS Code Remote SSH, run `yarn i18n-studio init --port 4401 --no-open` or `pnpm exec i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
 
-Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile or URL prefix and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard never starts Next.js, runs project configuration or installs dependencies. Continue below for manual configuration.
+Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile or URL prefix and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard does not start Next.js. Installation requires a separate confirmation. Continue below for manual configuration.
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. Otherwise, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
 
@@ -20,7 +20,7 @@ On **Review**, use **Try a visit** to test a guest or a signed-in profile. The p
 
 For a Next.js 16 App Router app with TypeScript, choose **Browser preference** and open **Integration preview** on the review screen. Expand **Create** entries for the proposed configuration, request module, language resolver and empty JSON catalogs. **Review** entries show how to merge changes into an existing Next.js configuration or layout. Keep your wrappers and providers. The request module reads the `NEXT_LOCALE` cookie and browser preferences on the server. It leaves routes unchanged and does not set cookies.
 
-**Download file preview** saves a separate `i18n-preview.json` containing the proposed files, notes and optional package command. No command runs. If next-intl 4 is already declared, the preview covers configuration only. Inspect workspace dependencies manually. The wizard checks common paths and literal configuration patterns without evaluating project code. Dynamic settings may require additional review. Existing integration files, static export or conflicting libraries can prevent a preview. You can still download the language plan.
+**Download file preview** saves a separate `i18n-preview.json` containing the proposed files, notes and optional package command. Downloading the preview runs no command. If next-intl 4 is already declared, the preview covers configuration only. Inspect workspace dependencies manually. The wizard checks common paths and literal configuration patterns without evaluating project code. Dynamic settings may require additional review. Existing integration files, static export or conflicting libraries can prevent a preview. You can still download the language plan.
 
 ### Review dependencies
 
@@ -29,6 +29,14 @@ In **Runtime dependency**, check the proposed entry in the app’s package.json 
 For a standalone app with a known package manager, choose **Copy command** and run it in the app directory. Conflicts, linked lockfiles, Plug’n’Play and workspaces require manual review. Studio checks simple package.json workspace patterns and flags pnpm workspace files for confirmation. It does not read lockfile contents.
 
 Choose **Check dependencies again** after installation. The wizard rereads the project without resetting your language choices. This checks declarations, not the contents of node_modules. Other open tabs must reload to use the new review.
+
+### Install dependencies with pnpm
+
+For a standalone app on Linux or macOS with an exact pnpm 12 version in packageManager, choose **Install dependencies** and review the prompt. **Confirm installation** allows pnpm to download dependencies and modify package.json, pnpm-lock.yaml and node_modules. Only use this with a trusted project and package manager. Workspaces, custom registry configuration in the app, linked lockfiles, local dependencies and unsupported package managers use the manual flow above.
+
+Studio resolves next-intl 4 in a temporary directory, validates the manifest changes and rechecks both package files before writing. It runs a frozen install with lifecycle scripts and pnpmfile hooks disabled. It verifies the local next-intl package and refreshes the preview. Choose **Apply changes** separately to configure the app.
+
+Keep the CLI running during installation. On install failure, Studio attempts to restore package.json and pnpm-lock.yaml if both still match the proposed files. Concurrent edits block restoration. The wizard cannot roll back node_modules or recover an interrupted package install after the CLI exits. Keep a version control checkpoint. Configuration undo does not uninstall packages.
 
 ### Apply and undo configuration
 

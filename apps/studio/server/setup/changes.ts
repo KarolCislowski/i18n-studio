@@ -1,17 +1,9 @@
-import { recoveryStore, type Change } from './recovery'
+import { recoveryStore } from './recovery'
 import { randomUUID } from 'node:crypto'
-import {
-  lstatSync,
-  openSync,
-  closeSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmdirSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { lstatSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { commit, reverse, verify, cleanup, matches, RecoveryConflict } from './fileChanges'
+import { installDependency, packageSnapshot, runPnpm } from './install'
 import { isDeepStrictEqual } from 'node:util'
 import { analyzeProject } from './analyze'
 import { canApply, integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
@@ -47,110 +39,7 @@ function validatedPolicy(input: unknown) {
   return { strategy: 'browser', locales, defaultLocale: input.defaultLocale } as const
 }
 
-function reverse(changes: Change[]) {
-  return changes.map(({ path, from, to }) => ({ path, from: to, to: from })).reverse()
-}
-
-export class RecoveryConflict extends Error {
-  constructor(readonly path: string) {
-    super('File no longer matches the setup record')
-  }
-}
-
-function matches(root: string, change: Change) {
-  try {
-    verify(root, change)
-    return true
-  } catch {
-    return false
-  }
-}
-
-function verify(root: string, change: Change) {
-  const file = join(root, change.path)
-  if (relative(root, file).startsWith('..')) throw Error('Invalid path')
-  for (let dir = dirname(file); dir !== root; dir = dirname(dir)) {
-    const info = lstatSync(dir, { throwIfNoEntry: false })
-    if (info && !info.isDirectory()) throw Error('Unexpected parent')
-  }
-  const info = lstatSync(file, { throwIfNoEntry: false })
-  if (
-    info &&
-    (!info.isFile() ||
-      info.nlink !== 1 ||
-      change.from === undefined ||
-      info.size !== Buffer.byteLength(change.from) ||
-      !readFileSync(file).equals(Buffer.from(change.from)))
-  )
-    throw Error('File changed')
-  if (!info && change.from !== undefined) throw Error('File removed')
-  return info
-}
-function createFile(path: string, content: string, mode?: number) {
-  const fd = openSync(path, 'wx', mode)
-  try {
-    try {
-      writeFileSync(fd, content)
-    } finally {
-      closeSync(fd)
-    }
-  } catch (error) {
-    unlinkSync(path)
-    throw error
-  }
-}
-function write(root: string, change: Change, created: string[]) {
-  const info = verify(root, change)
-  const path = join(root, change.path)
-  if (change.to === undefined) return unlinkSync(path)
-  if (!info) {
-    const first = mkdirSync(dirname(path), { recursive: true })
-    if (first) {
-      for (let dir = dirname(path); ; dir = dirname(dir)) {
-        created.unshift(dir)
-        if (dir === first) break
-      }
-    }
-    createFile(path, change.to)
-    return
-  }
-  const temp = path + '.' + randomUUID()
-  createFile(temp, change.to, info.mode)
-  try {
-    verify(root, change)
-    renameSync(temp, path)
-  } catch (error) {
-    unlinkSync(temp)
-    throw error
-  }
-}
-function cleanup(dirs: string[]) {
-  for (const dir of [...dirs].reverse()) {
-    try {
-      rmdirSync(dir)
-    } catch {
-      /* Keep directories that now contain user files. */
-    }
-  }
-}
-function commit(root: string, changes: Change[]) {
-  const done: Change[] = []
-  const created: string[] = []
-  for (const change of changes) verify(root, change)
-  try {
-    for (const change of changes) {
-      write(root, change, created)
-      done.push(change)
-    }
-    return created
-  } catch (error) {
-    for (const change of reverse(done)) write(root, change, [])
-    cleanup(created)
-    throw error
-  }
-}
-
-export function setupChanges(directory: string, stateDirectory?: string) {
+export function setupChanges(directory: string, stateDirectory?: string, run = runPnpm) {
   const root = resolve(directory)
   const original = lstatSync(root)
   function checkRoot() {
@@ -159,12 +48,19 @@ export function setupChanges(directory: string, stateDirectory?: string) {
       throw Error('Project directory changed')
   }
   let reviewId = randomUUID()
+  let installing = false
   let report = analyzeProject(root)
+  let snapshot = packageSnapshot(root, report)
+  function recheck() {
+    const next = analyzeProject(root)
+    snapshot = packageSnapshot(root, next)
+    report = next
+    reviewId = randomUUID()
+  }
   const store = recoveryStore(root, stateDirectory)
   function finish() {
     store.clear()
-    report = analyzeProject(root)
-    reviewId = randomUUID()
+    recheck()
   }
   return {
     get report() {
@@ -182,14 +78,38 @@ export function setupChanges(directory: string, stateDirectory?: string) {
     get paths() {
       return store.current?.changes.map((change) => change.path) ?? []
     },
+    async install(input: unknown) {
+      if (installing || !snapshot || !isDeepStrictEqual(input, { confirm: true }))
+        throw Error('Installation unavailable')
+      const expected = snapshot
+      function check() {
+        checkRoot()
+        store.check()
+        if (
+          store.current ||
+          !isDeepStrictEqual(report, analyzeProject(root)) ||
+          !isDeepStrictEqual(expected, packageSnapshot(root, report))
+        )
+          throw Error('Dependency review expired')
+      }
+      check()
+      installing = true
+      try {
+        await installDependency(root, expected, run, check, checkRoot)
+        recheck()
+      } finally {
+        installing = false
+      }
+    },
     refresh() {
+      if (installing) throw Error('Installation in progress')
       checkRoot()
       store.check()
       if (store.current) throw Error('Resolve previous changes before refreshing')
-      report = analyzeProject(root)
-      reviewId = randomUUID()
+      recheck()
     },
     apply(input: unknown) {
+      if (installing) throw Error('Installation in progress')
       checkRoot()
       if (store.current || !isDeepStrictEqual(report, analyzeProject(root)))
         throw Error('Project changed')
@@ -210,6 +130,7 @@ export function setupChanges(directory: string, stateDirectory?: string) {
       store.phase('applied')
     },
     undo() {
+      if (installing) throw Error('Installation in progress')
       checkRoot()
       store.check()
       const record = store.current
@@ -226,6 +147,7 @@ export function setupChanges(directory: string, stateDirectory?: string) {
       finish()
     },
     keep() {
+      if (installing) throw Error('Installation in progress')
       checkRoot()
       finish()
     },

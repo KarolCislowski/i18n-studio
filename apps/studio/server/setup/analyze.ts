@@ -174,6 +174,23 @@ export function analyzeProject(root: string) {
     next: version('next'),
     react: version('react'),
     intl: version('next-intl'),
+    installSupported:
+      process.platform !== 'win32' &&
+      typeof manifest.packageManager === 'string' &&
+      /^pnpm@12\.\d+\.\d+(?:\+sha\d+\.[a-f0-9]+)?$/.test(manifest.packageManager) &&
+      !manifest.pnpm &&
+      !manifest.packageManagerConfig &&
+      !['.npmrc', '.pnpmfile.cjs', 'pnpmfile.cjs', '.pnpmfile.mjs'].some((name) =>
+        lstatSync(join(root, name), { throwIfNoEntry: false }),
+      ) &&
+      !lstatSync(join(root, 'node_modules'), { throwIfNoEntry: false })?.isSymbolicLink() &&
+      Object.values(dependencies).every(
+        (value) => typeof value === 'string' && !/[:/]/.test(value),
+      ) &&
+      ['package.json', 'pnpm-lock.yaml'].every((name) => {
+        const info = lstatSync(join(root, name), { throwIfNoEntry: false })
+        return !info || (info.isFile() && info.nlink === 1 && info.size <= 16 * 1024 * 1024)
+      }),
     runtimeIntl: typeof record(manifest.dependencies)['next-intl'] === 'string',
     integration: integrationFiles(root, app),
     typescript: file(root, 'tsconfig.json') || !!version('typescript'),

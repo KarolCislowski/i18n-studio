@@ -62,7 +62,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Apply reviewed configuration changes to simple TypeScript layouts with conflict detection and session undo.
 - [x] Recover after a CLI restart and protect subsequent edits during undo.
 - [x] Preview the runtime dependency and expected lockfile changes, then refresh after manual installation.
-- [ ] Install reviewed dependencies, support recovery of package files and verify the integration.
+- [x] Install next-intl on supported standalone pnpm 12 projects and restore package files on failure.
+- [ ] Recover interrupted installs, extend package manager support and verify the integration.
 - [ ] Extend integration to profile adapters, URL prefixes and per-route policies.
 
 ## Later exploration

@@ -542,3 +542,14 @@ button:disabled {
   margin-right: 8px;
   max-width: 100%;
 }
+.confirm-install {
+  margin: 16px 0 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+.confirm-install button:last-child {
+  color: white;
+  background: var(--purple);
+}
