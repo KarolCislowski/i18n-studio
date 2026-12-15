@@ -1,7 +1,9 @@
-import { strategies, type Strategy } from './strategies'
+import LanguageSimulator from './LanguageSimulator'
+import type { LanguagePolicy } from './resolveLanguage'
+import { strategies } from './strategies'
 import { Download } from 'lucide-react'
 
-type Plan = { sourceLocale: string; defaultLocale: string; locales: string[]; strategy: Strategy }
+type Plan = LanguagePolicy & { sourceLocale: string }
 export default function Review({ plan }: { plan: Plan }) {
   const strategy = strategies.find((item) => item.id === plan.strategy)
   function download() {
@@ -37,15 +39,7 @@ export default function Review({ plan }: { plan: Plan }) {
           <dd>{strategy?.title}</dd>
         </div>
       </dl>
-      <h2>Example addresses</h2>
-      <div className="examples">
-        {plan.locales.map((locale) => (
-          <div key={locale}>
-            <strong>{locale}</strong>
-            <code>{strategy?.example.replace('{locale}', locale)}</code>
-          </div>
-        ))}
-      </div>
+      <LanguageSimulator policy={plan} />
       <p>
         {strategy?.detail}{' '}
         {plan.strategy === 'profile' && 'You will need to connect your server-side profile lookup.'}

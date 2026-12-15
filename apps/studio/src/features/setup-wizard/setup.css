@@ -306,8 +306,7 @@ h2 {
 code {
   font-size: 12px;
 }
-.review > div,
-.examples > div {
+.review > div {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -315,15 +314,52 @@ code {
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
-.examples {
+
+.simulator {
+  margin: 24px 0 16px;
+}
+.simulator p {
+  font-size: 14px;
+  margin: 6px 0 16px;
+}
+.simulator .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.simulator .session {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  min-height: 44px;
+  cursor: pointer;
+}
+.session input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--purple);
+}
+.simulator select:disabled {
+  background: #f4f5fa;
+  cursor: default;
+}
+.simulator output {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   background: #f6f5ff;
-  padding: 0 16px;
+  padding: 16px;
   border-radius: 10px;
-  margin-bottom: 20px;
   color: var(--purple);
 }
-.examples > div:last-child {
-  border: 0;
+.simulator output span {
+  width: 100%;
+  font-size: 14px;
+  color: var(--muted);
+}
+.simulator output code {
+  margin-left: auto;
 }
 @media (max-width: 840px) {
   main {

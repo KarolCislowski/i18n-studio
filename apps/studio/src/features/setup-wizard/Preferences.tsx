@@ -1,14 +1,7 @@
+import { languageName } from './languages'
 import { strategies, type Strategy } from './strategies'
 
 const popular = ['en', 'pl', 'sv', 'de', 'fr', 'es', 'it', 'pt', 'ar', 'ja']
-const names = new Intl.DisplayNames('en', { type: 'language' })
-function languageName(locale: string) {
-  try {
-    return names.of(locale) ?? locale
-  } catch {
-    return locale
-  }
-}
 type Props = {
   source: string
   extra: string

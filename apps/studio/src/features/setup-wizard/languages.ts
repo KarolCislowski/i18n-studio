@@ -13,3 +13,12 @@ export function parseLanguages(source: string, extra: string) {
   }
   return { locales: [...locales], invalid }
 }
+
+const names = new Intl.DisplayNames('en', { type: 'language' })
+export function languageName(locale: string) {
+  try {
+    return names.of(locale) ?? locale
+  } catch {
+    return locale
+  }
+}
