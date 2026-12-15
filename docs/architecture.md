@@ -2,6 +2,10 @@
 
 The [feature-first layout](decisions/0001-feature-first-architecture.md) is a project convention. The runtime design below is proposed for the first prototype. Package boundaries, transport and build tooling remain open.
 
+## Read-only setup
+
+The CLI dispatches `init` before loading the editor configuration. It reads package metadata and checks known paths, then embeds a limited report in a separate HTML entry served on loopback. The wizard has no catalog or mutation endpoints. Preferences live in the browser until the user downloads a versioned JSON plan. The plan is separate from the executable Studio configuration.
+
 ## Current inspection prototype
 
 The CLI loads `i18n-studio.config.ts` from the application directory, validates the local origins and catalog directory, and passes the view paths, language labels, namespace groups and application origin to the editor. The server bundles the JSON adapter and serves the compiled UI. The application owns the data for each view variant.

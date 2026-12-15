@@ -7,6 +7,14 @@ import { resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '../playground-next')
 const project = resolveProject(root, playground)
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      input: {
+        index: resolve(import.meta.dirname, 'index.html'),
+        setup: resolve(import.meta.dirname, 'setup.html'),
+      },
+    },
+  },
   ssr: { noExternal: true, external: ['typescript'] },
   plugins: [
     {

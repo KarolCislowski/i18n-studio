@@ -60,6 +60,28 @@ test(
         },
       },
     )
+    const wizard = spawn(join(dir, 'node_modules/.bin/i18n-studio'), ['init', '--no-open'], {
+      cwd: dir,
+    })
+    const wizardExit = once(wizard, 'exit')
+    try {
+      const output = await Promise.race([
+        once(wizard.stdout, 'data').then(([data]) => String(data)),
+        wizardExit.then(() => {
+          throw new Error('The packaged setup wizard exited before startup.')
+        }),
+      ])
+      const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+      assert.ok(url)
+      const html = await (await fetch(url)).text()
+      assert.match(html, /id="project-report"/)
+      const script = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+      assert.ok(script)
+      assert.equal((await fetch(url + script)).status, 200)
+    } finally {
+      if (wizard.exitCode === null) wizard.kill('SIGTERM')
+      await wizardExit
+    }
     const port = await getPort()
     const appPort = await getPort()
     const origin = 'http://localhost:' + port

@@ -1,0 +1,53 @@
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import { studioAssets } from '../assets.ts'
+import { analyzeProject } from './analyze.ts'
+
+function launchBrowser(url: string) {
+  const command =
+    process.platform === 'darwin'
+      ? 'open'
+      : process.platform === 'win32'
+        ? 'explorer.exe'
+        : 'xdg-open'
+  const browser = spawn(command, [url], { stdio: 'ignore' })
+  browser.on('error', () => console.error('Open the setup URL above in your browser.'))
+  browser.unref()
+}
+
+export async function setupWizard(root: string, args: string[]) {
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--no-open'))
+    throw new Error('Usage: i18n-studio init [--no-open]')
+  const report = analyzeProject(root)
+  const assets = studioAssets('setup.html', (html) =>
+    html.replace(
+      '</head>',
+      () =>
+        '<script type="application/json" id="project-report">' +
+        JSON.stringify(report).replaceAll('<', '\\u003c') +
+        '</script></head>',
+    ),
+  )
+  const server = createServer((req, res) => {
+    if (req.headers.host !== '127.0.0.1:' + req.socket.localPort) {
+      res.writeHead(403).end()
+      return
+    }
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+    )
+    assets(req, res)
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Cannot start the setup wizard.')
+  const url = 'http://127.0.0.1:' + address.port
+  console.log('i18n Studio setup running at ' + url)
+  if (!args.length && process.stdout.isTTY) launchBrowser(url)
+  const stop = () => server.close()
+  process.once('SIGINT', stop)
+  process.once('SIGTERM', stop)
+}

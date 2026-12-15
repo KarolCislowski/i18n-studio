@@ -6,6 +6,12 @@ Inspect and edit nested JSON messages in a local Next.js App Router application.
 
 From the Studio repository root, run `pnpm build:studio` and then `npm pack ./packages/cli`. In your Next.js project, run `pnpm add -D /absolute/path/to/i18n-studio-0.1.0-dev.0.tgz`. Install development dependencies in the build stage as well.
 
+## Plan an integration
+
+With the CLI installed, run `pnpm exec i18n-studio init` or `yarn i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
+
+Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile or URL prefix and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Setup does not start Next.js, execute project configuration, install packages or edit files. Continue below for manual configuration.
+
 ## Configure the app
 
 Create `i18n-studio.config.ts` beside your app's package.json. Node executes this trusted TypeScript module at startup. Restart the CLI after changing it.

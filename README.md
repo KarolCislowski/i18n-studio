@@ -4,6 +4,12 @@ i18n Studio is a local developer tool under development for inspecting and editi
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
 
+## Plan an i18n setup
+
+After installing workspace dependencies, run `pnpm setup:demo` from the repository root. The wizard analyzes the playground, which already has translations. Choose languages and compare browser preferences, profile preferences and URL prefixes. Download the choices as `i18n-plan.json`. This preview does not install dependencies or modify your app.
+
+See [CLI setup](packages/cli/README.md#plan-an-integration) to try it in an application without a Studio configuration.
+
 ## Inspect and edit a translation
 
 Use Node.js 24 or later and pnpm 12.18.0. From the repository root, run

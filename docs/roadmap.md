@@ -54,6 +54,14 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Store shared key context, per-language reviews and preferred terminology outside application catalogs.
 - [x] Support structured rich text editing.
 
+## Next.js setup wizard
+
+- [x] Analyze a project without running its configuration, select languages and a strategy, and export a draft.
+- [ ] Simulate language selection for guests and signed-in users before generating code.
+- [ ] Preview file and dependency changes for an App Router integration with unchanged URLs.
+- [ ] Apply reviewed changes with conflict detection, verification and rollback.
+- [ ] Extend integration to profile adapters, URL prefixes and per-route policies.
+
 ## Later exploration
 
 Evaluate additional JSX patterns and storage adapters against real integration needs.

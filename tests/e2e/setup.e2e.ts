@@ -1,0 +1,80 @@
+import { test, expect } from '@playwright/test'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+test('plans a multilingual application without loading configuration or writing to the project', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-wizard-'))
+  const cli = resolve('packages/cli/bin/i18n-studio.mjs')
+  const manifest = JSON.stringify({
+    name: 'north-shop',
+    packageManager: 'yarn@4.18.0',
+    dependencies: { next: '^16.2.0', react: '^19.0.0' },
+  })
+  mkdirSync(join(cwd, 'src/app'), { recursive: true })
+  writeFileSync(join(cwd, 'package.json'), manifest)
+  writeFileSync(join(cwd, 'next.config.ts'), 'throw new Error("Do not execute the project")')
+  const before = readdirSync(cwd, { recursive: true })
+  const child = spawn(process.execPath, [cli, 'init', '--no-open'], { cwd })
+  const exit = once(child, 'exit')
+  let errors = ''
+  child.stderr.on('data', (data) => {
+    errors += data
+  })
+  try {
+    const output = await Promise.race([
+      once(child.stdout, 'data').then(([data]) => String(data)),
+      exit.then(() => {
+        throw new Error(errors)
+      }),
+    ])
+    const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+    if (!url) throw new Error(output)
+    await page.goto(url)
+    await expect(page.getByRole('heading', { name: 'north-shop' })).toBeVisible()
+    await expect(page.getByText('App Router', { exact: true })).toBeVisible()
+    await expect(page.getByText('Yarn', { exact: true })).toBeVisible()
+    await expect(page.getByText('src/app', { exact: true })).toBeVisible()
+    expect((await page.request.post(url + '/api/catalog')).status()).toBe(404)
+    await page.setViewportSize({ width: 375, height: 740 })
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(page.getByRole('heading', { name: 'Choose your languages' })).toBeFocused()
+    await page.getByLabel('Source language').fill('en')
+    await page.getByRole('button', { name: 'Polish', exact: true }).click()
+    await expect(page.getByLabel('Additional languages')).toHaveValue('pl')
+    await page.getByRole('button', { name: 'Polish', exact: true }).click()
+    await expect(page.getByLabel('Additional languages')).toHaveValue('')
+    await page.getByLabel('Additional languages').fill('pl, invalid_locale')
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await expect(page.getByRole('alert')).toContainText('invalid_locale')
+    await page.getByLabel('Additional languages').fill('pl, sv, PL')
+    await page.getByLabel('Default language').selectOption('pl')
+    await page.getByRole('radio', { name: /User profile/ }).check()
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await expect(page.getByRole('heading', { name: 'Review your plan' })).toBeVisible()
+    await page.getByRole('button', { name: 'Back' }).click()
+    await expect(page.getByLabel('Default language')).toHaveValue('pl')
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Download plan' }).click()
+    const file = await downloading
+    expect(JSON.parse(readFileSync(await file.path(), 'utf8'))).toEqual({
+      version: 1,
+      sourceLocale: 'en',
+      defaultLocale: 'pl',
+      locales: ['en', 'pl', 'sv'],
+      strategy: 'profile',
+    })
+    expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
+    expect(readdirSync(cwd, { recursive: true })).toEqual(before)
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM')
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

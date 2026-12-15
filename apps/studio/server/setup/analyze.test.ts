@@ -1,0 +1,82 @@
+import { afterEach, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { analyzeProject } from './analyze'
+
+const roots: string[] = []
+function fixture(manifest: unknown) {
+  const root = mkdtempSync(join(tmpdir(), 'wizard-'))
+  roots.push(root)
+  writeFileSync(join(root, 'package.json'), JSON.stringify(manifest))
+  return root
+}
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+
+it('reports declared versions, router and package manager without running project code', () => {
+  const root = fixture({
+    name: 'north',
+    packageManager: 'yarn@4.0.0',
+    dependencies: { next: '^16.2.0', react: '19.0.0', 'next-intl': '4', privateToken: 'hidden' },
+  })
+  mkdirSync(join(root, 'src/app'), { recursive: true })
+  for (const file of [
+    'package-lock.json',
+    'next.config.ts',
+    'tsconfig.json',
+    'src/proxy.ts',
+    'i18n-studio.config.ts',
+    '.pnp.cjs',
+  ])
+    writeFileSync(join(root, file), 'throw new Error("never import")')
+  const result = analyzeProject(root)
+  expect(result).toMatchObject({
+    name: 'north',
+    next: '^16.2.0',
+    react: '19.0.0',
+    manager: 'Yarn',
+    router: 'App Router',
+    directories: ['src/app'],
+    typescript: true,
+    studio: true,
+    libraries: ['next-intl'],
+    routingFiles: ['src/proxy.ts'],
+    pnp: true,
+  })
+  expect(JSON.stringify(result)).not.toContain('hidden')
+})
+it('flags conflicting lockfiles and reports mixed routers', () => {
+  const root = fixture({ devDependencies: { next: '16' } })
+  for (const dir of ['app', 'pages']) mkdirSync(join(root, dir))
+  for (const file of ['yarn.lock', 'pnpm-lock.yaml']) writeFileSync(join(root, file), '')
+  expect(analyzeProject(root)).toMatchObject({
+    manager: 'Conflicting lockfiles',
+    router: 'Mixed routers',
+    studio: false,
+  })
+})
+it('reads a workspace package manager and detects an app without i18n', () => {
+  const workspace = fixture({ packageManager: 'pnpm@12.0.0', workspaces: ['apps/*'] })
+  const root = join(workspace, 'apps/store')
+  mkdirSync(join(root, 'app'), { recursive: true })
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies: { next: '16' } }))
+  expect(analyzeProject(root)).toMatchObject({
+    manager: 'pnpm',
+    libraries: [],
+    router: 'App Router',
+  })
+})
+it('explains how to start from a package directory', () => {
+  const root = fixture({})
+  mkdirSync(join(root, 'child'))
+  expect(() => analyzeProject(join(root, 'child'))).toThrow(/package.json/)
+})
+
+it('does not disclose private dependency URLs or file paths as version labels', () => {
+  const root = fixture({
+    dependencies: { next: 'file:/private/repo/next', react: 'https://private.example/react.tgz' },
+  })
+  expect(JSON.stringify(analyzeProject(root))).not.toContain('private')
+})
