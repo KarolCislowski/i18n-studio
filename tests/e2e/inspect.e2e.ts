@@ -1971,6 +1971,9 @@ test('merges separate plural edits and resolves each overlapping form before sav
     await expect(result).toHaveValue(JSON.parse(merged).views.checkout.itemCount)
     await preview.getByRole('spinbutton', { name: 'Preview count' }).fill('12')
     await expect(formatted).toHaveText('12 zeszytów')
+    await result.fill('{n, plural, other {# sztuki}}')
+    await all.getByRole('button', { name: 'Add few form' }).click()
+    await expect(result).toHaveValue('{n, plural, few {# sztuki} other {# sztuki}}')
     await result.fill('{broken')
     await expect(formatted).toHaveCount(0)
     await expect(all).toHaveCount(0)
@@ -2015,6 +2018,18 @@ test('shows all forms together in the inspector while keeping the active sample 
   await panel.getByRole('button', { name: 'Remove =0 form' }).click()
   await expect(all.getByRole('cell')).toHaveCount(4)
   await expect(all).not.toContainText('Brak produktów')
+  await panel.getByRole('button', { name: 'Remove few form' }).click()
+  const missing = all.getByRole('row').filter({ hasText: 'few' })
+  await expect(missing).toContainText('Uses other')
+  await expect(missing).toContainText('2 produktu')
+  await expect(all).toContainText('1,5 produktu')
+  await missing.getByRole('button', { name: 'Add few form' }).click()
+  await expect(panel.getByRole('textbox', { name: 'few form', exact: true })).toHaveValue(
+    '# produktu',
+  )
+  await expect(all).not.toContainText('Uses other')
+  await expect(panel.getByRole('spinbutton', { name: 'Preview count' })).toHaveValue('22')
+  await expect(frame.getByText('1 vara', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'views.checkout.paymentStatus', exact: true }).click()
   await expect(all.getByRole('cell')).toHaveText([
     'Väntar på betalning',

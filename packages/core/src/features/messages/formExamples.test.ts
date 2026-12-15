@@ -42,3 +42,30 @@ it('visits nested options and keeps empty messages distinct from unsupported ren
   expect(formExamples('Plain', 'en')).toEqual([])
   expect(formExamples('{broken', 'en')).toEqual([])
 })
+
+it('shows missing Polish categories with their own counts and copies only the fallback source', () => {
+  const source = '{n, plural, =2 {Para} one {# sztuka} other {# sztuki}}'
+  const rows = formExamples(source, 'pl')
+  expect(rows.map((row) => [row.selector, row.text])).toEqual([
+    ['=2', 'Para'],
+    ['one', '1 sztuka'],
+    ['other', '1,5 sztuki'],
+    ['few', '3 sztuki'],
+    ['many', '5 sztuki'],
+  ])
+  expect(rows.find((row) => row.selector === 'few')?.addForm?.()).toBe(
+    '{n, plural, =2 {Para} one {# sztuka} few {# sztuki} other {# sztuki}}',
+  )
+  expect(rows.find((row) => row.selector === 'other')?.addForm).toBeUndefined()
+})
+
+it('adds an ordinal inside the selected branch without changing offsets or sibling text', () => {
+  const source =
+    '{role, select, user {{rank, selectordinal, offset:1 other {# places}}} other {Guest}}'
+  const row = formExamples(source, 'en').find((row) => row.selector === 'user / two')
+  expect(row?.sample).toBe(3)
+  expect(row?.text).toBe('2 places')
+  expect(row?.addForm?.()).toBe(
+    source.replace('other {# places}', 'two {# places} other {# places}'),
+  )
+})

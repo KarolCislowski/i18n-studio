@@ -240,7 +240,9 @@ Choose **Editing language** in the inspector to work on another translation whil
 
 Edit a branch under **Plural forms** or switch to **ICU source** to edit the same draft. Use `#` for the formatted count. Missing locale categories can be added from the fallback text. **Save changes** writes only the selected editing language. Messages with surrounding text, nested arguments, tags or offsets use the source editor.
 
-Expand **All forms** in the inspector to review the current draft in the editing language. Each declared plural, ordinal or select option gets a row. For example, Polish examples can include `1 książka`, `2 książki`, `5 książek` and `1,5 książki` at the same time. Changing the preview count leaves these examples in place. **No example found** means none of the sample inputs selected that form, which can happen when an exact match like `=1` takes precedence. **Preview unavailable** means the example could not be formatted, for instance because it needs another variable.
+Use **All forms** in the inspector to review the current draft in the editing language. Each declared plural, ordinal or select option gets a row. For example, Polish examples can include `1 książka`, `2 książki`, `5 książek` and `1,5 książki` at the same time. Changing the preview count leaves these examples in place. **No example found** means none of the sample inputs selected that form, which can happen when an exact match like `=1` takes precedence. **Preview unavailable** means the example could not be formatted, for instance because it needs another variable.
+
+**Uses other** marks a plural or ordinal category supported by the editing language but missing from the message. Check the example to see how the fallback reads. Choose **+ Add form** to copy the current `other` text into a new branch, then adjust the wording before saving. For example, a Polish `few` branch copied from `# produktu` may need to become `# produkty`. In **Merged preview**, resolve outstanding choices first. Adding a form there edits the merged text manually.
 
 ## Complete a key
 

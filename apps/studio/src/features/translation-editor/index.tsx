@@ -210,7 +210,7 @@ export default function TranslationEditor({
                       }}
                     />
                   </label>
-                  <FormExamples source={draft} locale={locale} />{' '}
+                  <FormExamples onChange={change} source={draft} locale={locale} />{' '}
                 </>
               )}
             </fieldset>

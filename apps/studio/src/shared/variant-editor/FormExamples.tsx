@@ -2,9 +2,14 @@ import { useMemo } from 'react'
 import { formExamples } from '@i18n-studio/core'
 import './form-examples.css'
 
-type Props = { source: string; locale: string }
+type Props = {
+  source: string
+  locale: string
+  onChange: (source: string) => void
+  disabled?: boolean
+}
 
-export function FormExamples({ source, locale }: Props) {
+export function FormExamples({ source, locale, onChange, disabled }: Props) {
   const rows = useMemo(() => formExamples(source, locale), [source, locale])
   if (!rows.length) return null
   return (
@@ -13,9 +18,12 @@ export function FormExamples({ source, locale }: Props) {
       <div>
         <table aria-label="All forms">
           <tbody>
-            {rows.map(({ selector, sample, text }) => (
+            {rows.map(({ selector, sample, text, addForm }) => (
               <tr key={selector}>
-                <th scope="row">{selector}</th>
+                <th scope="row">
+                  {selector}
+                  {addForm && <small>Uses other</small>}
+                </th>
                 <td>
                   {text ? (
                     <span lang={locale} dir="auto">
@@ -29,6 +37,16 @@ export function FormExamples({ source, locale }: Props) {
                           ? 'Preview unavailable'
                           : 'Empty translation'}
                     </em>
+                  )}
+                  {addForm && (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-label={'Add ' + selector + ' form'}
+                      onClick={() => onChange(addForm())}
+                    >
+                      + Add form
+                    </button>
                   )}
                 </td>
               </tr>

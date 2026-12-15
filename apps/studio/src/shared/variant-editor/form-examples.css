@@ -42,3 +42,22 @@
 .form-examples em {
   color: #646076;
 }
+.form-examples th small {
+  display: block;
+  color: #895008;
+  font: 500 0.75rem/1.35 system-ui;
+}
+.form-examples td button {
+  display: block;
+  margin-top: 0.3rem;
+  padding: 0.35rem 0.55rem;
+  background: #eeedf9;
+  color: #483ea8;
+  border: 0;
+  border-radius: 6px;
+  font: 600 0.8rem system-ui;
+}
+.form-examples td button:hover:not(:disabled) {
+  background: #5347bc;
+  color: white;
+}

@@ -97,7 +97,7 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
                 Resume form merge
               </button>
             ))}
-          <MergedPreview source={result} locale={locale} pending={!!pending} />
+          <MergedPreview onChange={setManual} source={result} locale={locale} pending={!!pending} />
           <label>
             Merged translation
             <textarea

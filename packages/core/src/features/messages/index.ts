@@ -1,3 +1,4 @@
+import { missingCategories, insertForm } from './optionRanges.js'
 import { pluralSelector } from './previewForms.js'
 import { parse, TYPE } from '@formatjs/icu-messageformat-parser'
 import IntlMessageFormat from 'intl-messageformat'
@@ -54,11 +55,7 @@ export function readVariant(source: string, locale: string): VariantMessage | nu
       variant.type === TYPE.plural
         ? new Intl.PluralRules(locale, { type: variant.pluralType })
         : null
-    const missing =
-      rules
-        ?.resolvedOptions()
-        .pluralCategories.filter((key) => !Object.hasOwn(options, key))
-        .sort() ?? []
+    const missing: string[] = rules ? missingCategories(rules, options) : []
     const formatter = new IntlMessageFormat(ast, locale)
     const format = (value: string | number) => String(formatter.format({ [argument]: value }))
     const model: Forms = {
@@ -84,7 +81,7 @@ export function readVariant(source: string, locale: string): VariantMessage | nu
           : validOption(selector)
         if (!allowed) throw new Error('Unsupported selector.')
         const index = source.lastIndexOf('other', fallback.start.offset)
-        return source.slice(0, index) + selector + ' {' + value + '} ' + source.slice(index)
+        return insertForm(source, index, selector, value)
       },
     }
     if (!rules)

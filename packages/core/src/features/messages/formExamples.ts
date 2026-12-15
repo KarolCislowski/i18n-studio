@@ -6,11 +6,16 @@ import {
   type PluralElement,
 } from '@formatjs/icu-messageformat-parser'
 import IntlMessageFormat from 'intl-messageformat'
-import { optionRanges } from './optionRanges.js'
+import { optionRanges, insertForm, missingCategories } from './optionRanges.js'
 import { pluralSelector } from './previewForms.js'
 
 type Sample = number | string
-type FormExample = { selector: string; sample: Sample | null; text: string | null }
+type FormExample = {
+  selector: string
+  sample: Sample | null
+  text: string | null
+  addForm?: () => string
+}
 
 // Prefer familiar counts, then look for rarer categories without an unbounded search.
 const candidates = [
@@ -36,23 +41,26 @@ function samplesFor(node: SelectElement | PluralElement, locale: string, existin
     if (existing !== undefined)
       samples.set(Object.hasOwn(node.options, existing) ? String(existing) : 'other', existing)
     else for (const key of options) samples.set(key, key)
-    return samples
+    return { samples, missing: [] }
   }
   const rules = new Intl.PluralRules(locale, { type: node.pluralType })
+  const missing = missingCategories(rules, node.options)
+  // Resolve each category separately while formatting against the original fallback.
+  const selectors = { ...node.options, ...Object.fromEntries(missing.map((name) => [name, true])) }
   const record = (count: number) => {
     if (!Number.isFinite(count)) return
-    const key = pluralSelector(node.options, rules, count, node.offset)
+    const key = pluralSelector(selectors, rules, count, node.offset)
     if (!samples.has(key)) samples.set(key, count)
   }
   if (existing !== undefined) record(Number(existing))
   else {
     for (const key of options) if (key.startsWith('=')) record(Number(key.slice(1)))
     for (const candidate of candidates) {
-      if (samples.size === options.length) break
+      if (samples.size === options.length + missing.length) break
       record(candidate + node.offset)
     }
   }
-  return samples
+  return { samples, missing }
 }
 
 export function formExamples(source: string, locale: string): FormExample[] {
@@ -77,14 +85,32 @@ export function formExamples(source: string, locale: string): FormExample[] {
       const [node] = nodes
       if (nodes.length !== 1 || !node || (node.type !== TYPE.select && node.type !== TYPE.plural))
         return false
-      const samples = values ? samplesFor(node, locale, values.get(node.value)) : null
-      for (const { name, children } of optionRanges(source, node)) {
+      const { samples, missing } = samplesFor(node, locale, values?.get(node.value))
+      const ranges = optionRanges(source, node)
+      for (const { name, children } of ranges) {
         const selector = [...path, name]
-        const sample = samples?.get(name) ?? null
+        const sample = values ? (samples.get(name) ?? null) : null
         const next = sample === null ? null : new Map(values).set(node.value, sample)
         if (!visit(children, selector, next))
           rows.push({ selector: selector.join(' / '), sample, text: next ? format(next) : null })
       }
+      const fallback = ranges.find((range) => range.name === 'other')
+      if (fallback)
+        for (const category of missing) {
+          const sample = values ? (samples.get(category) ?? null) : null
+          rows.push({
+            selector: [...path, category].join(' / '),
+            sample,
+            text: sample === null ? null : format(new Map(values).set(node.value, sample)),
+            addForm: () =>
+              insertForm(
+                source,
+                fallback.start,
+                category,
+                source.slice(fallback.open + 1, fallback.end - 1),
+              ),
+          })
+        }
       return true
     }
     visit(ast, [], new Map())

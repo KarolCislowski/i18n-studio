@@ -2,9 +2,14 @@ import { useState } from 'react'
 import { previewForms, type Samples } from '@i18n-studio/core'
 import { FormExamples, VariantSample } from '../../shared/variant-editor'
 
-type Props = { source: string; locale: string; pending: boolean }
+type Props = {
+  source: string
+  locale: string
+  pending: boolean
+  onChange: (source: string) => void
+}
 
-export function MergedPreview({ source, locale, pending }: Props) {
+export function MergedPreview({ source, locale, pending, onChange }: Props) {
   const [samples, setSamples] = useState<Samples>({})
   const preview = previewForms(source, locale, samples)
   if (!preview) return null
@@ -43,7 +48,7 @@ export function MergedPreview({ source, locale, pending }: Props) {
           </div>
         )}
       </div>
-      <FormExamples source={source} locale={locale} />
+      <FormExamples disabled={pending} onChange={onChange} source={source} locale={locale} />
     </div>
   )
 }

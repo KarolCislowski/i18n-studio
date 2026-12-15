@@ -17,3 +17,14 @@ export function optionRanges(source: string, node: SelectElement | PluralElement
     })
     .sort((a, b) => a.start - b.start)
 }
+
+export function missingCategories(rules: Intl.PluralRules, options: object) {
+  return rules
+    .resolvedOptions()
+    .pluralCategories.filter((key) => !Object.hasOwn(options, key))
+    .sort()
+}
+
+export function insertForm(source: string, index: number, selector: string, value: string) {
+  return source.slice(0, index) + selector + ' {' + value + '} ' + source.slice(index)
+}
