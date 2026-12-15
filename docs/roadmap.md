@@ -75,7 +75,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Preview an always-prefixed App Router migration and export route conflicts without changing files.
 - [x] Simulate and export optional default-language prefixes, redundant prefix redirects and legacy route conflicts.
 - [x] Preview and export base paths, translated static segments and one domain per language with collision checks.
-- [ ] Support redirects, SEO, proxy composition and reversible URL migration.
+- [x] Preview legacy redirects, canonical URLs, hreflang and existing proxy decisions with route exclusions.
+- [ ] Apply reviewed proxy and routing changes with recovery and verify production navigation and metadata.
 - [ ] Support per-route language policies.
 
 ## Later exploration

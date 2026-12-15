@@ -40,3 +40,14 @@ it('rejects duplicate source segments and parameter edits', () => {
     urlPlan({ ...draft, segments: [{ source: 'shop', values: { pl: '[id]' } }] }, ['pl']).error,
   ).toContain('translated segment')
 })
+
+it('normalizes an optional SEO host only in prefix mode', () => {
+  const settings = { ...draft, siteDomain: 'Shop.Example' }
+  expect(urlPlan(settings, ['pl']).options).not.toHaveProperty('siteDomain')
+  expect(urlPlan({ ...settings, prefix: 'always' }, ['pl']).options).toMatchObject({
+    siteDomain: 'shop.example',
+  })
+  expect(
+    urlPlan({ ...settings, prefix: 'always', siteDomain: 'host/path' }, ['pl']).error,
+  ).toContain('site domain')
+})

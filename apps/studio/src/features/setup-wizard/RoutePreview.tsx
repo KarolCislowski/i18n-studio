@@ -6,6 +6,8 @@ import { languageName } from './languages'
 import type { UrlOptions } from './urlPath'
 import { routePlan } from './routePlan'
 import { downloadJson } from './downloadJson'
+import { proxyPlan } from './proxyPlan'
+import { ProxyPreview, PagePublishing } from './PublishingPreview'
 import './routes.css'
 
 const pageSize = 20
@@ -83,6 +85,7 @@ function RouteList({
 }) {
   const { defaultLocale, locales } = policy
   const routes = useMemo(() => routePlan(inventory, policy), [inventory, policy])
+  const proxy = useMemo(() => proxyPlan(inventory), [inventory])
   const [locale, setLocale] = useState(defaultLocale)
   const omitPrefix = policy.prefix === 'as-needed' && locale === defaultLocale
   const actions =
@@ -91,6 +94,7 @@ function RouteList({
       : omitPrefix
         ? { ...labels, prefix: 'Default URL' }
         : labels
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
@@ -166,6 +170,7 @@ function RouteList({
               />
             </label>
           </div>
+          <ProxyPreview proxy={proxy} policy={policy} routes={routes} locale={locale} />
           <p aria-live="polite">
             {results.length
               ? 'Showing ' +
@@ -180,10 +185,20 @@ function RouteList({
           <div className="route-list">
             {results.slice(start, start + pageSize).map((row) => {
               const { file, current, action, destination, reason } = row
-              const defaultRedirect = row.action === 'prefix' ? row.defaultRedirect : null
               const target = address(row)
               return (
-                <details key={file}>
+                <details
+                  key={file}
+                  onToggle={(event) => {
+                    const open = event.currentTarget.open
+                    setExpanded((previous) => {
+                      const next = new Set(previous)
+                      if (open) next.add(file)
+                      else next.delete(file)
+                      return next
+                    })
+                  }}
+                >
                   <summary>
                     <span data-action={action}>{actions[action]}</span>
                     <code>{current}</code>
@@ -195,11 +210,8 @@ function RouteList({
                     )}
                   </summary>
                   <p>{reason}</p>
-                  {defaultRedirect && (
-                    <p>
-                      Suggested redirect <code>{defaultRedirect.from}</code> →{' '}
-                      <code>{defaultRedirect.to}</code>
-                    </p>
+                  {row.action === 'prefix' && expanded.has(file) && (
+                    <PagePublishing page={row} locale={locale} />
                   )}
                   <p>
                     Source <code>{file}</code>
@@ -239,6 +251,8 @@ function RouteList({
                 strategy: 'url',
                 prefix: policy.prefix ?? 'always',
                 basePath: policy.basePath,
+                siteDomain: policy.siteDomain,
+                proxy,
                 domains: policy.domains,
                 slugs: policy.slugs,
                 locales,

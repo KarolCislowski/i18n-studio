@@ -5,6 +5,7 @@ type Segment = { source: string; values: Record<string, string> }
 export type UrlDraft = {
   prefix: PrefixPolicy
   basePath: string
+  siteDomain?: string
   domains: Record<string, string>
   segments: Segment[]
 }
@@ -18,10 +19,16 @@ function validDomain(host: string) {
   )
 }
 
-export function urlPlan({ prefix, basePath, domains, segments }: UrlDraft, locales: string[]) {
+export function urlPlan(
+  { prefix, basePath, domains, segments, siteDomain }: UrlDraft,
+  locales: string[],
+) {
   const errors = new Set<string>()
   if (!validBasePath(basePath))
     errors.add('Enter a base path like /store without a trailing slash, or leave it empty.')
+  const host = prefix === 'domain' ? '' : siteDomain?.trim().toLowerCase()
+  if (host && !validDomain(host))
+    errors.add('Enter a site domain without a protocol, port or path.')
   const hosts = Object.fromEntries(
     locales.map((locale) => [locale, (domains[locale] ?? '').trim().toLowerCase()]),
   )
@@ -49,6 +56,7 @@ export function urlPlan({ prefix, basePath, domains, segments }: UrlDraft, local
     error: [...errors].join(' '),
     options: {
       prefix,
+      ...(host ? { siteDomain: host } : {}),
       ...(basePath ? { basePath } : {}),
       ...(prefix === 'domain' ? { domains: hosts } : {}),
       ...(Object.keys(slugs).length ? { slugs } : {}),

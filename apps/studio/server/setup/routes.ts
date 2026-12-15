@@ -2,7 +2,13 @@ import { readdirSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { routingInfo } from './analyze'
 
-export type RouteInventory = { app: string | null; files: string[]; warnings: string[] }
+export type RouteInventory = {
+  app: string | null
+  files: string[]
+  warnings: string[]
+  routingFiles?: string[]
+  publicAssets?: string[]
+}
 
 export function scanRoutes(root: string): RouteInventory {
   const { app, pages, routingFiles } = routingInfo(root)
@@ -13,6 +19,7 @@ export function scanRoutes(root: string): RouteInventory {
       warnings: ['No App Router directory found. This preview requires app or src/app.'],
     }
   const files: string[] = []
+  const publicAssets: string[] = []
   const warnings = new Set<string>()
   if (pages)
     warnings.add('Pages Router routes are outside this preview. Check for overlapping addresses.')
@@ -27,7 +34,7 @@ export function scanRoutes(root: string): RouteInventory {
       'Check Next.js settings for basePath, rewrites, redirects and custom page extensions. The preview uses default file conventions.',
     )
   let budget = 10000
-  function visit(path: string, depth: number) {
+  function visit(path: string, depth: number, assets = false) {
     if (depth > 32 || budget <= 0) {
       warnings.add('Scan limit reached. Some routes may be missing.')
       return
@@ -45,16 +52,29 @@ export function scanRoutes(root: string): RouteInventory {
         return
       }
       const { name } = entry
-      if (name.startsWith('_') || name.startsWith('.') || name === 'node_modules') continue
+      if ((!assets && name.startsWith('_')) || name.startsWith('.') || name === 'node_modules')
+        continue
       if (entry.isSymbolicLink()) {
         warnings.add('Symbolic links were skipped. Check linked routes manually.')
         continue
       }
       const child = path + '/' + name
-      if (entry.isDirectory()) visit(child, depth + 1)
-      else if (entry.isFile() && /^(page|route)\.[jt]sx?$/.test(name)) files.push(child)
+      if (entry.isDirectory()) visit(child, depth + 1, assets)
+      else if (assets) {
+        if (entry.isFile() && !name.includes('.')) publicAssets.push(child.slice('public'.length))
+      } else if (entry.isFile() && /^(page|route)\.[jt]sx?$/.test(name)) files.push(child)
     }
   }
   visit(app, 0)
-  return { app, files: files.sort(), warnings: [...warnings] }
+  const publicRoot = lstatSync(join(root, 'public'), { throwIfNoEntry: false })
+  if (publicRoot?.isDirectory()) visit('public', 0, true)
+  else if (publicRoot)
+    warnings.add('Check the public directory manually. Linked assets are outside this scan.')
+  return {
+    app,
+    routingFiles,
+    publicAssets: publicAssets.sort(),
+    files: files.sort(),
+    warnings: [...warnings],
+  }
 }

@@ -2,6 +2,7 @@ import type { LanguagePolicy } from './resolveLanguage'
 
 export type UrlOptions = {
   basePath?: string
+  siteDomain?: string
   slugs?: Record<string, Record<string, string>>
 }
 export type UrlPolicy = Pick<LanguagePolicy, 'defaultLocale' | 'prefix' | 'domains'> & UrlOptions

@@ -38,9 +38,25 @@ Open **Review**. The wizard scans the active App Router directory for page and r
 - **Keep URL** leaves route handlers such as API endpoints at their existing addresses.
 - **Needs review** flags potential conflicts, including existing locale prefixes, dynamic first segments, duplicate URL patterns and parallel or intercepted routes.
 
-Both downloads include the selected `prefix` policy and any active `basePath`, `domains` and `slugs` mappings. Domain mode uses `prefix: "domain"`. **Localized URL** rows use a `targets` map keyed by language instead of a single template. Their `target` is `null`. **Needs review** rows have no proposed destination. In the route plan, localizable pages use `action: "prefix"`. For simple prefixes, `target` is the prefixed template. The field `defaultTarget` is the public default address and `defaultRedirect` contains a proposed redirect or `null`. If a legacy page or handler could capture a prefixed address, review the conflict before moving files. For example, `/en/shop/sale` overlaps the proposed `/en/shop/[id]`.
+Both downloads include the selected `prefix` policy and any active `siteDomain`, `basePath`, `domains` and `slugs` settings. Domain mode uses `prefix: "domain"`. **Localized URL** rows use a `targets` map keyed by language instead of a single template. Their `target` is `null`. **Needs review** rows have no proposed destination. In the route plan, localizable pages use `action: "prefix"`. For simple prefixes, `target` is the prefixed template. The field `defaultTarget` is the public default address and `defaultRedirect` contains a proposed redirect or `null`. If a legacy page or handler could capture a prefixed address, review the conflict before moving files. For example, `/en/shop/sale` overlaps the proposed `/en/shop/[id]`.
 
 This is a read-only estimate based on default App Router file conventions. It does not evaluate Next.js configuration, move files, generate redirects or check every possible route overlap. Review layouts, existing links, custom extensions, base paths and proxy rules before migrating. Pages Router routes are outside the scan.
+
+### Review redirects and search engine links
+
+For prefix routing, enter **Site domain** without a protocol or path to preview absolute HTTPS links. Domain routing uses the configured language hosts. Expand a page in **URL migration preview** and switch **Preview language** to see its self-canonical URL. The hreflang list includes the same page in every language and uses the default language for `x-default`. Dynamic segments are patterns. Substitute actual parameters before publishing. Without a domain, the plan leaves `seo` empty (`null`).
+
+- **307** proposes a temporary redirect from a bare address when every language has a prefix. The preview language represents the negotiated language. The route export includes all destinations in `byLocale`.
+- **308** proposes a permanent redirect for a redundant default prefix or a translated legacy path. Domain mode keeps the request on its original language host.
+- Unchanged addresses need no redirect. Overlapping sources or a source matching a public destination require manual review. Studio withholds the affected rules to avoid redirect chains and loops.
+
+### Test a proxy decision
+
+In **Proxy preview**, enter a path including any base path and query, for example `/portal/pl/projects/123?tab=files`. Use **Preview language** to select a preferred language or domain. The simulator preserves query strings and fills dynamic parameters. It does not send the request to your application.
+
+If Studio detects an existing proxy or middleware, use **Existing proxy result** to simulate its decision. Keep its responses, redirects and rewrites. Only a pass-through result proceeds to language routing. Preserve headers and cookies when integrating. Multiple routing files require manual review. Studio does not parse custom matchers or run or modify the proxy.
+
+The proposed policy applies to GET and HEAD page requests. It excludes route handlers, API and webhook paths, framework and asset directories, file extensions and detected extensionless files in `public`. Review custom endpoints and scan warnings. **Download route plan** includes the `proxy` policy and per-page `seo`, `redirects` and `redirectWarning` fields. Test inputs stay in the browser.
 
 ### Preview next-intl files
 

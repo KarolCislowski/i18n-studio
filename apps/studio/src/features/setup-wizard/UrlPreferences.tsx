@@ -45,6 +45,20 @@ export default function UrlPreferences({
           />
         </label>
       </div>
+      {prefix !== 'domain' && (
+        <label className="site-domain">
+          Site domain
+          <input
+            placeholder="shop.example"
+            value={draft.siteDomain ?? ''}
+            onChange={(event) => update({ siteDomain: event.target.value })}
+            aria-describedby="domain-info"
+          />
+          <small id="domain-info">
+            Optional. Add the public hostname to preview absolute HTTPS links for search engines.
+          </small>
+        </label>
+      )}
       <p id="prefix-help">
         {prefix === 'domain'
           ? 'Use a different HTTPS host for each language without a language prefix.'

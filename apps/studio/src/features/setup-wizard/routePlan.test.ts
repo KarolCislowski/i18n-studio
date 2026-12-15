@@ -176,3 +176,98 @@ it('blocks reserved slugs, locale captures and overlapping unprefixed handlers',
     expect(rows[0]?.action).toBe('review')
   }
 })
+
+it('plans self-canonical URLs, reciprocal alternates and negotiated legacy destinations', () => {
+  const policy = { ...settings, siteDomain: 'shop.example', prefix: 'always' } as const
+  expect(routePlan(shop, policy)[1]).toMatchObject({
+    seo: {
+      canonical: {
+        pl: 'https://shop.example/portal/pl/produkty/[id]/[[...more]]',
+        en: 'https://shop.example/portal/en/products/[id]/[[...more]]',
+      },
+      hreflang: {
+        pl: 'https://shop.example/portal/pl/produkty/[id]/[[...more]]',
+        en: 'https://shop.example/portal/en/products/[id]/[[...more]]',
+        'x-default': 'https://shop.example/portal/pl/produkty/[id]/[[...more]]',
+      },
+    },
+    redirects: [
+      {
+        from: '/portal/products/[id]/[[...more]]',
+        status: 307,
+        byLocale: {
+          pl: '/portal/pl/produkty/[id]/[[...more]]',
+          en: '/portal/en/products/[id]/[[...more]]',
+        },
+      },
+    ],
+  })
+})
+it('uses direct redirects and withholds absolute SEO links until the host is known', () => {
+  const rows = routePlan(shop, settings)
+  expect(rows[0]).toMatchObject({
+    seo: null,
+    redirects: [{ from: '/portal/pl', to: '/portal', status: 308 }],
+  })
+  expect(rows[1]).toMatchObject({
+    redirects: [
+      {
+        from: '/portal/products/[id]/[[...more]]',
+        to: '/portal/produkty/[id]/[[...more]]',
+        status: 308,
+      },
+      {
+        from: '/portal/pl/produkty/[id]/[[...more]]',
+        to: '/portal/produkty/[id]/[[...more]]',
+        status: 308,
+      },
+    ],
+  })
+  expect(rows[2]).not.toHaveProperty('seo')
+  expect(rows[2]).not.toHaveProperty('redirects')
+})
+it('keeps domain redirects on the original host and omits unchanged links', () => {
+  const policy = {
+    ...settings,
+    prefix: 'domain',
+    domains: { pl: 'shop.pl', en: 'shop.example' },
+  } as const
+  const rows = routePlan(shop, policy)
+  expect(rows[0]).toMatchObject({ redirects: [] })
+  expect(rows[1]).toMatchObject({
+    seo: { hreflang: { 'x-default': 'https://shop.pl/portal/produkty/[id]/[[...more]]' } },
+    redirects: [
+      {
+        from: 'https://shop.pl/portal/products/[id]/[[...more]]',
+        to: 'https://shop.pl/portal/produkty/[id]/[[...more]]',
+        status: 308,
+      },
+    ],
+  })
+})
+it('withholds redirect suggestions for overlapping source patterns or swapped addresses', () => {
+  const rows = routePlan(
+    { ...shop, files: ['app/shop/[id]/page.tsx', 'app/shop/sale/page.tsx'] },
+    { ...settings, prefix: 'always' },
+  )
+  for (const row of rows)
+    expect(row).toMatchObject({ redirects: [], redirectWarning: expect.any(String) })
+  const swaps = routePlan(
+    { ...shop, files: ['app/a/page.tsx', 'app/b/page.tsx'] },
+    { ...settings, slugs: { pl: { a: 'b', b: 'a' } } },
+  )
+  for (const row of swaps) {
+    expect(row.action).toBe('review')
+    expect(row).not.toHaveProperty('redirects')
+  }
+})
+
+it('withholds file and redirect proposals for public asset and webhook paths', () => {
+  const rows = plan(
+    'assets/logo/page.tsx',
+    'images/logo.svg/page.tsx',
+    'webhook/page.tsx',
+    'docs/v1.0/intro/page.tsx',
+  )
+  expect(rows.map((row) => row.action)).toEqual(['review', 'review', 'review', 'prefix'])
+})

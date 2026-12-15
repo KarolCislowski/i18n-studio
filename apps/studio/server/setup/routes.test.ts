@@ -54,3 +54,24 @@ it('reports unsupported and mixed routers without treating Pages Router files as
   expect(session.routes().files).toEqual(['app/page.tsx'])
   expect(session.routes().warnings.join(' ')).toContain('Pages Router')
 })
+
+it('includes current routing files in the migration plan without evaluating their code', () => {
+  const root = fixture(['src/app/page.tsx', 'src/proxy.ts'])
+  const session = setupChanges(root, join(root, 'state'))
+  expect(session.routes().routingFiles).toEqual(['src/proxy.ts'])
+  writeFileSync(join(root, 'middleware.js'), 'throw Error("do not import")')
+  expect(session.routes().routingFiles).toEqual(['middleware.js', 'src/proxy.ts'])
+})
+
+it('records extensionless public assets without reading file contents or following links', () => {
+  const root = fixture([
+    'app/shop/[id]/page.tsx',
+    'public/shop/special',
+    'public/shop/logo.svg',
+    'public/.hidden/secret',
+  ])
+  symlinkSync(join(root, 'public/shop'), join(root, 'public/alias'), 'dir')
+  const scan = setupChanges(root, join(root, 'state')).routes()
+  expect(scan.publicAssets).toEqual(['/shop/special'])
+  expect(JSON.stringify(scan)).not.toContain('private page source')
+})

@@ -60,3 +60,43 @@
     transform: rotate(90deg);
   }
 }
+
+.url-settings .site-domain {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.site-domain input {
+  padding: 10px;
+  border: 1px solid #bec4d5;
+  border-radius: 8px;
+  min-width: 0;
+}
+.proxy-preview,
+.page-publishing {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.proxy-preview .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.proxy-preview .fields label {
+  min-width: 0;
+}
+.proxy-preview output {
+  display: block;
+  padding: 10px;
+  background: var(--tint);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.page-publishing dd {
+  margin: 4px 0 10px;
+}
+.page-publishing dt {
+  font-size: 13px;
+  font-weight: 600;
+}
