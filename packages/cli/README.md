@@ -12,27 +12,33 @@ With the CLI installed, run `npm exec -- i18n-studio init`, `pnpm exec i18n-stud
 
 For VS Code Remote SSH, run `npm exec -- i18n-studio init --port 4401 --no-open`, `yarn i18n-studio init --port 4401 --no-open` or `pnpm exec i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
 
-Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile or URL prefix and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard does not start Next.js. Installation requires a separate confirmation. Continue below for manual configuration.
+Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile, URL prefix or language domain and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard does not start Next.js. Installation requires a separate confirmation. Continue below for manual configuration.
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. With **Skip the default language**, a bare address selects the default. For other visits without a match, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
 
-### Preview URL prefixes
+### Preview localized addresses
 
-Choose **URL prefix** and select a **Prefix policy**. With Polish as the default and English also enabled, the same page has these public addresses.
+Choose **URL prefix or domain** and select a **Prefix policy**. With Polish as the default and English also enabled, the same page has these public addresses.
 
 | Policy                                  | Polish               | English              | Visit without a prefix               |
 | --------------------------------------- | -------------------- | -------------------- | ------------------------------------ |
 | Prefix every language (`always`)        | `/pl/projects/13324` | `/en/projects/13324` | Choose by cookie, browser or default |
 | Skip the default language (`as-needed`) | `/projects/13324`    | `/en/projects/13324` | Always use Polish                    |
 
+Choose **One domain per language** to give each language a distinct HTTPS hostname without a locale prefix. Enter a hostname such as `shop.example` for each language. Omit protocols, ports and paths. The wizard compares hostnames without regard to case. Use **Visit domain** in the simulator to test the selection. Previewing a domain does not contact it or configure DNS.
+
+**Base path** is the shared mount point before any language prefix. Leave it empty for the site root. With the optional TypeScript peer, the wizard can suggest a string literal from a direct export such as `export default { basePath: '/portal' }`. Confirm the value for your deployment. Enter it manually for dynamic configuration, wrappers or indirect exports.
+
+Choose **Add segment** to translate a whole static segment wherever it appears in page paths. Enter `projects` as the original and `projekty` for Polish. A blank field preserves the original. With `/portal` as the base path and a dedicated Polish domain, `projects/[id]` becomes `https://shop.pl/portal/projekty/[id]`. Parameters, catch-alls, route groups and source filenames stay intact. Route handlers keep their original paths under the base path.
+
 Open **Review**. The wizard scans the active App Router directory for page and route files. Choose a preview language, search by URL pattern or source path, and expand a row to compare file locations. **Scan routes again** reads the latest structure. **Download route plan** saves every result and warning in `i18n-routes.json`, including rows hidden by filters.
 
 - **Add prefix** proposes a `[locale]` directory for all supported languages. For example, `src/app/(store)/projects/[id]/page.tsx` would move to `src/app/[locale]/(store)/projects/[id]/page.tsx`. With **Prefix every language**, the Polish URL pattern is `/pl/projects/[id]`.
-- **Default URL** keeps the public address for the default language. The internal file still lives under `[locale]`. Expand the row to review a suggested redirect from the redundant prefix, such as `/pl/projects/[id]` to `/projects/[id]`.
+- **Default URL** omits the prefix for the default language. The internal file still lives under `[locale]`. Expand the row to review a suggested redirect from the redundant prefix, such as `/pl/projects/[id]` to `/projects/[id]`.
 - **Keep URL** leaves route handlers such as API endpoints at their existing addresses.
 - **Needs review** flags potential conflicts, including existing locale prefixes, dynamic first segments, duplicate URL patterns and parallel or intercepted routes.
 
-Both downloads include the selected `prefix` policy. In the route plan, localizable pages use `action: "prefix"`. The `target` is the prefixed template, `defaultTarget` is the public default address and `defaultRedirect` contains a proposed redirect or `null`. If a legacy page or handler could capture a prefixed address, review the conflict before moving files. For example, `/en/shop/sale` overlaps the proposed `/en/shop/[id]`.
+Both downloads include the selected `prefix` policy and any active `basePath`, `domains` and `slugs` mappings. Domain mode uses `prefix: "domain"`. **Localized URL** rows use a `targets` map keyed by language instead of a single template. Their `target` is `null`. **Needs review** rows have no proposed destination. In the route plan, localizable pages use `action: "prefix"`. For simple prefixes, `target` is the prefixed template. The field `defaultTarget` is the public default address and `defaultRedirect` contains a proposed redirect or `null`. If a legacy page or handler could capture a prefixed address, review the conflict before moving files. For example, `/en/shop/sale` overlaps the proposed `/en/shop/[id]`.
 
 This is a read-only estimate based on default App Router file conventions. It does not evaluate Next.js configuration, move files, generate redirects or check every possible route overlap. Review layouts, existing links, custom extensions, base paths and proxy rules before migrating. Pages Router routes are outside the scan.
 

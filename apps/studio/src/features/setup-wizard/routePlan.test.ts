@@ -99,3 +99,80 @@ it('distinguishes required catch-alls and different static segments', () => {
   const rows = plan('shop/page.tsx', 'en/shop/[...parts]/route.ts', 'pl/items/[id]/page.tsx')
   expect(rows[0]?.action).toBe('prefix')
 })
+
+const shop = {
+  app: 'app',
+  warnings: [],
+  files: ['app/page.tsx', 'app/(shop)/products/[id]/[[...more]]/page.tsx', 'app/api/cart/route.ts'],
+}
+const settings = {
+  locales: ['en', 'pl'],
+  defaultLocale: 'pl',
+  prefix: 'as-needed',
+  basePath: '/portal',
+  slugs: { pl: { products: 'produkty' } },
+} as const
+it('mounts public paths under basePath and translates only literal segments', () => {
+  const rows = routePlan(shop, settings)
+  expect(rows).toMatchObject([
+    {
+      current: '/portal',
+      defaultTarget: '/portal',
+      defaultRedirect: { from: '/portal/pl', to: '/portal' },
+    },
+    {
+      current: '/portal/products/[id]/[[...more]]',
+      defaultTarget: '/portal/produkty/[id]/[[...more]]',
+      defaultRedirect: {
+        from: '/portal/pl/produkty/[id]/[[...more]]',
+        to: '/portal/produkty/[id]/[[...more]]',
+      },
+      destination: 'app/[locale]/(shop)/products/[id]/[[...more]]/page.tsx',
+    },
+    {
+      current: '/portal/api/cart',
+      target: '/portal/api/cart',
+      destination: 'app/api/cart/route.ts',
+    },
+  ])
+})
+it('previews distinct language domains without locale prefixes', () => {
+  const policy = {
+    ...settings,
+    prefix: 'domain',
+    domains: { pl: 'shop.pl', en: 'shop.example' },
+  } as const
+  expect(routePlan(shop, policy)[1]).toMatchObject({
+    defaultTarget: 'https://shop.pl/portal/produkty/[id]/[[...more]]',
+    defaultRedirect: null,
+    targets: {
+      pl: 'https://shop.pl/portal/produkty/[id]/[[...more]]',
+      en: 'https://shop.example/portal/products/[id]/[[...more]]',
+    },
+  })
+})
+it('blocks both ambiguous localized destinations and conflicts with existing handlers', () => {
+  const inventory = {
+    ...shop,
+    files: [
+      'app/products/[id]/page.tsx',
+      'app/produkty/sale/page.tsx',
+      'app/cart/page.tsx',
+      'app/pl/koszyk/route.ts',
+    ],
+  }
+  const rows = routePlan(inventory, {
+    ...settings,
+    slugs: { pl: { products: 'produkty', cart: 'koszyk' } },
+  })
+  expect(rows.map((row) => row.action)).toEqual(['review', 'review', 'review', 'keep'])
+})
+it('blocks reserved slugs, locale captures and overlapping unprefixed handlers', () => {
+  for (const slug of ['api', 'webhooks', 'en', 'callback']) {
+    const rows = routePlan(
+      { ...shop, files: ['app/products/page.tsx', 'app/callback/route.ts'] },
+      { ...settings, slugs: { pl: { products: slug } } },
+    )
+    expect(rows[0]?.action).toBe('review')
+  }
+})

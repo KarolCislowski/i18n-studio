@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { languageName } from './languages'
 import { resolveLanguage, type LanguagePolicy } from './resolveLanguage'
 import { examplePath } from './strategies'
-import { publicPath } from './urlPath'
+import { publicPath, type UrlOptions } from './urlPath'
 
 const reasons = {
+  domain: 'The domain determines the language.',
   unprefixed: 'An address without a prefix selects the default language.',
   prefix: 'The address specifies a supported language.',
   profile: 'The signed-in user’s profile takes priority over this device.',
@@ -13,13 +14,21 @@ const reasons = {
   default: 'No preference matched. The app uses its default language.',
 }
 
-export default function LanguageSimulator({ policy }: { policy: LanguagePolicy }) {
+export default function LanguageSimulator({ policy }: { policy: LanguagePolicy & UrlOptions }) {
   const [signedIn, setSignedIn] = useState(false)
   const [profile, setProfile] = useState('')
   const [cookie, setCookie] = useState('')
   const [prefix, setPrefix] = useState('')
   const [browser, setBrowser] = useState('')
-  const { locale, source } = resolveLanguage(policy, { signedIn, profile, cookie, prefix, browser })
+  const [domain, setDomain] = useState(policy.domains?.[policy.defaultLocale] ?? '')
+  const { locale, source } = resolveLanguage(policy, {
+    signedIn,
+    profile,
+    cookie,
+    prefix,
+    browser,
+    domain,
+  })
   const address = policy.strategy === 'url' ? publicPath(examplePath, locale, policy) : examplePath
   const redundant =
     source === 'prefix' && policy.prefix === 'as-needed' && locale === policy.defaultLocale
@@ -60,7 +69,17 @@ export default function LanguageSimulator({ policy }: { policy: LanguagePolicy }
             </label>
           </>
         )}
-        {policy.strategy === 'url' && (
+        {policy.prefix === 'domain' && (
+          <label>
+            Visit domain
+            <select value={domain} onChange={(event) => setDomain(event.target.value)}>
+              {policy.locales.map((code) => (
+                <option key={code}>{policy.domains?.[code]}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {policy.strategy === 'url' && policy.prefix !== 'domain' && (
           <label>
             URL prefix
             <select value={prefix} onChange={(event) => setPrefix(event.target.value)}>

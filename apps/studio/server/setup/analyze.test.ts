@@ -186,3 +186,24 @@ it('separates typed profile writers from readers without evaluating server code'
   expect(report.profileLookups.map((item) => item.name)).toEqual(['getLanguage'])
   expect(JSON.stringify(report)).not.toContain('private data')
 })
+
+it('suggests a literal exported base path without evaluating or disclosing the config', () => {
+  const root = fixture({})
+  const file = join(root, 'next.config.ts')
+  writeFileSync(
+    file,
+    "throw Error('private data'); export default {basePath:'/portal/app',env:{secret:'private data'}}",
+  )
+  const report = analyzeProject(root)
+  expect(report.integration.basePath).toBe('/portal/app')
+  expect(JSON.stringify(report)).not.toContain('private data')
+  for (const config of [
+    "// basePath:'/fake'\nexport default {}",
+    'export default {basePath:process.env.BASE}',
+    "export default {basePath:'/old',...more}",
+    "export default {basePath:'//unsafe'}",
+  ]) {
+    writeFileSync(file, config)
+    expect(analyzeProject(root).integration.basePath).toBeUndefined()
+  }
+})

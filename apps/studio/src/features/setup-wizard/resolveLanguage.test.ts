@@ -75,3 +75,16 @@ it('treats a bare URL as the default language only when the default prefix is om
   expect(resolveLanguage(url, { ...preferences, prefix: 'pl' }).locale).toBe('pl')
   expect(resolveLanguage({ ...url, prefix: 'always' }, preferences).locale).toBe('sv')
 })
+
+it('resolves the selected domain independently of the cookie and browser', () => {
+  const policy = {
+    ...plan,
+    strategy: 'url',
+    prefix: 'domain',
+    domains: { pl: 'store.pl', en: 'shop.example' },
+  } as const
+  expect(resolveLanguage(policy, { domain: 'STORE.PL', cookie: 'en' })).toEqual({
+    locale: 'pl',
+    source: 'domain',
+  })
+})

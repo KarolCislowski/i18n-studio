@@ -3,7 +3,7 @@ import { ArrowRight, FileDown, RefreshCw } from 'lucide-react'
 import type { RouteInventory } from '../../../server/setup/routes'
 import type { LanguagePolicy } from './resolveLanguage'
 import { languageName } from './languages'
-import { publicPath } from './urlPath'
+import type { UrlOptions } from './urlPath'
 import { routePlan } from './routePlan'
 import { downloadJson } from './downloadJson'
 import './routes.css'
@@ -16,7 +16,7 @@ export default function RoutePreview({
   token,
   revision,
 }: {
-  policy: LanguagePolicy
+  policy: LanguagePolicy & UrlOptions
   token: string
   revision: string
 }) {
@@ -54,9 +54,11 @@ export default function RoutePreview({
     <section className="file-preview route-preview">
       <h2>URL migration preview</h2>
       <p>
-        {policy.prefix === 'as-needed'
-          ? `Keep ${languageName(policy.defaultLocale)} at the original addresses. Prefix other languages and redirect redundant /${policy.defaultLocale} links.`
-          : 'Every language gets a prefix, including the default.'}{' '}
+        {policy.prefix === 'domain'
+          ? 'Each language uses its own domain without a language prefix.'
+          : policy.prefix === 'as-needed'
+            ? `Omit the prefix for ${languageName(policy.defaultLocale)}. Prefix other languages and redirect redundant /${policy.defaultLocale} links.`
+            : 'Every language gets a prefix, including the default.'}{' '}
         This preview does not move files or create redirects.
       </p>
       {error && <p role="alert">{error}</p>}
@@ -72,21 +74,40 @@ export default function RoutePreview({
   )
 }
 
-function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: LanguagePolicy }) {
+function RouteList({
+  inventory,
+  policy,
+}: {
+  inventory: RouteInventory
+  policy: LanguagePolicy & UrlOptions
+}) {
   const { defaultLocale, locales } = policy
   const routes = useMemo(() => routePlan(inventory, policy), [inventory, policy])
   const [locale, setLocale] = useState(defaultLocale)
   const omitPrefix = policy.prefix === 'as-needed' && locale === defaultLocale
-  const actions = omitPrefix ? { ...labels, prefix: 'Default URL' } : labels
+  const actions =
+    policy.prefix === 'domain' || policy.slugs
+      ? { ...labels, prefix: 'Localized URL' }
+      : omitPrefix
+        ? { ...labels, prefix: 'Default URL' }
+        : labels
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
   const start = page * pageSize
   const term = query.trim().toLowerCase()
+  function address(row: (typeof routes)[number]) {
+    if (row.action !== 'prefix') return row.current
+    return (
+      row.targets?.[locale] ??
+      (omitPrefix ? row.defaultTarget : row.target?.replace('[locale]', locale)) ??
+      row.current
+    )
+  }
   const results = routes.filter(
     (route) =>
       (filter === 'all' || filter === route.action) &&
-      (route.current + ' ' + route.file).toLowerCase().includes(term),
+      (route.current + ' ' + route.file + ' ' + address(route)).toLowerCase().includes(term),
   )
   return (
     <>
@@ -101,7 +122,13 @@ function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: L
           <div className="fields">
             <label>
               Preview language
-              <select value={locale} onChange={(event) => setLocale(event.target.value)}>
+              <select
+                value={locale}
+                onChange={(event) => {
+                  setLocale(event.target.value)
+                  setPage(0)
+                }}
+              >
                 {locales.map((code) => (
                   <option key={code} value={code}>
                     {languageName(code)} ({code})
@@ -151,17 +178,19 @@ function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: L
               : 'No routes match. Try another filter or search term.'}
           </p>
           <div className="route-list">
-            {results
-              .slice(start, start + pageSize)
-              .map(({ file, current, action, defaultRedirect, destination, reason }) => (
+            {results.slice(start, start + pageSize).map((row) => {
+              const { file, current, action, destination, reason } = row
+              const defaultRedirect = row.action === 'prefix' ? row.defaultRedirect : null
+              const target = address(row)
+              return (
                 <details key={file}>
                   <summary>
                     <span data-action={action}>{actions[action]}</span>
                     <code>{current}</code>
-                    {action === 'prefix' && !omitPrefix && (
+                    {target !== current && (
                       <>
                         <ArrowRight aria-hidden="true" />
-                        <code>{publicPath(current, locale, policy)}</code>
+                        <code>{target}</code>
                       </>
                     )}
                   </summary>
@@ -181,7 +210,8 @@ function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: L
                     </p>
                   )}
                 </details>
-              ))}
+              )
+            })}
           </div>
           {results.length > pageSize && (
             <nav aria-label="Route pages">
@@ -208,6 +238,9 @@ function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: L
                 version: 1,
                 strategy: 'url',
                 prefix: policy.prefix ?? 'always',
+                basePath: policy.basePath,
+                domains: policy.domains,
+                slugs: policy.slugs,
                 locales,
                 defaultLocale,
                 warnings: inventory.warnings,

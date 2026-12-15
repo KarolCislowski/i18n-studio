@@ -1,3 +1,4 @@
+import { detectBasePath } from './basePath'
 import { profileFunctions } from './profileFunctions'
 import { supportsNpm } from './npm'
 import { supportsYarn } from './packageTool'
@@ -132,6 +133,7 @@ function integrationFiles(root: string, app: string | undefined) {
   return {
     ...templates(root, layout, configs[0]),
     configs,
+    basePath: detectBasePath(root, configs),
     layout,
     occupied,
     staticExport: configs.some((path) => matches(path, /\boutput["']?\s*:\s*["']export["']/)),

@@ -1,7 +1,7 @@
 import type { RouteInventory } from '../../../server/setup/routes'
 import { pattern, RouteIndex } from './routeIndex'
 import type { LanguagePolicy } from './resolveLanguage'
-import { prefixedPath, publicPath } from './urlPath'
+import { mount, translatedPath, prefixedPath, publicPath, type UrlPolicy } from './urlPath'
 
 function describe(app: string, file: string) {
   const relative = file.slice(app.length + 1)
@@ -13,9 +13,55 @@ function describe(app: string, file: string) {
   return { relative, segments, handler, current, key, visible }
 }
 
+const reserved = new Set(['api', 'webhooks', '_next'])
+type Route = ReturnType<typeof describe> & { file: string }
+
+function localizedConflicts(
+  rows: Route[],
+  policy: UrlPolicy,
+  prefixes: Set<string>,
+  occupied: RouteIndex,
+  originals: RouteIndex,
+) {
+  const conflicts = new Map<string, string>()
+  for (const locale of Object.keys(policy.slugs ?? {})) {
+    const localized = rows
+      .filter((row) => !row.handler)
+      .map((row) => {
+        const path = translatedPath(row.current, locale, policy)
+        return { ...row, path, parts: path === '/' ? [] : path.slice(1).split('/') }
+      })
+    // Check both directions so every participant in an overlap needs review.
+    for (const ordered of [localized, [...localized].reverse()]) {
+      const seen = new RouteIndex()
+      const changed = new RouteIndex()
+      for (const { file, current, path, parts } of ordered) {
+        const translated = current !== path
+        const first = parts[0] ?? ''
+        const bare =
+          policy.prefix === 'domain' ||
+          (policy.prefix === 'as-needed' && locale === policy.defaultLocale)
+        if (translated && (reserved.has(first) || prefixes.has(first.toLowerCase())))
+          conflicts.set(
+            file,
+            'A translated segment uses a reserved address or language code at ' + path + '.',
+          )
+        const overlap =
+          (translated ? seen : changed).overlap(parts) ??
+          (translated && bare ? originals.overlap(parts) : undefined) ??
+          (translated && policy.prefix !== 'domain' ? occupied.overlap(parts) : undefined)
+        if (overlap) conflicts.set(file, 'The ' + locale + ' address overlaps ' + overlap + '.')
+        if (translated) changed.add(parts, current)
+        seen.add(parts, current)
+      }
+    }
+  }
+  return conflicts
+}
+
 export function routePlan(
   { app, files }: RouteInventory,
-  policy: Pick<LanguagePolicy, 'locales' | 'defaultLocale' | 'prefix'>,
+  policy: Pick<LanguagePolicy, 'locales'> & UrlPolicy,
 ) {
   const { locales, defaultLocale } = policy
   if (!app) return []
@@ -23,7 +69,9 @@ export function routePlan(
   const counts = new Map<string, number>()
   const prefixes = new Set(locales.map((locale) => locale.toLowerCase()))
   const occupied = new RouteIndex()
+  const originals = new RouteIndex()
   for (const { key, current, visible } of rows) {
+    originals.add(visible, current)
     counts.set(key, (counts.get(key) ?? 0) + 1)
     const first = visible[0]
     if (!first) continue
@@ -32,7 +80,9 @@ export function routePlan(
     else if (first.startsWith('[...') || first.startsWith('[[...'))
       occupied.add(['[[...]]'], current)
   }
-  return rows.map(({ file, relative, current, key, segments, visible, handler }) => {
+  const conflicts = localizedConflicts(rows, policy, prefixes, occupied, originals)
+  return rows.map(({ file, relative, current: source, key, segments, visible, handler }) => {
+    const current = mount(source, policy.basePath)
     const first = visible[0] ?? ''
     let reason = ''
     if (segments.some((part) => part.startsWith('@') || /^\(\.+\)/.test(part)))
@@ -53,30 +103,46 @@ export function routePlan(
       reason = 'The first segment already matches a supported language.'
     else if (visible.some((part) => ['[locale]', '[...locale]', '[[...locale]]'].includes(part)))
       reason = 'The locale parameter is already used.'
-    else if (['api', 'webhooks', '_next'].includes(first))
-      reason = 'Check this endpoint before adding a language prefix.'
-    else {
+    else if (reserved.has(first)) reason = 'Check this endpoint before adding a language prefix.'
+    else if (conflicts.has(file)) reason = conflicts.get(file)!
+    else if (policy.prefix !== 'domain') {
       const conflict = occupied.overlap(visible)
       if (conflict) reason = 'A prefixed address overlaps an existing route at ' + conflict + '.'
     }
     if (reason)
       return { file, current, action: 'review', target: null, destination: null, reason } as const
-    const defaultTarget = publicPath(current, defaultLocale, policy)
+    const defaultTarget = publicPath(source, defaultLocale, policy)
+    const custom = policy.prefix === 'domain' || !!policy.slugs
     return {
       file,
       current,
       action: 'prefix',
-      target: prefixedPath(current, '[locale]'),
+      target: custom ? null : mount(prefixedPath(source, '[locale]'), policy.basePath),
+      ...(custom
+        ? {
+            targets: Object.fromEntries(
+              locales.map((locale) => [locale, publicPath(source, locale, policy)]),
+            ),
+          }
+        : {}),
       defaultTarget,
       defaultRedirect:
         policy.prefix === 'as-needed'
-          ? { from: prefixedPath(current, defaultLocale), to: defaultTarget }
+          ? {
+              from: mount(
+                prefixedPath(translatedPath(source, defaultLocale, policy), defaultLocale),
+                policy.basePath,
+              ),
+              to: defaultTarget,
+            }
           : null,
       destination: app + '/[locale]/' + relative,
       reason:
-        policy.prefix === 'as-needed'
-          ? 'Keep the default language at the original address. Rewrite it internally to the locale directory.'
-          : 'Include every supported language, including the default.',
+        policy.prefix === 'domain'
+          ? 'Use the language domain and rewrite internally to the locale directory.'
+          : policy.prefix === 'as-needed'
+            ? 'Use an unprefixed default address. Rewrite it internally to the locale directory.'
+            : 'Include every supported language, including the default.',
     } as const
   })
 }

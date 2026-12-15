@@ -626,3 +626,21 @@ button:disabled {
 .profile-lookup > div + div {
   margin-top: 20px;
 }
+
+.url-settings .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  margin-top: 14px;
+}
+.url-settings .fields label {
+  min-width: 0;
+}
+.url-settings p {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.url-settings h3 {
+  margin-top: 22px;
+}
+.url-settings button {
+  margin: 10px 12px 0 0;
+}

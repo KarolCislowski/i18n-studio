@@ -163,6 +163,44 @@ test('plans a multilingual application without loading configuration or writing 
     }
     await page.getByRole('button', { name: 'Back' }).click()
     await expect(prefixMode).toHaveValue('as-needed')
+    const base = page.getByLabel('Base path')
+    await base.fill('/../invalid')
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await expect(page.getByRole('alert')).toContainText('base path')
+    await base.fill('/portal')
+    await prefixMode.selectOption('domain')
+    for (const [code, host] of [
+      ['en', 'shop.example'],
+      ['pl', 'SHOP.EXAMPLE'],
+      ['sv', 'shop.se'],
+    ] as const)
+      await page.getByLabel('Domain for ' + code, { exact: true }).fill(host)
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await expect(page.getByRole('alert')).toContainText('unique')
+    await page.getByLabel('Domain for pl', { exact: true }).fill('shop.pl')
+    await page.getByRole('button', { name: 'Add segment' }).click()
+    await page.getByLabel('Original segment').fill('projects')
+    await page.getByLabel('Segment for pl', { exact: true }).fill('projekty')
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await expect(result.locator('code')).toHaveText('https://shop.pl/portal/projekty/13324')
+    await page.getByLabel('Visit domain').selectOption({ label: 'shop.se' })
+    await expect(result.locator('code')).toHaveText('https://shop.se/portal/projects/13324')
+    await expect(
+      page.getByText('https://shop.pl/portal/projekty/[id]', { exact: true }),
+    ).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    for (const name of ['Download plan', 'Download route plan']) {
+      const download = page.waitForEvent('download')
+      await page.getByRole('button', { name, exact: true }).click()
+      const draft = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+      expect(draft).toMatchObject({
+        prefix: 'domain',
+        basePath: '/portal',
+        domains: { pl: 'shop.pl' },
+        slugs: { pl: { projects: 'projekty' } },
+      })
+    }
+    await page.getByRole('button', { name: 'Back' }).click()
     await page.getByRole('radio', { name: /Browser preference/ }).check()
     await page.getByRole('button', { name: 'Review plan' }).click()
     await expect(page.getByLabel('URL prefix')).toHaveCount(0)

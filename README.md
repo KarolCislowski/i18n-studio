@@ -6,7 +6,7 @@ The idea borrows from Storybook. Each entry opens a real application route in a 
 
 ## Plan an i18n setup
 
-After installing workspace dependencies, run `pnpm setup:demo` from the repository root. The wizard analyzes the playground, which already has translations. Choose languages and compare browser preferences, profile preferences and URL prefixes. Download the choices as `i18n-plan.json`. Previewing changes leaves files untouched. Compatible apps with next-intl 4 can apply configuration changes and undo them after restarting the CLI in the same directory.
+After installing workspace dependencies, run `pnpm setup:demo` from the repository root. The wizard analyzes the playground, which already has translations. Choose languages and compare browser preferences, profile preferences, URL prefixes and language domains. [Preview localized addresses](packages/cli/README.md#preview-localized-addresses) with a base path and translated segments. URL migration is read-only. Download the choices as `i18n-plan.json`. Previewing changes leaves files untouched. Compatible apps with next-intl 4 can apply configuration changes and undo them after restarting the CLI in the same directory.
 
 See [CLI setup](packages/cli/README.md#plan-an-integration) to try it in an application without a Studio configuration.
 

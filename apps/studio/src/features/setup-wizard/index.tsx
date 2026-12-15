@@ -8,7 +8,8 @@ import RecoveryActions from './RecoveryActions'
 import Review from './Review'
 import { canApply, integrationPlan } from './integrationPlan'
 import { parseLanguages } from './languages'
-import type { PrefixPolicy } from './resolveLanguage'
+import { urlPlan, type UrlDraft } from './urlDraft'
+import UrlPreferences from './UrlPreferences'
 import type { Strategy } from './strategies'
 import './setup.css'
 
@@ -57,7 +58,12 @@ export default function SetupWizard({
   const [extra, setExtra] = useState('')
   const [preferred, setPreferred] = useState('')
   const [strategy, setStrategy] = useState<Strategy>('browser')
-  const [prefix, setPrefix] = useState<PrefixPolicy>('always')
+  const [url, setUrl] = useState<UrlDraft>({
+    prefix: 'always',
+    basePath: initial.integration.basePath ?? '',
+    domains: {},
+    segments: [],
+  })
   const [profileLookup, setProfileLookup] = useState('')
   const [profileWriter, setProfileWriter] = useState('')
   const selection =
@@ -67,13 +73,14 @@ export default function SetupWizard({
   const [submitted, setSubmitted] = useState(false)
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
+  const { options, error: urlError } = urlPlan(url, locales)
   const plan = {
     sourceLocale: locales[0] ?? '',
     defaultLocale,
     locales,
     strategy,
     ...selection,
-    ...(strategy === 'url' ? { prefix } : {}),
+    ...(strategy === 'url' ? options : {}),
   }
   async function change(action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify') {
     setBusy(true)
@@ -173,7 +180,7 @@ export default function SetupWizard({
   function next() {
     if (busy || applied) return
     setMessage('')
-    if (step === 1 && invalid.length) {
+    if (step === 1 && (invalid.length || (strategy === 'url' && urlError))) {
       setSubmitted(true)
       return
     }
@@ -258,8 +265,7 @@ export default function SetupWizard({
                   locales={locales}
                   fallback={defaultLocale}
                   strategy={strategy}
-                  prefix={prefix}
-                  onPrefix={setPrefix}
+                  url={{ ...options, defaultLocale }}
                   onSource={setSource}
                   onExtra={setExtra}
                   onDefault={setPreferred}
@@ -275,6 +281,15 @@ export default function SetupWizard({
                   onProfileWriter={setProfileWriter}
                 />
               )}
+              {step === 1 && strategy === 'url' && (
+                <UrlPreferences
+                  draft={url}
+                  onChange={setUrl}
+                  locales={locales}
+                  detected={report.integration.basePath}
+                />
+              )}
+              {submitted && strategy === 'url' && urlError && <p role="alert">{urlError}</p>}
               {step === 2 && (
                 <Review
                   token={initial.token}

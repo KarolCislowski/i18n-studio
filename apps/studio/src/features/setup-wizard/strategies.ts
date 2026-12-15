@@ -18,7 +18,7 @@ export const strategies = [
   {
     id: 'url',
     icon: Link2,
-    title: 'URL prefix',
+    title: 'URL prefix or domain',
     detail: 'Give each language a shareable address. Review existing links and redirects.',
   },
 ] as const
