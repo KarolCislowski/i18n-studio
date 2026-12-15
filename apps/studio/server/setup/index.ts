@@ -28,10 +28,14 @@ export async function setupWizard(root: string, args: string[]) {
       '</head>',
       () =>
         '<script type="application/json" id="project-report">' +
-        JSON.stringify({ ...session.report, token, applied: session.applied }).replaceAll(
-          '<',
-          '\\u003c',
-        ) +
+        JSON.stringify({
+          ...session.report,
+          token,
+          applied: session.applied,
+          interrupted: session.interrupted,
+          paths: session.paths,
+          revision: session.revision,
+        }).replaceAll('<', '\\u003c') +
         '</script></head>',
     ),
   )
@@ -44,7 +48,11 @@ export async function setupWizard(root: string, args: string[]) {
       'Content-Security-Policy',
       "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     )
-    if (req.url === '/api/setup/apply' || req.url === '/api/setup/undo') {
+    if (
+      req.url === '/api/setup/apply' ||
+      req.url === '/api/setup/undo' ||
+      req.url === '/api/setup/keep'
+    ) {
       void setupApi(req, res, session, token)
       return
     }

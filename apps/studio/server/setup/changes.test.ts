@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { analyzeProject } from './analyze'
 import { integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
-import { setupChanges } from './changes'
+import { setupChanges as openSession } from './changes'
 
 const policy = { strategy: 'browser', locales: ['en', 'pl'], defaultLocale: 'pl' } as const
 const layout =
@@ -22,9 +22,15 @@ const roots: string[] = []
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
+function stateDirectory(root: string) {
+  return root + '-state'
+}
+function setupChanges(root: string) {
+  return openSession(root, stateDirectory(root))
+}
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'fika-'))
-  roots.push(root)
+  roots.push(root, stateDirectory(root))
   mkdirSync(join(root, 'app'))
   writeFileSync(
     join(root, 'package.json'),
@@ -121,4 +127,79 @@ it('keeps new user files inside generated directories on undo', () => {
   writeFileSync(join(root, 'shared/i18n/extra.json'), '{}')
   session.undo()
   expect(readdirSync(join(root, 'shared/i18n'))).toEqual(['extra.json'])
+})
+
+it('restores a completed setup after restart and removes its recovery record', () => {
+  const root = fixture()
+  const before = readdirSync(root, { recursive: true })
+  setupChanges(root).apply(policy)
+  const restarted = setupChanges(root)
+  expect(restarted.applied).toBe(true)
+  restarted.undo()
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(readdirSync(root, { recursive: true })).toEqual(before)
+  expect(setupChanges(root).applied).toBe(false)
+})
+it('protects edits made between sessions and lets the user keep them', () => {
+  const root = fixture()
+  setupChanges(root).apply(policy)
+  writeFileSync(join(root, 'shared/i18n/pl.json'), 'edited')
+  const restarted = setupChanges(root)
+  expect(() => restarted.undo()).toThrow()
+  expect(setupChanges(root).applied).toBe(true)
+  restarted.keep()
+  expect(setupChanges(root).applied).toBe(false)
+  expect(readFileSync(join(root, 'shared/i18n/pl.json'), 'utf8')).toBe('edited')
+})
+it('rejects a stale session after undo and a new setup', () => {
+  const root = fixture()
+  const one = setupChanges(root)
+  one.apply(policy)
+  const stale = setupChanges(root)
+  one.undo()
+  one.apply(policy)
+  expect(() => stale.keep()).toThrow()
+  expect(setupChanges(root).applied).toBe(true)
+})
+
+it.each(['applying', 'undoing'])(
+  'restores a partially written set during %s without touching unrelated files',
+  (phase) => {
+    const root = fixture()
+    setupChanges(root).apply(policy)
+    const dir = stateDirectory(root)
+    const record = join(dir, readdirSync(dir)[0]!)
+    const journal = JSON.parse(readFileSync(record, 'utf8'))
+    writeFileSync(record, JSON.stringify({ ...journal, phase, pid: 0 }))
+    writeFileSync(join(root, 'app/layout.tsx'), layout)
+    rmSync(join(root, 'shared/i18n/pl.json'))
+    const session = setupChanges(root)
+    expect(session.interrupted).toBe(true)
+    session.undo()
+    expect(readdirSync(root)).toEqual(['app', 'package.json', 'tsconfig.json'])
+    expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  },
+)
+it('refuses a deleted catalog after a completed apply', () => {
+  const root = fixture()
+  setupChanges(root).apply(policy)
+  rmSync(join(root, 'shared/i18n/pl.json'))
+  expect(() => setupChanges(root).undo()).toThrow()
+  expect(readdirSync(root)).toContain('next.config.ts')
+})
+
+it('rejects unexpected recovery targets and invalid replacement source', () => {
+  const root = fixture()
+  setupChanges(root).apply(policy)
+  const dir = stateDirectory(root)
+  const record = join(dir, readdirSync(dir)[0]!)
+  const journal = JSON.parse(readFileSync(record, 'utf8'))
+  const change = journal.changes.find((item: { path: string }) => item.path === 'app/layout.tsx')
+  change.to = 'unexpected code'
+  writeFileSync(record, JSON.stringify(journal))
+  expect(() => setupChanges(root)).toThrow()
+  change.to = layout
+  change.path = '../app/layout.tsx'
+  writeFileSync(record, JSON.stringify(journal))
+  expect(() => setupChanges(root)).toThrow()
 })

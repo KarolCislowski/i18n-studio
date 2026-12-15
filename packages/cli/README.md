@@ -24,7 +24,9 @@ For a Next.js 16 App Router app with TypeScript, choose **Browser preference** a
 
 To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and restart the wizard after installation. Automatic edits currently support a plain TypeScript root layout with a single children slot, an absent or empty TypeScript Next.js configuration, and the browser strategy. Custom layouts and wrappers stay manual. Expand **Update** to compare removed and added lines. Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
 
-Keep the CLI running. **Undo changes** restores the original files and removes generated files, including after a page refresh. It stops if any affected file has been edited or removed. Other files in generated directories are preserved. Undo history is in memory and expires when the CLI stops. Keep a version control checkpoint for recovery after a crash. Restart Next.js to verify the integration and add your first messages to the empty catalogs.
+Run `i18n-studio init` again from the same directory under the same user account to reopen the recovery screen. **Undo changes** restores the original files and removes generated files. It stops before writing if a file has been edited or removed. Review the reported path before retrying. Other files in generated directories stay in place. **Keep changes** followed by **Forget undo history** removes the recovery record and leaves the project untouched.
+
+The wizard stores one recovery record under `~/.i18n-studio/recovery/` before writing. It contains original template source, generated content and relative paths. Moving the project, replacing its directory or changing user accounts can make the record unavailable. After an interrupted operation, undo accepts files still in their original state or matching the generated version. A partial file may need manual repair. Keep a version control checkpoint. Restart Next.js to verify the integration and add your first messages to the empty catalogs.
 
 ## Configure the app
 

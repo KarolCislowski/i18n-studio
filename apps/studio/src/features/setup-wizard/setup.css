@@ -503,3 +503,17 @@ button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
+.recovery-files {
+  background: var(--tint);
+  padding: 12px 18px;
+  border-radius: 12px;
+  margin: 16px 0;
+  max-height: 300px;
+  overflow: auto;
+}
+.recovery-files li {
+  display: block;
+  margin: 0;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}

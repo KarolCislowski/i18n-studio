@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { setupChanges } from './changes'
+import { RecoveryConflict, type setupChanges } from './changes'
 
 export async function setupApi(
   req: IncomingMessage,
@@ -27,10 +27,23 @@ export async function setupApi(
         return
       }
     }
+    if (req.headers['x-studio-revision'] !== session.revision) {
+      res.writeHead(412).end()
+      return
+    }
     if (req.url === '/api/setup/apply') session.apply(JSON.parse(body))
-    else session.undo()
-    res.writeHead(204).end()
-  } catch {
-    res.writeHead(409).end()
+    else if (req.url === '/api/setup/keep' && JSON.parse(body)?.confirm === true) session.keep()
+    else if (req.url === '/api/setup/undo') session.undo()
+    else throw Error('Invalid request')
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(
+      JSON.stringify({
+        report: session.report,
+        paths: session.paths,
+        revision: session.revision,
+      }),
+    )
+  } catch (error) {
+    const conflict = error instanceof RecoveryConflict ? error.path : undefined
+    res.writeHead(409, { 'Content-Type': 'application/json' }).end(JSON.stringify({ conflict }))
   }
 }

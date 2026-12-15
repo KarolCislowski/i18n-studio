@@ -60,7 +60,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Simulate language selection for guests and signed-in users before generating code.
 - [x] Preview file and dependency changes for an App Router integration with unchanged URLs.
 - [x] Apply reviewed configuration changes to simple TypeScript layouts with conflict detection and session undo.
-- [ ] Review dependency and lockfile changes, verify the integration and support recovery after restart.
+- [x] Recover after a CLI restart and protect subsequent edits during undo.
+- [ ] Review dependency and lockfile changes and verify the integration.
 - [ ] Extend integration to profile adapters, URL prefixes and per-route policies.
 
 ## Later exploration

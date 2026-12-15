@@ -1,3 +1,4 @@
+import { recoveryStore, type Change } from './recovery'
 import { randomUUID } from 'node:crypto'
 import {
   lstatSync,
@@ -46,9 +47,23 @@ function validatedPolicy(input: unknown) {
   return { strategy: 'browser', locales, defaultLocale: input.defaultLocale } as const
 }
 
-type Change = { path: string; from: string | undefined; to: string | undefined }
 function reverse(changes: Change[]) {
   return changes.map(({ path, from, to }) => ({ path, from: to, to: from })).reverse()
+}
+
+export class RecoveryConflict extends Error {
+  constructor(readonly path: string) {
+    super('File no longer matches the setup record')
+  }
+}
+
+function matches(root: string, change: Change) {
+  try {
+    verify(root, change)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function verify(root: string, change: Change) {
@@ -135,7 +150,7 @@ function commit(root: string, changes: Change[]) {
   }
 }
 
-export function setupChanges(directory: string) {
+export function setupChanges(directory: string, stateDirectory?: string) {
   const root = resolve(directory)
   const original = lstatSync(root)
   function checkRoot() {
@@ -143,16 +158,32 @@ export function setupChanges(directory: string) {
     if (!current.isDirectory() || original.ino !== current.ino || original.dev !== current.dev)
       throw Error('Project directory changed')
   }
-  const report = analyzeProject(root)
-  let undo: { changes: Change[]; dirs: string[] } | undefined
+  let report = analyzeProject(root)
+  const store = recoveryStore(root, stateDirectory)
+  function finish() {
+    store.clear()
+    report = analyzeProject(root)
+  }
   return {
-    report,
+    get report() {
+      return report
+    },
     get applied() {
-      return !!undo
+      return !!store.current
+    },
+    get interrupted() {
+      return !!store.current && store.current.phase !== 'applied'
+    },
+    get revision() {
+      return store.current?.id ?? 'new'
+    },
+    get paths() {
+      return store.current?.changes.map((change) => change.path) ?? []
     },
     apply(input: unknown) {
       checkRoot()
-      if (undo || !isDeepStrictEqual(report, analyzeProject(root))) throw Error('Project changed')
+      if (store.current || !isDeepStrictEqual(report, analyzeProject(root)))
+        throw Error('Project changed')
       const { files } = integrationPlan(report, validatedPolicy(input))
       if (!canApply(report, files)) throw Error('Manual setup required')
       const changes = files.map((file) => ({
@@ -160,15 +191,34 @@ export function setupChanges(directory: string) {
         from: file.before,
         to: file.content,
       }))
-      const dirs = commit(root, changes)
-      undo = { changes: reverse(changes), dirs }
+      for (const change of changes) verify(root, change)
+      const shared = report.directories[0] === 'src/app' ? 'src/shared' : 'shared'
+      const dirs = [shared, shared + '/i18n'].filter(
+        (dir) => !lstatSync(join(root, dir), { throwIfNoEntry: false }),
+      )
+      store.begin(reverse(changes), dirs)
+      commit(root, changes)
+      store.phase('applied')
     },
     undo() {
       checkRoot()
-      if (!undo) throw Error('Nothing to undo')
-      commit(root, undo.changes)
-      cleanup(undo.dirs)
-      undo = undefined
+      store.check()
+      const record = store.current
+      if (!record) throw Error('Nothing to undo')
+      const pending = record.changes.filter((change) => {
+        if (matches(root, change)) return true
+        if (record.phase !== 'applied' && matches(root, { ...change, from: change.to }))
+          return false
+        throw new RecoveryConflict(change.path)
+      })
+      store.phase('undoing')
+      commit(root, pending)
+      cleanup(record.dirs.map((dir) => join(root, dir)))
+      finish()
+    },
+    keep() {
+      checkRoot()
+      finish()
     },
   }
 }

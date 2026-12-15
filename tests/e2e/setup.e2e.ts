@@ -122,7 +122,7 @@ test('plans a multilingual application without loading configuration or writing 
   }
 })
 
-test('reviews a layout diff and explicitly applies and undoes configuration changes', async ({
+test('recovers setup after a CLI restart and protects edits and newer changes', async ({
   page,
 }) => {
   const cwd = mkdtempSync(join(tmpdir(), 'studio-apply-'))
@@ -136,12 +136,14 @@ test('reviews a layout diff and explicitly applies and undoes configuration chan
   )
   writeFileSync(join(cwd, 'tsconfig.json'), '{}')
   const before = readdirSync(cwd, { recursive: true })
-  const child = spawn(
-    process.execPath,
-    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
-    { cwd },
-  )
-  const exit = once(child, 'exit')
+  const home = mkdtempSync(join(tmpdir(), 'studio-home-'))
+  const start = () =>
+    spawn(process.execPath, [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'], {
+      cwd,
+      env: { ...process.env, HOME: home, USERPROFILE: home },
+    })
+  let child = start()
+  let exit = once(child, 'exit')
   try {
     const [data] = await once(child.stdout, 'data')
     const url = String(data).trim().split(' ').at(-1)!
@@ -157,14 +159,47 @@ test('reviews a layout diff and explicitly applies and undoes configuration chan
     await page.getByRole('button', { name: 'Apply changes' }).click()
     await expect(page.getByRole('button', { name: 'Undo changes' })).toBeVisible()
     expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toContain('NextIntlClientProvider')
+    child.kill('SIGTERM')
+    await exit
+    child = start()
+    exit = once(child, 'exit')
+    const [restarted] = await once(child.stdout, 'data')
+    await page.goto(String(restarted).trim().split(' ').at(-1)!)
+    await expect(page.getByRole('heading', { name: 'Previous setup found' })).toBeVisible()
+    await expect(page.getByText('shared/i18n/pl.json', { exact: true })).toBeVisible()
+    const catalog = join(cwd, 'shared/i18n/pl.json')
+    writeFileSync(catalog, '{"label":"Zapisz"}')
+    await page.getByRole('button', { name: 'Undo changes' }).click()
+    await expect(page.getByRole('status')).toContainText('shared/i18n/pl.json')
+    expect(readFileSync(catalog, 'utf8')).toContain('Zapisz')
+    writeFileSync(catalog, '{}\n')
+    const stale = await page.context().newPage()
+    await stale.goto(page.url())
+    await stale.getByRole('button', { name: 'Undo changes' }).waitFor()
     await page.reload()
     await page.getByRole('button', { name: 'Undo changes' }).click()
     await expect(page.getByText('Changes undone.')).toBeVisible()
     expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toBe(layout)
     expect(readdirSync(cwd, { recursive: true })).toEqual(before)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await page.getByRole('button', { name: 'Apply changes' }).click()
+    await page.getByRole('button', { name: 'Undo changes' }).waitFor()
+    await stale.getByRole('button', { name: 'Undo changes' }).click()
+    await expect(
+      stale.getByText('The setup has changed. Reload this page before continuing.'),
+    ).toBeVisible()
+    await stale.close()
+    await page.getByRole('button', { name: 'Keep changes' }).click()
+    await page.getByRole('button', { name: 'Forget undo history' }).click()
+    await expect(page.getByText('Changes kept.')).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+    expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toContain('NextIntlClientProvider')
   } finally {
     child.kill('SIGTERM')
     await exit
+    rmSync(home, { recursive: true, force: true })
     rmSync(cwd, { recursive: true, force: true })
   }
 })

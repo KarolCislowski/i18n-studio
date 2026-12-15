@@ -3,6 +3,7 @@ import { Languages, ArrowRight, ArrowLeft, Check, ShieldCheck } from 'lucide-rea
 import type { ProjectReport } from '../../../server/setup/analyze'
 import ProjectSummary from './ProjectSummary'
 import Preferences from './Preferences'
+import RecoveryActions from './RecoveryActions'
 import Review from './Review'
 import { canApply, integrationPlan } from './integrationPlan'
 import { parseLanguages } from './languages'
@@ -11,11 +12,21 @@ import './setup.css'
 
 const steps = ['Project', 'Languages', 'Review'] as const
 export default function SetupWizard({
-  report,
+  report: initial,
 }: {
-  report: ProjectReport & { token: string; applied: boolean }
+  report: ProjectReport & {
+    token: string
+    revision: string
+    applied: boolean
+    interrupted: boolean
+    paths: string[]
+  }
 }) {
-  const [applied, setApplied] = useState(report.applied)
+  const [report, setReport] = useState<ProjectReport>(initial)
+  const [revision, setRevision] = useState(initial.revision)
+  const [paths, setPaths] = useState(initial.paths)
+  const [restored, setRestored] = useState(initial.applied)
+  const applied = paths.length > 0
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [step, setStep] = useState(0)
@@ -35,28 +46,55 @@ export default function SetupWizard({
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
   const plan = { sourceLocale: locales[0] ?? '', defaultLocale, locales, strategy }
-  async function change() {
+  async function change(action: 'apply' | 'undo' | 'keep') {
     setBusy(true)
     setMessage('')
     try {
-      const response = await fetch(applied ? '/api/setup/undo' : '/api/setup/apply', {
+      const response = await fetch('/api/setup/' + action, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Studio-Session': report.token },
-        body: JSON.stringify(applied ? {} : { locales, defaultLocale, strategy }),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Studio-Session': initial.token,
+          'X-Studio-Revision': revision,
+        },
+        body: JSON.stringify(
+          action === 'apply'
+            ? { locales, defaultLocale, strategy }
+            : { confirm: action === 'keep' },
+        ),
       })
+      if (response.status === 412) {
+        setMessage('The setup has changed. Reload this page before continuing.')
+        return
+      }
       if (!response.ok) {
+        if (response.status === 409) {
+          const { conflict } = await response.json()
+          if (conflict) {
+            setMessage(
+              `Undo stopped before writing. Check ${conflict} for edits or missing content. Restore its expected contents to retry, or keep the current files.`,
+            )
+            return
+          }
+        }
         setMessage(
-          applied
-            ? 'Could not undo changes. Check for edits to the affected files before trying again.'
-            : 'Could not apply changes. Check the project and restart the wizard to refresh the preview.',
+          action === 'keep'
+            ? 'Could not clear the recovery record. Restart the wizard.'
+            : applied
+              ? 'Could not undo changes. Check for edits to the affected files before trying again.'
+              : 'Could not apply changes. Check the project and restart the wizard to refresh the preview.',
         )
         return
       }
       if (applied) {
         setStep(0)
-        setMessage('Changes undone.')
+        setMessage(action === 'undo' ? 'Changes undone.' : 'Changes kept.')
       }
-      setApplied(!applied)
+      const result = await response.json()
+      setRestored(false)
+      setRevision(result.revision)
+      setPaths(result.paths)
+      setReport(result.report)
     } catch {
       setMessage('Connection lost. Reload this page and check the project files.')
     } finally {
@@ -95,7 +133,7 @@ export default function SetupWizard({
           <div className="local">
             <ShieldCheck />
             <strong>Local setup</strong>
-            <p>Choose Apply changes to write files. Keep this session running to undo.</p>
+            <p>Run init again in this project to recover changes after a restart.</p>
           </div>
         </aside>
         <form
@@ -108,15 +146,18 @@ export default function SetupWizard({
           {applied ? (
             <>
               <h1 ref={heading} tabIndex={-1}>
-                Changes applied
+                {restored
+                  ? initial.interrupted
+                    ? 'Setup interrupted'
+                    : 'Previous setup found'
+                  : 'Changes applied'}
               </h1>
-              <p>
-                Configuration files were saved. Restart your Next.js server to try them. Undo is
-                available until this wizard process stops or a changed file is edited.
-              </p>
-              <button type="button" disabled={busy} onClick={change}>
-                Undo changes
-              </button>
+              <RecoveryActions
+                paths={paths}
+                busy={busy}
+                interrupted={restored && initial.interrupted}
+                onChange={change}
+              />
             </>
           ) : (
             <>
@@ -168,7 +209,12 @@ export default function SetupWizard({
                   </button>
                 )}
                 {step === 2 && canApply(report, integrationPlan(report, plan).files) && (
-                  <button className="primary" type="button" disabled={busy} onClick={change}>
+                  <button
+                    className="primary"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => change('apply')}
+                  >
                     Apply changes
                   </button>
                 )}

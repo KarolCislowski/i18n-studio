@@ -1,0 +1,61 @@
+import { useState } from 'react'
+
+type Props = {
+  paths: string[]
+  interrupted: boolean
+  busy: boolean
+  onChange: (action: 'undo' | 'keep') => void
+}
+
+export default function RecoveryActions({ paths, interrupted, busy, onChange }: Props) {
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <>
+      <p>
+        {interrupted
+          ? 'A previous operation stopped before it finished. Undo restores the original state of the files below.'
+          : 'Restart Next.js to try the configuration. Undo restores the original files and removes the files created by the wizard.'}
+      </p>
+      <ul className="recovery-files">
+        {paths.map((path) => (
+          <li key={path}>
+            <code>{path}</code>
+          </li>
+        ))}
+      </ul>
+      <p>
+        Undo stops if it finds later edits. You can reopen this wizard on the same computer to
+        decide later.
+      </p>
+      {confirm ? (
+        <>
+          <p role="alert">
+            This removes the recovery record permanently. All project files will stay as they are.
+          </p>
+          <footer>
+            <button type="button" disabled={busy} onClick={() => setConfirm(false)}>
+              Cancel
+            </button>
+            <button type="button" disabled={busy} onClick={() => onChange('keep')}>
+              Forget undo history
+            </button>
+          </footer>
+        </>
+      ) : (
+        <footer>
+          <button type="button" disabled={busy} onClick={() => onChange('undo')}>
+            Undo changes
+          </button>
+          <button
+            className="primary"
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirm(true)}
+          >
+            Keep changes
+          </button>
+        </footer>
+      )}
+    </>
+  )
+}
