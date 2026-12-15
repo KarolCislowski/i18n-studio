@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { previewForms, type Samples } from '@i18n-studio/core'
-import { VariantSample } from '../../shared/variant-editor'
+import { FormExamples, VariantSample } from '../../shared/variant-editor'
 
 type Props = { source: string; locale: string; pending: boolean }
 
@@ -43,6 +43,7 @@ export function MergedPreview({ source, locale, pending }: Props) {
           </div>
         )}
       </div>
+      <FormExamples source={source} locale={locale} />
     </div>
   )
 }

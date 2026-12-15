@@ -108,6 +108,8 @@ The result follows file order, inserting new draft selectors before `other`. The
 
 The comparison dialog derives sample controls from the active ICU branches of the merged source. Exact selectors take precedence over locale rules, which use the count minus the plural offset. IntlMessageFormat renders the result in the editing locale. Branches that need additional values or application renderers show an unavailable state. Invalid or non-variant sources hide the preview. Sample state lives in the dialog and never enters the merge result, catalog or preview bridge.
 
+The inspector and comparison dialog share a read-only table of examples derived from the current source and editing locale. Core traverses a single root variant in source order and follows options that contain a single nested variant. Each plural uses explicit counts and a bounded set of representative inputs with the same selector rules as the interactive preview. Each path reuses its parent argument values. A missing sample does not prove a branch is unreachable. The table distinguishes missing samples, formatting failures and empty output.
+
 ### Embedded sample text
 
 The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.

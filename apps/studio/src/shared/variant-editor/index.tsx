@@ -1,3 +1,4 @@
+import { FormExamples } from './FormExamples'
 import { VariantSample } from './VariantSample'
 import SamplePreview, { type SampleProps } from '../SamplePreview'
 import { insertAtSelection } from '../insertAtSelection'
@@ -5,7 +6,7 @@ import './variant.css'
 import { useRef, useState } from 'react'
 import { validOption, type VariantMessage } from '@i18n-studio/core'
 
-export { VariantSample }
+export { VariantSample, FormExamples }
 
 type Props = SampleProps & {
   message: VariantMessage
@@ -13,7 +14,13 @@ type Props = SampleProps & {
   onChange: (source: string) => void
 }
 
-export default function VariantEditor({ showSample, message, locale, onChange }: Props) {
+export default function VariantEditor({
+  showSample,
+  message,
+  locale,
+  onChange,
+  source,
+}: Props & { source?: string }) {
   const [sample, setSample] = useState(message.kind === 'select' ? 'other' : '1')
   const count = Number(sample)
   const preview =
@@ -39,6 +46,7 @@ export default function VariantEditor({ showSample, message, locale, onChange }:
         </div>
       </div>
       {showSample && <SamplePreview showSample={showSample} text={preview?.text ?? null} />}
+      {source && <FormExamples source={source} locale={locale} />}
       <p>
         {message.kind === 'select'
           ? 'Default is used for any unlisted value.'

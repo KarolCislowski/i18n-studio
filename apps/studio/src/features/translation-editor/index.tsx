@@ -18,7 +18,7 @@ import {
   readInterpolation,
   type Samples,
 } from '@i18n-studio/core'
-import VariantEditor, { variantLabels } from '../../shared/variant-editor'
+import VariantEditor, { FormExamples, variantLabels } from '../../shared/variant-editor'
 import './editor.css'
 
 type Props = SampleProps & {
@@ -190,24 +190,28 @@ export default function TranslationEditor({
                 </>
               ) : variant && !sourceMode ? (
                 <VariantEditor
+                  source={draft}
                   showSample={saving ? undefined : showSample}
                   message={variant}
                   locale={locale}
                   onChange={change}
                 />
               ) : (
-                <label>
-                  Translation
-                  <textarea
-                    lang={locale}
-                    rows={variant ? 7 : 3}
-                    value={draft}
-                    onChange={(event) => {
-                      setSourceMode(true)
-                      change(event.target.value)
-                    }}
-                  />
-                </label>
+                <>
+                  <label>
+                    Translation
+                    <textarea
+                      lang={locale}
+                      rows={variant ? 7 : 3}
+                      value={draft}
+                      onChange={(event) => {
+                        setSourceMode(true)
+                        change(event.target.value)
+                      }}
+                    />
+                  </label>
+                  <FormExamples source={draft} locale={locale} />{' '}
+                </>
               )}
             </fieldset>
             {richError && <p role="alert">{richError}</p>}

@@ -88,7 +88,7 @@ History covers successful inspector edits in the current Studio tab. Reloading o
 4. Choose **Apply to editor** to review the result without writing to disk. Applying the unchanged file version clears the draft.
 5. Choose **Save changes** to write the merged translation. If the file changed again, compare the new version before saving.
 
-Use **Merged preview** to check the formatted result in the editing language. Try a preset such as **1**, **2**, **5** or **22**, enter a number or choose a select option. The preview shows the matching selector and updates as you resolve conflicts. Unresolved forms use your draft. Samples stay in the dialog and never change the translation or application preview.
+Use **Merged preview** to check the formatted result in the editing language. Try a preset such as **1**, **2**, **5** or **22**, enter a number or choose a select option. The preview shows the matching selector and updates as you resolve conflicts. Unresolved forms use your draft. Samples stay in the dialog and never change the translation or application preview. **All forms** updates as you resolve conflicts or edit the merged ICU source.
 
 Automatic merging supports a single `plural`, `selectordinal` or `select` expression with the same argument, type and offset across all three versions. Other messages use manual comparison.
 
@@ -239,6 +239,8 @@ Select a key containing a cardinal plural such as `{count, plural, =0 {Empty} on
 Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors.
 
 Edit a branch under **Plural forms** or switch to **ICU source** to edit the same draft. Use `#` for the formatted count. Missing locale categories can be added from the fallback text. **Save changes** writes only the selected editing language. Messages with surrounding text, nested arguments, tags or offsets use the source editor.
+
+Expand **All forms** in the inspector to review the current draft in the editing language. Each declared plural, ordinal or select option gets a row. For example, Polish examples can include `1 książka`, `2 książki`, `5 książek` and `1,5 książki` at the same time. Changing the preview count leaves these examples in place. **No example found** means none of the sample inputs selected that form, which can happen when an exact match like `=1` takes precedence. **Preview unavailable** means the example could not be formatted, for instance because it needs another variable.
 
 ## Complete a key
 

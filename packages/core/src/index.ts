@@ -23,4 +23,5 @@ export {
 } from './features/messages/richText.js'
 export { diffMessage, type DiffPart } from './features/messages/diff.js'
 export { mergeForms, type FormChoice, type FormConflict } from './features/messages/mergeForms.js'
+export { formExamples } from './features/messages/formExamples.js'
 export { previewForms } from './features/messages/previewForms.js'

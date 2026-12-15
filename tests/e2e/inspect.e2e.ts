@@ -1923,6 +1923,10 @@ test('merges separate plural edits and resolves each overlapping form before sav
     await save.click()
     await compare.click()
     await expect(result).toHaveValue(/one \{# artykuł\} few \{# książki\}/)
+    const all = preview.getByRole('table', { name: 'All forms' })
+    await expect(all.getByRole('cell', { name: '1 artykuł', exact: true })).toBeVisible()
+    await expect(all.getByRole('cell', { name: '2 książki', exact: true })).toBeVisible()
+    await expect(all.getByRole('cell', { name: '1,5 produktu', exact: true })).toBeVisible()
     await expect(formatted).toHaveText('1 artykuł')
     await sample(0)
     await expect(formatted).toHaveText('Brak produktów')
@@ -1952,6 +1956,8 @@ test('merges separate plural edits and resolves each overlapping form before sav
     await expect(preview).toContainText('Unresolved forms use your draft')
     await dialog.getByRole('radio', { name: 'File version for one' }).check()
     await expect(formatted).toHaveText('1 zeszyt')
+    await expect(all).toContainText('1 zeszyt')
+    await expect(all).toContainText('5 zeszytów')
     await expect(apply).toBeDisabled()
     await dialog.getByRole('button', { name: 'Use draft' }).click()
     await expect(apply).toBeEnabled()
@@ -1967,7 +1973,10 @@ test('merges separate plural edits and resolves each overlapping form before sav
     await expect(formatted).toHaveText('12 zeszytów')
     await result.fill('{broken')
     await expect(formatted).toHaveCount(0)
+    await expect(all).toHaveCount(0)
     await result.fill('{status, select, paid {Zapłacono} other {Oczekiwanie}}')
+    await expect(all).toContainText('Zapłacono')
+    await expect(all).toContainText('Oczekiwanie')
     await preview.getByRole('combobox', { name: 'Preview option' }).selectOption('paid')
     await expect(formatted).toHaveText('Zapłacono')
     await dialog.getByRole('button', { name: 'Resume form merge' }).click()
@@ -1980,4 +1989,44 @@ test('merges separate plural edits and resolves each overlapping form before sav
   } finally {
     writeFileSync(path, before)
   }
+})
+
+test('shows all forms together in the inspector while keeping the active sample independent', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  await page.getByRole('button', { name: 'views.checkout.itemCount', exact: true }).click()
+  await panel.getByRole('combobox', { name: 'Editing language' }).selectOption('pl')
+  const all = panel.getByRole('table', { name: 'All forms' })
+  await expect(all).toBeVisible()
+  await expect(all.getByRole('cell')).toHaveText([
+    'Brak produktów',
+    '1 produkt',
+    '2 produkty',
+    '5 produktów',
+    '1,5 produktu',
+  ])
+  await panel.getByRole('spinbutton', { name: 'Preview count' }).fill('22')
+  await panel.getByRole('textbox', { name: 'one form', exact: true }).fill('# książka')
+  await expect(all).toContainText('1 książka')
+  await expect(panel.getByRole('group', { name: 'Formatted message' })).toHaveText('22 produkty')
+  await expect(frame.getByText('1 vara', { exact: true })).toBeVisible()
+  await panel.getByRole('button', { name: 'Remove =0 form' }).click()
+  await expect(all.getByRole('cell')).toHaveCount(4)
+  await expect(all).not.toContainText('Brak produktów')
+  await page.getByRole('button', { name: 'views.checkout.paymentStatus', exact: true }).click()
+  await expect(all.getByRole('cell')).toHaveText([
+    'Väntar på betalning',
+    'Betald',
+    'Betalningen misslyckades',
+    'Okänd betalningsstatus',
+  ])
+  await page.getByRole('button', { name: 'views.checkout.deliveryDay', exact: true }).click()
+  await expect(all.getByRole('cell')).toHaveText([
+    'Leverans den 1:a dagen',
+    'Leverans den 5:e dagen',
+  ])
+  await page.setViewportSize({ width: 375, height: 740 })
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
