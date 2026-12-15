@@ -1,3 +1,4 @@
+import { optionRanges } from './optionRanges.js'
 import { parse, TYPE, type MessageFormatElement } from '@formatjs/icu-messageformat-parser'
 
 export type DiffPart = { text: string; changed: boolean }
@@ -29,18 +30,7 @@ function streams(source: string, segmenter: Intl.Segmenter, elements: MessageFor
         const occurrence = occurrences.get(argument) ?? 0
         occurrences.set(argument, occurrence + 1)
         const id = argument + '/' + occurrence
-        const options = Object.entries(node.options)
-          .map(([name, option]) => {
-            if (!option.location) throw new Error('Missing option location.')
-            const { start, end } = option.location
-            return {
-              name,
-              start: source.lastIndexOf(name, start.offset),
-              end: end.offset,
-              children: option.value,
-            }
-          })
-          .sort((a, b) => a.start - b.start)
+        const options = optionRanges(source, node)
         const first = options[0]
         if (!first) continue
         emit(first.start)

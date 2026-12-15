@@ -1,5 +1,7 @@
+import { mergeForms, type FormChoice } from '@i18n-studio/core'
+import { FormChoices } from './FormChoices'
 import { useMessageDiff } from './MessageDiff'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { requestEntry, type Entry } from '../../shared/catalog'
 import { languageName } from '../../shared/languages'
@@ -20,7 +22,18 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const diff = useMessageDiff(current?.value ?? draft, draft, locale)
-  const [result, setResult] = useState(draft)
+  const [manual, setManual] = useState<string>()
+  const [choices, setChoices] = useState(() => new Map<string, FormChoice>())
+  const merge = useMemo(
+    () =>
+      current && current.value !== original && current.value !== draft
+        ? mergeForms(original, current.value, draft, choices)
+        : null,
+    [current, original, draft, choices],
+  )
+  const result = manual ?? merge?.value ?? draft
+  const pending = manual === undefined && merge?.conflicts.some(({ id }) => !choices.has(id))
+
   useEffect(() => {
     ref.current?.showModal()
   }, [])
@@ -56,7 +69,7 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
               <div role="group" aria-label="File version" lang={locale} dir="auto">
                 {diff.before}
               </div>
-              <button type="button" onClick={() => setResult(current.value)}>
+              <button type="button" onClick={() => setManual(current.value)}>
                 Use file version
               </button>
             </div>
@@ -65,25 +78,41 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
               <div role="group" aria-label="Your draft" lang={locale} dir="auto">
                 {diff.after}
               </div>
-              <button type="button" onClick={() => setResult(draft)}>
+              <button type="button" onClick={() => setManual(draft)}>
                 Use draft
               </button>
             </div>
           </div>
+          {merge &&
+            (manual === undefined ? (
+              <FormChoices
+                locale={locale}
+                conflicts={merge.conflicts}
+                choices={choices}
+                onChoose={(id, side) => setChoices((previous) => new Map(previous).set(id, side))}
+              />
+            ) : (
+              <button className="resume-merge" type="button" onClick={() => setManual(undefined)}>
+                Resume form merge
+              </button>
+            ))}
           <label>
             Merged translation
             <textarea
               lang={locale}
               dir="auto"
               rows={4}
+              readOnly={pending}
               value={result}
-              onChange={(event) => setResult(event.target.value)}
+              onChange={(event) => setManual(event.target.value)}
             />
           </label>
           <p className="conflict-note">
-            {result === current.value
-              ? 'Applying the file version clears this draft.'
-              : 'Review the result in the editor before saving.'}
+            {pending
+              ? 'Choose the remaining forms before applying the result.'
+              : result === current.value
+                ? 'Applying the file version clears this draft.'
+                : 'Review the result in the editor before saving.'}
           </p>
         </>
       ) : error ? (
@@ -107,7 +136,12 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
           Cancel
         </button>
         {current && (
-          <button type="button" className="apply" onClick={() => onApply(current, result)}>
+          <button
+            type="button"
+            className="apply"
+            disabled={pending}
+            onClick={() => onApply(current, result)}
+          >
             Apply to editor
           </button>
         )}

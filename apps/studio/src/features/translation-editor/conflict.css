@@ -75,3 +75,54 @@ dialog.conflict {
   background: #fff1f1;
   color: #a72936;
 }
+.form-choices {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.form-choices strong {
+  color: var(--purple);
+}
+.conflict .form-choices fieldset {
+  min-inline-size: 0;
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+}
+.form-choices legend {
+  padding: 0 0 4px;
+  font-weight: 650;
+}
+.form-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+}
+.form-options label {
+  margin: 0;
+  padding: 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.form-options label:has(:checked) {
+  background: var(--tint);
+  border-color: var(--purple);
+}
+.form-options input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--purple);
+}
+.form-options :is(em, [lang]) {
+  grid-column: 2;
+  white-space: pre-wrap;
+  font-weight: 400;
+}
+.conflict .resume-merge {
+  margin-top: 10px;
+  background: var(--tint);
+  color: var(--purple);
+  font-weight: 600;
+}

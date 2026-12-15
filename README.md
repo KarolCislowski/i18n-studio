@@ -46,9 +46,12 @@ History covers successful inspector edits in the current Studio tab. Reloading o
 ### Resolve a translation conflict
 
 1. Choose **Compare versions** to load the latest value from the file alongside your draft. Both versions show the ICU source. Strikethrough marks removals from the file version and underlining marks additions in your draft.
-2. Edit **Merged translation**. **Use file version** and **Use draft** replace the result with the selected text. **Cancel** leaves the original draft intact.
-3. Choose **Apply to editor** to review the result without writing to disk. Applying the unchanged file version clears the draft.
-4. Choose **Save changes** to write the merged translation. If the file changed again, compare the new version before saving.
+2. For compatible ICU forms, Studio combines independent changes. For example, it keeps a file edit to `one` and your edit to `few`. Choose **File version** or **Your draft** for each form changed differently on both sides. A removed form is distinct from an empty one.
+3. Review **Merged translation**. **Use file version** and **Use draft** replace the entire result. **Resume form merge** returns to your form choices and drops manual edits to the result. **Cancel** leaves the original draft intact.
+4. Choose **Apply to editor** to review the result without writing to disk. Applying the unchanged file version clears the draft.
+5. Choose **Save changes** to write the merged translation. If the file changed again, compare the new version before saving.
+
+Automatic merging supports a single `plural`, `selectordinal` or `select` expression with the same argument, type and offset across all three versions. Other messages use manual comparison.
 
 To abandon your draft immediately, choose **Discard draft and reload**.
 

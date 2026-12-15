@@ -100,6 +100,12 @@ Core uses ICU source locations to compare plural, ordinal and select options by 
 
 Each comparison uses locale-aware word segmentation and a longest common subsequence after trimming shared ends. When the remaining token counts multiply to more than 250,000, Studio marks the unmatched middle as a single replacement to bound memory use. History compares the selected version with the current saved value. Conflict review compares the file with the local draft. The UI renders source fragments as React text inside deletion and insertion elements. Merge and restore actions always use the original strings.
 
+### Merging ICU forms
+
+Studio compares the original signed value, the current file value and the local draft. For a single matching ICU variant, it merges selectors independently. A change on one side wins when the other side matches the original. Identical edits need no decision. A deletion and a competing edit require a choice. Nested variants follow the same rules when they occupy a whole form. Otherwise a conflicting form is presented as a single choice.
+
+The result follows file order, inserting new draft selectors before `other`. The inspector requires all conflicting forms to be resolved before applying the proposed merge. Choosing a whole version switches to manual editing. Applying the result only updates the draft and its baseline. The next explicit save still checks the reviewed revision.
+
 ### Embedded sample text
 
 The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.
