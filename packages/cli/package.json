@@ -16,6 +16,7 @@
   "exports": {
     ".": "./dist/config.js",
     "./bridge": "./dist/bridge.js",
+    "./pseudo": "./dist/pseudo.js",
     "./next": "./dist/next.js",
     "./client": "./dist/client.js",
     "./inspection.css": "./dist/inspection.css",
@@ -32,6 +33,8 @@
     "typescript": ">=5.4"
   },
   "devDependencies": {
+    "@i18n-studio/core": "workspace:*",
+    "vite": "^8",
     "@i18n-studio/studio": "workspace:*",
     "next": "^16",
     "react": "^19",

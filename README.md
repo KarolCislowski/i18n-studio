@@ -29,6 +29,22 @@ If the application blocks embedding, choose **Open externally**. Studio connects
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
 
+## Test layouts with pseudolocalization
+
+Use the **Original text** menu in the embedded preview toolbar. Switching modes reloads the route and keeps the selected translation draft. Local application state can reset on reload. Choose **Original text** to turn the test off.
+
+| Mode          | Effect                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Accented      | Replace basic Latin letters in translated text with accented characters.                                                        |
+| Longer text   | Add about 50% padding to each word to expose clipping and wrapping.                                                             |
+| Show keys     | Replace each translated label with its full catalog path.                                                                       |
+| Mark missing  | Show paths such as `⟦ui.common.pay⟧` for blank or absent entries in the active language, using keys from all supplied catalogs. |
+| Right to left | Set the preview container direction to RTL while retaining the current language.                                                |
+
+The accent and length modes preserve ICU arguments, tags and variant rules. Hardcoded text stays unchanged. The inspector reads original catalogs and saves only explicit edits. These tests are scoped to the embedded route. They do not set a pseudolocalization cookie.
+
+Try **Accented** in Checkout. Both payment buttons change while **99 SEK** and **Free shipping** stay unchanged. Choose **Show keys** to distinguish the two payment keys. The [integration guide](packages/cli/README.md#test-layouts-with-pseudolocalization) explains how to enable these modes for another app.
+
 ## Review translation diagnostics
 
 Open **Diagnostics** under **Translations** to review saved catalogs. The count represents affected key and language pairs. Use **Search keys** to narrow the list. Select a result to edit its language without switching the application preview. Missing translations open **Add translation**. Saving or creating a translation updates the list. Use **Refresh translations** after external file changes.

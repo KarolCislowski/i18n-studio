@@ -4,6 +4,7 @@ export type LanguageState = {
   type: 'i18n:language'
   mode: Locale | 'profile'
   profileLocale: Locale
+  pseudolocalization?: boolean
 }
 
 export function isLanguageState(data: unknown): data is LanguageState {
@@ -12,6 +13,7 @@ export function isLanguageState(data: unknown): data is LanguageState {
     data !== null &&
     'type' in data &&
     data.type === 'i18n:language' &&
+    (!('pseudolocalization' in data) || typeof data.pseudolocalization === 'boolean') &&
     'mode' in data &&
     (data.mode === 'profile' || (typeof data.mode === 'string' && locales.includes(data.mode))) &&
     'profileLocale' in data &&

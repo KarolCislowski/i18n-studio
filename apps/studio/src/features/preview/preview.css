@@ -1,0 +1,16 @@
+.toolbar:has(.pseudo-mode) {
+  flex-wrap: wrap;
+}
+.toolbar .pseudo-mode {
+  font: 500 12px system-ui;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px;
+  max-width: 100%;
+}
+.toolbar .pseudo-mode:has(option:not([value='off']):checked) {
+  background: var(--tint);
+  color: var(--purple);
+}

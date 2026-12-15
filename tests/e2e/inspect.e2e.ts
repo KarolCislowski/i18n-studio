@@ -923,3 +923,71 @@ test('creates select and ordinal templates with separate drafts', async ({ page 
     writeFileSync(file, before)
   }
 })
+
+test('pseudolocalizes the embedded route while keeping original catalogs and drafts', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const mode = page.getByRole('combobox', { name: 'Pseudolocalization' })
+  const title = frame.getByRole('heading')
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  await page.getByRole('button', { name: 'views.checkout.title' }).click()
+  const editor = inspector.getByRole('textbox', { name: 'Translation' })
+  await expect(editor).toHaveValue('Din varukorg')
+  await mode.selectOption('accent', { timeout: 2000 })
+  await expect(title).toHaveText('Ďïñ ṽåŕüķøŕğ')
+  await expect(frame.getByRole('button', { name: 'Ɓéţåļå' })).toHaveCount(2)
+  await expect(frame.getByText('99 SEK', { exact: true })).toBeVisible()
+  await expect(editor).toHaveValue('Din varukorg')
+  await editor.fill('Local draft')
+  await mode.selectOption('expand')
+  await expect(title).toHaveText(/.{16,}/)
+  await mode.selectOption('keys')
+  await expect(title).toHaveText('views.checkout.title')
+  await expect(frame.getByText('ui.common.pay', { exact: true })).toBeVisible()
+  await expect(editor).toHaveValue('Local draft')
+  await mode.selectOption('rtl')
+  await expect(frame.getByRole('main')).toHaveCSS('direction', 'rtl')
+  await expect(title).toHaveText('Din varukorg')
+  await mode.selectOption('off')
+  await expect(frame.getByRole('main')).toHaveCSS('direction', 'ltr')
+  await expect(editor).toHaveValue('Local draft')
+  await mode.selectOption('keys')
+  await expect(title).toHaveText('views.checkout.title')
+  await page.getByRole('button', { name: 'Empty cart' }).click()
+  await expect(title).toHaveText('views.checkout.empty')
+  await mode.selectOption('off')
+  await expect(title).toHaveText('Din varukorg är tom')
+})
+
+test('marks only absent or blank messages in the active locale and keeps other tabs original', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/pl.json'
+  const before = readFileSync(file, 'utf8')
+  const messages = JSON.parse(before)
+  delete messages.ui.common.pay
+  messages.views.checkout.title = ' '
+  try {
+    writeFileSync(file, JSON.stringify(messages))
+    const frame = await openCheckout(page)
+    await page.getByRole('combobox', { name: 'Pseudolocalization' }).selectOption('missing')
+    await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+    await expect(frame.getByRole('heading')).toHaveText('⟦views.checkout.title⟧')
+    await expect(frame.getByRole('button', { name: '⟦ui.common.pay⟧' })).toBeVisible()
+    await expect(frame.getByRole('button', { name: 'Zapłać' })).toBeVisible()
+    const second = await page.context().newPage()
+    try {
+      await second.goto('http://localhost:3011/checkout')
+      await expect(second.getByRole('heading')).toHaveText('')
+    } finally {
+      await second.close()
+    }
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    await frame.getByRole('button', { name: '⟦ui.common.pay⟧' }).click()
+    await expect(page.getByRole('button', { name: 'Add Polish translation' })).toBeVisible()
+    expect(readFileSync(file, 'utf8')).toBe(JSON.stringify(messages))
+  } finally {
+    writeFileSync(file, before)
+  }
+})

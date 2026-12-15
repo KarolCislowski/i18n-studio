@@ -30,6 +30,12 @@ The explorer derives diagnostics from the merged catalog rows. Each row is check
 
 Issue navigation targets the affected catalog without requesting a language change from the frame. The inspector can offer insertion controls from a simple reference message. Diagnostics are advisory and use saved values. They do not replace the catalog server’s validation or revision checks.
 
+## Pseudolocalization
+
+The Next.js integration opts in with the `pseudolocalization` capability in the language handshake. The toolbar requests an embedded route using the reserved `__i18nStudio` query parameter and preserves the existing query and fragment. Opening externally uses the original URL. The playground applies RTL to the checkout container and loads `i18n-studio/pseudo` only inside the Studio development branch.
+
+Core transforms a copy of the active catalog before formatting. The parser identifies literal ranges, which are sorted by source offset to preserve numeric select keys, quoting, argument styles, tags and branches. The keys and missing modes walk the union of supplied catalogs. The server and client receive the same transformed messages. Inspection uses the original catalogs. Vite bundles the core transformer and FormatJS parser into the standalone CLI helper so consumers need no workspace dependencies.
+
 ## Language preview
 
 Checkout announces its profile locale and preview mode to Studio when the bridge mounts or the mode changes. Studio sends preview commands only to the active preview. Checkout verifies the parent or opener, origin and supported mode before setting a session cookie or removing it for profile mode.

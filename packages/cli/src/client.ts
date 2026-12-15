@@ -8,8 +8,9 @@ export function Inspection({
   mode,
   profileLocale,
   catalogs,
-}: Connection & { mode: string; profileLocale: string }) {
-  useLanguagePreview(origin, mode, profileLocale, catalogs)
+  pseudolocalization = false,
+}: Connection & { mode: string; profileLocale: string; pseudolocalization?: boolean }) {
+  useLanguagePreview(origin, mode, profileLocale, catalogs, pseudolocalization)
   useEffect(() => connectStudio({ origin, locale, catalogs }), [origin, locale, catalogs])
   return null
 }

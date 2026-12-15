@@ -7,21 +7,24 @@ const catalogs = { pl, sv }
 export default function Checkout({
   locale,
   empty = false,
+  messages = catalogs[locale],
+  rtl = false,
 }: {
   locale: keyof typeof catalogs
   empty?: boolean
+  messages?: typeof sv
+  rtl?: boolean
 }) {
-  const messages = catalogs[locale]
   const t = createTranslator({ locale, messages })
   if (empty) {
     return (
-      <main>
+      <main dir={rtl ? 'rtl' : undefined}>
         <h1>{t('views.checkout.empty')}</h1>
       </main>
     )
   }
   return (
-    <main>
+    <main dir={rtl ? 'rtl' : undefined}>
       <h1>{t('views.checkout.title')}</h1>
       <span>{t('views.checkout.itemCount', { count: 1 })}</span>
       <p>

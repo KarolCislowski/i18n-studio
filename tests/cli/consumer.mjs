@@ -41,6 +41,25 @@ test(
       ],
       { cwd: dir },
     )
+    execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import {previewCatalog} from 'i18n-studio/pseudo'
+      import assert from 'node:assert/strict'
+      const messages={title:'Hello {name}'}
+      assert.equal(previewCatalog(messages,[messages],'accent').title,'Ħéļļø {name}')`,
+      ],
+      {
+        cwd: dir,
+        env: {
+          ...process.env,
+          NODE_ENV: 'development',
+          I18N_STUDIO_ORIGIN: 'http://localhost:4400',
+        },
+      },
+    )
     const port = await getPort()
     const appPort = await getPort()
     const origin = 'http://localhost:' + port

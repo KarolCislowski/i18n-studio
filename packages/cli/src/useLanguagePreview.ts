@@ -8,6 +8,7 @@ export function useLanguagePreview(
   mode: PreviewMode,
   profileLocale: string,
   catalogs: Record<string, unknown>,
+  pseudolocalization: boolean,
 ) {
   const router = useRouter()
   useEffect(() => {
@@ -26,7 +27,7 @@ export function useLanguagePreview(
       router.refresh()
     }
     window.addEventListener('message', receive)
-    studio.postMessage({ type: 'i18n:language', mode, profileLocale }, origin)
+    studio.postMessage({ type: 'i18n:language', mode, profileLocale, pseudolocalization }, origin)
     return () => window.removeEventListener('message', receive)
-  }, [origin, mode, profileLocale, router, catalogs])
+  }, [origin, mode, profileLocale, router, catalogs, pseudolocalization])
 }

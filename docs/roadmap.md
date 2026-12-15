@@ -45,7 +45,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Diagnose missing translations and ICU differences across configured catalogs.
 - [x] Create and preview select options and ordinal forms.
 - [ ] Extend the message editor to more sample types.
-- [ ] Test layouts, formatting, accessible attributes and regional settings across isolated previews.
+- [x] Test layouts with accents, expansion, keys, missing labels and RTL direction.
+- [ ] Compare formatting, accessible attributes and regional settings across isolated previews.
 - [ ] Add translation memory, context, terminology and rich text workflows.
 
 ## Later exploration

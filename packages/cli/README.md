@@ -66,6 +66,43 @@ return (
 
 The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. The translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
 
+## Test layouts with pseudolocalization
+
+Use the **Original text** menu in the embedded preview toolbar. Switching modes reloads the route and keeps the selected translation draft. Local application state can reset on reload. Choose **Original text** to turn the test off.
+
+| Mode          | Effect                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Accented      | Replace basic Latin letters in translated text with accented characters.                                                        |
+| Longer text   | Add about 50% padding to each word to expose clipping and wrapping.                                                             |
+| Show keys     | Replace each translated label with its full catalog path.                                                                       |
+| Mark missing  | Show paths such as `⟦ui.common.pay⟧` for blank or absent entries in the active language, using keys from all supplied catalogs. |
+| Right to left | Set the preview container direction to RTL while retaining the current language.                                                |
+
+The accent and length modes preserve ICU arguments, tags and variant rules. Hardcoded text stays unchanged. The inspector reads original catalogs and saves only explicit edits. These tests are scoped to the embedded route. They do not set a pseudolocalization cookie.
+
+Enable this control only on routes that support it. In a Next.js Server Component, read the query parameter inside the Studio development guard and pass the resulting catalog to the server and client translators. Pass the original catalogs to `Inspection` with the `pseudolocalization` prop.
+
+```tsx
+const messages = catalogs[locale]
+if (process.env.NODE_ENV !== 'development' || !origin) {
+  return <Checkout locale={locale} messages={messages} />
+}
+const { __i18nStudio: preview } = await searchParams
+const { previewCatalog } = await import('i18n-studio/pseudo')
+const { Inspection } = await import('i18n-studio/client')
+return (
+  <div dir={preview === 'rtl' ? 'rtl' : undefined}>
+    <Checkout
+      locale={locale}
+      messages={previewCatalog(messages, Object.values(catalogs), preview)}
+    />
+    <Inspection pseudolocalization {...{ origin, locale, mode, profileLocale, catalogs }} />
+  </div>
+)
+```
+
+The optional server helper ships with its ICU parser. Unknown or repeated mode parameters leave messages unchanged. Missing-key detection is limited to keys present in at least one supplied catalog.
+
 ## Review translation diagnostics
 
 Open **Diagnostics** under **Translations** to review saved catalogs. The count represents affected key and language pairs. Use **Search keys** to narrow the list. Select a result to edit its language without switching the application preview. Missing translations open **Add translation**. Saving or creating a translation updates the list. Use **Refresh translations** after external file changes.

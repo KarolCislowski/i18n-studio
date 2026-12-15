@@ -1,3 +1,4 @@
+import { previewUrl } from './pseudolocalization'
 import { isCandidate, type Candidate } from '../../shared/candidate'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isLanguageState, type LanguageState } from '../language-preview'
@@ -9,6 +10,7 @@ const origin = project.appOrigin
 
 export function usePreview(onStatic: (text: Candidate, locale: string) => void) {
   const [route, setRoute] = useState(project.views[0].path)
+  const [pseudo, setPseudo] = useState('off')
   const url = origin + route
   const frame = useRef<HTMLIFrameElement>(null)
   const pendingFocus = useRef<string | null>(null)
@@ -132,7 +134,12 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
   return {
     showSample: !detached && key && sampleKeys.includes(key) ? showSample : undefined,
     route,
-    url,
+    url: previewUrl(url, pseudo),
+    pseudo,
+    changePseudo(mode: string) {
+      setPseudo(mode)
+      open()
+    },
     frame,
     version,
     detached,

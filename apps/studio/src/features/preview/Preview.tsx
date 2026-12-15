@@ -1,3 +1,5 @@
+import { pseudoModes } from './pseudolocalization'
+import './preview.css'
 import {
   Monitor,
   Smartphone,
@@ -44,6 +46,22 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
           <Globe />
           {preview.route}
         </code>
+        {!preview.detached &&
+          (preview.language?.pseudolocalization || preview.pseudo !== 'off') && (
+            <select
+              className="pseudo-mode"
+              aria-label="Pseudolocalization"
+              title="Pseudolocalization"
+              value={preview.pseudo}
+              onChange={(event) => preview.changePseudo(event.target.value)}
+            >
+              {pseudoModes.map(([mode, label]) => (
+                <option key={mode} value={mode}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
         <div className="devices">
           {devices.map(([name, Icon]) => (
             <button
