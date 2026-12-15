@@ -1,3 +1,4 @@
+import { createHistory } from './history'
 import { previewRoute } from './route'
 import { useComparison } from './comparison'
 import type { RegionalSettings } from 'i18n-studio'
@@ -14,7 +15,8 @@ const origin = project.appOrigin
 export function usePreview(onStatic: (text: Candidate, locale: string) => void) {
   const comparison = useComparison()
   const comparing = comparison.languages.length > 0
-  const [route, setRoute] = useState(project.views[0].path)
+  const [history, setHistory] = useState(() => createHistory(project.views[0].path))
+  const { route, back, forward } = history
   const [pseudo, setPseudo] = useState('off')
   const [regional, setRegional] = useState<RegionalSettings>()
   const url = origin + route
@@ -48,7 +50,10 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     target.postMessage(data, origin)
   }
   function open(outside = false, path = route) {
-    const target = outside ? window.open(url, '_blank') : null
+    load(history.visit(path), outside)
+  }
+  function load(destination: typeof history, outside = false) {
+    const target = outside ? window.open(origin + destination.route, '_blank') : null
     if (outside && !target) {
       setError('Allow pop-ups to open the external preview.')
       return
@@ -63,8 +68,8 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     setSampleKeys([])
     setTexts([])
     setActive(false)
-    if (outside || route !== path) setSelection(null)
-    setRoute(path)
+    if (outside || destination.route !== route) setSelection(null)
+    setHistory(destination)
   }
   useEffect(() => {
     if (language) return
@@ -74,14 +79,14 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     )
     return () => clearTimeout(timer)
   }, [version, language])
-  function followRoute(path: unknown) {
+  function followRoute(path: unknown, kind?: unknown) {
     const next = previewRoute(path, origin)
     if (!next || next === route) return false
     if (next.split('#')[0] !== route.split('#')[0]) {
       pendingFocus.current = null
       setSelection(null)
     }
-    setRoute(next)
+    setHistory((current) => current.visit(next, kind))
     return true
   }
   const receive = useEffectEvent((event: MessageEvent<unknown>) => {
@@ -110,7 +115,8 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
       if (comparing) setLanguage((current) => (current ? { ...current, mode: locale } : current))
       setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
     } else if (data && typeof data === 'object' && 'type' in data) {
-      if (data.type === 'i18n:route' && 'path' in data) followRoute(data.path)
+      if (data.type === 'i18n:route' && 'path' in data)
+        followRoute(data.path, 'kind' in data ? data.kind : undefined)
       if (
         data.type === 'i18n:keys' &&
         'keys' in data &&
@@ -172,6 +178,8 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     },
     showSample: !comparing && !detached && key && sampleKeys.includes(key) ? showSample : undefined,
     route,
+    back: !detached && back ? () => load(back()) : undefined,
+    forward: !detached && forward ? () => load(forward()) : undefined,
     url: previewUrl(url, pseudo, regional),
     regional,
     changeRegional(settings: RegionalSettings | undefined) {

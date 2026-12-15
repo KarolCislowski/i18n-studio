@@ -116,6 +116,8 @@ Studio follows native input, textarea and select labels and looks up translated 
 
 ## Compare languages
 
+Use **Back** and **Forward** to revisit addresses in the embedded preview. The history includes sidebar views and links opened in the application. In **Compare**, all panes move together. Reloading keeps your place, and visiting a different address after going back clears the forward list. Studio reloads the destination, so temporary page state such as unsaved form input may reset. In a separate tab, use the browser’s own controls.
+
 The toolbar follows navigation inside connected previews. **Reload preview**, **Open externally** and **Compare** use the current application path, including query parameters and fragments. Studio hides its own language, pseudolocalization and region parameters. When you follow a link in a comparison pane, the other panes open the same path in their own languages.
 
 Keep the inspection bridge mounted on destination pages and preserve the Studio query parameters on internal links. Enable `comparison` on `<Inspection>` for pages that resolve the reserved `__i18nLanguage` query parameter. Read it only in Studio development. In a Next.js page, pass the raw value from `searchParams` to the third argument of `getStudioLanguage`.

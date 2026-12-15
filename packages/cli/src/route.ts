@@ -1,10 +1,20 @@
 export function watchRoute(host: Pick<Window, 'postMessage'>, origin: string) {
   let previous = ''
-  function publish() {
+  function publish(event?: Event) {
     const path = location.pathname + location.search + location.hash
     if (path === previous) return
     previous = path
-    host.postMessage({ type: 'i18n:route', path }, origin)
+    const kind =
+      event && 'navigationType' in event
+        ? event.navigationType
+        : event?.type === 'popstate'
+          ? 'traverse'
+          : null
+    const message = { type: 'i18n:route', path }
+    host.postMessage(
+      kind === 'replace' || kind === 'traverse' ? { ...message, kind } : message,
+      origin,
+    )
   }
   function restore(event: PageTransitionEvent) {
     if (event.persisted) previous = ''

@@ -4,6 +4,8 @@ import LocaleSimulator from '../locale-simulator'
 import { pseudoModes } from './pseudolocalization'
 import './preview.css'
 import {
+  ArrowLeft,
+  ArrowRight,
   Columns2,
   LayoutGrid,
   Monitor,
@@ -50,6 +52,17 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
           onClick={toggleLeft}
         >
           <PanelLeft />
+        </button>
+        <button aria-label="Back" title="Back" disabled={!preview.back} onClick={preview.back}>
+          <ArrowLeft />
+        </button>
+        <button
+          aria-label="Forward"
+          title="Forward"
+          disabled={!preview.forward}
+          onClick={preview.forward}
+        >
+          <ArrowRight />
         </button>
         <button aria-label="Reload preview" title="Reload preview" onClick={() => preview.open()}>
           <RotateCw />

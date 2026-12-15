@@ -62,6 +62,8 @@ Routes advertise `localeSimulator` on the language handshake. Studio stores the 
 
 The bridge reports the application path, query and fragment via `i18n:route` on connection, navigation and page restoration. The Navigation API handles history updates where available. Hash, history and DOM events provide fallbacks. Studio checks the sender and origin, accepts only local paths and removes reserved preview parameters. Each iframe keeps its initial source until explicitly remounted. This allows the toolbar to follow the current address without reloading the navigating document. Other comparison panes remount at the new route with their own language overrides.
 
+The preview owns an in-memory history of application routes for the current Studio session. Navigation from the sidebar and connected documents shares a single history across comparison panes. Reloads and preview setting changes keep the current entry. The bridge reports replacement and traversal events when available, so Studio can replace the current address or revisit an adjacent entry. Toolbar actions remount the embedded preview at the selected address without navigating the Studio window.
+
 ## Comparison
 
 The optional `comparison` capability enables a pair or grid of embedded views. Each URL carries a validated `__i18nLanguage` override. The page resolves its catalogs independently of cookies. The bridge sets the document language on mount and ignores cookie commands in those frames. Single preview and external mode retain their previous cookie behavior.

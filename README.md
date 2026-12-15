@@ -59,6 +59,8 @@ To abandon your draft immediately, choose **Discard draft and reload**.
 
 ## Compare languages
 
+Use **Back** and **Forward** to revisit addresses in the embedded preview. The history includes sidebar views and links opened in the application. In **Compare**, all panes move together. Reloading keeps your place, and visiting a different address after going back clears the forward list. Studio reloads the destination, so temporary page state such as unsaved form input may reset. In a separate tab, use the browser’s own controls.
+
 The toolbar follows navigation inside connected previews. **Reload preview**, **Open externally** and **Compare** use the current application path, including query parameters and fragments. Studio hides its own language, pseudolocalization and region parameters. When you follow a link in a comparison pane, the other panes open the same path in their own languages.
 
 Click **Compare** in the embedded toolbar to open the current route in two languages. Each pane has a language selector. Changing one reloads only that pane. Projects with three or more languages also offer **Grid** for up to four panes. Narrow screens stack the panes vertically.

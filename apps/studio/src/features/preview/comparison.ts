@@ -43,7 +43,7 @@ export function useComparison() {
   function receive(
     event: MessageEvent<unknown>,
     active: boolean,
-    followRoute: (path: unknown) => boolean,
+    followRoute: (path: unknown, kind?: unknown) => boolean,
     key?: string,
   ) {
     const index = languages.findIndex(
@@ -73,7 +73,7 @@ export function useComparison() {
     }
     if (!data || typeof data !== 'object' || !('type' in data)) return false
     if (data.type === 'i18n:route' && 'path' in data) {
-      if (followRoute(data.path)) {
+      if (followRoute(data.path, 'kind' in data ? data.kind : undefined)) {
         setRevisions((previous) =>
           languages.map((_, i) => (previous[i] ?? 0) + (index === i ? 0 : 1)),
         )
