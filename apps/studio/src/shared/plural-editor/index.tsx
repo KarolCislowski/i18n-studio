@@ -1,3 +1,4 @@
+import { insertAtSelection } from '../insertAtSelection'
 import './plural.css'
 import { useRef, useState } from 'react'
 import type { PluralMessage } from '@i18n-studio/core'
@@ -134,12 +135,7 @@ function FormRow({
 }: Props & { selector: string; value: string }) {
   const field = useRef<HTMLTextAreaElement>(null)
   function insert() {
-    const input = field.current
-    if (!input) return
-    const { selectionStart: start, selectionEnd: end } = input
-    onChange(message.edit(selector, value.slice(0, start) + '#' + value.slice(end)))
-    input.focus()
-    requestAnimationFrame(() => input.setSelectionRange(start + 1, start + 1))
+    insertAtSelection(field.current, '#', (text) => onChange(message.edit(selector, text)))
   }
   return (
     <div className="form-heading">

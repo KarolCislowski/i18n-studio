@@ -1,5 +1,6 @@
 import PluralEditor from '../../shared/plural-editor'
-import { readPlural } from '@i18n-studio/core'
+import { VariableSamples, VariableField, AddVariable } from '../../shared/variables'
+import { readInterpolation, type Samples, type Variable, readPlural } from '@i18n-studio/core'
 import { KeyInput } from './KeyInput'
 import type { Candidate } from '../../shared/candidate'
 import { useEffect, useRef, useState } from 'react'
@@ -26,7 +27,18 @@ export function CreateDialog({
   const [drafts, setDrafts] = useState<Record<string, string>>({
     [initial.locale]: initial.candidate?.text ?? '',
   })
-  const [pluralMode, setPluralMode] = useState(false)
+  const [mode, setMode] = useState<'plain' | 'variables' | 'plural'>('plain')
+  const pluralMode = mode === 'plural'
+  const variableMode = mode === 'variables'
+  const [samples, setSamples] = useState<Samples>({})
+  const [variables, setVariables] = useState<Variable[]>(() => {
+    const row = rows.find((item) => item.key === initial.key)
+    for (const text of Object.values(row?.values ?? {})) {
+      const message = readInterpolation(text)
+      if (message?.variables.length) return message.variables
+    }
+    return []
+  })
   const [plurals, setPlurals] = useState<Record<string, string>>({})
   const source = initial.key ? rows.find((row) => row.key === initial.key)?.values : undefined
   const argument =
@@ -64,6 +76,19 @@ export function CreateDialog({
     try {
       if (!hasExisting && !Object.keys(values).length)
         throw new Error('Enter at least one translation.')
+      if (variableMode) {
+        if (!variables.length) throw new Error('Add at least one variable.')
+        for (const [code, text] of Object.entries(values)) {
+          if (!readInterpolation(text)?.matches(variables))
+            throw new Error(
+              'Check the ' +
+                languages[code] +
+                ' translation. Expected variables: ' +
+                variables.map((v) => v.name + ' (' + v.type + ')').join(', ') +
+                '.',
+            )
+        }
+      }
       if (pluralMode) {
         for (const [code, text] of Object.entries(values)) {
           const message = readPlural(text, code)
@@ -110,10 +135,21 @@ export function CreateDialog({
         <fieldset disabled={busy || !!review}>
           {!review && !replace && (
             <div className="modes">
-              <button type="button" aria-pressed={!pluralMode} onClick={() => setPluralMode(false)}>
+              <button
+                type="button"
+                aria-pressed={mode === 'plain'}
+                onClick={() => setMode('plain')}
+              >
                 Plain text
               </button>
-              <button type="button" aria-pressed={pluralMode} onClick={() => setPluralMode(true)}>
+              <button
+                type="button"
+                aria-pressed={variableMode}
+                onClick={() => setMode('variables')}
+              >
+                Variables
+              </button>
+              <button type="button" aria-pressed={pluralMode} onClick={() => setMode('plural')}>
                 Plural forms
               </button>
             </div>
@@ -126,6 +162,24 @@ export function CreateDialog({
           />
           {!review && (
             <>
+              {variableMode && (
+                <>
+                  <p className="source-hint">
+                    Add the variables your component supplies. Insert each one in every translation.
+                    Samples are only used for preview.
+                  </p>
+                  <AddVariable
+                    variables={variables}
+                    onAdd={(variable) => setVariables([...variables, variable])}
+                  />
+                  <VariableSamples
+                    variables={variables}
+                    samples={samples}
+                    onChange={setSamples}
+                    onRemove={(name) => setVariables(variables.filter((v) => v.name !== name))}
+                  />
+                </>
+              )}
               {pluralMode && (
                 <p className="source-hint">
                   Start with the default text, then add exceptions. Your component must supply a
@@ -139,6 +193,17 @@ export function CreateDialog({
               )}
               <div className="translation-fields">
                 {codes.map((code) => {
+                  if (variableMode)
+                    return (
+                      <VariableField
+                        key={code}
+                        variables={variables}
+                        samples={samples}
+                        locale={code}
+                        value={drafts[code] ?? ''}
+                        onChange={(value) => setDrafts({ ...drafts, [code]: value })}
+                      />
+                    )
                   if (pluralMode) {
                     const text = plurals[code] ?? template
                     const message = readPlural(text, code)
@@ -191,10 +256,10 @@ export function CreateDialog({
               <input
                 type="checkbox"
                 checked={replace}
-                disabled={pluralMode}
+                disabled={mode !== 'plain'}
                 onChange={(event) => setReplace(event.target.checked)}
               />
-              Replace text in component{pluralMode && ' (requires a plain message)'}
+              Replace text in component{mode !== 'plain' && ' (requires a plain message)'}
             </label>
           )}
         </fieldset>

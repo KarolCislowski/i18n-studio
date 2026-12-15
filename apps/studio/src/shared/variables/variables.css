@@ -1,0 +1,60 @@
+.add-variable,
+.variable-samples > div {
+  display: flex;
+  align-items: end;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  flex-wrap: wrap;
+}
+.add-variable label,
+.variable-samples label {
+  flex: 1;
+  min-width: 105px;
+  margin: 0;
+  font-size: 0.81rem;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 0.3rem;
+}
+.variable-samples input {
+  border: 1px solid #aaaec2;
+  border-radius: 7px;
+  min-width: 0;
+  padding: 0.52rem;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+.variable-field textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 0;
+}
+.insert-variable {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: 0.45rem 0;
+}
+.insert-variable button,
+.editor .insert-variable button,
+.add-variable button {
+  background: #eeedf9;
+  color: #483ea8;
+  font: 600 0.82rem system-ui;
+  overflow-wrap: anywhere;
+  padding: 0.48rem 0.6rem;
+}
+.variable-samples button {
+  color: #9e3641;
+  font-size: 0.8rem;
+}
+.variable-preview {
+  background: #f2f1ff;
+  border-radius: 8px;
+  padding: 0.65rem;
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+  margin: 0.65rem 0;
+  white-space: pre-wrap;
+}

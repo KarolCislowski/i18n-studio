@@ -4,7 +4,7 @@ import { locales, languageName } from '../../shared/languages'
 import { MousePointerClick, SlidersHorizontal } from 'lucide-react'
 import TranslationEditor from '../translation-editor'
 import './inspector.css'
-import { readPlural, resolveGroup } from '@i18n-studio/core'
+import { readInterpolation, readPlural, resolveGroup } from '@i18n-studio/core'
 import type { Selection } from './selection'
 export { isSelection, type Selection } from './selection'
 
@@ -49,16 +49,19 @@ export default function Inspector({
 function SelectedEntry({ selection, onCatalogValue, onAdd }: EntryProps) {
   const [visited, setVisited] = useState([selection.locale])
   const editing = visited.at(-1) ?? selection.locale
-  const pluralKey =
+  const hasVariables =
     visited.length > 1 ||
-    Object.entries(selection.values).some(([code, text]) => readPlural(text, code) !== null)
+    Object.entries(selection.values).some(
+      ([code, text]) =>
+        readPlural(text, code) !== null || !!readInterpolation(text)?.variables.length,
+    )
   return (
     <>
       <code>{selection.key}</code>
       <dl>
         <dt>Group</dt>
         <dd>{resolveGroup(selection.key, groups) ?? 'Ungrouped'}</dd>
-        {pluralKey ? (
+        {hasVariables ? (
           <>
             <dt>
               <label htmlFor="editing-language">Editing language</label>
@@ -90,7 +93,7 @@ function SelectedEntry({ selection, onCatalogValue, onAdd }: EntryProps) {
         <dd>{editing}.json</dd>
       </dl>
       <details
-        open={locales.some((locale) => !Object.hasOwn(selection.values, locale)) || !pluralKey}
+        open={locales.some((locale) => !Object.hasOwn(selection.values, locale)) || !hasVariables}
       >
         <summary>Catalog values</summary>
         <dl>

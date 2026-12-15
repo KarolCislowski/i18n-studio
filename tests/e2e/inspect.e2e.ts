@@ -502,7 +502,7 @@ test('suggests one key segment at a time with the keyboard and pointer', async (
   await key.press('ArrowDown')
   await key.press('Enter')
   await expect(key).toHaveValue('views.checkout.')
-  await expect(options).toHaveText(['empty', 'itemCount', 'product', 'title'])
+  await expect(options).toHaveText(['empty', 'itemCount', 'price', 'product', 'title'])
   await key.pressSequentially('ti')
   await expect(options).toHaveText(['title'])
   await options.first().click()
@@ -645,4 +645,69 @@ test('edits Polish plural forms independently of the Swedish preview and retains
   } finally {
     writeFileSync(dir + 'pl.json', pl)
   }
+})
+
+test('inserts typed variables across languages and keeps sample values local', async ({ page }) => {
+  await openCheckout(page)
+  const dir = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const paths = ['sv', 'pl'].map((code) => dir + code + '.json')
+  const original = paths.map((path) => readFileSync(path, 'utf8'))
+  await page.getByRole('button', { name: 'Add key' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Key').fill('views.checkout.welcome')
+  await dialog.getByRole('button', { name: 'Variables', exact: true }).click({ timeout: 2000 })
+  for (const [name, type, sample] of [
+    ['name', 'text', 'Ada'],
+    ['price', 'number', '2.5'],
+  ] as const) {
+    await dialog.getByRole('textbox', { name: 'Variable name' }).fill(name)
+    await dialog.getByLabel('Variable type').selectOption(type)
+    await dialog.getByRole('button', { name: 'Add variable' }).click()
+    await dialog.getByLabel('Sample for ' + name).fill(sample)
+  }
+  for (const [language, text] of [
+    ['Swedish', 'Hej '],
+    ['Polish', 'Cześć '],
+  ] as const) {
+    const field = dialog.getByLabel(language + ' translation')
+    await field.fill(text)
+    await dialog.getByRole('button', { name: 'Insert name in ' + language }).click()
+    await field.pressSequentially('! ')
+    if (language === 'Swedish')
+      await dialog.getByRole('button', { name: 'Insert price in Swedish' }).click()
+  }
+  const create = dialog.getByRole('button', { name: 'Create', exact: true })
+  try {
+    await create.click()
+    await expect(dialog.getByRole('alert')).toContainText('Polish')
+    await dialog.getByRole('button', { name: 'Insert price in Polish' }).click()
+    await expect(dialog.getByText('Cześć Ada! 2,5', { exact: true })).toBeVisible()
+    await create.click()
+    await expect(dialog).toBeHidden()
+    expect(
+      paths.map((path) => JSON.parse(readFileSync(path, 'utf8')).views.checkout.welcome),
+    ).toEqual(['Hej {name}! {price, number}', 'Cześć {name}! {price, number}'])
+    const inspector = page.getByRole('region', { name: 'Translation inspector' })
+    await inspector.getByLabel('Sample for name').fill('Ola')
+    await inspector.getByLabel('Sample for price').fill('3.5')
+    await expect(inspector.getByText('Hej Ola! 3,5', { exact: true })).toBeVisible()
+    await expect(inspector.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  } finally {
+    paths.forEach((path, i) => writeFileSync(path, original[i] ?? ''))
+  }
+})
+
+test('previews checkout price variables without changing or saving application data', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const price = frame.getByText('99 SEK', { exact: true })
+  await expect(price).toHaveAttribute('data-i18n-key', 'views.checkout.price', { timeout: 1500 })
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await price.click()
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  await inspector.getByLabel('Sample for amount').fill('13.5')
+  await inspector.getByLabel('Sample for currency').fill('EUR')
+  await expect(inspector.getByText('13,5 EUR', { exact: true })).toBeVisible()
+  await expect(price).toBeVisible()
 })

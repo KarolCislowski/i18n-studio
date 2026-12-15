@@ -39,7 +39,8 @@ The workspace includes a React view catalog, a Next.js checkout fixture and a co
 See the [internationalization plan](internationalization-plan.md) for the sequence, dependencies and acceptance checks.
 
 - [x] Edit and preview cardinal plurals in the inspector.
-- [ ] Extend the message editor to interpolation, typed samples, diagnostics and select variants.
+- [x] Create and preview messages with text and number variables in multiple languages.
+- [ ] Extend the message editor to more sample types, diagnostics and select variants.
 - [ ] Test layouts, formatting, accessible attributes and regional settings across isolated previews.
 - [ ] Add translation memory, context, terminology and rich text workflows.
 

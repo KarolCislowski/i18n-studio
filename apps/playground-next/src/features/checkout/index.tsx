@@ -26,7 +26,7 @@ export default function Checkout({
       <span>{t('views.checkout.itemCount', { count: 1 })}</span>
       <p>
         <span>{t('views.checkout.product')}</span>
-        <strong>99 SEK</strong>
+        <strong>{t('views.checkout.price', { amount: 99, currency: 'SEK' })}</strong>
       </p>
       <small>Free shipping</small>
       <button type="button">{t('ui.checkout.pay')}</button>

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { requestEntry, type Entry } from '../../shared/catalog'
-import { readPlural } from '@i18n-studio/core'
+import { VariableField, VariableSamples } from '../../shared/variables'
+import { readPlural, readInterpolation, type Samples } from '@i18n-studio/core'
 import PluralEditor from '../../shared/plural-editor'
 import './editor.css'
 
@@ -14,6 +15,8 @@ export default function TranslationEditor({ locale, messageKey, onCatalogValue }
   const [saved, setSaved] = useState(false)
   const [reload, setReload] = useState(0)
   const [sourceMode, setSourceMode] = useState(false)
+  const [samples, setSamples] = useState<Samples>({})
+  const variables = useMemo(() => readInterpolation(entry?.value ?? '')?.variables, [entry])
   const plural = useMemo(() => readPlural(draft, locale), [draft, locale])
   function change(value: string) {
     setDraft(value)
@@ -83,7 +86,19 @@ export default function TranslationEditor({ locale, messageKey, onCatalogValue }
                 </button>
               </div>
             )}
-            {plural && !sourceMode ? (
+            {variables?.length && !plural ? (
+              <>
+                <VariableSamples variables={variables} samples={samples} onChange={setSamples} />
+                <VariableField
+                  inspector
+                  variables={variables}
+                  samples={samples}
+                  locale={locale}
+                  value={draft}
+                  onChange={change}
+                />
+              </>
+            ) : plural && !sourceMode ? (
               <PluralEditor message={plural} locale={locale} onChange={change} />
             ) : (
               <label>
