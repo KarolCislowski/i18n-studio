@@ -505,6 +505,8 @@ test('suggests one key segment at a time with the keyboard and pointer', async (
   await expect(key).toHaveValue('views.checkout.')
   await expect(options).toHaveText([
     'deliveryDay',
+    'discountHint',
+    'discountLabel',
     'empty',
     'itemCount',
     'paymentStatus',
@@ -1025,4 +1027,70 @@ test('compares formatting presets without changing the preview or inspector draf
   await expect(editor).toHaveValue('Local draft')
   await expect(frame.getByRole('heading')).toHaveText('Din varukorg')
   await expect(page.getByRole('combobox', { name: 'Preview language' })).toHaveValue('profile')
+})
+
+test('inspects a label and placeholder without disrupting keyboard input', async ({ page }) => {
+  const frame = await openCheckout(page)
+  const inspect = page.getByRole('button', { name: 'Inspect translations' })
+  await inspect.click()
+  const input = frame.getByRole('textbox', { name: 'Rabattkod' })
+  await expect(input).toHaveAttribute('placeholder', 'Ange kod', { timeout: 2000 })
+  await input.click()
+  await page.keyboard.type('ABC')
+  await expect(input).toHaveValue('ABC')
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  await expect(panel.getByText('views.checkout.discountLabel', { exact: true })).toBeVisible()
+  await panel.getByRole('button', { name: 'Placeholder', exact: true }).click()
+  await expect(panel.getByText('views.checkout.discountHint', { exact: true })).toBeVisible()
+  await expect(panel.getByRole('textbox', { name: 'Translation', exact: true })).toHaveValue(
+    'Ange kod',
+  )
+  await expect(input).toHaveAttribute('data-studio-selected', '')
+  await input.press('End')
+  await input.press('D')
+  await input.press('Tab')
+  await expect(frame.getByRole('button', { name: 'Betala' }).first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(inspect).toHaveAttribute('aria-pressed', 'false')
+  await expect(input).toHaveValue('ABCD')
+  await page.getByRole('button', { name: 'views.checkout.discountHint' }).click()
+  await expect(panel.getByRole('button', { name: 'Placeholder', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})
+
+test('resolves translated references and attribute keys without matching rendered strings', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await frame.getByRole('heading').evaluate((heading) => {
+    heading.id = 'cart-title'
+    const img = document.createElement('img')
+    img.width = 40
+    img.height = 40
+    img.alt = 'Example'
+    img.title = 'Example'
+    img.setAttribute('aria-labelledby', heading.id)
+    img.setAttribute('aria-describedby', 'cart-help')
+    img.setAttribute('data-i18n-alt', 'views.checkout.product')
+    img.setAttribute('data-i18n-title', 'views.checkout.price')
+    const help = document.createElement('span')
+    help.id = 'cart-help'
+    help.hidden = true
+    help.dataset.i18nKey = 'views.checkout.deliveryDay'
+    document.body.prepend(img, help)
+  })
+  await frame.getByRole('img', { name: 'Din varukorg' }).click()
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  for (const [label, key] of [
+    ['Alternative text', 'product'],
+    ['Title', 'price'],
+    ['Accessible name', 'title'],
+    ['Description', 'deliveryDay'],
+  ] as const) {
+    await panel.getByRole('button', { name: label, exact: true }).click({ timeout: 2000 })
+    await expect(panel.getByText('views.checkout.' + key, { exact: true })).toBeVisible()
+  }
 })

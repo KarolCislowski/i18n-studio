@@ -21,16 +21,35 @@ type EntryProps = SampleProps & {
 export default function Inspector({
   onAdd,
   hidden,
+  onPart,
   showSample,
   selection,
   onCatalogValue,
-}: Omit<EntryProps, 'selection'> & { hidden: boolean; selection: InspectorSelection | null }) {
+}: Omit<EntryProps, 'selection'> & {
+  onPart: (key: string) => void
+  hidden: boolean
+  selection: InspectorSelection | null
+}) {
   return (
     <section hidden={hidden} aria-label="Translation inspector">
       <h2>
         <SlidersHorizontal />
         Inspector
       </h2>
+      {selection?.parts && (selection.parts.length > 1 || selection.parts[0]?.label !== 'Text') && (
+        <div className="element-parts" role="group" aria-label="Element translations">
+          {selection.parts.map((part) => (
+            <button
+              key={JSON.stringify(part)}
+              title={part.key}
+              aria-pressed={part.key === selection.key}
+              onClick={() => onPart(part.key)}
+            >
+              {part.label}
+            </button>
+          ))}
+        </div>
+      )}
       {selection ? (
         <SelectedEntry
           key={JSON.stringify([selection.key, selection.locale])}

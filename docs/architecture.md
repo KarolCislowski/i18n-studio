@@ -10,6 +10,8 @@ The CLI loads `i18n-studio.config.ts` from the application directory, validates 
 
 The playground calls `studioRules()` in its Next.js configuration. During Studio development, Turbopack runs `i18n-studio/loader` on local TSX and JSX files. The loader uses the optional TypeScript peer dependency to resolve local bindings within one file. It inserts a key attribute into the opening tag without adding wrapper elements or changing the translation call. Ambiguous cases stay unmarked. See the [integration guide](../packages/cli/README.md#enable-automatic-inspection-for-next-intl) for supported patterns.
 
+The bridge associates text and translated attributes with an element through development markers, native labels and ARIA ID references. It includes the related keys in `i18n:keys` and sends optional `parts` (label and key pairs) with `i18n:select`. Studio can request another part via `i18n:focus`. The bridge prefers the selected element when it still exposes that key. No form values are included in these messages.
+
 The loader marks eligible literal children with `data-i18n-static` containing a project-relative path, line, offset and SHA-256 source revision. The bridge groups visible candidates by source location for `i18n:keys`. Clicking a candidate sends `i18n:static` with the candidate and locale. The dialog defaults to component replacement when a location is available. The user can opt out for catalog-only creation.
 
 ### Source replacement

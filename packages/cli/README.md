@@ -64,7 +64,27 @@ return (
 )
 ```
 
-The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. The translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
+The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. For text inspection, the translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
+
+## Inspect translated attributes
+
+Use separate translation keys for the visible label and input hint.
+
+```tsx
+const t = useTranslations('checkout')
+return (
+  <>
+    <label htmlFor="discount">{t('discountLabel')}</label>
+    <input id="discount" placeholder={t('discountHint')} />
+  </>
+)
+```
+
+With **Inspect** enabled, click the input and choose **Label** or **Placeholder**. The inspector reads the catalog for that key. The field keeps its normal typing and tab behavior. Save a draft before switching keys.
+
+The loader recognizes literal translation keys and local constant results in `placeholder`, `alt`, `title`, `aria-label` and `aria-description` on native JSX elements. A later props spread can override an attribute, so the loader skips that attribute. You can supply an explicit development-only marker such as `data-i18n-placeholder="checkout.discountHint"` on the rendered element.
+
+Studio follows native input, textarea and select labels and looks up translated text in elements referenced by `aria-labelledby` and `aria-describedby`. Keep those references as element IDs. The inspector lists translation sources and does not compute the final screen reader announcement.
 
 ## Compare formats across locales
 

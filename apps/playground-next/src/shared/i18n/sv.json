@@ -7,6 +7,8 @@
       "deliveryDay": "{position, selectordinal, one {Leverans den #:a dagen} other {Leverans den #:e dagen}}",
       "price": "{amount, number} {currency}",
       "product": "Rutigt anteckningsblock",
+      "discountLabel": "Rabattkod",
+      "discountHint": "Ange kod",
       "empty": "Din varukorg är tom"
     }
   },

@@ -7,6 +7,8 @@
       "deliveryDay": "{position, selectordinal, other {Dostawa w #. dniu}}",
       "price": "{amount, number} {currency}",
       "product": "Notes w kratkę",
+      "discountLabel": "Kod rabatowy",
+      "discountHint": "Wpisz kod",
       "empty": "Twój koszyk jest pusty"
     }
   },

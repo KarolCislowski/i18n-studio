@@ -26,3 +26,10 @@ it.each([
 it('accepts a known active locale even if only the other locale has a translation', () => {
   expect(isSelection({ ...selection, values: { pl: 'Zapłać' } })).toBe(true)
 })
+
+it('validates the element translation choices', () => {
+  const parts = [{ label: 'Placeholder', key: selection.key }]
+  expect(isSelection({ ...selection, parts })).toBe(true)
+  expect(isSelection({ ...selection, parts: [{ label: 'Label', key: 42 }] })).toBe(false)
+  expect(isSelection({ ...selection, parts: [{ label: 'Label', key: 'unrelated' }] })).toBe(false)
+})

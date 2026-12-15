@@ -1,3 +1,4 @@
+import { translatedAttributes } from './attributes.js'
 import ts from 'typescript'
 import { skipsStaticText, isStaticCopy } from './staticText.js'
 
@@ -84,10 +85,36 @@ function onlyChild(element: ts.JsxElement) {
   return children.length === 1 ? children[0] : undefined
 }
 
+function visitAttributes(
+  node: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+  checker: () => ts.TypeChecker,
+  translated: (position: number, key: string, marker: string) => void,
+) {
+  const props = node.attributes.properties
+  for (const [index, prop] of props.entries()) {
+    if (!ts.isJsxAttribute(prop)) continue
+    const name = prop.name.getText()
+    if (!translatedAttributes.has(name)) continue
+    const marker = 'data-i18n-' + name
+    if (
+      props.some((other, i) =>
+        ts.isJsxSpreadAttribute(other)
+          ? i > index
+          : other.name.getText() === marker || (i > index && other.name.getText() === name),
+      )
+    )
+      continue
+    const value = prop.initializer
+    if (!value || !ts.isJsxExpression(value) || !value.expression) continue
+    const key = translationKey(value.expression, checker())
+    if (key) translated(node.tagName.end, key, marker)
+  }
+}
+
 export function visitLabels(
   source: string,
   staticChild: (element: ts.JsxElement, child: ts.JsxChild, checker: () => ts.TypeChecker) => void,
-  translated?: (position: number, key: string) => void,
+  translated?: (position: number, key: string, marker: string) => void,
 ) {
   const file = ts.createSourceFile(
     'component.tsx',
@@ -99,6 +126,14 @@ export function visitLabels(
   let checker: ts.TypeChecker | undefined
   const hasTranslator = translated && source.includes('next-intl')
   function visit(node: ts.Node, skipStatic = false) {
+    if (
+      hasTranslator &&
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      ts.isIdentifier(node.tagName) &&
+      /^\p{Ll}/u.test(node.tagName.text)
+    ) {
+      visitAttributes(node, () => (checker ??= localChecker(file)), translated)
+    }
     if (ts.isJsxElement(node)) {
       const opening = node.openingElement
       skipStatic = skipStatic || skipsStaticText(opening)
@@ -108,7 +143,7 @@ export function visitLabels(
         staticChild(node, child, () => (checker ??= localChecker(file)))
       } else if (hasTranslator && child && ts.isJsxExpression(child) && child.expression) {
         const key = translationKey(child.expression, (checker ??= localChecker(file)))
-        if (key) translated?.(position, key)
+        if (key) translated?.(position, key, 'data-i18n-key')
       }
     }
     ts.forEachChild(node, (child) => visit(child, skipStatic))

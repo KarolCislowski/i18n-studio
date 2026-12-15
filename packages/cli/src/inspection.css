@@ -1,10 +1,26 @@
-.inspecting [data-i18n-key]:is(:hover, :focus-visible),
+.inspecting
+  :is(
+    [data-i18n-key],
+    [data-i18n-placeholder],
+    [data-i18n-alt],
+    [data-i18n-title],
+    [data-i18n-aria-label],
+    [data-i18n-aria-description]
+  ):is(:hover, :focus-visible),
 .inspecting [data-studio-selected] {
   outline: 3px solid #7355ec;
   outline-offset: 3px;
   cursor: crosshair;
 }
-.inspecting [data-i18n-key]:hover {
+.inspecting
+  :is(
+    [data-i18n-key],
+    [data-i18n-placeholder],
+    [data-i18n-alt],
+    [data-i18n-title],
+    [data-i18n-aria-label],
+    [data-i18n-aria-description]
+  ):hover {
   box-shadow: 0 0 0 7px #7355ec22;
 }
 .inspecting [data-i18n-static] {

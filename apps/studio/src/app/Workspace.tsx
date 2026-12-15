@@ -91,6 +91,7 @@ export default function Workspace() {
         <Inspector
           hidden={!right}
           selection={preview.selection}
+          onPart={(key) => preview.send({ type: 'i18n:focus', key })}
           showSample={right ? preview.showSample : undefined}
           onAdd={(key, locale) => explorer.setDialog({ key, locale })}
           onCatalogValue={(entry, value) => {

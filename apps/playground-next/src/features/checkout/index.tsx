@@ -1,6 +1,7 @@
 import { createTranslator } from 'next-intl'
 import pl from '../../shared/i18n/pl.json'
 import sv from '../../shared/i18n/sv.json'
+import './discount.css'
 import ClientPayment from './ClientPayment'
 
 const catalogs = { pl, sv }
@@ -34,6 +35,8 @@ export default function Checkout({
       <small>Free shipping</small>
       <small>{t('views.checkout.deliveryDay', { position: 2 })}</small>
       <small>{t('views.checkout.paymentStatus', { status: 'pending' })}</small>
+      <label htmlFor="discount">{t('views.checkout.discountLabel')}</label>
+      <input id="discount" placeholder={t('views.checkout.discountHint')} />
       <button type="button">{t('ui.checkout.pay')}</button>
       <ClientPayment locale={locale} common={messages.ui.common} />
     </main>

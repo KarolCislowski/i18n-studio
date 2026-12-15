@@ -78,12 +78,18 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
         const locale = data.mode === 'profile' ? data.profileLocale : data.mode
         setSelection((current) =>
           current && current.locale !== locale
-            ? { type: current.type, key: current.key, values: current.values, locale }
+            ? {
+                type: current.type,
+                key: current.key,
+                values: current.values,
+                locale,
+                ...(current.parts ? { parts: current.parts } : {}),
+              }
             : current,
         )
       } else if (isSelection(data, locales)) {
-        const { type, key, locale, values } = data
-        setSelection({ type, key, locale, values })
+        const { type, key, locale, values, parts } = data
+        setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
       } else if (data && typeof data === 'object' && 'type' in data) {
         if (
           data.type === 'i18n:keys' &&

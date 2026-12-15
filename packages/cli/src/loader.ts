@@ -24,8 +24,8 @@ export default function instrument(this: LoaderContext | void, source: string) {
       const marker = JSON.stringify({ path, line, offset, revision })
       edits.push({ position, attribute: 'data-i18n-static={' + JSON.stringify(marker) + '}' })
     },
-    (position, key) =>
-      edits.push({ position, attribute: 'data-i18n-key={' + JSON.stringify(key) + '}' }),
+    (position, key, marker) =>
+      edits.push({ position, attribute: marker + '={' + JSON.stringify(key) + '}' }),
   )
   for (const { position, attribute } of edits.reverse()) {
     source = source.slice(0, position) + ' ' + attribute + source.slice(position)

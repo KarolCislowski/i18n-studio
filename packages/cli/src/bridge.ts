@@ -1,3 +1,4 @@
+import { attributes, elementParts, inspectable, markers, references } from './elementParts.js'
 import { isSampleRequest } from './preview.js'
 import { createSampleText } from './sampleText.js'
 import { isLocation, type Candidate } from './location.js'
@@ -49,13 +50,13 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
   const samples = host === window.parent ? createSampleText() : null
   let selected: HTMLElement | undefined
   const elements = () =>
-    Array.from(document.querySelectorAll<HTMLElement>('[data-i18n-key]')).filter(
+    Array.from(document.querySelectorAll<HTMLElement>(inspectable)).filter(
       (node) => node.getClientRects().length,
     )
   function publish() {
     const visible = elements()
     const sampleKeys = samples?.sync(visible) ?? []
-    const keys = [...new Set(visible.map((node) => node.dataset.i18nKey).filter(Boolean))]
+    const keys = [...new Set(visible.flatMap((node) => elementParts(node).map((part) => part.key)))]
     const candidates = new Map<string, Candidate>()
     for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-static]')) {
       const candidate = staticCopy(node)
@@ -69,14 +70,15 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     if (!active) selected?.removeAttribute('data-studio-selected')
     host.postMessage({ type: 'i18n:mode', active }, origin)
   }
-  function select(node: HTMLElement) {
-    const key = node.dataset.i18nKey
+  function select(node: HTMLElement, requested?: string) {
+    const parts = elementParts(node)
+    const key = requested ?? parts[0]?.key
     if (!key) return
     selected?.removeAttribute('data-studio-selected')
     selected = node
     node.setAttribute('data-studio-selected', '')
     host.postMessage(
-      { type: 'i18n:select', locale, key, values: readValues(key, catalogs) },
+      { type: 'i18n:select', locale, key, parts, values: readValues(key, catalogs) },
       origin,
     )
   }
@@ -93,21 +95,32 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     if (data.type === 'i18n:inspect' && 'active' in data && typeof data.active === 'boolean')
       inspect(data.active)
     if (data.type === 'i18n:focus' && 'key' in data && typeof data.key === 'string') {
-      const target = elements().find((node) => node.dataset.i18nKey === data.key)
+      const matches = (node: HTMLElement) =>
+        elementParts(node).some((part) => part.key === data.key)
+      const target =
+        selected?.getClientRects().length && matches(selected) ? selected : elements().find(matches)
       if (target) {
         inspect(true)
         target.scrollIntoView({ block: 'center' })
-        select(target)
+        select(target, data.key)
       }
     }
   }
   function click(event: MouseEvent) {
     if (!document.body.classList.contains('inspecting') || !(event.target instanceof Element))
       return
-    const target = event.target.closest<HTMLElement>('[data-i18n-key], [data-i18n-static]')
+    const target = event.target.closest<HTMLElement>(inspectable + ', [data-i18n-static]')
     if (!target) return
     const text = staticCopy(target)
-    if (!text && !target.dataset.i18nKey) return
+    if (!text && !elementParts(target).length) return
+    if (
+      target.matches(
+        'input:not([type=button],[type=submit],[type=reset],[type=image]),textarea,select',
+      )
+    ) {
+      select(target)
+      return
+    }
     event.preventDefault()
     event.stopPropagation()
     if (text) host.postMessage({ type: 'i18n:static', text, locale }, origin)
@@ -122,7 +135,18 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     childList: true,
     attributes: true,
     characterData: true,
-    attributeFilter: ['data-i18n-key', 'data-i18n-static', 'hidden', 'translate', 'class', 'style'],
+    attributeFilter: [
+      ...markers,
+      ...attributes,
+      ...references,
+      'id',
+      'for',
+      'data-i18n-static',
+      'hidden',
+      'translate',
+      'class',
+      'style',
+    ],
   })
   window.addEventListener('message', receive)
   window.addEventListener('resize', publish)

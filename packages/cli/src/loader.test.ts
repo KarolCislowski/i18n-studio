@@ -36,7 +36,7 @@ it('preserves explicit markers and skips ambiguous or unrelated expressions', ()
  <b>{t(key)}</b><b>{dynamic('key')}</b>
  <b>{t('a')} {t('b')}</b>
  <Label>{t('a')}</Label>
- <input placeholder={t('a')} />
+ <input placeholder={t(key)} />
  </>`
   expect(instrument(code)).toBe(code)
 })
@@ -124,4 +124,31 @@ it('preserves indentation around a multiline literal', () => {
  </p>`
   const updated = replacement(source, source.indexOf('Free shipping'), 'shipping')?.updated
   expect(updated).toBe(source.replace('Free shipping', "{t('shipping')}"))
+})
+
+it('tracks translated attributes independently of child text on native elements', () => {
+  const source = `import {useTranslations} from 'next-intl'
+ const t=useTranslations('cart'), hint=t('hint')
+ const view=<><input aria-label={t('label')} placeholder={hint} aria-description={t('help')} />
+ <button title={t('tip')}>{t('pay')}</button><img alt={t('image')} /></>`
+  const output = instrument(source)
+  for (const [name, key] of Object.entries({
+    'aria-label': 'label',
+    placeholder: 'hint',
+    'aria-description': 'help',
+    title: 'tip',
+    key: 'pay',
+    alt: 'image',
+  })) {
+    expect(output).toContain('data-i18n-' + name + '={"cart.' + key + '"}')
+  }
+  expect(instrument(output)).toBe(output)
+})
+it('skips overridden attributes, custom components, ID references and input values', () => {
+  const source = `import {useTranslations} from 'next-intl'
+ const t=useTranslations()
+ const view=<><input placeholder={t('hint')} {...props} />
+ <Input aria-label={t('label')} /><input value={t('secret')} aria-labelledby={t('id')} />
+ <img data-i18n-alt="manual" alt={t('other')} /></>`
+  expect(instrument(source)).toBe(source)
 })

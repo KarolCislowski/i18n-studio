@@ -9,3 +9,21 @@
   border: 1px solid var(--line);
   border-radius: 6px;
 }
+.element-parts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.element-parts button {
+  font-size: 13px;
+  border: 1px solid var(--line);
+  padding: 5px 10px;
+  overflow-wrap: anywhere;
+}
+.element-parts button[aria-pressed='true'] {
+  color: var(--purple);
+  background: var(--tint);
+  border-color: currentColor;
+  font-weight: 600;
+}

@@ -29,6 +29,12 @@ If the application blocks embedding, choose **Open externally**. Studio connects
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
 
+## Inspect labels and attributes
+
+Turn on **Inspect** and click the **Rabattkod** input in Checkout. Choose **Label** or **Placeholder** in the inspector to edit the corresponding translation. You can type in the field and press Tab to reach the next control. Studio never needs the code you enter.
+
+The inspector also supports translated image alternatives, titles and ARIA names and descriptions. See [attribute inspection](packages/cli/README.md#inspect-translated-attributes) for the supported JSX patterns.
+
 ## Compare formats across locales
 
 Open **Formats** in the Studio toolbar. Choose a preset and edit the sample to compare the same value across project languages. Use **Add locale** to try another language or region such as `en-US`. Closing the dialog discards the samples and extra locales. The preview, translation drafts and catalogs stay unchanged.
