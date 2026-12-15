@@ -301,3 +301,129 @@ it.each(['.pnp.cjs', '.yarnrc', '.yarnrc.yml', 'pnpm-lock.yaml', 'yarn.lock'])(
     expect(run).not.toHaveBeenCalled()
   },
 )
+
+function npmFixture(manager?: string) {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ ...JSON.parse(original), packageManager: manager }),
+  )
+  return root
+}
+const npmLock = JSON.stringify({
+  lockfileVersion: 3,
+  packages: { '': { dependencies: { next: '^16' } } },
+})
+function stageNpm(cwd: string) {
+  const pkg = JSON.parse(read(cwd))
+  pkg.dependencies['next-intl'] = '^4.17.2'
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify(pkg))
+  writeFileSync(
+    join(cwd, 'package-lock.json'),
+    JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': { dependencies: pkg.dependencies },
+        'node_modules/next-intl': { version: '4.17.2' },
+      },
+    }),
+  )
+}
+
+it.each(['npm@10.9.4', 'npm@11.20.0', undefined])(
+  'installs using npm with declaration %s and checks the resolved version',
+  async (manager) => {
+    const root = npmFixture(manager)
+    if (!manager) writeFileSync(join(root, 'package-lock.json'), npmLock)
+    const wizard = setupChanges(root, root + '-state', async (cwd, args, tool) => {
+      expect(tool.binary).toBe('npm')
+      expect(args).toEqual(
+        expect.arrayContaining(['install', '--ignore-scripts', '--workspaces=false']),
+      )
+      if (cwd !== root) {
+        expect(args).toEqual(expect.arrayContaining(['next-intl@^4', '--package-lock-only']))
+        if (!manager) expect(read(cwd, 'package-lock.json')).toBe(npmLock)
+        return stageNpm(cwd)
+      }
+      expect(args).toContain('--no-save')
+      mkdirSync(join(root, 'node_modules/next-intl'), { recursive: true })
+      writeFileSync(
+        join(root, 'node_modules/next-intl/package.json'),
+        '{"name":"next-intl","version":"4.17.2"}',
+      )
+    })
+    await wizard.install(confirmation)
+    expect(wizard.report.intl).toBe('^4.17.2')
+    expect(wizard.applied).toBe(false)
+  },
+)
+
+it('recovers the original npm lock after a restart without overwriting later edits', async () => {
+  const root = npmFixture()
+  const before = read(root)
+  const lock = join(root, 'package-lock.json')
+  writeFileSync(lock, npmLock)
+  let resolved = ''
+  const wizard = setupChanges(root, root + '-state', async (cwd) => {
+    if (cwd !== root) return stageNpm(cwd)
+    resolved = read(root, 'package-lock.json')
+    writeFileSync(lock, 'user edit')
+    throw Error('failed')
+  })
+  await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'conflict' })
+  const recovery = setupChanges(root, root + '-state')
+  expect(recovery.paths).toEqual(['package-lock.json', 'package.json'])
+  expect(() => recovery.undo()).toThrow()
+  writeFileSync(lock, resolved)
+  recovery.undo()
+  expect(read(root)).toBe(before)
+  expect(read(root, 'package-lock.json')).toBe(npmLock)
+})
+
+it('restores npm files when the installed version differs from the lockfile', async () => {
+  const root = npmFixture('npm@11.20.0')
+  const before = read(root)
+  const wizard = setupChanges(root, root + '-state', async (cwd) => {
+    if (cwd !== root) return stageNpm(cwd)
+    mkdirSync(join(root, 'node_modules/next-intl'), { recursive: true })
+    writeFileSync(
+      join(root, 'node_modules/next-intl/package.json'),
+      '{"name":"next-intl","version":"4.0.0"}',
+    )
+  })
+  await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'restored' })
+  expect(read(root)).toBe(before)
+  expect(existsSync(join(root, 'package-lock.json'))).toBe(false)
+})
+
+it.each([
+  ['npm-shrinkwrap.json', npmLock],
+  ['package-lock.json', '{'],
+  ['package-lock.json', '{"lockfileVersion":2}'],
+  ['yarn.lock', ''],
+  ['.npmrc', ''],
+])('leaves incompatible npm projects manual for %s', async (name, content) => {
+  const root = npmFixture('npm@11.20.0')
+  writeFileSync(join(root, name), content)
+  const run = vi.fn()
+  await expect(setupChanges(root, root + '-state', run).install(confirmation)).rejects.toThrow()
+  expect(run).not.toHaveBeenCalled()
+})
+
+it('rejects a staged npm resolution outside the proposed dependency range before writing', async () => {
+  const root = npmFixture('npm@11.20.0')
+  const before = read(root)
+  const run = vi.fn(async (cwd: string) => {
+    if (cwd === root) throw Error('Unexpected install')
+    stageNpm(cwd)
+    const lock = JSON.parse(read(cwd, 'package-lock.json'))
+    lock.packages['node_modules/next-intl'].version = '4.0.0'
+    writeFileSync(join(cwd, 'package-lock.json'), JSON.stringify(lock))
+  })
+  await expect(
+    setupChanges(root, root + '-state', run).install(confirmation),
+  ).rejects.toMatchObject({ reason: 'resolve' })
+  expect(run).toHaveBeenCalledTimes(1)
+  expect(read(root)).toBe(before)
+  expect(existsSync(join(root, 'package-lock.json'))).toBe(false)
+})

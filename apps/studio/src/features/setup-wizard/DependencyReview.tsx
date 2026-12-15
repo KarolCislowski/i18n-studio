@@ -74,7 +74,14 @@ export default function DependencyReview({
             {action === 'Move' && <del>− devDependencies.next-intl = "{version}"</del>}
             <ins>+ dependencies.next-intl = "{version}"</ins>
           </pre>
-          {manager.startsWith('Yarn') && action === 'Add' && !dependency.canInstall && (
+          {dependency.managerName === 'npm' && action === 'Add' && !dependency.canInstall && (
+            <p>
+              Automatic installation requires a standalone app with npm 10 or 11 and an exact
+              packageManager version or a version 3 package-lock.json. Review custom settings,
+              shrinkwrap files and workspaces manually.
+            </p>
+          )}
+          {dependency.managerName === 'Yarn' && action === 'Add' && !dependency.canInstall && (
             <p>
               Automatic installation requires a standalone app with an exact Yarn 1.22 or Yarn 4
               version in packageManager and a compatible yarn.lock if present. Yarn 4 requires a
@@ -109,8 +116,7 @@ function InstallDependencies({
   onInstall,
   dependency,
 }: Pick<Props, 'busy' | 'onInstall' | 'dependency'>) {
-  const yarn = dependency.manager.startsWith('Yarn')
-  const manager = yarn ? 'Yarn' : 'pnpm'
+  const manager = dependency.managerName
   const [confirm, setConfirm] = useState(false)
   if (!confirm)
     return (
@@ -124,7 +130,9 @@ function InstallDependencies({
       <p>
         {manager} may download packages and update package.json, {dependency.lockfiles[0]?.path} and
         node_modules. The wizard disables lifecycle scripts
-        {yarn ? '. Yarn may update its cache and install state.' : ' and pnpm hooks.'}
+        {manager === 'pnpm' ? ' and pnpm hooks.' : '.'}
+        {manager === 'Yarn' && ' Yarn may update its cache and install state.'}
+        {manager === 'npm' && ' npm may add, update or remove packages in node_modules.'}
       </p>
       <p>
         The wizard saves a local recovery copy of both package files before writing. It cannot

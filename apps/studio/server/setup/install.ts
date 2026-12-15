@@ -1,3 +1,4 @@
+import { npmIntlVersion } from './npm'
 import { installedIntl } from './verification'
 import { packageTool, type runPackageTool } from './packageTool'
 import { lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -31,7 +32,7 @@ export function packageSnapshot(root: string, report: ProjectReport): Snapshot |
   if (!plan.dependency?.canInstall) return
   const source = read(root, manifest)
   if (!source) throw Error('Missing package.json')
-  const tool = packageTool(report.manager === 'Yarn' ? report.managerVersion : undefined)
+  const tool = packageTool(report.manager, report.managerVersion)
   return { tool, manifest: source, lock: read(root, tool.lock) }
 }
 
@@ -49,10 +50,12 @@ async function stage(snapshot: Snapshot, run: typeof runPackageTool) {
     const resolved = read(dir, lock)
     if (!source || !resolved) throw Error('Missing staged package files')
     validatePackageUpdate(snapshot.manifest, source)
-    return [
+    const expectedVersion = tool.binary === 'npm' ? npmIntlVersion(resolved, source) : undefined
+    const changes = [
       { path: manifest, from: snapshot.manifest, to: source },
       { path: lock, from: snapshot.lock, to: resolved },
     ]
+    return { changes, expectedVersion }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -72,7 +75,7 @@ export async function installDependency(
   checkRoot: () => void,
   store: ReturnType<typeof recoveryStore>,
 ) {
-  const changes = await stage(snapshot, run).catch(() => {
+  const { changes, expectedVersion } = await stage(snapshot, run).catch(() => {
     throw new InstallationFailure('resolve')
   })
   check()
@@ -87,7 +90,7 @@ export async function installDependency(
   try {
     await run(root, [...snapshot.tool.install], snapshot.tool)
     checkRoot()
-    if (!installedIntl(root)) throw Error('Missing next-intl 4')
+    if (!installedIntl(root, expectedVersion)) throw Error('Missing next-intl 4')
     if (!undo.every((change) => matches(root, change))) throw Error('Package files changed')
   } catch {
     try {

@@ -32,9 +32,13 @@ export default function SetupWizard({
   const [restored, setRestored] = useState(initial.applied)
   const applied = paths.length > 0
   const packageRecovery = restored && initial.packageRecovery
-  const installer = (packageRecovery ? paths.includes('yarn.lock') : report.manager === 'Yarn')
-    ? 'yarn'
-    : 'pnpm'
+  const installer = packageRecovery
+    ? paths.includes('package-lock.json')
+      ? 'npm'
+      : paths.includes('yarn.lock')
+        ? 'yarn'
+        : 'pnpm'
+    : report.manager.toLowerCase()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [step, setStep] = useState(0)

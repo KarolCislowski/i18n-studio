@@ -8,9 +8,9 @@ From the Studio repository root, run `pnpm build:studio` and then `npm pack ./pa
 
 ## Plan an integration
 
-With the CLI installed, run `pnpm exec i18n-studio init` or `yarn i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
+With the CLI installed, run `npm exec -- i18n-studio init`, `pnpm exec i18n-studio init` or `yarn i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
 
-For VS Code Remote SSH, run `yarn i18n-studio init --port 4401 --no-open` or `pnpm exec i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
+For VS Code Remote SSH, run `npm exec -- i18n-studio init --port 4401 --no-open`, `yarn i18n-studio init --port 4401 --no-open` or `pnpm exec i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
 
 Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile or URL prefix and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard does not start Next.js. Installation requires a separate confirmation. Continue below for manual configuration.
 
@@ -30,23 +30,24 @@ For a standalone app with a known package manager, choose **Copy command** and r
 
 Choose **Check dependencies again** after installation. The wizard rereads the project without resetting your language choices. This checks declarations, not the contents of node_modules. Other open tabs must reload to use the new review.
 
-### Install dependencies with pnpm or Yarn
+### Install dependencies with npm, pnpm or Yarn
 
-In a standalone app on Linux or macOS, declare an exact version in `packageManager`. The wizard supports these setups.
+In a standalone app on Linux or macOS, declare an exact version in `packageManager`. For npm, an existing version 3 `package-lock.json` also works when `packageManager` is absent. The wizard supports these setups.
 
-| Package manager   | Project requirements                                       | Lockfile         |
-| ----------------- | ---------------------------------------------------------- | ---------------- |
-| pnpm 12           | No custom pnpm hooks or project registry settings          | `pnpm-lock.yaml` |
-| Yarn Classic 1.22 | No project `.yarnrc` or `.yarnrc.yml`                      | `yarn.lock`      |
-| Yarn 4            | A `.yarnrc.yml` containing only `nodeLinker: node-modules` | `yarn.lock`      |
+| Package manager   | Project requirements                                                                                                                            | Lockfile            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| npm 10 or 11      | No project .npmrc, shrinkwrap, overrides, devEngines or optionalDependencies. Any existing lockfile must use version 3 without workspace links. | `package-lock.json` |
+| pnpm 12           | No custom pnpm hooks or project registry settings                                                                                               | `pnpm-lock.yaml`    |
+| Yarn Classic 1.22 | No project `.yarnrc` or `.yarnrc.yml`                                                                                                           | `yarn.lock`         |
+| Yarn 4            | A `.yarnrc.yml` containing only `nodeLinker: node-modules`                                                                                      | `yarn.lock`         |
 
-Choose **Install dependencies** and review the prompt. **Confirm installation** allows the package manager to download dependencies and modify package.json, the lockfile and node_modules. Yarn may also update its cache and install state. Studio checks that the Yarn executable matches the declared version. Only use this with a trusted project and package manager. Workspaces, Plug’n’Play, custom Yarn resolutions, linked lockfiles, local dependencies and unsupported package managers use the manual flow above.
+Choose **Install dependencies** and review the prompt. **Confirm installation** allows the package manager to download dependencies and modify package.json, the lockfile and node_modules. Yarn may also update its cache and install state. Studio checks that npm or Yarn matches the declared version before each step. Only use this with a trusted project and package manager. Workspaces, Plug’n’Play, custom Yarn resolutions, linked lockfiles, local dependencies and unsupported package managers use the manual flow above.
 
-Studio resolves next-intl 4 in a temporary directory, validates the manifest changes and rechecks both package files before writing. It runs a frozen install with lifecycle scripts and pnpmfile hooks disabled. It verifies the local next-intl package and refreshes the preview. Choose **Apply changes** separately to configure the app.
+Studio resolves next-intl 4 in a temporary directory, validates the manifest changes and rechecks both package files before writing. Lifecycle scripts are disabled. pnpm and Yarn use frozen or immutable installs, with pnpmfile hooks disabled for pnpm. For npm, Studio prepares the lockfile with `--package-lock-only`, then runs `npm install --no-save` in the app. This may add, update or remove packages in node_modules. Studio checks that the installed next-intl version matches the prepared lockfile. After verification the wizard refreshes the preview. Choose **Apply changes** separately to configure the app.
 
 Keep a version control checkpoint. Before writing, Studio saves the original and proposed contents of `package.json` and the matching lockfile under `~/.i18n-studio/recovery`. These copies may contain private package information. Studio clears the record after successful installation or rollback.
 
-If the CLI stops during installation, wait for the package manager to exit and run `i18n-studio init` again in the same project under the same user account. Choose **Restore package files** to recover the originals and remove a newly created lockfile. Studio stops if either file contains later edits. To preserve the current files and discard recovery data, choose **Keep package files** and confirm. Review the files before running `pnpm install` or `yarn install` to reconcile `node_modules`. Studio does not restore that directory, caches or Yarn install state. Undoing configuration does not uninstall packages.
+If the CLI stops during installation, wait for the package manager to exit and run `i18n-studio init` again in the same project under the same user account. Choose **Restore package files** to recover the originals and remove a newly created lockfile. Studio stops if either file contains later edits. To preserve the current files and discard recovery data, choose **Keep package files** and confirm. Review the files before running `npm install`, `pnpm install` or `yarn install` to reconcile `node_modules`. Studio does not restore that directory, caches or Yarn install state. Undoing configuration does not uninstall packages.
 
 ### Apply and undo configuration
 

@@ -13,11 +13,12 @@ function readObject(path: string) {
     return value as Record<string, unknown>
 }
 
-export function installedIntl(root: string) {
+export function installedIntl(root: string, expectedVersion?: string) {
   try {
     const pkg = readObject(join(root, 'node_modules/next-intl/package.json'))
     return (
       pkg?.name === 'next-intl' &&
+      (!expectedVersion || pkg.version === expectedVersion) &&
       typeof pkg.version === 'string' &&
       /^4\.\d+\.\d+$/.test(pkg.version)
     )

@@ -1,3 +1,4 @@
+import { npmTool } from './npm'
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 import { lstatSync, readFileSync } from 'node:fs'
@@ -5,8 +6,9 @@ import { join } from 'node:path'
 
 const pnpmFlags = ['--ignore-scripts', '--ignore-pnpmfile', '--ignore-workspace']
 const classicFlags = ['--ignore-scripts', '--non-interactive', '--no-default-rc']
-export function packageTool(version: string | undefined) {
-  if (version?.startsWith('1.22.'))
+export function packageTool(manager: string, version: string | undefined) {
+  if (manager === 'npm') return npmTool(version)
+  if (manager === 'Yarn' && version?.startsWith('1.22.'))
     return {
       binary: 'yarn',
       version,
@@ -14,7 +16,7 @@ export function packageTool(version: string | undefined) {
       add: ['add', 'next-intl@^4', ...classicFlags],
       install: ['install', '--frozen-lockfile', ...classicFlags],
     } as const
-  if (version?.startsWith('4.'))
+  if (manager === 'Yarn' && version?.startsWith('4.'))
     return {
       binary: 'yarn',
       version,
@@ -22,6 +24,7 @@ export function packageTool(version: string | undefined) {
       add: ['add', 'next-intl@^4', '--mode=update-lockfile'],
       install: ['install', '--immutable', '--mode=skip-build'],
     } as const
+  if (manager !== 'pnpm') throw Error('Unsupported package manager')
   return {
     binary: 'pnpm',
     lock: 'pnpm-lock.yaml',
@@ -66,13 +69,15 @@ export async function runPackageTool(
           YARN_ENABLE_TELEMETRY: '0',
         }
       : { ...process.env, CI: 'true' }
-  if (tool.binary === 'yarn') {
-    const { stdout } = await promisify(execFile)('yarn', ['--version'], {
+  if (tool.binary !== 'pnpm') {
+    const { stdout } = await promisify(execFile)(tool.binary, ['--version'], {
       cwd,
       env,
       timeout: 30000,
     })
-    if (stdout.trim() !== tool.version) throw Error('Unexpected Yarn version')
+    const version = stdout.trim()
+    if (tool.version ? version !== tool.version : !/^(?:10|11)\.\d+\.\d+$/.test(version))
+      throw Error('Unexpected package manager version')
   }
   await new Promise<void>((resolve, reject) => {
     const child = spawn(tool.binary, args, { cwd, stdio: 'ignore', timeout: 180000, env })

@@ -242,19 +242,20 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
   }
 })
 
-for (const { interrupt, yarn } of [
-  { interrupt: false, yarn: false },
-  { interrupt: true, yarn: false },
-  { interrupt: false, yarn: true },
+for (const { interrupt, binary, version, lock } of [
+  { interrupt: false, binary: 'pnpm', version: '12.18.0', lock: 'pnpm-lock.yaml' },
+  { interrupt: true, binary: 'pnpm', version: '12.18.0', lock: 'pnpm-lock.yaml' },
+  { interrupt: false, binary: 'yarn', version: '4.18.0', lock: 'yarn.lock' },
+  { interrupt: true, binary: 'npm', version: '11.20.0', lock: 'package-lock.json' },
+  { interrupt: false, binary: 'npm', version: '11.20.0', lock: 'package-lock.json' },
 ])
   test(
     interrupt
-      ? 'restores package files after a terminated CLI during pnpm install'
-      : yarn
-        ? 'confirms Yarn 4 and its lockfile before installing with builds disabled'
-        : 'asks before installing with pnpm and keeps the selected languages',
+      ? `restores package files after a terminated CLI during ${binary} install`
+      : `asks before installing with ${binary} and keeps the selected languages`,
     async ({ page }) => {
-      const cwd = mkdtempSync(join(tmpdir(), 'studio-pnpm-'))
+      const yarn = binary === 'yarn'
+      const cwd = mkdtempSync(join(tmpdir(), 'studio-install-'))
       mkdirSync(join(cwd, 'app'))
       writeFileSync(
         join(cwd, 'app/layout.tsx'),
@@ -263,7 +264,7 @@ for (const { interrupt, yarn } of [
       writeFileSync(join(cwd, 'tsconfig.json'), '{}')
       const manifest = JSON.stringify({
         name: 'fika',
-        packageManager: yarn ? 'yarn@4.18.0' : 'pnpm@12.18.0',
+        packageManager: binary + '@' + version,
         dependencies: { next: '^16' },
       })
       writeFileSync(join(cwd, 'package.json'), manifest)
@@ -272,18 +273,18 @@ for (const { interrupt, yarn } of [
       const bin = join(cwd, 'bin')
       mkdirSync(bin)
       writeFileSync(
-        join(bin, yarn ? 'yarn' : 'pnpm'),
+        join(bin, binary),
         `#!/usr/bin/env node
 const fs=require('node:fs')
 const yarn=process.argv[1].endsWith('/yarn')
-if(yarn && process.argv[2]==='--version'){console.log('4.18.0');process.exit(0)}
+if(process.argv[2]==='--version'){console.log('${version}');process.exit(0)}
 if(yarn && process.env.YARN_ENABLE_SCRIPTS!=='false') process.exit(1)
 if(!yarn && !process.argv.includes('--ignore-scripts'))process.exit(1)
-if(process.argv[2]==='add'){
+if(process.argv[2]==='add'||process.argv.includes('--package-lock-only')){
  const pkg=JSON.parse(fs.readFileSync('package.json','utf8'))
  pkg.dependencies['next-intl']=yarn?'^4':'^4.17.2'
  fs.writeFileSync('package.json',JSON.stringify(pkg))
- fs.writeFileSync(yarn?'yarn.lock':'pnpm-lock.yaml','lock')
+ fs.writeFileSync('${lock}', '${binary}'==='npm'?JSON.stringify({lockfileVersion:3,packages:{'':{dependencies:pkg.dependencies},'node_modules/next-intl':{version:'4.17.2'}}}):'lock')
 } else if(process.argv[2]==='install'){
  if(process.env.TEST_STOP==='yes'){
    fs.writeFileSync('ready','yes')
@@ -320,12 +321,12 @@ if(process.argv[2]==='add'){
         for (const name of ['Continue', 'Polish', 'Review plan'])
           await page.getByRole('button', { name, exact: true }).click()
         await page.getByRole('button', { name: 'Install dependencies' }).click()
-        if (yarn) {
-          await expect(
-            page.getByRole('heading', { name: /Install next-intl 4 with Yarn/ }),
-          ).toBeVisible()
-          await expect(page.locator('.confirm-install')).toContainText('yarn.lock')
-        }
+        await expect(
+          page.getByRole('heading', {
+            name: 'Install next-intl 4 with ' + (yarn ? 'Yarn' : binary) + '?',
+          }),
+        ).toBeVisible()
+        await expect(page.locator('.confirm-install')).toContainText(lock)
         await page.getByRole('button', { name: 'Cancel' }).click()
         expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
         await page.getByRole('button', { name: 'Install dependencies' }).click()
@@ -343,9 +344,9 @@ if(process.argv[2]==='add'){
             page.getByRole('heading', { name: 'Installation interrupted' }),
           ).toBeVisible()
           await page.getByRole('button', { name: 'Restore package files' }).click()
-          await expect(page.getByText(/Package files restored/)).toBeVisible()
+          await expect(page.getByText(/Package files restored/)).toContainText(binary + ' install')
           expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
-          expect(readdirSync(cwd)).not.toContain('pnpm-lock.yaml')
+          expect(readdirSync(cwd)).not.toContain(lock)
           return
         }
         await expect(page.getByRole('button', { name: 'Apply changes' })).toBeVisible()

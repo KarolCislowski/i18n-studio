@@ -1,3 +1,4 @@
+import { supportsNpm } from './npm'
 import { supportsYarn } from './packageTool'
 import { templates } from './templates'
 import { lstatSync, readFileSync } from 'node:fs'
@@ -177,12 +178,16 @@ export function analyzeProject(root: string) {
     intl: version('next-intl'),
     installSupported:
       process.platform !== 'win32' &&
-      typeof manifest.packageManager === 'string' &&
-      (/^pnpm@12\.\d+\.\d+(?:\+sha\d+\.[a-f0-9]+)?$/.test(manifest.packageManager) ||
-        (supportsYarn(root, manifest.packageManager) &&
-          !manifest.installConfig &&
-          !manifest.resolutions &&
-          !manifest.dependenciesMeta)) &&
+      ((supportsNpm(root, manifest.packageManager) &&
+        !manifest.overrides &&
+        !manifest.devEngines &&
+        !manifest.optionalDependencies) ||
+        (typeof manifest.packageManager === 'string' &&
+          (/^pnpm@12\.\d+\.\d+(?:\+sha\d+\.[a-f0-9]+)?$/.test(manifest.packageManager) ||
+            (supportsYarn(root, manifest.packageManager) &&
+              !manifest.installConfig &&
+              !manifest.resolutions &&
+              !manifest.dependenciesMeta)))) &&
       !manifest.pnpm &&
       !manifest.packageManagerConfig &&
       !['.npmrc', '.pnpmfile.cjs', 'pnpmfile.cjs', '.pnpmfile.mjs'].some((name) =>

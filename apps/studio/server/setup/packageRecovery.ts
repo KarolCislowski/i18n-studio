@@ -1,3 +1,4 @@
+import { npmIntlVersion } from './npm'
 import { isDeepStrictEqual } from 'node:util'
 import type { Change } from './recovery'
 
@@ -34,7 +35,7 @@ export function validatePackageRecord(record: PackageRecovery) {
     throw Error('Invalid installation record')
   const [lock, manifest] = record.changes
   if (
-    !(lock?.path === 'pnpm-lock.yaml' || lock?.path === 'yarn.lock') ||
+    !lock ||
     typeof lock.from !== 'string' ||
     !lock.from ||
     (lock.to !== undefined && typeof lock.to !== 'string') ||
@@ -44,9 +45,14 @@ export function validatePackageRecord(record: PackageRecovery) {
   )
     throw Error('Invalid installation files')
   const manager = JSON.parse(manifest.to).packageManager
-  const expectedLock =
-    typeof manager === 'string' && manager.startsWith('yarn@') ? 'yarn.lock' : 'pnpm-lock.yaml'
-  if (lock.path !== expectedLock) throw Error('Unexpected lockfile')
+  if (manager !== undefined && typeof manager !== 'string') throw Error('Invalid package manager')
+  const expectedLock = new Map([
+    ['pnpm', 'pnpm-lock.yaml'],
+    ['yarn', 'yarn.lock'],
+    ['npm', 'package-lock.json'],
+  ]).get(manager === undefined ? 'npm' : manager.split('@')[0])
+  if (!expectedLock || lock.path !== expectedLock) throw Error('Unexpected lockfile')
+  if (expectedLock === 'package-lock.json') npmIntlVersion(lock.from, manifest.from)
   validatePackageUpdate(manifest.to, manifest.from)
 }
 
