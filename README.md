@@ -29,6 +29,14 @@ If the application blocks embedding, choose **Open externally**. Studio connects
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
 
+## Review translation diagnostics
+
+Open **Diagnostics** under **Translations** to review saved catalogs. The count represents affected key and language pairs. Use **Search keys** to narrow the list. Select a result to edit its language without switching the application preview. Missing translations open **Add translation**. Saving or creating a translation updates the list. Use **Refresh translations** after external file changes.
+
+For each key, Studio compares translations with the first nonempty, valid ICU message in the configured language order. The reference language appears beside each mismatch. Review both versions before deciding which one to change. A simple variable missing from a translation can be inserted with the reference variable button in the inspector.
+
+Checks cover missing and empty translations, invalid ICU, variable names and types, select options and rich text tag names. Different plural categories, argument order and repeated uses are allowed. A clean report does not verify translation quality or the arguments supplied by the app.
+
 ## Insert variables
 
 Choose **Add key** → **Variables**. Give each variable a name, choose **Text** or **Number**, then select **Add variable**. Click the insertion buttons below each translation at the desired cursor position. Each nonblank language must use the same names and types. Order and repetition may differ. Plain text and Variables share the same translation fields.

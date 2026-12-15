@@ -231,3 +231,39 @@ dialog:has(.translation-fields) {
   background: #f4f6fb;
   color: var(--muted);
 }
+.diagnostic-toggle {
+  gap: 7px;
+  margin: -5px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #485570;
+}
+.diagnostic-toggle strong {
+  margin-left: auto;
+  font-size: 12px;
+}
+.diagnostic-toggle[aria-pressed='true'] {
+  color: var(--purple);
+  background: var(--tint);
+}
+.diagnostics button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.diagnostics button[aria-pressed='true'] {
+  background: var(--tint);
+}
+.diagnostics span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.diagnostics small {
+  font-size: 12px;
+  color: #8b420b;
+  line-height: 1.45;
+}

@@ -1,7 +1,7 @@
 import { isCandidate, type Candidate } from '../../shared/candidate'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isLanguageState, type LanguageState } from '../language-preview'
-import { isSelection, type Selection } from '../inspector'
+import { isSelection, type InspectorSelection } from '../inspector'
 
 import { project } from '../../shared/project'
 import { locales } from '../../shared/languages'
@@ -15,7 +15,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
   const external = useRef<Window | null>(null)
   const [detached, setDetached] = useState(false)
   const [version, setVersion] = useState(0)
-  const [selection, setSelection] = useState<Selection | null>(null)
+  const [selection, setSelection] = useState<InspectorSelection | null>(null)
   const [language, setLanguage] = useState<LanguageState | null>(null)
   const [active, setActive] = useState(false)
   const [texts, setTexts] = useState<Candidate[]>([])
@@ -74,9 +74,15 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
         setLanguage(data)
         setError('')
         const locale = data.mode === 'profile' ? data.profileLocale : data.mode
-        setSelection((current) => current && { ...current, locale })
-      } else if (isSelection(data, locales)) setSelection(data)
-      else if (data && typeof data === 'object' && 'type' in data) {
+        setSelection((current) =>
+          current && current.locale !== locale
+            ? { type: current.type, key: current.key, values: current.values, locale }
+            : current,
+        )
+      } else if (isSelection(data, locales)) {
+        const { type, key, locale, values } = data
+        setSelection({ type, key, locale, values })
+      } else if (data && typeof data === 'object' && 'type' in data) {
         if (
           data.type === 'i18n:keys' &&
           'keys' in data &&
@@ -138,15 +144,21 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     error,
     send,
     open,
-    selectKey(key: string, values: Record<string, string>) {
+    selectKey(key: string, values: Record<string, string>, editing?: string) {
       const locale =
         language && (language.mode === 'profile' ? language.profileLocale : language.mode)
       setSelection({
         type: 'i18n:select',
+        ...(editing ? { editRequest: { locale: editing } } : {}),
         key,
         values,
         locale: locale ?? Object.keys(values)[0] ?? locales[0] ?? '',
       })
+      if (editing) {
+        pendingFocus.current = null
+        if (active) send({ type: 'i18n:inspect', active: false })
+        return
+      }
       pendingFocus.current = keys.length ? null : key
       if (keys.includes(key)) send({ type: 'i18n:focus', key })
       else if (active) send({ type: 'i18n:inspect', active: false })

@@ -5,3 +5,4 @@ export {
   type Variable,
   type Samples,
 } from './features/messages/interpolation.js'
+export { diagnose, type Diagnostic } from './features/diagnostics/index.js'

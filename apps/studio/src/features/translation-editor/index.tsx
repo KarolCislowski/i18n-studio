@@ -8,12 +8,14 @@ import './editor.css'
 
 type Props = SampleProps & {
   locale: string
+  reference: string | undefined
   messageKey: string
   onCatalogValue: (value: string) => void
 }
 
 export default function TranslationEditor({
   showSample,
+  reference,
   locale,
   messageKey,
   onCatalogValue,
@@ -26,7 +28,11 @@ export default function TranslationEditor({
   const [reload, setReload] = useState(0)
   const [sourceMode, setSourceMode] = useState(false)
   const [samples, setSamples] = useState<Samples>({})
-  const variables = useMemo(() => readInterpolation(entry?.value ?? '')?.variables, [entry])
+  const variables = useMemo(() => {
+    const source = readInterpolation(entry?.value ?? '')
+    const expected = reference && readInterpolation(reference)?.variables
+    return source && expected && expected.length ? expected : source?.variables
+  }, [entry, reference])
   const plural = useMemo(() => readPlural(draft, locale), [draft, locale])
   function change(value: string) {
     setDraft(value)

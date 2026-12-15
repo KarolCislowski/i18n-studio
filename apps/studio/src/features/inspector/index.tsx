@@ -5,15 +5,16 @@ import { locales, languageName } from '../../shared/languages'
 import { MousePointerClick, SlidersHorizontal } from 'lucide-react'
 import TranslationEditor from '../translation-editor'
 import './inspector.css'
-import { readInterpolation, readPlural, resolveGroup } from '@i18n-studio/core'
+import { diagnose, readInterpolation, readPlural, resolveGroup } from '@i18n-studio/core'
 import type { Selection } from './selection'
 export { isSelection, type Selection } from './selection'
 
 const groups = project.groups
 
+export type InspectorSelection = Selection & { editRequest?: { locale: string } }
 type EntryProps = SampleProps & {
   onAdd: (key: string, locale: string) => void
-  selection: Selection
+  selection: InspectorSelection
   onCatalogValue: (entry: Pick<Selection, 'key' | 'locale'>, value: string) => void
 }
 
@@ -23,7 +24,7 @@ export default function Inspector({
   showSample,
   selection,
   onCatalogValue,
-}: Omit<EntryProps, 'selection'> & { hidden: boolean; selection: Selection | null }) {
+}: Omit<EntryProps, 'selection'> & { hidden: boolean; selection: InspectorSelection | null }) {
   return (
     <section hidden={hidden} aria-label="Translation inspector">
       <h2>
@@ -50,9 +51,21 @@ export default function Inspector({
 }
 
 function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryProps) {
-  const [visited, setVisited] = useState([selection.locale])
+  const { editRequest } = selection
+  const [lastRequest, setLastRequest] = useState(editRequest)
+  const [visited, setVisited] = useState([editRequest?.locale ?? selection.locale])
+  function edit(next: string) {
+    setVisited((previous) => [...previous.filter((code) => code !== next), next])
+  }
+  if (lastRequest !== editRequest) {
+    setLastRequest(editRequest)
+    if (editRequest) edit(editRequest.locale)
+  }
   const editing = visited.at(-1) ?? selection.locale
-  const hasVariables =
+  const issues = diagnose(selection.values, locales)
+  const canSwitchLanguage =
+    !!editRequest ||
+    editing !== selection.locale ||
     visited.length > 1 ||
     Object.entries(selection.values).some(
       ([code, text]) =>
@@ -64,7 +77,7 @@ function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryPr
       <dl>
         <dt>Group</dt>
         <dd>{resolveGroup(selection.key, groups) ?? 'Ungrouped'}</dd>
-        {hasVariables ? (
+        {canSwitchLanguage ? (
           <>
             <dt>
               <label htmlFor="editing-language">Editing language</label>
@@ -73,10 +86,7 @@ function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryPr
               <select
                 id="editing-language"
                 value={editing}
-                onChange={(event) => {
-                  const next = event.target.value
-                  setVisited((previous) => [...previous.filter((code) => code !== next), next])
-                }}
+                onChange={(event) => edit(event.target.value)}
               >
                 {locales.map((code) => (
                   <option key={code} value={code}>
@@ -96,7 +106,9 @@ function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryPr
         <dd>{editing}.json</dd>
       </dl>
       <details
-        open={locales.some((locale) => !Object.hasOwn(selection.values, locale)) || !hasVariables}
+        open={
+          locales.some((locale) => !Object.hasOwn(selection.values, locale)) || !canSwitchLanguage
+        }
       >
         <summary>Catalog values</summary>
         <dl>
@@ -122,6 +134,9 @@ function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryPr
         .map((code) => (
           <div key={code} hidden={editing !== code}>
             <TranslationEditor
+              reference={
+                selection.values[issues.find((issue) => issue.locale === code)?.reference ?? '']
+              }
               locale={code}
               showSample={editing === code && code === selection.locale ? showSample : undefined}
               messageKey={selection.key}

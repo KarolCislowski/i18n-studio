@@ -1,5 +1,7 @@
-import { KeyRound, Plus, RefreshCw, Search } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { diagnose } from '@i18n-studio/core'
+import { Diagnostics } from './Diagnostics'
+import { ListChecks, KeyRound, Plus, RefreshCw, Search } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { locales } from '../../shared/languages'
 import type { CatalogRow } from '../../shared/catalog'
 import { buildTree, type Branch } from './tree'
@@ -15,7 +17,7 @@ type Props = {
   error: string
   onRefresh: () => void
   onAdd: () => void
-  onSelect: (row: CatalogRow) => void
+  onSelect: (row: CatalogRow, locale?: string) => void
 }
 
 export default function TranslationExplorer({
@@ -29,6 +31,11 @@ export default function TranslationExplorer({
 }: Props) {
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState('All')
+  const issues = useMemo(
+    () => rows.flatMap((row) => diagnose(row.values, locales).map((issue) => ({ ...issue, row }))),
+    [rows],
+  )
+  const diagnostics = scope === 'Diagnostics'
   const entries = new Map(rows.map((row) => [row.key, row]))
   const missing = new Map<string, string[]>()
   for (const row of rows) {
@@ -106,18 +113,34 @@ export default function TranslationExplorer({
           </button>
         ))}
       </div>
+      <button
+        className="diagnostic-toggle"
+        aria-pressed={diagnostics}
+        onClick={() => setScope(diagnostics ? 'All' : 'Diagnostics')}
+      >
+        <ListChecks />
+        Diagnostics <strong>{issues.length}</strong>
+      </button>
       {error && <p role="alert">{error}</p>}
-      <div className="tree" key={scope + query}>
-        {renderBranch(buildTree(matches))}
-      </div>
-      {!matches.length && !error && (
-        <p>
-          {query
-            ? 'No matching keys'
-            : scope === 'Missing'
-              ? 'No missing translations'
-              : 'No keys detected'}
-        </p>
+      {diagnostics ? (
+        !error && (
+          <Diagnostics issues={issues} query={query} selected={selected} onSelect={onSelect} />
+        )
+      ) : (
+        <>
+          <div className="tree" key={scope + query}>
+            {renderBranch(buildTree(matches))}
+          </div>
+          {!matches.length && !error && (
+            <p>
+              {query
+                ? 'No matching keys'
+                : scope === 'Missing'
+                  ? 'No missing translations'
+                  : 'No keys detected'}
+            </p>
+          )}
+        </>
       )}
       <button className="add-key" onClick={onAdd}>
         <Plus />

@@ -68,9 +68,13 @@ export default function Workspace() {
               error={explorer.error}
               onRefresh={explorer.refresh}
               onAdd={() => explorer.setDialog({ key: '', locale })}
-              onSelect={(row) => {
+              onSelect={(row, editing) => {
+                if (editing && !Object.hasOwn(row.values, editing)) {
+                  explorer.setDialog({ key: row.key, locale: editing })
+                  return
+                }
                 setRight(true)
-                preview.selectKey(row.key, row.values)
+                preview.selectKey(row.key, row.values, editing)
               }}
             />
           </ViewCatalog>

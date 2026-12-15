@@ -33,6 +33,8 @@ export function useExplorer() {
   function merge({ key, values }: CatalogRow) {
     setRows((previous) => {
       const row = previous.find((item) => item.key === key)
+      if (row && Object.entries(values).every(([code, value]) => row.values[code] === value))
+        return previous
       const updated = { key, values: { ...row?.values, ...values } }
       return [...previous.filter((item) => item.key !== key), updated].sort((a, b) =>
         a.key.localeCompare(b.key),

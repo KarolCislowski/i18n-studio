@@ -24,6 +24,12 @@ Studio embeds the application in an iframe by default. The bridge reports marked
 
 Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. Only the Studio development server accesses the catalog files for editing.
 
+## Translation diagnostics
+
+The explorer derives diagnostics from the merged catalog rows. Each row is checked against the configured locale order. Core parses nonempty messages, skips invalid references and recursively collects the set of uses for each argument, option names for each select argument and tag names. These sets cover the entire message. The comparison ignores branch placement, repetition, formatting styles and locale-specific plural categories.
+
+Issue navigation targets the affected catalog without requesting a language change from the frame. The inspector can offer insertion controls from a simple reference message. Diagnostics are advisory and use saved values. They do not replace the catalog server’s validation or revision checks.
+
 ## Language preview
 
 Checkout announces its profile locale and preview mode to Studio when the bridge mounts or the mode changes. Studio sends preview commands only to the active preview. Checkout verifies the parent or opener, origin and supported mode before setting a session cookie or removing it for profile mode.

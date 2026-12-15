@@ -780,3 +780,67 @@ test('ends a live draft preview when saving and never writes the sample count', 
     writeFileSync(file, original)
   }
 })
+
+test('opens a diagnostic in the affected language and clears it after a fix', async ({ page }) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/pl.json'
+  const before = readFileSync(file, 'utf8')
+  try {
+    writeFileSync(file, before.replace('{amount, number} {currency}', '{amount, number}'))
+    const frame = await openCheckout(page)
+    await page.getByRole('button', { name: 'Diagnostics' }).click({ timeout: 2000 })
+    const issues = page.getByRole('region', { name: 'Translation diagnostics' })
+    await expect(issues).toContainText('Missing variable: currency')
+    await expect(issues).toContainText('Swedish')
+    const search = page.getByRole('searchbox')
+    await search.fill('title')
+    await expect(issues.getByRole('button')).toHaveCount(0)
+    await search.fill('price')
+    await issues.getByRole('button', { name: /views.checkout.price.*Polish/ }).click()
+    const inspector = page.getByRole('region', { name: 'Translation inspector' })
+    await expect(inspector.getByText('pl.json', { exact: true })).toBeVisible()
+    await expect(frame.getByText('99 SEK', { exact: true })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Preview language' })).toHaveValue('profile')
+    const translation = inspector.getByRole('textbox', { name: 'Translation', exact: true })
+    await translation.press('End')
+    await translation.press('Space')
+    await inspector
+      .getByRole('button', { name: 'Insert currency in Polish' })
+      .click({ timeout: 2000 })
+    await expect(translation).toHaveValue('{amount, number} {currency}')
+    await inspector.getByRole('button', { name: 'Save changes' }).click()
+    await expect(inspector.getByText('Saved', { exact: true })).toBeVisible()
+    await search.clear()
+    await expect(issues).toContainText('No issues found')
+    expect(readFileSync(file, 'utf8')).toBe(before)
+  } finally {
+    writeFileSync(file, before)
+  }
+})
+
+test('opens the missing locale from diagnostics and rescans after creating it', async ({
+  page,
+}) => {
+  const dir = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const paths = ['sv', 'pl'].map((code) => dir + code + '.json')
+  const original = paths.map((path) => readFileSync(path, 'utf8'))
+  try {
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Add key' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Key').fill('views.checkout.note')
+    await dialog.getByLabel('Polish translation').fill('Uwaga')
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await page.getByRole('button', { name: 'Diagnostics' }).click()
+    const issues = page.getByRole('region', { name: 'Translation diagnostics' })
+    await issues
+      .getByRole('button', { name: /views.checkout.note.*Swedish.*Missing translation/ })
+      .click()
+    await expect(dialog.getByLabel('Key')).toHaveValue('views.checkout.note')
+    await dialog.getByLabel('Swedish translation').fill('Obs')
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(issues).toContainText('No issues found')
+  } finally {
+    paths.forEach((path, i) => writeFileSync(path, original[i] ?? ''))
+  }
+})
