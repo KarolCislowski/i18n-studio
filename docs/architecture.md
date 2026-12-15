@@ -80,6 +80,12 @@ Creation accepts one or more translations for the same key. The UI omits blank f
 
 The inspector derives a select, cardinal or ordinal model from a single ICU expression with simple branches. Select options match a string or fall back to `other`. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules with the corresponding cardinal or ordinal rules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample inputs stay in the inspector. The opt-in embedded preview receives the formatted text only.
 
+### Translation drafts
+
+The inspector keeps modified editors mounted by message key and editing locale while the user navigates. A draft retains its original signed catalog entry, input and sample state in the Studio tab. The draft list holds only the identifiers. Saving, reverting to the original text or discarding a draft removes it from the list. Closing or reloading Studio clears session drafts.
+
+A successful edit changes the revision of the entire locale file. The inspector remembers the last revision it saved for each locale. When saving a second draft with a different revision, it requests a fresh signed entry and uses it only if the file revision matches that local save and the original translation value is unchanged. Otherwise the original signature and revision still apply. The adapter checks the revision again at write time.
+
 ### Embedded sample text
 
 The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.

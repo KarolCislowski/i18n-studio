@@ -1,3 +1,5 @@
+import type { createDraftSaver } from './createDraftSaver'
+export { createDraftSaver } from './createDraftSaver'
 import RichTextEditor from './rich-text'
 import { project } from '../../shared/project'
 import { ContextPanel } from './ContextPanel'
@@ -16,19 +18,23 @@ import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import './editor.css'
 
 type Props = SampleProps & {
+  saveDraft: ReturnType<typeof createDraftSaver>
   active: boolean
   locale: string
   reference: string | undefined
   messageKey: string
+  onDirtyChange: (changed: boolean) => void
   onCatalogValue: (value: string) => void
 }
 
 export default function TranslationEditor({
   active,
+  saveDraft,
   showSample,
   reference,
   locale,
   messageKey,
+  onDirtyChange,
   onCatalogValue,
 }: Props) {
   const [entry, setEntry] = useState<Entry>()
@@ -52,6 +58,8 @@ export default function TranslationEditor({
   const richError = entry && Array.isArray(tags) ? richTextIssue(draft, entry.value, tags) : null
   const variant = useMemo(() => readVariant(draft, locale), [draft, locale])
   function change(value: string) {
+    const dirty = value !== entry?.value
+    if (dirty !== (draft !== entry?.value)) onDirtyChange(dirty)
     setDraft(value)
     setSaved(false)
     setError('')
@@ -83,8 +91,9 @@ export default function TranslationEditor({
     setSaving(true)
     setError('')
     try {
-      const updated = await requestEntry(locale, messageKey, { ...entry, value: draft })
+      const updated = await saveDraft(locale, messageKey, entry, draft)
       setEntry(updated)
+      onDirtyChange(false)
       setSaved(true)
       onCatalogValue(updated.value)
     } catch (reason) {
@@ -192,6 +201,7 @@ export default function TranslationEditor({
               type="button"
               onClick={() => {
                 setError('')
+                onDirtyChange(false)
                 setEntry(undefined)
                 setReload((count) => count + 1)
               }}

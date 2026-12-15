@@ -21,6 +21,10 @@ Open [Studio](http://localhost:4400). The center panel loads [Checkout](http://l
 4. Change **Translation** to **Przejdź do płatności** and click **Save changes**. The selected button updates in the playground. Check the change with `git diff -- apps/playground-next/src/shared/i18n/pl.json`.
 5. Choose **Profile · Swedish** to remove the override. Press **Esc** in Studio or the playground to stop inspecting.
 
+Use **Editing language** in the inspector to edit any saved translation, including plain labels, without switching the application preview. The inspector lists languages with unsaved changes for the current key. **Save changes** writes only the selected language. Open **Drafts** to return to an unsaved translation by key and language, even after switching keys or changing **Preview language**.
+
+Drafts stay in memory in the current Studio tab. Save them before reloading or closing Studio. The browser may prompt you when leaving with unsaved edits. Saving another key in the same file from this inspector keeps your draft usable. A conflicting external edit blocks the save and leaves the draft available to copy before you choose **Discard draft and reload**.
+
 The single preview uses a browser session cookie shared by playground tabs on the same host. It survives a page reload and leaves the profile fixture unchanged. The standalone playground and production builds ignore this cookie.
 
 Use the preview toolbar to reload Checkout, collapse either side panel or change the preview width. Desktop fills the available space. Tablet and mobile cap the width at 768 and 390 CSS pixels respectively. Collapsing the inspector preserves the draft.
@@ -35,7 +39,7 @@ Click **Compare** in the embedded toolbar to open the current route in two langu
 
 Turn on **Inspect** and click a translation in either pane. The inspector opens that language and highlights the same key in the other panes where available. Vertical page scrolling follows the same percentage in each pane. Nested scroll areas remain independent.
 
-View changes, device sizes, pseudolocalization and regional settings apply to all panes. Click **Compare** again to return to the previous single preview language. External preview and **Show in app** are available in single view. Switching layouts can reload the application. Save translation drafts before changing the selected language or key.
+View changes, device sizes, pseudolocalization and regional settings apply to all panes. Click **Compare** again to return to the previous single preview language. External preview and **Show in app** are available in single view. Switching layouts can reload the application.
 
 ## Inspect labels and attributes
 
@@ -115,7 +119,7 @@ New plural keys use the `count` argument. Pass a number from your component, for
 
 Select `views.checkout.itemCount` or inspect **1 vara** in Checkout. Switch **Preview language** to Polish. Try 0, 1, 2, 5, 12, 22 and 1.5 in **Preview count** to see how the active form and formatted output change. The sample stays in the inspector until you choose **Show in app**.
 
-Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors. Save each draft before changing the key or **Preview language**.
+Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors.
 
 Edit a branch under **Plural forms** or switch to **ICU source** to edit the same draft. Use `#` for the formatted count. Missing locale categories can be added from the fallback text. **Save changes** writes only the selected editing language. Messages with surrounding text, nested arguments, tags or offsets use the source editor.
 
@@ -131,7 +135,7 @@ Choose **Add key** to create a message such as `views.cart.empty.title` in one o
 
 In the **Key** field, start with an empty input to see the top-level namespaces. Type a dot to see the next level, or select a folder to append the dot automatically. For example, `views.checkout.` suggests `empty`, `product` and `title`. Type to filter the current level or enter a new name. Use the arrow keys and **Enter** to choose, **Esc** to dismiss the list or **Tab** to move on.
 
-Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Save each draft before selecting another key or changing **Preview language**. Invalid ICU syntax and changes made to the file since loading block the save. After a conflict, copy any draft you want to keep before choosing **Discard draft and reload**.
+Use **Refresh translations** to rescan the catalogs after external changes. The editor writes to the playground's Polish and Swedish JSON files. Invalid ICU syntax and changes made to the file since loading block the save.
 
 ## Edit rich text
 

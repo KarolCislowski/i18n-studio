@@ -91,6 +91,10 @@ export default function Workspace() {
         <Inspector
           hidden={!right}
           selection={preview.selection}
+          onDraft={({ key, locale }) => {
+            const row = explorer.rows.find((item) => item.key === key)
+            preview.selectKey(key, row?.values ?? {}, locale)
+          }}
           onPart={(key) => preview.send({ type: 'i18n:focus', key })}
           showSample={right ? preview.showSample : undefined}
           onAdd={(key, locale) => explorer.setDialog({ key, locale })}

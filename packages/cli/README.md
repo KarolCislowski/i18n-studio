@@ -66,6 +66,10 @@ return (
 
 The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. For text inspection, the translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
 
+Use **Editing language** in the inspector to edit any saved translation, including plain labels, without switching the application preview. The inspector lists languages with unsaved changes for the current key. **Save changes** writes only the selected language. Open **Drafts** to return to an unsaved translation by key and language, even after switching keys or changing **Preview language**.
+
+Drafts stay in memory in the current Studio tab. Save them before reloading or closing Studio. The browser may prompt you when leaving with unsaved edits. Saving another key in the same file from this inspector keeps your draft usable. A conflicting external edit blocks the save and leaves the draft available to copy before you choose **Discard draft and reload**.
+
 ## Inspect translated attributes
 
 Use separate translation keys for the visible label and input hint.
@@ -80,7 +84,7 @@ return (
 )
 ```
 
-With **Inspect** enabled, click the input and choose **Label** or **Placeholder**. The inspector reads the catalog for that key. The field keeps its normal typing and tab behavior. Save a draft before switching keys.
+With **Inspect** enabled, click the input and choose **Label** or **Placeholder**. The inspector reads the catalog for that key. The field keeps its normal typing and tab behavior.
 
 The loader recognizes literal translation keys and local constant results in `placeholder`, `alt`, `title`, `aria-label` and `aria-description` on native JSX elements. A later props spread can override an attribute, so the loader skips that attribute. You can supply an explicit development-only marker such as `data-i18n-placeholder="checkout.discountHint"` on the rendered element.
 
@@ -208,7 +212,7 @@ New plural keys use the `count` argument. Pass a number from your component, for
 
 Select a key containing a cardinal plural such as `{count, plural, =0 {Empty} one {# item} other {# items}}`. The sample stays in the inspector until you choose **Show in app**.
 
-Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors. Save each draft before changing the key or **Preview language**.
+Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors.
 
 Edit a branch under **Plural forms** or switch to **ICU source** to edit the same draft. Use `#` for the formatted count. Missing locale categories can be added from the fallback text. **Save changes** writes only the selected editing language. Messages with surrounding text, nested arguments, tags or offsets use the source editor.
 

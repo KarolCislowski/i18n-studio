@@ -34,3 +34,5 @@ export function isSelection(value: unknown, locales: string[]): value is Selecti
     Object.values(value.values).every((message) => typeof message === 'string')
   )
 }
+
+export type InspectorSelection = Selection & { editRequest?: { locale: string } }

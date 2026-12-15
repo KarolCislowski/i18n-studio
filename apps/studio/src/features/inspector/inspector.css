@@ -27,3 +27,31 @@
   border-color: currentColor;
   font-weight: 600;
 }
+.catalog-locale {
+  text-transform: uppercase;
+}
+.unsaved-languages {
+  margin: -6px 0 16px;
+  padding: 8px 10px;
+  background: #fff5d9;
+  color: #774409;
+  font-size: 13px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.drafts summary {
+  color: #774409;
+  background: #fff5d9;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.drafts button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--purple);
+  overflow-wrap: anywhere;
+}

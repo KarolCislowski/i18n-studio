@@ -803,6 +803,10 @@ test('opens a diagnostic in the affected language and clears it after a fix', as
   try {
     writeFileSync(file, before.replace('{amount, number} {currency}', '{amount, number}'))
     const frame = await openCheckout(page)
+    await page.getByRole('button', { name: 'views.checkout.title', exact: true }).click()
+    const label = page.getByRole('textbox', { name: 'Translation', exact: true })
+    await expect(label).toHaveValue('Din varukorg')
+    await label.fill('Min varukorg')
     await page.getByRole('button', { name: 'Diagnostics' }).click({ timeout: 2000 })
     const issues = page.getByRole('region', { name: 'Translation diagnostics' })
     await expect(issues).toContainText('Missing variable: currency')
@@ -827,6 +831,9 @@ test('opens a diagnostic in the affected language and clears it after a fix', as
     await expect(inspector.getByText('Saved', { exact: true })).toBeVisible()
     await search.clear()
     await expect(issues).toContainText('No issues found')
+    await inspector.getByText('Drafts (1)', { exact: true }).click()
+    await inspector.getByRole('button', { name: 'views.checkout.title · Swedish' }).click()
+    await expect(label).toHaveValue('Min varukorg')
     expect(readFileSync(file, 'utf8')).toBe(before)
   } finally {
     writeFileSync(file, before)
@@ -882,10 +889,15 @@ test('previews payment options and ordinal delivery days in the app', async ({ p
   await expect(frame.getByText('Väntar på betalning', { exact: true })).toBeVisible()
   const position = inspector.getByRole('spinbutton', { name: 'Preview position' })
   await position.fill('12')
-  await expect(inspector.getByLabel('Formatted message')).toHaveText('Leverans den 12:e dagen')
+  await expect(inspector.getByRole('group', { name: 'Formatted message' })).toHaveText(
+    'Leverans den 12:e dagen',
+  )
   await position.fill('22')
   await inspector.getByRole('button', { name: 'Show in app' }).click()
   await expect(frame.getByText('Leverans den 22:a dagen', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'views.checkout.paymentStatus', exact: true }).click()
+  await expect(inspector.getByRole('textbox', { name: 'paid form' })).toHaveValue('Klart')
+  await expect(frame.getByText('Leverans den 2:a dagen', { exact: true })).toBeVisible()
 })
 
 test('creates select and ordinal templates with separate drafts', async ({ page }) => {
@@ -1531,5 +1543,141 @@ test('rejects unknown renderers in a signed rich text edit', async ({ request, b
     expect(readFileSync(path, 'utf8')).toBe(before)
   } finally {
     writeFileSync(path, before)
+  }
+})
+
+test('edits plain labels across languages and tracks unsaved drafts independently', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  await page.getByRole('button', { name: 'ui.checkout.pay' }).click()
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  const editor = panel.getByRole('textbox', { name: 'Translation', exact: true })
+  const language = panel.getByRole('combobox', { name: 'Editing language' })
+  await expect(editor).toHaveValue('Betala')
+  await page.setViewportSize({ width: 375, height: 740 })
+  await expect(language).toHaveValue('sv')
+  await editor.fill('Betala nu')
+  await language.selectOption('pl')
+  await expect(editor).toHaveValue('Zapłać')
+  await expect(panel.getByText('Unsaved changes in Swedish', { exact: true })).toBeVisible()
+  await editor.fill('Zapłać teraz')
+  await expect(panel.getByText('Unsaved changes in Swedish, Polish', { exact: true })).toBeVisible()
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const dir = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const pl = readFileSync(dir + 'pl.json', 'utf8')
+  const sv = readFileSync(dir + 'sv.json', 'utf8')
+  try {
+    await panel.getByRole('button', { name: 'Save changes' }).click()
+    await expect(panel.getByRole('status')).toHaveText('Saved')
+    await expect(panel.getByText('Unsaved changes in Swedish', { exact: true })).toBeVisible()
+    expect(JSON.parse(readFileSync(dir + 'pl.json', 'utf8')).ui.checkout.pay).toBe('Zapłać teraz')
+    expect(readFileSync(dir + 'sv.json', 'utf8')).toBe(sv)
+    await expect(frame.getByRole('button', { name: 'Betala', exact: true })).toHaveCount(2)
+    await language.selectOption('sv')
+    await expect(editor).toHaveValue('Betala nu')
+    await editor.fill('Betala')
+    await expect(panel.getByText(/Unsaved changes in/)).toHaveCount(0)
+  } finally {
+    writeFileSync(dir + 'pl.json', pl)
+  }
+})
+
+test('keeps drafts across keys and preview languages and protects the original revision', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  const text = panel.getByRole('textbox', { name: 'Translation', exact: true })
+  const language = page.getByRole('combobox', { name: 'Preview language' })
+  const title = page.getByRole('button', { name: 'views.checkout.title', exact: true })
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const before = readFileSync(file, 'utf8')
+  const guarded = () =>
+    page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  await title.click()
+  await expect(text).toHaveValue('Din varukorg')
+  expect(await guarded()).toBe(false)
+  await text.fill('Min varukorg')
+  await page.getByRole('button', { name: 'ui.checkout.pay', exact: true }).click()
+  await expect(text).toHaveValue('Betala')
+  await title.click()
+  await expect(text).toHaveValue('Min varukorg', { timeout: 1500 })
+  expect(await guarded()).toBe(true)
+  await language.selectOption('pl')
+  await expect(text).toHaveValue('Twój koszyk')
+  await text.fill('Mój koszyk')
+  const inspect = page.getByRole('button', { name: 'Inspect translations' })
+  if ((await inspect.getAttribute('aria-pressed')) === 'false') await inspect.click()
+  await expect(inspect).toHaveAttribute('aria-pressed', 'true')
+  await frame.getByRole('button', { name: 'Zapłać' }).first().click()
+  await expect(text).toHaveValue('Zapłać')
+  await panel.getByText('Drafts (2)', { exact: true }).click()
+  await panel.getByRole('button', { name: 'views.checkout.title · Swedish' }).click()
+  await expect(text).toHaveValue('Min varukorg')
+  await expect(language).toHaveValue('pl')
+  try {
+    const external = before.replace('Din varukorg', 'Ny varukorg')
+    writeFileSync(file, external)
+    await panel.getByRole('button', { name: 'Save changes' }).click()
+    await expect(panel.getByRole('alert')).toContainText('changed')
+    await expect(text).toHaveValue('Min varukorg')
+    expect(readFileSync(file, 'utf8')).toBe(external)
+    await panel.getByRole('button', { name: 'Discard draft and reload' }).click()
+    await expect(text).toHaveValue('Ny varukorg')
+    await expect(panel.getByText('Drafts (1)', { exact: true })).toBeVisible()
+    await panel.getByRole('combobox', { name: 'Editing language' }).selectOption('pl')
+    await expect(text).toHaveValue('Mój koszyk')
+    await text.fill('Twój koszyk')
+    await expect(panel.getByText(/^Drafts \(/)).toHaveCount(0)
+    expect(await guarded()).toBe(false)
+  } finally {
+    writeFileSync(file, before)
+  }
+})
+
+test('retains a label draft while inspecting the placeholder on the same input', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await frame.getByRole('textbox', { name: 'Rabattkod' }).click()
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  const text = panel.getByRole('textbox', { name: 'Translation', exact: true })
+  await expect(text).toHaveValue('Rabattkod')
+  await text.fill('Min rabattkod')
+  await panel.getByRole('button', { name: 'Placeholder', exact: true }).click()
+  await expect(text).toHaveValue('Ange kod')
+  await panel.getByRole('button', { name: 'Label', exact: true }).click()
+  await expect(text).toHaveValue('Min rabattkod', { timeout: 1500 })
+})
+
+test('saves two drafts in the same catalog without losing either edit', async ({ page }) => {
+  await openCheckout(page)
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const before = readFileSync(file, 'utf8')
+  const panel = page.getByRole('region', { name: 'Translation inspector' })
+  const text = panel.getByRole('textbox', { name: 'Translation', exact: true })
+  const save = panel.getByRole('button', { name: 'Save changes' })
+  await page.getByRole('button', { name: 'views.checkout.title', exact: true }).click()
+  await expect(text).toHaveValue('Din varukorg')
+  await text.fill('Min varukorg')
+  await page.getByRole('button', { name: 'ui.checkout.pay', exact: true }).click()
+  await expect(text).toHaveValue('Betala')
+  await text.fill('Betala nu')
+  try {
+    await save.click()
+    await expect(panel.getByRole('status')).toHaveText('Saved')
+    await panel.getByText('Drafts (1)', { exact: true }).click()
+    await panel.getByRole('button', { name: 'views.checkout.title · Swedish' }).click()
+    await expect(text).toHaveValue('Min varukorg')
+    await save.click()
+    await expect(panel.getByRole('status')).toHaveText('Saved', { timeout: 2000 })
+    await expect(panel.getByText(/^Drafts \(/)).toHaveCount(0)
+    const catalog = JSON.parse(readFileSync(file, 'utf8'))
+    expect(catalog.views.checkout.title).toBe('Min varukorg')
+    expect(catalog.ui.checkout.pay).toBe('Betala nu')
+  } finally {
+    writeFileSync(file, before)
   }
 })
