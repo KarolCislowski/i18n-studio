@@ -53,6 +53,14 @@ Choose **Show in app** below a formatted variable or plural preview. The embedde
 
 Use the same editing and preview language. The control appears for marked elements with a single text node in the embedded view. Every eligible occurrence of the key shows the same sample. External tabs, application state, server requests and component arguments remain unchanged. This visual check can reveal layout issues but cannot simulate business logic.
 
+## Select options and ordinal forms
+
+Choose **Add key** → **Select options** when the text depends on a named value. Enter the default translation, type a value such as `paid` in **Option name**, and choose **Add option**. Use the same option names in each language. Translate the descriptions independently. **Preview option** lets you try each value and the default for unlisted values. New keys expect a string named `status`, for example `t('paymentStatus', { status: 'paid' })`.
+
+For positions such as 1st, 2nd and 3rd, choose **Ordinal forms**. Enter the default, then use **Add form** for locale-specific categories or exact numbers. **Insert number** inserts the formatted position. New keys expect a number named `position`, for example `t('deliveryDay', { position: 2 })`. Each mode keeps separate drafts until you submit or cancel.
+
+In Checkout, select `views.checkout.paymentStatus` and try **paid** and **Default**. Select `views.checkout.deliveryDay` in Swedish and compare 12 and 22 in **Preview position**. **Show in app** displays the result in the embedded checkout.
+
 ## Create and edit plural forms
 
 Choose **Add key** → **Plural forms**. Enter the default text for each language you want to include. **Insert number** places the count at the cursor. Pick a category or **Exact number**, then choose **Add form** and edit the copied default. **Remove** deletes an exception from the draft. The default is required. Blank languages are skipped. Switching to **Plain text** keeps both drafts until you submit or cancel.
@@ -63,7 +71,7 @@ Select `views.checkout.itemCount` or inspect **1 vara** in Checkout. Switch **Pr
 
 Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors. Save each draft before changing the key or **Preview language**.
 
-Edit a branch under **Plural forms** or switch to **ICU source** to edit the same draft. Use `#` for the formatted count. Missing locale categories can be added from the fallback text. **Save changes** writes only the selected editing language. Messages with surrounding text, nested arguments, tags, offsets or ordinal rules use the source editor.
+Edit a branch under **Plural forms** or switch to **ICU source** to edit the same draft. Use `#` for the formatted count. Missing locale categories can be added from the fallback text. **Save changes** writes only the selected editing language. Messages with surrounding text, nested arguments, tags or offsets use the source editor.
 
 ## Explore translations
 

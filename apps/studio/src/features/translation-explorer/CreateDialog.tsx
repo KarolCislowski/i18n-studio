@@ -202,7 +202,7 @@ export function CreateDialog({
               )}
               {variantMode && (
                 <p className="source-hint">
-                  Start with the default text, then add exceptions. Your component must supply a
+                  Start with the default text, then add exceptions. Your component must supply a{' '}
                   {variantMode === 'select' ? 'string' : 'number'} named <strong>{argument}</strong>
                   .
                 </p>

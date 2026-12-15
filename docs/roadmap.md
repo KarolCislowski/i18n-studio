@@ -43,7 +43,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Preview formatted drafts in the embedded application and restore application text.
 - [ ] Add request-scoped argument overrides for components that opt into rendering with sample values.
 - [x] Diagnose missing translations and ICU differences across configured catalogs.
-- [ ] Extend the message editor to more sample types and select variants.
+- [x] Create and preview select options and ordinal forms.
+- [ ] Extend the message editor to more sample types.
 - [ ] Test layouts, formatting, accessible attributes and regional settings across isolated previews.
 - [ ] Add translation memory, context, terminology and rich text workflows.
 

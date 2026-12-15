@@ -434,8 +434,9 @@ for (const existing of [false, true]) {
         )
         if (existing) expect(readFileSync(catalog, 'utf8')).toBe(messages)
         else expect(JSON.parse(readFileSync(catalog, 'utf8')).views.checkout.shipping).toBe(value)
-        await expect(frame.locator('small')).toHaveText(value)
-        await expect(frame.locator('small')).toHaveAttribute('data-i18n-key', key)
+        const shipping = frame.locator('small').filter({ hasText: value })
+        await expect(shipping).toHaveText(value)
+        await expect(shipping).toHaveAttribute('data-i18n-key', key)
       } finally {
         writeFileSync(file, original)
         writeFileSync(catalog, messages)
