@@ -1,6 +1,9 @@
 import { ConflictDialog } from './ConflictDialog'
-import type { createDraftSaver } from './createDraftSaver'
-export { createDraftSaver } from './createDraftSaver'
+import type { MessageHistory } from './useSaveHistory'
+import type { Version } from './history'
+import { HistoryDialog } from './HistoryDialog'
+import { History, Undo2 } from 'lucide-react'
+export { useSaveHistory } from './useSaveHistory'
 import RichTextEditor from './rich-text'
 import { project } from '../../shared/project'
 import { ContextPanel } from './ContextPanel'
@@ -19,7 +22,7 @@ import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import './editor.css'
 
 type Props = SampleProps & {
-  saveDraft: ReturnType<typeof createDraftSaver>
+  saves: MessageHistory
   active: boolean
   locale: string
   reference: string | undefined
@@ -30,7 +33,7 @@ type Props = SampleProps & {
 
 export default function TranslationEditor({
   active,
-  saveDraft,
+  saves,
   showSample,
   reference,
   locale,
@@ -41,10 +44,14 @@ export default function TranslationEditor({
   const [entry, setEntry] = useState<Entry>()
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<Error>()
-  const [mergeCount, setMergeCount] = useState(0)
+  const [editorVersion, setEditorVersion] = useState(0)
   const [comparing, setComparing] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState<Version['action']>()
+  const [showHistory, setShowHistory] = useState(false)
+  const { history, persist } = saves
+  const dirty = entry !== undefined && draft !== entry.value
+  const previous = history && history.current === entry?.value ? history.undo[0] : undefined
   const [reload, setReload] = useState(0)
   const [sourceMode, setSourceMode] = useState(false)
   const [samples, setSamples] = useState<Samples>({})
@@ -61,10 +68,10 @@ export default function TranslationEditor({
   const richError = entry && Array.isArray(tags) ? richTextIssue(draft, entry.value, tags) : null
   const variant = useMemo(() => readVariant(draft, locale), [draft, locale])
   function change(value: string) {
-    const dirty = value !== entry?.value
-    if (dirty !== (draft !== entry?.value)) onDirtyChange(dirty)
+    const changed = value !== entry?.value
+    if (dirty !== changed) onDirtyChange(changed)
     setDraft(value)
-    setSaved(false)
+    setSaved(undefined)
     setError(undefined)
   }
   const reportLoaded = useEffectEvent(onCatalogValue)
@@ -91,15 +98,27 @@ export default function TranslationEditor({
     }
   }, [locale, messageKey, reload])
 
-  async function save() {
-    if (!entry || richError || saving || draft === entry.value) return
+  function restore(value: string) {
+    setShowHistory(false)
+    setEditorVersion((n) => n + 1)
+    change(value)
+  }
+
+  async function save(action: Version['action'] = 'save') {
+    if (!entry || saving) return
+    const value = action === 'undo' ? previous?.value : draft
+    if (value === undefined || value === entry.value) return
+    if (action === 'undo') {
+      if (dirty) return
+      restore(value)
+    } else if (richError) return
     setSaving(true)
     setError(undefined)
     try {
-      const updated = await saveDraft(locale, messageKey, entry, draft)
+      const updated = await persist(entry, value, action)
       setEntry(updated)
       onDirtyChange(false)
-      setSaved(true)
+      setSaved(action)
       onCatalogValue(updated.value)
     } catch (reason) {
       setError(reason instanceof Error ? reason : new Error('Could not save this translation.'))
@@ -149,7 +168,7 @@ export default function TranslationEditor({
               )}
               {rich && !sourceMode ? (
                 <RichTextEditor
-                  key={mergeCount}
+                  key={editorVersion}
                   initial={rich}
                   locale={locale}
                   samples={samples}
@@ -192,14 +211,14 @@ export default function TranslationEditor({
               )}
             </fieldset>
             {richError && <p role="alert">{richError}</p>}
-            <button disabled={saving || !!richError || draft === entry.value}>
+            <button disabled={saving || !!richError || !dirty}>
               {saving ? 'Saving…' : 'Save changes'}
             </button>
           </>
         ) : (
           !error && <p>Loading translation…</p>
         )}
-        {saved && <span role="status">Saved</span>}
+        {saved && <span role="status">{saved === 'undo' ? 'Save undone' : 'Saved'}</span>}
         {error && (
           <>
             <p role="alert">{error.message}</p>
@@ -223,6 +242,40 @@ export default function TranslationEditor({
           </>
         )}
       </form>
+      {active && entry && history && (
+        <>
+          <div className="history-actions">
+            <button
+              type="button"
+              disabled={saving || dirty || !previous}
+              onClick={() => void save('undo')}
+            >
+              <Undo2 />
+              Undo save
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              disabled={saving}
+              onClick={() => setShowHistory(true)}
+            >
+              <History />
+              Version history
+            </button>
+          </div>
+          {showHistory && (
+            <HistoryDialog
+              messageKey={messageKey}
+              locale={locale}
+              current={entry.value}
+              versions={history.versions}
+              dirty={dirty}
+              onClose={() => setShowHistory(false)}
+              onRestore={restore}
+            />
+          )}
+        </>
+      )}
       {active && entry && comparing && (
         <ConflictDialog
           locale={locale}
@@ -233,7 +286,7 @@ export default function TranslationEditor({
           onApply={(current, value) => {
             setComparing(false)
             setError(undefined)
-            setMergeCount((count) => count + 1)
+            setEditorVersion((count) => count + 1)
             setEntry(current)
             setDraft(value)
             onDirtyChange(value !== current.value)

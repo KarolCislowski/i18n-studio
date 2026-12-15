@@ -70,6 +70,14 @@ Use **Editing language** in the inspector to edit any saved translation, includi
 
 Drafts stay in memory in the current Studio tab. Save them before reloading or closing Studio. The browser may prompt you when leaving with unsaved edits. Saving another key in the same file from this inspector keeps your draft usable. A conflicting external edit blocks the save and keeps your draft.
 
+### Undo a translation save
+
+After saving an existing translation, choose **Undo save** to write the previous text back to the same key and language. Repeat to step back through earlier saves. If the file changed unexpectedly, Studio keeps the attempted undo as a draft for comparison.
+
+Open **Version history** to review up to 20 previous versions per key and language, including text replaced by an undo. **Restore as draft** loads a version into the editor for review. Choose **Save changes** to write it. Save or revert any pending edits before undoing or restoring.
+
+History covers successful inspector edits in the current Studio tab. Reloading or closing Studio clears it. Key creation, component replacements and metadata changes are outside this history.
+
 ### Resolve a translation conflict
 
 1. Choose **Compare versions** to load the latest value from the file alongside your draft. Both versions show the ICU source.

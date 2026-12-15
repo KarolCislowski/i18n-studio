@@ -88,6 +88,12 @@ A successful edit changes the revision of the entire locale file. The inspector 
 
 A translation save that returns HTTP 409 offers a comparison dialog. Opening it reads a fresh signed entry. Applying a merge updates the editor baseline to that entry while keeping the result local. Cancelling leaves the original baseline and draft intact. The next explicit save goes through the same revision and ICU checks. For configured rich text keys the server checks the revision before comparing signatures so an external change to the arguments is reported as a conflict.
 
+### Translation history
+
+The inspector keeps an in-memory history per key and locale for the lifetime of the tab. After a successful write, it records the replaced ICU text, the action and the time. The newest 20 records are visible in version history. A separate stack of up to 20 previous values supports consecutive undos. An undo pops that stack only after the write succeeds. A save against a different baseline starts a new undo chain.
+
+Undo stages the previous text as a draft and saves through the same revision and validation checks as manual edits. A failed undo leaves that draft available for recovery. Restoring from the history list only stages a draft. Neither action can replace unsaved edits. The history contains no editing tokens and requires no new files or API endpoints.
+
 ### Embedded sample text
 
 The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.

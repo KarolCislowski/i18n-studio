@@ -1,0 +1,70 @@
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 10px;
+}
+.history-actions button,
+.version-history li button {
+  color: var(--purple);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 8px;
+  gap: 5px;
+}
+.history-actions svg {
+  width: 15px;
+  height: 15px;
+}
+dialog.version-history {
+  width: min(520px, 94vw);
+  overflow-wrap: anywhere;
+}
+.version-history .history-key,
+.version-history p,
+.history-caption {
+  font-size: 13px;
+  color: var(--muted);
+}
+.history-key {
+  margin: 4px 0 16px;
+}
+.history-current {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--tint);
+}
+.history-current strong {
+  color: var(--purple);
+  font-size: 13px;
+}
+.version-history [lang] {
+  white-space: pre-wrap;
+  margin-top: 4px;
+  max-height: 18vh;
+  overflow: auto;
+}
+.version-history [lang]:empty::before {
+  content: 'Empty translation';
+  font-style: italic;
+  color: var(--muted);
+}
+.version-history ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow: auto;
+  max-height: 40vh;
+}
+.version-history li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.version-history li button {
+  margin-top: 8px;
+  background: var(--tint);
+}
+.version-history footer {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}

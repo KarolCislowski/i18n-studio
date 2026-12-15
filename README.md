@@ -33,6 +33,14 @@ If the application blocks embedding, choose **Open externally**. Studio connects
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
 
+### Undo a translation save
+
+After saving an existing translation, choose **Undo save** to write the previous text back to the same key and language. Repeat to step back through earlier saves. If the file changed unexpectedly, Studio keeps the attempted undo as a draft for comparison.
+
+Open **Version history** to review up to 20 previous versions per key and language, including text replaced by an undo. **Restore as draft** loads a version into the editor for review. Choose **Save changes** to write it. Save or revert any pending edits before undoing or restoring.
+
+History covers successful inspector edits in the current Studio tab. Reloading or closing Studio clears it. Key creation, component replacements and metadata changes are outside this history.
+
 ### Resolve a translation conflict
 
 1. Choose **Compare versions** to load the latest value from the file alongside your draft. Both versions show the ICU source.

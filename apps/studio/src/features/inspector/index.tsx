@@ -3,8 +3,7 @@ import { useEditors, type EditorId } from './useEditors'
 import { project } from '../../shared/project'
 import { locales, languageName } from '../../shared/languages'
 import { MousePointerClick, SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
-import TranslationEditor, { createDraftSaver } from '../translation-editor'
+import TranslationEditor, { useSaveHistory } from '../translation-editor'
 import './inspector.css'
 import { diagnose, readInterpolation, readVariant, resolveGroup } from '@i18n-studio/core'
 import type { Selection, InspectorSelection } from './selection'
@@ -34,7 +33,7 @@ export default function Inspector({
   selection: InspectorSelection | null
 }) {
   const { editors, drafts, editing, unsaved, edit, markDirty } = useEditors(selection)
-  const [saveDraft] = useState(createDraftSaver)
+  const historyFor = useSaveHistory()
   const issues = selection ? diagnose(selection.values, locales) : []
   return (
     <section hidden={hidden} aria-label="Translation inspector">
@@ -98,7 +97,7 @@ export default function Inspector({
         return (
           <div key={JSON.stringify(id)} hidden={!active}>
             <TranslationEditor
-              saveDraft={saveDraft}
+              saves={historyFor(locale, key)}
               active={active}
               onDirtyChange={(changed) => markDirty(id, changed)}
               reference={reference}
