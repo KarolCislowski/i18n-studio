@@ -156,7 +156,7 @@ Use **All forms** in the inspector to review the current draft in the editing la
 The sidebar groups nested JSON messages by namespace. Search by full key or a fragment and use the filters to narrow the results.
 
 - **All** includes keys from both catalogs and the current view.
-- **View** lists only keys reported by the embedded or external preview.
+- **View** is selected by default. It lists only keys reported by the embedded or external preview and updates when the view changes.
 - **Missing** lists catalog keys absent from at least one language. The badge identifies the missing locale. An empty string counts as an existing translation.
 
 Choose **Add key** to create a message such as `views.cart.empty.title` in one or more languages. Each configured language has its own field, with the current preview language first. Fill in at least one field. Leave a field blank to add that translation later under **Missing**. Studio creates intermediate objects and rejects duplicate keys or paths that would replace an existing message or namespace. A new key appears on the page once a component renders it.
@@ -214,7 +214,7 @@ The [Next.js integration guide](packages/cli/README.md) shows how to build a loc
 
 The playground uses [automatic next-intl inspection](packages/cli/README.md#enable-automatic-inspection-for-next-intl). The two payment buttons use ordinary translation calls. Studio identifies their keys from the code during development.
 
-Choose **Empty cart** in the sidebar to preview `/checkout?cart=empty`. Switch the key filter to **View** to see how the visible messages change. Choose **Checkout** to return to the original page.
+Choose **Empty cart** in the sidebar to preview `/checkout?cart=empty`. With the default **View** filter, the key list updates automatically. Choose **Checkout** to return to the original page.
 
 ## Development
 

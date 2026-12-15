@@ -266,14 +266,26 @@ test('explains a missing catalog API and loads the translation after retry', asy
 
 test('switches configured checkout variants and updates the visible keys', async ({ page }) => {
   const frame = await openCheckout(page)
+  const view = page.getByRole('button', { name: 'Current view' })
+  const empty = page.getByRole('button', { name: 'views.checkout.empty' })
+  const pay = page.getByRole('button', { name: 'ui.checkout.pay' })
+  await expect(pay).toBeVisible()
+  await expect(empty).toHaveCount(0)
+  await expect(view).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Empty cart' }).click({ timeout: 3000 })
   await expect(frame.getByRole('heading', { name: 'Din varukorg är tom' })).toBeVisible()
   await expect(page.locator('.toolbar code')).toHaveText('/checkout?cart=empty')
-  await page.getByRole('button', { name: 'Current view' }).click()
-  await expect(page.getByRole('button', { name: 'views.checkout.empty' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'ui.checkout.pay' })).toHaveCount(0)
+  await expect(empty).toBeVisible()
+  await expect(pay).toHaveCount(0)
+  const diagnostics = page.getByRole('button', { name: 'Diagnostics' })
+  await diagnostics.click()
+  await diagnostics.click()
+  await expect(view).toHaveAttribute('aria-pressed', 'true')
+  await expect(pay).toHaveCount(0)
   await page.getByRole('button', { name: 'Checkout', exact: true }).click()
   await expect(frame.getByRole('button', { name: 'Betala' })).toHaveCount(2)
+  await expect(pay).toBeVisible()
+  await expect(empty).toHaveCount(0)
 })
 
 test('discovers hardcoded text and creates a catalog key only after confirmation', async ({
@@ -303,7 +315,10 @@ test('discovers hardcoded text and creates a catalog key only after confirmation
     await expect(dialog).toBeHidden()
     expect(JSON.parse(readFileSync(path, 'utf8')).views.checkout.shipping).toBe('Fri frakt')
     await expect(shipping).toBeVisible()
-    await expect(page.getByRole('button', { name: 'views.checkout.shipping' })).toBeVisible()
+    const unused = page.getByRole('button', { name: 'views.checkout.shipping' })
+    await expect(unused).toHaveCount(0)
+    await page.getByRole('button', { name: 'All keys' }).click()
+    await expect(unused).toBeVisible()
     await page.getByRole('button', { name: 'Empty cart' }).click()
     await expect(list).toHaveCount(0)
   } finally {
@@ -476,9 +491,10 @@ test('creates multiple translations together and keeps both drafts after an ICU 
     await expect(
       page.getByRole('region', { name: 'Translation inspector' }).getByText('Dostawa'),
     ).toBeVisible()
-    await expect(
-      page.getByRole('button', { name: 'views.checkout.delivery' }).locator('small'),
-    ).toHaveCount(0)
+    await page.getByRole('button', { name: 'All keys' }).click()
+    const delivery = page.getByRole('button', { name: 'views.checkout.delivery', exact: true })
+    await expect(delivery).toBeVisible()
+    await expect(delivery.locator('small')).toHaveCount(0)
   } finally {
     paths.forEach((path, i) => writeFileSync(path, original[i] ?? ''))
   }
@@ -1360,6 +1376,7 @@ test('offers translation memory for a missing language using the saved reference
     await route.fulfill({ response, json: rows })
   })
   await openCheckout(page)
+  await page.getByRole('button', { name: 'All keys' }).click()
   await page.getByRole('button', { name: 'views.checkout.paymentAction' }).click()
   await page.getByRole('button', { name: 'Add Polish translation' }).click()
   await page.setViewportSize({ width: 375, height: 760 })

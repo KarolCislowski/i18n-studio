@@ -30,12 +30,12 @@ export default function TranslationExplorer({
   onSelect,
 }: Props) {
   const [query, setQuery] = useState('')
-  const [scope, setScope] = useState('All')
+  const [scope, setScope] = useState('View')
+  const [diagnostics, setDiagnostics] = useState(false)
   const issues = useMemo(
     () => rows.flatMap((row) => diagnose(row.values, locales).map((issue) => ({ ...issue, row }))),
     [rows],
   )
-  const diagnostics = scope === 'Diagnostics'
   const entries = new Map(rows.map((row) => [row.key, row]))
   const missing = new Map<string, string[]>()
   for (const row of rows) {
@@ -105,8 +105,11 @@ export default function TranslationExplorer({
           <button
             key={name}
             aria-label={['All keys', 'Current view', 'Missing translations'][index]}
-            aria-pressed={scope === name}
-            onClick={() => setScope(name)}
+            aria-pressed={!diagnostics && scope === name}
+            onClick={() => {
+              setScope(name)
+              setDiagnostics(false)
+            }}
           >
             {name}
             {name === 'Missing' ? ' ' + missing.size : ''}
@@ -116,7 +119,7 @@ export default function TranslationExplorer({
       <button
         className="diagnostic-toggle"
         aria-pressed={diagnostics}
-        onClick={() => setScope(diagnostics ? 'All' : 'Diagnostics')}
+        onClick={() => setDiagnostics(!diagnostics)}
       >
         <ListChecks />
         Diagnostics <strong>{issues.length}</strong>

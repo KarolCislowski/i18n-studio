@@ -200,6 +200,10 @@ return (
 
 The optional server helper ships with its ICU parser. Unknown or repeated mode parameters leave messages unchanged. Missing-key detection is limited to keys present in at least one supplied catalog.
 
+## Browse translation keys
+
+The **Translations** sidebar opens with **View** selected. It follows the current preview, so searching the list finds only keys used in that view. Select **All** to find catalog keys that the preview does not render, including newly created translations. **Missing** lists keys absent from at least one configured language. Closing **Diagnostics** restores the previous filter.
+
 ## Review translation diagnostics
 
 Open **Diagnostics** under **Translations** to review saved catalogs. The count represents affected key and language pairs. Use **Search keys** to narrow the list. Select a result to edit its language without switching the application preview. Missing translations open **Add translation**. Saving or creating a translation updates the list. Use **Refresh translations** after external file changes.

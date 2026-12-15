@@ -72,7 +72,7 @@ A Next.js router refresh re-renders the current route. The layout and checkout u
 
 ## Translation explorer
 
-The Studio server combines the keys from the configured JSON files. The sidebar builds a tree from dotted paths and reports an absent locale only when the corresponding property is missing. Preview keys are supplied separately so the view filter does not include unrelated catalog entries.
+The Studio server combines the keys from the configured JSON files. The sidebar builds a tree from dotted paths and reports an absent locale only when the corresponding property is missing. The default View filter uses only keys reported by the current preview. All and Missing remain explicit catalog filters. Diagnostics preserves the selected filter while open.
 
 Creation accepts one or more translations for the same key. The UI omits blank fields. The server validates every supplied ICU message, checks key collisions across configured catalogs and signs the entire set of proposed changes. The adapter prepares inserts from file snapshots, preserving unrelated text. If a later write fails, it attempts to restore earlier catalogs in reverse order, checking that the generated content is still current before each restore.
 
