@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { studioAssets } from '../assets.ts'
 import { setupOptions } from './options.ts'
 import { setupChanges } from './changes.ts'
+import { setupStudio } from './studio'
 import { setupApi } from './api.ts'
 import { randomUUID } from 'node:crypto'
 
@@ -22,6 +23,7 @@ function launchBrowser(url: string) {
 export async function setupWizard(root: string, args: string[]) {
   const { port, open } = setupOptions(args)
   const session = setupChanges(root)
+  const studio = setupStudio(root, session)
   const token = randomUUID()
   const assets = studioAssets('setup.html', (html) =>
     html.replace(
@@ -32,6 +34,7 @@ export async function setupWizard(root: string, args: string[]) {
           ...session.report,
           token,
           applied: session.applied,
+          configured: !!session.configured,
           verification: session.verification,
           packageRecovery: session.packageRecovery,
           interrupted: session.interrupted,
@@ -64,6 +67,10 @@ export async function setupWizard(root: string, args: string[]) {
       req.url === '/api/setup/keep'
     ) {
       void setupApi(req, res, session, token)
+      return
+    }
+    if (req.url === '/studio' || req.url === '/api/catalog') {
+      studio(req, res)
       return
     }
     assets(req, res)

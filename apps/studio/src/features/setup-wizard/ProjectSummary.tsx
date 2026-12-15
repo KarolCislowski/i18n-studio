@@ -1,7 +1,13 @@
 import { Box, Code2, FolderTree, Languages, Package, Route, TriangleAlert } from 'lucide-react'
 import type { ProjectReport } from '../../../server/setup/analyze'
 
-export default function ProjectSummary({ report }: { report: ProjectReport }) {
+export default function ProjectSummary({
+  report,
+  configured,
+}: {
+  report: ProjectReport
+  configured: boolean
+}) {
   const warnings = [
     !report.next &&
       'No Next.js dependency found. Check that you started Studio from the app directory.',
@@ -9,7 +15,8 @@ export default function ProjectSummary({ report }: { report: ProjectReport }) {
       'The first setup target is Next.js 16 with the App Router. Review the routing structure before integrating.',
     report.studio &&
       'An existing Studio configuration was found. Keep it when connecting translations.',
-    report.libraries.length > 0 &&
+    !configured &&
+      report.libraries.length > 0 &&
       'Review the existing translation setup before adding another provider.',
     report.pnp && 'Yarn Plug’n’Play detected. Check Turbopack compatibility before installation.',
     (report.conflictingManagers || report.lockfiles.length > 1) &&
@@ -30,8 +37,9 @@ export default function ProjectSummary({ report }: { report: ProjectReport }) {
   return (
     <>
       <p>
-        We checked your project files and declared dependencies. Review the results before choosing
-        your languages.
+        {configured
+          ? 'Your generated catalogs are available. Continue to review setup options.'
+          : 'We checked your project files and declared dependencies. Review the results before choosing your languages.'}
       </p>
       <dl className="facts">
         {details.map(({ label, value, icon: Icon }) => (

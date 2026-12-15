@@ -20,7 +20,7 @@ type IntegrationPlan = {
 
 export type SetupPolicy = LanguagePolicy & { profileLookup?: string }
 
-function requestSource({ locales, defaultLocale, strategy }: LanguagePolicy) {
+export function requestSource({ locales, defaultLocale, strategy }: LanguagePolicy) {
   const profile = strategy === 'profile'
   const profileImport = profile ? "import { getProfileLocale } from './getProfileLocale'\n" : ''
   const lookup = profile ? '  const profile = await getProfileLocale()\n' : ''
@@ -49,6 +49,12 @@ ${preference}    cookie: (await cookies()).get('NEXT_LOCALE')?.value ?? '',
 `
 }
 
+export function pluginSource(base: string) {
+  return `import createNextIntlPlugin from 'next-intl/plugin'
+
+const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
+}
+
 function proposals(
   project: ProjectReport,
   policy: LanguagePolicy,
@@ -57,9 +63,7 @@ function proposals(
   const base = project.directories[0] === 'src/app' ? 'src/shared/i18n' : 'shared/i18n'
   const { configs, layout, layoutSource, configSource } = project.integration
   const files: FileProposal[] = []
-  const plugin = `import createNextIntlPlugin from 'next-intl/plugin'
-
-const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
+  const plugin = pluginSource(base)
   if (configs[0] && !configSource) {
     files.push({
       path: configs[0],

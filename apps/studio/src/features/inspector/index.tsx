@@ -1,6 +1,6 @@
 import type { SampleProps } from '../../shared/SamplePreview'
 import { useEditors, type EditorId } from './useEditors'
-import { project } from '../../shared/project'
+import { catalogOnly, project } from '../../shared/project'
 import { locales, languageName } from '../../shared/languages'
 import { MousePointerClick, SlidersHorizontal } from 'lucide-react'
 import TranslationEditor, { useSaveHistory } from '../translation-editor'
@@ -84,7 +84,11 @@ export default function Inspector({
         <div className="empty">
           <MousePointerClick />
           <strong>Select a translation</strong>
-          <p>Choose a key on the left or turn on Inspect and click a label in the preview.</p>
+          <p>
+            {catalogOnly
+              ? 'Choose a key or add a new translation.'
+              : 'Choose a key on the left or turn on Inspect and click a label in the preview.'}
+          </p>
         </div>
       )}
       {editors.map((id) => {

@@ -14,6 +14,13 @@
 - Keep changes focused. Preserve unrelated work. Explain significant trade-offs and justify new dependencies. Distinguish proposals from implemented behavior.
 - Do not commit or push unless explicitly requested.
 
+## Delivery order
+
+- Work on the earliest incomplete stage of the agreed delivery order. Finish it before starting or resuming a later stage. Preserve existing work on later stages.
+- Before implementation, give each stage an acceptance checklist and a definition of done. Track implementation, tests, verification evidence and documentation for every item.
+- Mark a stage complete only when all its acceptance criteria and the completion checklist pass. A working subset is progress within the current stage.
+- If a dependency blocks progress, explain it, continue independent work within the stage and agree on any change of order or scope with the user before deferring work.
+
 ## Finish or hand off
 
 - Follow the [completion checklist](CONTRIBUTING.md#completion-checklist). Report changes, checks run, failures and any limits on verification.

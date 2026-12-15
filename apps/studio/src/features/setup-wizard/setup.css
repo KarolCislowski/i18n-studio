@@ -600,3 +600,26 @@ button:disabled {
   max-width: 100%;
   text-overflow: ellipsis;
 }
+
+.catalog-link {
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #183558;
+}
+.catalog-link p {
+  margin: 6px 0 12px;
+}
+.catalog-link a {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: white;
+  background: #5144bf;
+  font-weight: 600;
+  text-decoration: none;
+}
+.catalog-link a:hover {
+  background: #3c3198;
+}

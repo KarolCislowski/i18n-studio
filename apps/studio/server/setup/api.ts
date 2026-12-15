@@ -43,7 +43,7 @@ export async function setupApi(
       if (!verification) throw Error('Verification unavailable')
       res
         .writeHead(200, { 'Content-Type': 'application/json' })
-        .end(JSON.stringify({ verification }))
+        .end(JSON.stringify({ verification, configured: !!session.configured }))
       return
     }
     if (req.url === '/api/setup/install') await session.install(JSON.parse(body))
@@ -55,6 +55,7 @@ export async function setupApi(
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(
       JSON.stringify({
         report: session.report,
+        configured: !!session.configured,
         verification: session.verification,
         paths: session.paths,
         revision: session.revision,

@@ -1,5 +1,5 @@
 import FormatPlayground from '../features/format-playground'
-import { project } from '../shared/project'
+import { project, catalogOnly } from '../shared/project'
 import { locales } from '../shared/languages'
 import TranslationExplorer, {
   CreateDialog,
@@ -31,9 +31,13 @@ export default function Workspace() {
           </span>
           i18n Studio
         </h1>
-        <div className="connection" data-ready={Boolean(preview.language)}>
-          {preview.language ? 'Connected' : 'Connecting'}
-        </div>
+        {catalogOnly ? (
+          <a href="/">Back to setup</a>
+        ) : (
+          <div className="connection" data-ready={Boolean(preview.language)}>
+            {preview.language ? 'Connected' : 'Connecting'}
+          </div>
+        )}
         <FormatPlayground />
         {preview.language && !preview.comparing && (
           <LanguagePreview
@@ -41,28 +45,32 @@ export default function Workspace() {
             onChange={(mode) => preview.send({ type: 'i18n:preview', mode })}
           />
         )}
-        <button
-          className="inspect"
-          aria-label="Inspect translations"
-          aria-pressed={preview.active}
-          disabled={!preview.language}
-          onClick={() => preview.send({ type: 'i18n:inspect', active: !preview.active })}
-        >
-          <MousePointer2 />
-          {preview.active ? 'Inspecting' : 'Inspect'}
-        </button>
+        {!catalogOnly && (
+          <button
+            className="inspect"
+            aria-label="Inspect translations"
+            aria-pressed={preview.active}
+            disabled={!preview.language}
+            onClick={() => preview.send({ type: 'i18n:inspect', active: !preview.active })}
+          >
+            <MousePointer2 />
+            {preview.active ? 'Inspecting' : 'Inspect'}
+          </button>
+        )}
       </header>
-      <div className="workspace">
+      <div className={catalogOnly ? 'workspace catalog-workspace' : 'workspace'}>
         {left && (
           <ViewCatalog
             current={preview.route}
-            views={project.views}
+            views={catalogOnly ? [] : project.views}
             onOpen={(path) => preview.open(false, path)}
           >
-            <HardcodedText
-              texts={preview.texts}
-              onAdd={(text) => explorer.addStatic(text, locale)}
-            />
+            {!catalogOnly && (
+              <HardcodedText
+                texts={preview.texts}
+                onAdd={(text) => explorer.addStatic(text, locale)}
+              />
+            )}
             <TranslationExplorer
               rows={explorer.rows}
               visible={preview.keys}
@@ -81,13 +89,15 @@ export default function Workspace() {
             />
           </ViewCatalog>
         )}
-        <Preview
-          preview={preview}
-          left={left}
-          right={right}
-          toggleLeft={() => setLeft(!left)}
-          toggleRight={() => setRight(!right)}
-        />
+        {!catalogOnly && (
+          <Preview
+            preview={preview}
+            left={left}
+            right={right}
+            toggleLeft={() => setLeft(!left)}
+            toggleRight={() => setRight(!right)}
+          />
+        )}
         <Inspector
           hidden={!right}
           selection={preview.selection}

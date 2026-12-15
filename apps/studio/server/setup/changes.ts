@@ -10,50 +10,8 @@ import { installDependency, packageSnapshot } from './install'
 import { isDeepStrictEqual } from 'node:util'
 import { analyzeProject } from './analyze'
 import { canApply, integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
-
-function validatedPolicy(input: unknown) {
-  if (
-    !input ||
-    typeof input !== 'object' ||
-    Object.keys(input).some(
-      (key) => !['strategy', 'defaultLocale', 'locales', 'profileLookup'].includes(key),
-    ) ||
-    !('strategy' in input) ||
-    (input.strategy !== 'browser' && input.strategy !== 'profile') ||
-    !('defaultLocale' in input) ||
-    typeof input.defaultLocale !== 'string' ||
-    !('locales' in input) ||
-    !Array.isArray(input.locales)
-  )
-    throw Error('Invalid policy')
-  const profileLookup = 'profileLookup' in input ? input.profileLookup : undefined
-  if (
-    profileLookup !== undefined &&
-    (input.strategy !== 'profile' || typeof profileLookup !== 'string')
-  )
-    throw Error('Invalid profile lookup')
-  const locales: string[] = input.locales
-  if (
-    !locales.length ||
-    locales.length > 100 ||
-    new Set(locales).size !== locales.length ||
-    !locales.includes(input.defaultLocale) ||
-    locales.some(
-      (tag) =>
-        typeof tag !== 'string' ||
-        tag.length > 80 ||
-        new Intl.Locale(tag).toString() !== tag ||
-        /^(con|prn|aux|nul)$/i.test(tag),
-    )
-  )
-    throw Error('Invalid languages')
-  return {
-    ...(profileLookup !== undefined ? { profileLookup } : {}),
-    strategy: input.strategy,
-    locales,
-    defaultLocale: input.defaultLocale,
-  } as const
-}
+import { validatedPolicy } from './policy'
+import { configuredCatalogs } from './configuredCatalogs'
 
 export function setupChanges(directory: string, stateDirectory?: string, run = runPackageTool) {
   const root = resolve(directory)
@@ -79,6 +37,16 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
     store.clear()
   }
   return {
+    get configured() {
+      if (installing || (store.current && store.current.phase !== 'applied')) return null
+      try {
+        checkRoot()
+        store.check()
+        return configuredCatalogs(root, report)
+      } catch {
+        return null
+      }
+    },
     get verification() {
       const record = store.current
       if (record?.phase !== 'applied') return null

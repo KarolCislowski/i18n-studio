@@ -15,7 +15,7 @@ export default function ViewCatalog({
 }) {
   return (
     <nav aria-label="View catalog">
-      <h2>Views</h2>
+      {views.length > 0 && <h2>Views</h2>}
       {views.map(({ name, path }) => (
         <button
           key={path}

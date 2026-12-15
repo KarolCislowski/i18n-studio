@@ -67,6 +67,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Install and recover next-intl on standalone Yarn Classic 1.22 and Yarn 4 node_modules projects.
 - [x] Check dependency metadata, generated configuration and catalogs after applying changes.
 - [x] Install and recover next-intl in standalone npm 10 and 11 projects.
+- [x] Recognize generated catalogs after keeping changes and restarting setup. Open them in Studio without launching the app.
+- [x] Verify server rendering, client hydration and language changes in a production build of a generated TypeScript App Router project without Studio markers.
 - [x] Generate a server-side profile adapter with cookie, browser and default fallbacks.
 - [x] Select an existing typed server locale function and verify the binding after a restart.
 - [x] Preview an always-prefixed App Router migration and export route conflicts without changing files.

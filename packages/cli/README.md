@@ -86,6 +86,10 @@ To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependen
 
 Run `i18n-studio init` again from the same directory under the same user account to reopen the recovery screen. **Undo changes** restores the original files and removes generated files. It stops before writing if a file has been edited or removed. Review the reported path before retrying. Other files in generated directories stay in place. **Keep changes** followed by **Forget undo history** removes the recovery record and leaves the project untouched.
 
+Choose **Open in Studio** after applying changes to edit your JSON catalogs in the same tab. Use **Add key** to enter translations and **Back to setup** to return. Editing a generated catalog prevents setup undo. Keep the changes first if you are ready to start translating.
+
+Run `init` again after keeping changes. **Already configured** identifies the generated request and plugin templates, provider and catalog files. Changes to these templates can prevent recognition. The wizard leaves existing files alone. This editor works without a Studio config or a running Next.js server. For live inspection, configure the preview bridge and use `i18n-studio dev`.
+
 The wizard stores one recovery record under `~/.i18n-studio/recovery/` before writing. It contains original template source, generated content and relative paths. Moving the project, replacing its directory or changing user accounts can make the record unavailable. After an interrupted operation, undo accepts files still in their original state or matching the generated version. A partial file may need manual repair. Keep a version control checkpoint. Restart Next.js to verify the integration and add your first messages to the empty catalogs.
 
 ## Configure the app

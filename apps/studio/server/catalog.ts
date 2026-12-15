@@ -27,6 +27,7 @@ export function catalogApi(
   locales: string[],
   root: string,
   richTextTags: Record<string, string[]> = {},
+  setup?: { isCurrent: () => boolean },
 ) {
   const storage = jsonCatalogs(directory, locales)
   const secret = randomBytes(32)
@@ -53,6 +54,15 @@ export function catalogApi(
     }
     try {
       const body = await readBody(request)
+      if (setup && !setup.isCurrent()) return reply(409, { error: 'Setup changed. Reopen Studio.' })
+      if (
+        setup &&
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'extract'
+      )
+        return reply(403, { error: 'Source extraction is unavailable during setup.' })
       if (body && typeof body === 'object' && 'operation' in body && body.operation === 'list') {
         return reply(200, storage.list())
       }

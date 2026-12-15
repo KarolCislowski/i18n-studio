@@ -18,6 +18,7 @@ export default function SetupWizard({
   report: ProjectReport & {
     token: string
     revision: string
+    configured: boolean
     applied: boolean
     verification: Verification | null
     packageRecovery: boolean
@@ -26,6 +27,7 @@ export default function SetupWizard({
   }
 }) {
   const [report, setReport] = useState<ProjectReport>(initial)
+  const [configured, setConfigured] = useState(initial.configured)
   const [verification, setVerification] = useState(initial.verification)
   const [revision, setRevision] = useState(initial.revision)
   const [paths, setPaths] = useState(initial.paths)
@@ -127,6 +129,7 @@ export default function SetupWizard({
       }
       const result = await response.json()
       setVerification(result.verification)
+      setConfigured(result.configured)
       if (action === 'verify') return
       if (applied) {
         setStep(0)
@@ -196,6 +199,16 @@ export default function SetupWizard({
           }}
         >
           {message && <p role="status">{message}</p>}
+          {configured && (applied || step === 0) && (
+            <div className="catalog-link">
+              {!applied && <strong>Already configured</strong>}
+              <p>
+                Edit translations without starting your app.{' '}
+                {applied && 'Saving changes to a catalog prevents setup undo.'}
+              </p>
+              <a href="/studio">Open in Studio</a>
+            </div>
+          )}
           {applied ? (
             <>
               <h1 ref={heading} tabIndex={-1}>
@@ -224,7 +237,7 @@ export default function SetupWizard({
               <h1 ref={heading} tabIndex={-1}>
                 {[report.name, 'Choose your languages', 'Review your plan'][step]}
               </h1>
-              {step === 0 && <ProjectSummary report={report} />}
+              {step === 0 && <ProjectSummary report={report} configured={configured} />}
               {step === 1 && (
                 <Preferences
                   source={source}

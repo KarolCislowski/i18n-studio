@@ -283,6 +283,7 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     const lookup = page.getByLabel('Profile language function')
     await expect(lookup).toHaveValue('')
     await lookup.selectOption({ label: 'getUserLocale · server/session.ts' })
+    await page.getByLabel('Additional languages').fill('en-x-custom')
     await page.getByRole('button', { name: 'Review plan' }).click()
     await page.getByText('shared/i18n/getProfileLocale.ts', { exact: true }).click()
     await expect(page.locator('details[open]')).toContainText('getUserLocale as readLocale')
@@ -292,12 +293,49 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     expect(readFileSync(join(cwd, 'shared/i18n/getProfileLocale.ts'), 'utf8')).toContain(
       '../../server/session',
     )
+    const openStudio = page.getByRole('link', { name: 'Open in Studio' })
+    await expect(openStudio).toBeVisible()
     await page.getByRole('button', { name: 'Keep changes' }).click()
     await page.getByRole('button', { name: 'Forget undo history' }).click()
     await expect(page.getByText('Changes kept.')).toBeVisible()
     await page.reload()
     await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Integration checks' })).toHaveCount(0)
+    await expect(page.getByText('Already configured')).toBeVisible()
+    await openStudio.click()
+    await expect(page.getByRole('button', { name: 'Add key' })).toBeVisible()
+    const origin = new URL(page.url()).origin
+    const extract = await page.request.post(origin + '/api/catalog', {
+      headers: { origin },
+      data: { operation: 'extract' },
+    })
+    expect(extract.status()).toBe(403)
+    await expect(page.getByRole('button', { name: 'Current view' })).toHaveCount(0)
+    await expect(page.locator('iframe')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Add key' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Key').fill('homepage.title')
+    await expect(dialog.getByLabel('en-x-custom translation')).toBeVisible()
+    await dialog.getByLabel('English translation').fill('Welcome')
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'homepage.title' })).toBeVisible()
+    await page.getByRole('link', { name: 'Back to setup' }).click()
+    await expect(openStudio).toBeVisible()
+    child.kill('SIGTERM')
+    await exit
+    child = start()
+    exit = once(child, 'exit')
+    const [reopened] = await once(child.stdout, 'data')
+    await page.goto(String(reopened).trim().split(' ').at(-1)!)
+    await expect(openStudio).toBeVisible()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
+    expect(JSON.parse(readFileSync(join(cwd, 'shared/i18n/en.json'), 'utf8'))).toEqual({
+      homepage: { title: 'Welcome' },
+    })
     expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toContain('NextIntlClientProvider')
   } finally {
     child.kill('SIGTERM')
