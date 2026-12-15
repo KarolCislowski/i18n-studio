@@ -1,3 +1,4 @@
+import { templates } from './templates'
 import { lstatSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
@@ -86,6 +87,7 @@ function integrationFiles(root: string, app: string | undefined) {
     }
   }
   return {
+    ...templates(root, layout, configs[0]),
     configs,
     layout,
     occupied,
@@ -132,6 +134,7 @@ export function analyzeProject(root: string) {
     next: version('next'),
     react: version('react'),
     intl: version('next-intl'),
+    runtimeIntl: typeof record(manifest.dependencies)['next-intl'] === 'string',
     integration: integrationFiles(root, app),
     typescript: file(root, 'tsconfig.json') || !!version('typescript'),
     router:

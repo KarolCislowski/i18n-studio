@@ -10,7 +10,7 @@ From the Studio repository root, run `pnpm build:studio` and then `npm pack ./pa
 
 With the CLI installed, run `pnpm exec i18n-studio init` or `yarn i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
 
-Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile or URL prefix and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Setup does not start Next.js, execute project configuration, install packages or edit files. Continue below for manual configuration.
+Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile or URL prefix and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard never starts Next.js, runs project configuration or installs dependencies. Continue below for manual configuration.
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. Otherwise, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
 
@@ -19,6 +19,12 @@ On **Review**, use **Try a visit** to test a guest or a signed-in profile. The p
 For a Next.js 16 App Router app with TypeScript, choose **Browser preference** and open **Integration preview** on the review screen. Expand **Create** entries for the proposed configuration, request module, language resolver and empty JSON catalogs. **Review** entries show how to merge changes into an existing Next.js configuration or layout. Keep your wrappers and providers. The request module reads the `NEXT_LOCALE` cookie and browser preferences on the server. It leaves routes unchanged and does not set cookies.
 
 **Download file preview** saves a separate `i18n-preview.json` containing the proposed files, notes and optional package command. No command runs. If next-intl 4 is already declared, the preview covers configuration only. Inspect workspace dependencies manually. The wizard checks common paths and literal configuration patterns without evaluating project code. Dynamic settings may require additional review. Existing integration files, static export or conflicting libraries can prevent a preview. You can still download the language plan.
+
+### Apply and undo configuration
+
+To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and restart the wizard after installation. Automatic edits currently support a plain TypeScript root layout with a single children slot, an absent or empty TypeScript Next.js configuration, and the browser strategy. Custom layouts and wrappers stay manual. Expand **Update** to compare removed and added lines. Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
+
+Keep the CLI running. **Undo changes** restores the original files and removes generated files, including after a page refresh. It stops if any affected file has been edited or removed. Other files in generated directories are preserved. Undo history is in memory and expires when the CLI stops. Keep a version control checkpoint for recovery after a crash. Restart Next.js to verify the integration and add your first messages to the empty catalogs.
 
 ## Configure the app
 

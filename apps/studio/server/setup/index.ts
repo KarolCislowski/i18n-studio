@@ -2,7 +2,9 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { studioAssets } from '../assets.ts'
-import { analyzeProject } from './analyze.ts'
+import { setupChanges } from './changes.ts'
+import { setupApi } from './api.ts'
+import { randomUUID } from 'node:crypto'
 
 function launchBrowser(url: string) {
   const command =
@@ -19,13 +21,17 @@ function launchBrowser(url: string) {
 export async function setupWizard(root: string, args: string[]) {
   if (args.length > 1 || (args.length === 1 && args[0] !== '--no-open'))
     throw new Error('Usage: i18n-studio init [--no-open]')
-  const report = analyzeProject(root)
+  const session = setupChanges(root)
+  const token = randomUUID()
   const assets = studioAssets('setup.html', (html) =>
     html.replace(
       '</head>',
       () =>
         '<script type="application/json" id="project-report">' +
-        JSON.stringify(report).replaceAll('<', '\\u003c') +
+        JSON.stringify({ ...session.report, token, applied: session.applied }).replaceAll(
+          '<',
+          '\\u003c',
+        ) +
         '</script></head>',
     ),
   )
@@ -38,6 +44,10 @@ export async function setupWizard(root: string, args: string[]) {
       'Content-Security-Policy',
       "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     )
+    if (req.url === '/api/setup/apply' || req.url === '/api/setup/undo') {
+      void setupApi(req, res, session, token)
+      return
+    }
     assets(req, res)
   })
   server.listen(0, '127.0.0.1')

@@ -4,7 +4,7 @@ import type { RequestListener } from 'node:http'
 
 export function studioAssets(page: string, render: (html: string) => string): RequestListener {
   const root = join(import.meta.dirname, '../studio')
-  const index = render(readFileSync(join(root, page), 'utf8'))
+  const index = readFileSync(join(root, page), 'utf8')
   const assets = new Map(
     readdirSync(join(root, 'assets')).map((name) => [
       '/assets/' + name,
@@ -25,6 +25,6 @@ export function studioAssets(page: string, render: (html: string) => string): Re
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
     })
-    res.end(asset?.content ?? index)
+    res.end(asset?.content ?? render(index))
   }
 }

@@ -2,7 +2,12 @@ import type { ProjectReport } from '../../../server/setup/analyze'
 import type { LanguagePolicy } from './resolveLanguage'
 import resolver from './resolveLanguage.ts?raw'
 
-type FileProposal = { path: string; action: 'Create' | 'Review'; content: string }
+export type FileProposal = {
+  path: string
+  action: 'Create' | 'Review' | 'Update'
+  content: string
+  before?: string
+}
 type IntegrationPlan = { command: string | null; notes: string[]; files: FileProposal[] }
 
 function requestSource({ locales, defaultLocale, strategy }: LanguagePolicy) {
@@ -32,12 +37,12 @@ export default getRequestConfig(async () => {
 
 function proposals(project: ProjectReport, policy: LanguagePolicy): FileProposal[] {
   const base = project.directories[0] === 'src/app' ? 'src/shared/i18n' : 'shared/i18n'
-  const { configs, layout } = project.integration
+  const { configs, layout, layoutSource, configSource } = project.integration
   const files: FileProposal[] = []
   const plugin = `import createNextIntlPlugin from 'next-intl/plugin'
 
 const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
-  if (configs[0]) {
+  if (configs[0] && !configSource) {
     files.push({
       path: configs[0],
       action: 'Review',
@@ -48,8 +53,13 @@ const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
   } else
     files.push({
       path: 'next.config.ts',
-      action: 'Create',
-      content: plugin + '\n\nexport default withNextIntl({})\n',
+      ...(configSource
+        ? { action: 'Update' as const, before: configSource }
+        : { action: 'Create' as const }),
+      content: (plugin + '\n\nexport default withNextIntl({})\n').replace(
+        /\n/g,
+        configSource?.includes('\r\n') ? '\r\n' : '\n',
+      ),
     })
   files.push(
     { path: base + '/request.ts', action: 'Create', content: requestSource(policy) },
@@ -57,7 +67,24 @@ const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
   )
   for (const tag of policy.locales)
     files.push({ path: base + '/' + tag + '.json', action: 'Create', content: '{}\n' })
-  if (layout)
+  if (layout && layoutSource) {
+    const content = layoutSource
+      .replace(/export default (?:async )?function/, 'export default async function')
+      .replace('return', 'const locale = await getLocale()\n  return')
+      .replace(/<html[^>]*>/, '<html lang={locale}>')
+      .replace(
+        /<body>(\s*)\{children\}/,
+        '<body>$1<NextIntlClientProvider>{children}</NextIntlClientProvider>',
+      )
+    const imports =
+      "import { NextIntlClientProvider } from 'next-intl'\nimport { getLocale } from 'next-intl/server'\n\n"
+    files.push({
+      path: layout,
+      action: 'Update',
+      before: layoutSource,
+      content: (imports + content).replace(/\r?\n/g, layoutSource.includes('\r\n') ? '\r\n' : '\n'),
+    })
+  } else if (layout)
     files.push({
       path: layout,
       action: 'Review',
@@ -122,4 +149,13 @@ export function integrationPlan(project: ProjectReport, policy: LanguagePolicy):
       'Locate the root layout for each route group and connect NextIntlClientProvider manually.',
     )
   return { command, notes, files: proposals(project, policy) }
+}
+
+export function canApply(report: ProjectReport, files: FileProposal[]) {
+  return (
+    report.runtimeIntl &&
+    !!report.integration.layoutSource &&
+    files.length > 0 &&
+    files.every((file) => file.action !== 'Review')
+  )
 }

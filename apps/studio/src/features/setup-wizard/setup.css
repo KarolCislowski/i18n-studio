@@ -482,3 +482,24 @@ code {
 .file-preview button {
   margin-top: 16px;
 }
+.diff > * {
+  display: block;
+  text-decoration: none;
+  padding: 0 10px;
+}
+.diff ins {
+  color: #b8f5d6;
+  background: #163f38;
+}
+.diff del {
+  color: #ffd2d4;
+  background: #572d40;
+}
+.file-preview .diff {
+  padding: 10px 0;
+  line-height: 1.75;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}

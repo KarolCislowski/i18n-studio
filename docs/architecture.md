@@ -2,9 +2,9 @@
 
 The [feature-first layout](decisions/0001-feature-first-architecture.md) is a project convention. The runtime design below is proposed for the first prototype. Package boundaries, transport and build tooling remain open.
 
-## Read-only setup
+## Setup wizard
 
-The CLI dispatches `init` before loading the editor configuration. It reads package metadata and checks known paths, then embeds a limited report in a separate HTML entry served on loopback. The wizard has no catalog or mutation endpoints. Preferences live in the browser until the user downloads a versioned JSON plan. The plan is separate from the executable Studio configuration.
+The CLI dispatches `init` before loading the editor configuration. It reads package metadata and checks known paths, then embeds a limited report in a separate HTML entry served on loopback. The report includes original source only for narrowly recognized layout and config templates. Downloads are for review. Apply and undo accept same-origin JSON requests with a session token. The server validates the language policy, rebuilds the plan from its own project report and checks target contents before writing. The client cannot specify file paths or replacements. The server holds one inverse change set in memory and checks the written contents again before undo. Multi-file writes attempt rollback on failure and cannot guarantee recovery after process termination. The plan is separate from the executable Studio configuration.
 
 ## Current inspection prototype
 

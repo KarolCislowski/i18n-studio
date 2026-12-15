@@ -1,3 +1,5 @@
+import FileDiff from './FileDiff'
+import { canApply } from './integrationPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import type { LanguagePolicy } from './resolveLanguage'
 import { integrationPlan } from './integrationPlan'
@@ -30,13 +32,23 @@ export default function FilePreview({
             Expand a file to see its contents. Review entries are merge instructions. Catalogs start
             empty and existing URLs stay unchanged.
           </p>
+          {canApply(report, preview.files) ? (
+            <p>
+              Apply changes will write these files only. Dependencies and lockfiles stay unchanged.
+            </p>
+          ) : (
+            <p>
+              Preview only. Applying changes requires next-intl 4 in dependencies, a simple
+              TypeScript layout and no manual merge steps.
+            </p>
+          )}
           {preview.files.map((file) => (
             <details key={file.path}>
               <summary>
                 <span>{file.action}</span>
                 <code>{file.path}</code>
               </summary>
-              <pre>{file.content}</pre>
+              <FileDiff file={file} />
             </details>
           ))}
           <button

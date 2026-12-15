@@ -121,3 +121,50 @@ test('plans a multilingual application without loading configuration or writing 
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('reviews a layout diff and explicitly applies and undoes configuration changes', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-apply-'))
+  const layout =
+    'export default function Layout({children}:{children:React.ReactNode}) {return <html lang="en"><body>{children}</body></html>}'
+  mkdirSync(join(cwd, 'app'))
+  writeFileSync(join(cwd, 'app/layout.tsx'), layout)
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ name: 'fika', dependencies: { next: '^16', 'next-intl': '^4' } }),
+  )
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  const before = readdirSync(cwd, { recursive: true })
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd },
+  )
+  const exit = once(child, 'exit')
+  try {
+    const [data] = await once(child.stdout, 'data')
+    const url = String(data).trim().split(' ').at(-1)!
+    await page.goto(url)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: 'Polish', exact: true }).click()
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await page.getByText('app/layout.tsx', { exact: true }).click()
+    await expect(page.locator('del')).toContainText('lang="en"')
+    await expect(page.locator('details[open] ins')).toContainText('lang={locale}')
+    expect((await page.request.post(url + '/api/setup/apply', { data: {} })).status()).toBe(403)
+    expect(readdirSync(cwd, { recursive: true })).toEqual(before)
+    await page.getByRole('button', { name: 'Apply changes' }).click()
+    await expect(page.getByRole('button', { name: 'Undo changes' })).toBeVisible()
+    expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toContain('NextIntlClientProvider')
+    await page.reload()
+    await page.getByRole('button', { name: 'Undo changes' }).click()
+    await expect(page.getByText('Changes undone.')).toBeVisible()
+    expect(readFileSync(join(cwd, 'app/layout.tsx'), 'utf8')).toBe(layout)
+    expect(readdirSync(cwd, { recursive: true })).toEqual(before)
+  } finally {
+    child.kill('SIGTERM')
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
