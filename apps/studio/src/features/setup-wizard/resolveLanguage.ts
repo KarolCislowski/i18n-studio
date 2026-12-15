@@ -1,9 +1,12 @@
 export type Strategy = 'browser' | 'profile' | 'url'
 
+export type PrefixPolicy = 'always' | 'as-needed'
+
 export type LanguagePolicy = {
   locales: readonly string[]
   defaultLocale: string
   strategy: Strategy
+  prefix?: PrefixPolicy
 }
 
 type Visitor = {
@@ -46,6 +49,8 @@ export function resolveLanguage(policy: LanguagePolicy, visitor: Visitor) {
   if (policy.strategy === 'url') {
     const locale = supported(visitor.prefix)
     if (locale) return { locale, source: 'prefix' } as const
+    if (policy.prefix === 'as-needed' && !visitor.prefix)
+      return { locale: policy.defaultLocale, source: 'unprefixed' } as const
   }
   if (policy.strategy === 'profile' && visitor.signedIn) {
     const locale = supported(visitor.profile)

@@ -1,10 +1,7 @@
 import type { RouteInventory } from '../../../server/setup/routes'
-
-function pattern(segment: string) {
-  if (segment.startsWith('[[...')) return '[[...]]'
-  if (segment.startsWith('[...')) return '[...]'
-  return segment.startsWith('[') ? '[]' : segment
-}
+import { pattern, RouteIndex } from './routeIndex'
+import type { LanguagePolicy } from './resolveLanguage'
+import { prefixedPath, publicPath } from './urlPath'
 
 function describe(app: string, file: string) {
   const relative = file.slice(app.length + 1)
@@ -16,17 +13,24 @@ function describe(app: string, file: string) {
   return { relative, segments, handler, current, key, visible }
 }
 
-export function routePlan({ app, files }: RouteInventory, locales: readonly string[]) {
+export function routePlan(
+  { app, files }: RouteInventory,
+  policy: Pick<LanguagePolicy, 'locales' | 'defaultLocale' | 'prefix'>,
+) {
+  const { locales, defaultLocale } = policy
   if (!app) return []
   const rows = files.map((file) => ({ file, ...describe(app, file) }))
   const counts = new Map<string, number>()
   const prefixes = new Set(locales.map((locale) => locale.toLowerCase()))
-  const occupied = new Map<string, string>()
+  const occupied = new RouteIndex()
   for (const { key, current, visible } of rows) {
     counts.set(key, (counts.get(key) ?? 0) + 1)
     const first = visible[0]
-    if (first && (prefixes.has(first.toLowerCase()) || pattern(first) === '[]'))
-      occupied.set(key.split('/').slice(1).join('/'), current)
+    if (!first) continue
+    if (prefixes.has(first.toLowerCase()) || pattern(first) === '[]')
+      occupied.add(visible.slice(1), current)
+    else if (first.startsWith('[...') || first.startsWith('[[...'))
+      occupied.add(['[[...]]'], current)
   }
   return rows.map(({ file, relative, current, key, segments, visible, handler }) => {
     const first = visible[0] ?? ''
@@ -51,17 +55,28 @@ export function routePlan({ app, files }: RouteInventory, locales: readonly stri
       reason = 'The locale parameter is already used.'
     else if (['api', 'webhooks', '_next'].includes(first))
       reason = 'Check this endpoint before adding a language prefix.'
-    else if (occupied.has(key))
-      reason = 'A prefixed address overlaps an existing route at ' + occupied.get(key) + '.'
+    else {
+      const conflict = occupied.overlap(visible)
+      if (conflict) reason = 'A prefixed address overlaps an existing route at ' + conflict + '.'
+    }
     if (reason)
       return { file, current, action: 'review', target: null, destination: null, reason } as const
+    const defaultTarget = publicPath(current, defaultLocale, policy)
     return {
       file,
       current,
       action: 'prefix',
-      target: '/[locale]' + (current === '/' ? '' : current),
+      target: prefixedPath(current, '[locale]'),
+      defaultTarget,
+      defaultRedirect:
+        policy.prefix === 'as-needed'
+          ? { from: prefixedPath(current, defaultLocale), to: defaultTarget }
+          : null,
       destination: app + '/[locale]/' + relative,
-      reason: 'Include every supported language, including the default.',
+      reason:
+        policy.prefix === 'as-needed'
+          ? 'Keep the default language at the original address. Rewrite it internally to the locale directory.'
+          : 'Include every supported language, including the default.',
     } as const
   })
 }

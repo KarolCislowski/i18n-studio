@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { languageName } from './languages'
 import { resolveLanguage, type LanguagePolicy } from './resolveLanguage'
-import { strategies } from './strategies'
+import { examplePath } from './strategies'
+import { publicPath } from './urlPath'
 
 const reasons = {
+  unprefixed: 'An address without a prefix selects the default language.',
   prefix: 'The address specifies a supported language.',
   profile: 'The signed-in user’s profile takes priority over this device.',
   cookie: 'This device remembers a previous language choice.',
@@ -18,9 +20,9 @@ export default function LanguageSimulator({ policy }: { policy: LanguagePolicy }
   const [prefix, setPrefix] = useState('')
   const [browser, setBrowser] = useState('')
   const { locale, source } = resolveLanguage(policy, { signedIn, profile, cookie, prefix, browser })
-  const address = strategies
-    .find((item) => item.id === policy.strategy)
-    ?.example.replace('{locale}', locale)
+  const address = policy.strategy === 'url' ? publicPath(examplePath, locale, policy) : examplePath
+  const redundant =
+    source === 'prefix' && policy.prefix === 'as-needed' && locale === policy.defaultLocale
   const options = policy.locales.map((code) => (
     <option key={code} value={code}>
       {languageName(code)} ({code})
@@ -95,7 +97,11 @@ export default function LanguageSimulator({ policy }: { policy: LanguagePolicy }
           {languageName(locale)} ({locale})
         </strong>
         <code>{address}</code>
-        <span>{reasons[source]}</span>
+        <span>
+          {redundant
+            ? 'The default language prefix is redundant. Redirect to the address shown.'
+            : reasons[source]}
+        </span>
       </output>
     </section>
   )

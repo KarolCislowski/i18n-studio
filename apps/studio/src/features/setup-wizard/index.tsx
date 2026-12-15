@@ -8,6 +8,7 @@ import RecoveryActions from './RecoveryActions'
 import Review from './Review'
 import { canApply, integrationPlan } from './integrationPlan'
 import { parseLanguages } from './languages'
+import type { PrefixPolicy } from './resolveLanguage'
 import type { Strategy } from './strategies'
 import './setup.css'
 
@@ -56,6 +57,7 @@ export default function SetupWizard({
   const [extra, setExtra] = useState('')
   const [preferred, setPreferred] = useState('')
   const [strategy, setStrategy] = useState<Strategy>('browser')
+  const [prefix, setPrefix] = useState<PrefixPolicy>('always')
   const [profileLookup, setProfileLookup] = useState('')
   const [profileWriter, setProfileWriter] = useState('')
   const selection =
@@ -65,7 +67,14 @@ export default function SetupWizard({
   const [submitted, setSubmitted] = useState(false)
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
-  const plan = { sourceLocale: locales[0] ?? '', defaultLocale, locales, strategy, ...selection }
+  const plan = {
+    sourceLocale: locales[0] ?? '',
+    defaultLocale,
+    locales,
+    strategy,
+    ...selection,
+    ...(strategy === 'url' ? { prefix } : {}),
+  }
   async function change(action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify') {
     setBusy(true)
     setMessage('')
@@ -249,6 +258,8 @@ export default function SetupWizard({
                   locales={locales}
                   fallback={defaultLocale}
                   strategy={strategy}
+                  prefix={prefix}
+                  onPrefix={setPrefix}
                   onSource={setSource}
                   onExtra={setExtra}
                   onDefault={setPreferred}

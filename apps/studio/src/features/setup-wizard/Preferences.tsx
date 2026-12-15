@@ -1,7 +1,9 @@
 import { useId } from 'react'
 import type { ProfileFunction } from '../../../server/setup/profileFunctions'
+import type { PrefixPolicy } from './resolveLanguage'
+import { publicPath } from './urlPath'
 import { languageName } from './languages'
-import { strategies, type Strategy } from './strategies'
+import { examplePath, strategies, type Strategy } from './strategies'
 
 const popular = ['en', 'pl', 'sv', 'de', 'fr', 'es', 'it', 'pt', 'ar', 'ja']
 type Props = {
@@ -10,6 +12,8 @@ type Props = {
   locales: string[]
   fallback: string
   strategy: Strategy
+  prefix: PrefixPolicy
+  onPrefix: (mode: PrefixPolicy) => void
   writers: ProfileFunction[]
   profileWriter: string
   onProfileWriter: (value: string) => void
@@ -27,6 +31,8 @@ export default function Preferences({
   locales,
   fallback,
   strategy,
+  prefix,
+  onPrefix,
   writers,
   profileWriter,
   onProfileWriter,
@@ -127,10 +133,36 @@ export default function Preferences({
               <strong>{item.title}</strong>
               {item.detail}
             </span>
-            <code>{item.example.replace('{locale}', fallback)}</code>
+            <code>
+              {item.id === 'url'
+                ? publicPath(examplePath, fallback, { prefix, defaultLocale: fallback })
+                : examplePath}
+            </code>
           </label>
         ))}
       </fieldset>
+      {strategy === 'url' && (
+        <section className="dependency-review">
+          <label>
+            <strong>Prefix policy</strong>
+            <select
+              value={prefix}
+              onChange={(event) =>
+                onPrefix(event.target.value === 'as-needed' ? 'as-needed' : 'always')
+              }
+              aria-describedby="prefix-help"
+            >
+              <option value="always">Prefix every language</option>
+              <option value="as-needed">Skip the default language</option>
+            </select>
+          </label>
+          <p id="prefix-help">
+            {prefix === 'always'
+              ? 'A visit without a prefix uses the remembered language, browser preferences or the default.'
+              : 'An address without a prefix always opens in the default language, even when the visitor prefers another language.'}
+          </p>
+        </section>
+      )}
       {strategy === 'profile' && (
         <section className="dependency-review profile-lookup">
           <ProfileSelect

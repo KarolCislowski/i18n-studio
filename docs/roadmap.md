@@ -73,7 +73,9 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Select an existing typed server locale function and verify the binding after a restart.
 - [x] Connect an optional authenticated profile writer to a server-only save helper for explicit language changes.
 - [x] Preview an always-prefixed App Router migration and export route conflicts without changing files.
-- [ ] Support optional default-language prefixes, URL migration and per-route policies.
+- [x] Simulate and export optional default-language prefixes, redundant prefix redirects and legacy route conflicts.
+- [ ] Support base paths, localized slugs, domains, redirects, SEO, proxy composition and reversible URL migration.
+- [ ] Support per-route language policies.
 
 ## Later exploration
 

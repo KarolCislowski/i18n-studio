@@ -3,6 +3,7 @@ import { ArrowRight, FileDown, RefreshCw } from 'lucide-react'
 import type { RouteInventory } from '../../../server/setup/routes'
 import type { LanguagePolicy } from './resolveLanguage'
 import { languageName } from './languages'
+import { publicPath } from './urlPath'
 import { routePlan } from './routePlan'
 import { downloadJson } from './downloadJson'
 import './routes.css'
@@ -53,8 +54,10 @@ export default function RoutePreview({
     <section className="file-preview route-preview">
       <h2>URL migration preview</h2>
       <p>
-        Every language gets a prefix, including the default. This preview does not move files or
-        create redirects.
+        {policy.prefix === 'as-needed'
+          ? `Keep ${languageName(policy.defaultLocale)} at the original addresses. Prefix other languages and redirect redundant /${policy.defaultLocale} links.`
+          : 'Every language gets a prefix, including the default.'}{' '}
+        This preview does not move files or create redirects.
       </p>
       {error && <p role="alert">{error}</p>}
       {!inventory && !error && <p role="status">Scanning App Router routes…</p>}
@@ -71,8 +74,10 @@ export default function RoutePreview({
 
 function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: LanguagePolicy }) {
   const { defaultLocale, locales } = policy
-  const routes = useMemo(() => routePlan(inventory, locales), [inventory, locales])
+  const routes = useMemo(() => routePlan(inventory, policy), [inventory, policy])
   const [locale, setLocale] = useState(defaultLocale)
+  const omitPrefix = policy.prefix === 'as-needed' && locale === defaultLocale
+  const actions = omitPrefix ? { ...labels, prefix: 'Default URL' } : labels
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
@@ -114,7 +119,7 @@ function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: L
                 }}
               >
                 <option value="all">All routes ({routes.length})</option>
-                {Object.entries(labels).map(([action, label]) => (
+                {Object.entries(actions).map(([action, label]) => (
                   <option key={action} value={action}>
                     {label} ({routes.filter((row) => row.action === action).length})
                   </option>
@@ -148,19 +153,25 @@ function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: L
           <div className="route-list">
             {results
               .slice(start, start + pageSize)
-              .map(({ file, current, action, target, destination, reason }) => (
+              .map(({ file, current, action, defaultRedirect, destination, reason }) => (
                 <details key={file}>
                   <summary>
-                    <span data-action={action}>{labels[action]}</span>
+                    <span data-action={action}>{actions[action]}</span>
                     <code>{current}</code>
-                    {action === 'prefix' && (
+                    {action === 'prefix' && !omitPrefix && (
                       <>
                         <ArrowRight aria-hidden="true" />
-                        <code>{target.replace('[locale]', locale)}</code>
+                        <code>{publicPath(current, locale, policy)}</code>
                       </>
                     )}
                   </summary>
                   <p>{reason}</p>
+                  {defaultRedirect && (
+                    <p>
+                      Suggested redirect <code>{defaultRedirect.from}</code> →{' '}
+                      <code>{defaultRedirect.to}</code>
+                    </p>
+                  )}
                   <p>
                     Source <code>{file}</code>
                   </p>
@@ -196,7 +207,7 @@ function RouteList({ inventory, policy }: { inventory: RouteInventory; policy: L
               downloadJson('i18n-routes.json', {
                 version: 1,
                 strategy: 'url',
-                prefix: 'always',
+                prefix: policy.prefix ?? 'always',
                 locales,
                 defaultLocale,
                 warnings: inventory.warnings,

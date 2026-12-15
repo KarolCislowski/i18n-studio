@@ -2,10 +2,10 @@ import { expect, it } from 'vitest'
 import { routePlan } from './routePlan'
 
 function plan(...paths: string[]) {
-  return routePlan({ app: 'app', files: paths.map((path) => 'app/' + path), warnings: [] }, [
-    'en',
-    'pl',
-  ])
+  return routePlan(
+    { app: 'app', files: paths.map((path) => 'app/' + path), warnings: [] },
+    { locales: ['en', 'pl'], defaultLocale: 'en' },
+  )
 }
 it('prefixes visible segments and preserves groups and catch-all parameters in file paths', () => {
   const routes = plan(
@@ -55,4 +55,47 @@ it('withholds destinations already handled under a locale or dynamic prefix', ()
   )
   for (const index of [0, 2, 4, 6])
     expect(routes[index]).toMatchObject({ action: 'review', target: null })
+})
+
+it('keeps the public default URL and maps redundant prefixes without changing internal destinations', () => {
+  const inventory = {
+    app: 'src/app',
+    warnings: [],
+    files: ['src/app/page.tsx', 'src/app/(site)/post/[id]/page.tsx', 'src/app/api/route.ts'],
+  }
+  const policy = { locales: ['en', 'pl'], defaultLocale: 'pl', prefix: 'as-needed' } as const
+  const rows = routePlan(inventory, policy)
+  expect(rows).toMatchObject([
+    { action: 'prefix', defaultTarget: '/', defaultRedirect: { from: '/pl', to: '/' } },
+    {
+      action: 'prefix',
+      target: '/[locale]/post/[id]',
+      defaultTarget: '/post/[id]',
+      defaultRedirect: { from: '/pl/post/[id]', to: '/post/[id]' },
+      destination: 'src/app/[locale]/(site)/post/[id]/page.tsx',
+    },
+    { action: 'keep', target: '/api' },
+  ])
+  expect(rows[2]).not.toHaveProperty('defaultRedirect')
+  expect(routePlan(inventory, { ...policy, prefix: 'always' })[0]).toMatchObject({
+    defaultTarget: '/pl',
+    defaultRedirect: null,
+  })
+})
+
+it.each([
+  ['shop/[id]', 'pl/shop/legacy'],
+  ['shop/item', 'en/shop/[id]'],
+  ['shop', 'pl/shop/[[...parts]]'],
+  ['shop/x/y', '[lang]/shop/[...parts]'],
+  ['shop/x', '[...all]'],
+  ['shop/[[...items]]', 'en/shop'],
+])('flags an overlap between %s and a legacy address %s', (page, legacy) => {
+  const rows = plan(page + '/page.tsx', legacy + '/route.ts')
+  expect(rows[0]).toMatchObject({ action: 'review', target: null, destination: null })
+  expect(rows[0]?.reason).toContain('/' + legacy)
+})
+it('distinguishes required catch-alls and different static segments', () => {
+  const rows = plan('shop/page.tsx', 'en/shop/[...parts]/route.ts', 'pl/items/[id]/page.tsx')
+  expect(rows[0]?.action).toBe('prefix')
 })

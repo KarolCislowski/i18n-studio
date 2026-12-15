@@ -111,6 +111,7 @@ test('plans a multilingual application without loading configuration or writing 
     const routeDownload = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Download route plan' }).click()
     const migration = JSON.parse(readFileSync(await (await routeDownload).path(), 'utf8'))
+    expect(migration.prefix).toBe('always')
     expect(migration.routes).toHaveLength(3)
     expect(migration.routes).toContainEqual(
       expect.objectContaining({ action: 'keep', current: '/api/cart' }),
@@ -132,6 +133,36 @@ test('plans a multilingual application without loading configuration or writing 
     await expect(page.locator('.route-list details')).toHaveCount(1)
     rmSync(articles, { recursive: true })
     await page.getByRole('button', { name: 'Back' }).click()
+    const prefixMode = page.getByLabel('Prefix policy')
+    await expect(prefixMode).toHaveValue('always')
+    await prefixMode.selectOption('as-needed')
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await page.getByLabel('Remembered language').selectOption('sv')
+    await expect(result.locator('code')).toHaveText('/projects/13324')
+    await expect(result).toContainText('Polish (pl)')
+    await page.getByLabel('URL prefix').selectOption('pl')
+    await expect(result).toContainText('redundant')
+    await page.getByLabel('URL prefix').selectOption('en')
+    await expect(result.locator('code')).toHaveText('/en/projects/13324')
+    const projectRoute = page.locator('.route-list details').filter({ hasText: '/projects/[id]' })
+    await expect(projectRoute.locator('summary code')).toHaveText('/projects/[id]')
+    await page.getByLabel('Preview language').selectOption('sv')
+    await expect(projectRoute.locator('summary code').last()).toHaveText('/sv/projects/[id]')
+    for (const name of ['Download plan', 'Download route plan']) {
+      const download = page.waitForEvent('download')
+      await page.getByRole('button', { name, exact: true }).click()
+      const draft = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+      expect(draft).toMatchObject({ prefix: 'as-needed', strategy: 'url', defaultLocale: 'pl' })
+      if (name === 'Download route plan')
+        expect(draft.routes).toContainEqual(
+          expect.objectContaining({
+            defaultTarget: '/projects/[id]',
+            defaultRedirect: { from: '/pl/projects/[id]', to: '/projects/[id]' },
+          }),
+        )
+    }
+    await page.getByRole('button', { name: 'Back' }).click()
+    await expect(prefixMode).toHaveValue('as-needed')
     await page.getByRole('radio', { name: /Browser preference/ }).check()
     await page.getByRole('button', { name: 'Review plan' }).click()
     await expect(page.getByLabel('URL prefix')).toHaveCount(0)

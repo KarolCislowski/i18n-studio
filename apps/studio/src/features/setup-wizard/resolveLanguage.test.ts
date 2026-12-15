@@ -63,3 +63,15 @@ it('does not read lower priority preferences once the profile matches', () => {
     }).source,
   ).toBe('profile')
 })
+
+it('treats a bare URL as the default language only when the default prefix is omitted', () => {
+  const url = { ...plan, strategy: 'url', prefix: 'as-needed' } as const
+  const preferences = { cookie: 'sv', browser: 'en' }
+  expect(resolveLanguage(url, preferences)).toEqual({ locale: 'pl', source: 'unprefixed' })
+  expect(resolveLanguage(url, { ...preferences, prefix: 'en' })).toEqual({
+    locale: 'en',
+    source: 'prefix',
+  })
+  expect(resolveLanguage(url, { ...preferences, prefix: 'pl' }).locale).toBe('pl')
+  expect(resolveLanguage({ ...url, prefix: 'always' }, preferences).locale).toBe('sv')
+})
