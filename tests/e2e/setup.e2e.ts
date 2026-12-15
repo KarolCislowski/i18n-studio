@@ -224,11 +224,17 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
   }
 })
 
-for (const interrupt of [false, true])
+for (const { interrupt, yarn } of [
+  { interrupt: false, yarn: false },
+  { interrupt: true, yarn: false },
+  { interrupt: false, yarn: true },
+])
   test(
     interrupt
       ? 'restores package files after a terminated CLI during pnpm install'
-      : 'asks before installing with pnpm and keeps the selected languages',
+      : yarn
+        ? 'confirms Yarn 4 and its lockfile before installing with builds disabled'
+        : 'asks before installing with pnpm and keeps the selected languages',
     async ({ page }) => {
       const cwd = mkdtempSync(join(tmpdir(), 'studio-pnpm-'))
       mkdirSync(join(cwd, 'app'))
@@ -239,23 +245,27 @@ for (const interrupt of [false, true])
       writeFileSync(join(cwd, 'tsconfig.json'), '{}')
       const manifest = JSON.stringify({
         name: 'fika',
-        packageManager: 'pnpm@12.18.0',
+        packageManager: yarn ? 'yarn@4.18.0' : 'pnpm@12.18.0',
         dependencies: { next: '^16' },
       })
       writeFileSync(join(cwd, 'package.json'), manifest)
+      if (yarn) writeFileSync(join(cwd, '.yarnrc.yml'), 'nodeLinker: node-modules')
       const home = mkdtempSync(join(tmpdir(), 'studio-install-home-'))
       const bin = join(cwd, 'bin')
       mkdirSync(bin)
       writeFileSync(
-        join(bin, 'pnpm'),
+        join(bin, yarn ? 'yarn' : 'pnpm'),
         `#!/usr/bin/env node
 const fs=require('node:fs')
-if(!process.argv.includes('--ignore-scripts'))process.exit(1)
+const yarn=process.argv[1].endsWith('/yarn')
+if(yarn && process.argv[2]==='--version'){console.log('4.18.0');process.exit(0)}
+if(yarn && process.env.YARN_ENABLE_SCRIPTS!=='false') process.exit(1)
+if(!yarn && !process.argv.includes('--ignore-scripts'))process.exit(1)
 if(process.argv[2]==='add'){
  const pkg=JSON.parse(fs.readFileSync('package.json','utf8'))
- pkg.dependencies['next-intl']='^4.17.2'
+ pkg.dependencies['next-intl']=yarn?'^4':'^4.17.2'
  fs.writeFileSync('package.json',JSON.stringify(pkg))
- fs.writeFileSync('pnpm-lock.yaml','lock')
+ fs.writeFileSync(yarn?'yarn.lock':'pnpm-lock.yaml','lock')
 } else if(process.argv[2]==='install'){
  if(process.env.TEST_STOP==='yes'){
    fs.writeFileSync('ready','yes')
@@ -292,6 +302,12 @@ if(process.argv[2]==='add'){
         for (const name of ['Continue', 'Polish', 'Review plan'])
           await page.getByRole('button', { name, exact: true }).click()
         await page.getByRole('button', { name: 'Install dependencies' }).click()
+        if (yarn) {
+          await expect(
+            page.getByRole('heading', { name: /Install next-intl 4 with Yarn/ }),
+          ).toBeVisible()
+          await expect(page.locator('.confirm-install')).toContainText('yarn.lock')
+        }
         await page.getByRole('button', { name: 'Cancel' }).click()
         expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
         await page.getByRole('button', { name: 'Install dependencies' }).click()

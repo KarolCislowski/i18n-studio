@@ -26,19 +26,27 @@ For a Next.js 16 App Router app with TypeScript, choose **Browser preference** a
 
 In **Runtime dependency**, check the proposed entry in the app’s package.json and the expected lockfile. **Add** proposes next-intl 4. **Move** preserves a compatible version from devDependencies. **Keep** indicates an existing runtime declaration. The preview lists lockfile names and expected actions. The package manager resolves the actual changes and may save a more specific range than the requested ^4.
 
-For a standalone app with a known package manager, choose **Copy command** and run it in the app directory. Conflicts, linked lockfiles, Plug’n’Play and workspaces require manual review. Studio checks simple package.json workspace patterns and flags pnpm workspace files for confirmation. It does not read lockfile contents.
+For a standalone app with a known package manager, choose **Copy command** and run it in the app directory. Conflicts, linked lockfiles, Plug’n’Play and workspaces require manual review. Studio checks simple package.json workspace patterns and flags pnpm workspace files for confirmation. Studio checks the header of an existing yarn.lock for compatibility with the declared Yarn release. Lockfile contents stay on the server.
 
 Choose **Check dependencies again** after installation. The wizard rereads the project without resetting your language choices. This checks declarations, not the contents of node_modules. Other open tabs must reload to use the new review.
 
-### Install dependencies with pnpm
+### Install dependencies with pnpm or Yarn
 
-For a standalone app on Linux or macOS with an exact pnpm 12 version in packageManager, choose **Install dependencies** and review the prompt. **Confirm installation** allows pnpm to download dependencies and modify package.json, pnpm-lock.yaml and node_modules. Only use this with a trusted project and package manager. Workspaces, custom registry configuration in the app, linked lockfiles, local dependencies and unsupported package managers use the manual flow above.
+In a standalone app on Linux or macOS, declare an exact version in `packageManager`. The wizard supports these setups.
+
+| Package manager   | Project requirements                                       | Lockfile         |
+| ----------------- | ---------------------------------------------------------- | ---------------- |
+| pnpm 12           | No custom pnpm hooks or project registry settings          | `pnpm-lock.yaml` |
+| Yarn Classic 1.22 | No project `.yarnrc` or `.yarnrc.yml`                      | `yarn.lock`      |
+| Yarn 4            | A `.yarnrc.yml` containing only `nodeLinker: node-modules` | `yarn.lock`      |
+
+Choose **Install dependencies** and review the prompt. **Confirm installation** allows the package manager to download dependencies and modify package.json, the lockfile and node_modules. Yarn may also update its cache and install state. Studio checks that the Yarn executable matches the declared version. Only use this with a trusted project and package manager. Workspaces, Plug’n’Play, custom Yarn resolutions, linked lockfiles, local dependencies and unsupported package managers use the manual flow above.
 
 Studio resolves next-intl 4 in a temporary directory, validates the manifest changes and rechecks both package files before writing. It runs a frozen install with lifecycle scripts and pnpmfile hooks disabled. It verifies the local next-intl package and refreshes the preview. Choose **Apply changes** separately to configure the app.
 
-Keep a version control checkpoint. Before writing, Studio saves the original and proposed contents of `package.json` and `pnpm-lock.yaml` under `~/.i18n-studio/recovery`. These copies may contain private package information. Studio clears the record after successful installation or rollback.
+Keep a version control checkpoint. Before writing, Studio saves the original and proposed contents of `package.json` and the matching lockfile under `~/.i18n-studio/recovery`. These copies may contain private package information. Studio clears the record after successful installation or rollback.
 
-If the CLI stops during installation, wait for pnpm to exit and run `i18n-studio init` again in the same project under the same user account. Choose **Restore package files** to recover the originals and remove a newly created lockfile. Studio stops if either file contains later edits. To preserve the current files and discard recovery data, choose **Keep package files** and confirm. Review the files before running `pnpm install` to reconcile `node_modules`. Studio does not restore that directory. Undoing configuration does not uninstall packages.
+If the CLI stops during installation, wait for the package manager to exit and run `i18n-studio init` again in the same project under the same user account. Choose **Restore package files** to recover the originals and remove a newly created lockfile. Studio stops if either file contains later edits. To preserve the current files and discard recovery data, choose **Keep package files** and confirm. Review the files before running `pnpm install` or `yarn install` to reconcile `node_modules`. Studio does not restore that directory, caches or Yarn install state. Undoing configuration does not uninstall packages.
 
 ### Apply and undo configuration
 

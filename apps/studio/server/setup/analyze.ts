@@ -1,3 +1,4 @@
+import { supportsYarn } from './packageTool'
 import { templates } from './templates'
 import { lstatSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, relative, matchesGlob } from 'node:path'
@@ -177,7 +178,11 @@ export function analyzeProject(root: string) {
     installSupported:
       process.platform !== 'win32' &&
       typeof manifest.packageManager === 'string' &&
-      /^pnpm@12\.\d+\.\d+(?:\+sha\d+\.[a-f0-9]+)?$/.test(manifest.packageManager) &&
+      (/^pnpm@12\.\d+\.\d+(?:\+sha\d+\.[a-f0-9]+)?$/.test(manifest.packageManager) ||
+        (supportsYarn(root, manifest.packageManager) &&
+          !manifest.installConfig &&
+          !manifest.resolutions &&
+          !manifest.dependenciesMeta)) &&
       !manifest.pnpm &&
       !manifest.packageManagerConfig &&
       !['.npmrc', '.pnpmfile.cjs', 'pnpmfile.cjs', '.pnpmfile.mjs'].some((name) =>

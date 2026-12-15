@@ -20,7 +20,7 @@ export default function RecoveryActions({
     <>
       <p>
         {packageRecovery
-          ? 'The installation was interrupted. Wait for pnpm to exit before continuing. Restore the original package files or keep the current versions. This does not restore node_modules.'
+          ? 'The installation was interrupted. Wait for the package manager to exit before continuing. Restore the original package files or keep the current versions. This does not restore node_modules.'
           : interrupted
             ? 'A previous operation stopped before it finished. Undo restores the original state of the files below.'
             : 'Restart Next.js to try the configuration. Undo restores the original files and removes the files created by the wizard.'}

@@ -74,6 +74,14 @@ export default function DependencyReview({
             {action === 'Move' && <del>− devDependencies.next-intl = "{version}"</del>}
             <ins>+ dependencies.next-intl = "{version}"</ins>
           </pre>
+          {manager.startsWith('Yarn') && action === 'Add' && !dependency.canInstall && (
+            <p>
+              Automatic installation requires a standalone app with an exact Yarn 1.22 or Yarn 4
+              version in packageManager and a compatible yarn.lock if present. Yarn 4 requires a
+              .yarnrc.yml containing only nodeLinker: node-modules. Review custom settings and
+              workspaces manually.
+            </p>
+          )}
           {command && (
             <>
               <p>
@@ -88,13 +96,21 @@ export default function DependencyReview({
           <p>The package manager may save a more specific version range and update the lockfile.</p>
         </>
       )}
-      {dependency.canInstall && <InstallDependencies busy={busy} onInstall={onInstall} />}
+      {dependency.canInstall && (
+        <InstallDependencies dependency={dependency} busy={busy} onInstall={onInstall} />
+      )}
       <RefreshDependencies busy={busy} onRefresh={onRefresh} />
     </section>
   )
 }
 
-function InstallDependencies({ busy, onInstall }: Pick<Props, 'busy' | 'onInstall'>) {
+function InstallDependencies({
+  busy,
+  onInstall,
+  dependency,
+}: Pick<Props, 'busy' | 'onInstall' | 'dependency'>) {
+  const yarn = dependency.manager.startsWith('Yarn')
+  const manager = yarn ? 'Yarn' : 'pnpm'
   const [confirm, setConfirm] = useState(false)
   if (!confirm)
     return (
@@ -104,10 +120,11 @@ function InstallDependencies({ busy, onInstall }: Pick<Props, 'busy' | 'onInstal
     )
   return (
     <div className="confirm-install">
-      <h3>Install next-intl 4 with pnpm?</h3>
+      <h3>Install next-intl 4 with {manager}?</h3>
       <p>
-        pnpm may download packages and update package.json, pnpm-lock.yaml and node_modules. The
-        wizard disables lifecycle scripts and pnpm hooks.
+        {manager} may download packages and update package.json, {dependency.lockfiles[0]?.path} and
+        node_modules. The wizard disables lifecycle scripts
+        {yarn ? '. Yarn may update its cache and install state.' : ' and pnpm hooks.'}
       </p>
       <p>
         The wizard saves a local recovery copy of both package files before writing. It cannot

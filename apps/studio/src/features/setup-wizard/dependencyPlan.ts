@@ -54,7 +54,8 @@ export function dependencyPlan(project: ProjectReport) {
     command,
     dependency: {
       action,
-      canInstall: !!command && project.installSupported && manager === 'pnpm',
+      canInstall:
+        !!command && project.installSupported && (manager === 'pnpm' || manager === 'Yarn'),
       version: intl ?? '^4',
       manager: [manager, managerVersion].filter(Boolean).join(' '),
       lockfiles: locks,

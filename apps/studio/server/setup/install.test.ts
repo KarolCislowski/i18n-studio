@@ -242,3 +242,62 @@ it('can recover when only the manifest changed and a lockfile was never written'
   expect(read(root)).toBe(original)
   expect(existsSync(join(root, 'pnpm-lock.yaml'))).toBe(false)
 })
+
+function yarnFixture(version: string) {
+  const root = fixture()
+  writeFileSync(join(root, 'package.json'), original.replace('pnpm@12.18.0', 'yarn@' + version))
+  if (version.startsWith('4.'))
+    writeFileSync(join(root, '.yarnrc.yml'), 'nodeLinker: node-modules\n')
+  return root
+}
+
+it.each(['1.22.22', '4.18.0'])(
+  'stages and installs with Yarn %s and recovers yarn.lock after a conflict',
+  async (version) => {
+    const root = yarnFixture(version)
+    const manifest = read(root)
+    const state = root + '-state'
+    const lock = join(root, 'yarn.lock')
+    const classic = version.startsWith('1.')
+    writeFileSync(lock, classic ? '# yarn lockfile v1\n' : '__metadata:\n  version: 8\n')
+    const before = read(root, 'yarn.lock')
+    const wizard = setupChanges(root, state, async (cwd, args, tool) => {
+      expect(tool.binary).toBe('yarn')
+      if (cwd !== root) {
+        expect(args).toContain(classic ? '--ignore-scripts' : '--mode=update-lockfile')
+        expect(read(cwd, 'yarn.lock')).toBe(before)
+        const pkg = JSON.parse(read(cwd))
+        pkg.dependencies['next-intl'] = '^4'
+        writeFileSync(join(cwd, 'package.json'), JSON.stringify(pkg))
+        writeFileSync(join(cwd, 'yarn.lock'), 'resolved')
+      } else {
+        expect(args).toContain(classic ? '--frozen-lockfile' : '--immutable')
+        expect(args).toContain(classic ? '--ignore-scripts' : '--mode=skip-build')
+        writeFileSync(lock, 'user edit')
+        throw Error('failed')
+      }
+    })
+    await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'conflict' })
+    const recovery = setupChanges(root, state)
+    expect(recovery.paths).toEqual(['yarn.lock', 'package.json'])
+    expect(() => recovery.undo()).toThrow()
+    writeFileSync(lock, 'resolved')
+    recovery.undo()
+    expect(read(root)).toBe(manifest)
+    expect(read(root, 'yarn.lock')).toBe(before)
+  },
+)
+
+it.each(['.pnp.cjs', '.yarnrc', '.yarnrc.yml', 'pnpm-lock.yaml', 'yarn.lock'])(
+  'keeps Yarn 4 manual for incompatible %s',
+  async (name) => {
+    const root = yarnFixture('4.18.0')
+    writeFileSync(
+      join(root, name),
+      name === 'yarn.lock' ? '# yarn lockfile v1\n' : 'nodeLinker: pnp',
+    )
+    const run = vi.fn()
+    await expect(setupChanges(root, root + '-state', run).install(confirmation)).rejects.toThrow()
+    expect(run).not.toHaveBeenCalled()
+  },
+)

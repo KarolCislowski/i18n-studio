@@ -15,7 +15,7 @@ export function validatePackageUpdate(original: string, updated: string) {
   const version = pkg.dependencies?.['next-intl']
   if (
     typeof version !== 'string' ||
-    !/^([~^])?4\.\d+\.\d+$/.test(version) ||
+    (version !== '^4' && !/^[~^]?4\.\d+\.\d+$/.test(version)) ||
     expected.dependencies?.['next-intl'] !== undefined
   )
     throw Error('Unexpected next-intl version')
@@ -34,7 +34,7 @@ export function validatePackageRecord(record: PackageRecovery) {
     throw Error('Invalid installation record')
   const [lock, manifest] = record.changes
   if (
-    lock?.path !== 'pnpm-lock.yaml' ||
+    !(lock?.path === 'pnpm-lock.yaml' || lock?.path === 'yarn.lock') ||
     typeof lock.from !== 'string' ||
     !lock.from ||
     (lock.to !== undefined && typeof lock.to !== 'string') ||
@@ -43,6 +43,10 @@ export function validatePackageRecord(record: PackageRecovery) {
     typeof manifest.to !== 'string'
   )
     throw Error('Invalid installation files')
+  const manager = JSON.parse(manifest.to).packageManager
+  const expectedLock =
+    typeof manager === 'string' && manager.startsWith('yarn@') ? 'yarn.lock' : 'pnpm-lock.yaml'
+  if (lock.path !== expectedLock) throw Error('Unexpected lockfile')
   validatePackageUpdate(manifest.to, manifest.from)
 }
 

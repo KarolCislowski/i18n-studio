@@ -1,9 +1,10 @@
+import { runPackageTool } from './packageTool'
 import { recoveryStore } from './recovery'
 import { randomUUID } from 'node:crypto'
 import { lstatSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { commit, reverse, verify, cleanup, matches, RecoveryConflict } from './fileChanges'
-import { installDependency, packageSnapshot, runPnpm } from './install'
+import { installDependency, packageSnapshot } from './install'
 import { isDeepStrictEqual } from 'node:util'
 import { analyzeProject } from './analyze'
 import { canApply, integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
@@ -39,7 +40,7 @@ function validatedPolicy(input: unknown) {
   return { strategy: 'browser', locales, defaultLocale: input.defaultLocale } as const
 }
 
-export function setupChanges(directory: string, stateDirectory?: string, run = runPnpm) {
+export function setupChanges(directory: string, stateDirectory?: string, run = runPackageTool) {
   const root = resolve(directory)
   const original = lstatSync(root)
   function checkRoot() {

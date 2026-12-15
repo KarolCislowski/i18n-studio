@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { packageTool, type runPackageTool } from './packageTool'
 import { lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,8 +9,8 @@ import type { ProjectReport } from './analyze'
 import { commit, matches, reverse } from './fileChanges'
 
 const manifest = 'package.json'
-const lock = 'pnpm-lock.yaml'
-type Snapshot = { manifest: string; lock: string | undefined }
+
+type Snapshot = { tool: ReturnType<typeof packageTool>; manifest: string; lock: string | undefined }
 function read(root: string, name: string) {
   const path = join(root, name)
   const stat = lstatSync(path, { throwIfNoEntry: false })
@@ -30,29 +30,20 @@ export function packageSnapshot(root: string, report: ProjectReport): Snapshot |
   if (!plan.dependency?.canInstall) return
   const source = read(root, manifest)
   if (!source) throw Error('Missing package.json')
-  return { manifest: source, lock: read(root, lock) }
+  const tool = packageTool(report.manager === 'Yarn' ? report.managerVersion : undefined)
+  return { tool, manifest: source, lock: read(root, tool.lock) }
 }
 
-export function runPnpm(cwd: string, args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('pnpm', args, {
-      cwd,
-      stdio: 'ignore',
-      timeout: 180000,
-      env: { ...process.env, CI: 'true' },
-    })
-    child.once('error', reject)
-    child.once('close', (code) => (code === 0 ? resolve() : reject(Error('pnpm failed'))))
-  })
-}
-
-const flags = ['--ignore-scripts', '--ignore-pnpmfile', '--ignore-workspace']
-async function stage(snapshot: Snapshot, run: typeof runPnpm) {
-  const dir = mkdtempSync(join(tmpdir(), 'studio-pnpm-'))
+async function stage(snapshot: Snapshot, run: typeof runPackageTool) {
+  const { tool } = snapshot
+  const { lock } = tool
+  const dir = mkdtempSync(join(tmpdir(), 'studio-dependency-'))
   try {
     writeFileSync(join(dir, manifest), snapshot.manifest)
     if (snapshot.lock !== undefined) writeFileSync(join(dir, lock), snapshot.lock)
-    await run(dir, ['add', 'next-intl@^4', '--lockfile-only', ...flags])
+    if (tool.binary === 'yarn' && tool.version.startsWith('4.'))
+      writeFileSync(join(dir, '.yarnrc.yml'), 'nodeLinker: node-modules\n')
+    await run(dir, [...tool.add], tool)
     const source = read(dir, manifest)
     const resolved = read(dir, lock)
     if (!source || !resolved) throw Error('Missing staged package files')
@@ -75,7 +66,7 @@ export class InstallationFailure extends Error {
 export async function installDependency(
   root: string,
   snapshot: Snapshot,
-  run: typeof runPnpm,
+  run: typeof runPackageTool,
   check: () => void,
   checkRoot: () => void,
   store: ReturnType<typeof recoveryStore>,
@@ -93,7 +84,7 @@ export async function installDependency(
     throw new InstallationFailure('conflict')
   }
   try {
-    await run(root, ['install', '--frozen-lockfile', ...flags])
+    await run(root, [...snapshot.tool.install], snapshot.tool)
     checkRoot()
     const installed = JSON.parse(
       readFileSync(join(root, 'node_modules/next-intl/package.json'), 'utf8'),

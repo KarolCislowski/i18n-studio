@@ -29,6 +29,9 @@ export default function SetupWizard({
   const [restored, setRestored] = useState(initial.applied)
   const applied = paths.length > 0
   const packageRecovery = restored && initial.packageRecovery
+  const installer = (packageRecovery ? paths.includes('yarn.lock') : report.manager === 'Yarn')
+    ? 'yarn'
+    : 'pnpm'
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [step, setStep] = useState(0)
@@ -74,11 +77,11 @@ export default function SetupWizard({
           const { installation } = await response.json()
           if (installation === 'resolve')
             setMessage(
-              'pnpm could not prepare next-intl. Check pnpm and registry access. Project files were not changed.',
+              `${installer} could not prepare next-intl. Check the package manager version and registry access. Project files were not changed.`,
             )
           else if (installation === 'restored')
             setMessage(
-              'Installation failed. Package files were restored. Run pnpm install to reconcile node_modules.',
+              `Installation failed. Package files were restored. Run ${installer} install to reconcile node_modules.`,
             )
           else if (installation === 'conflict') window.location.reload()
           else
@@ -114,7 +117,7 @@ export default function SetupWizard({
         setMessage(
           packageRecovery
             ? action === 'undo'
-              ? 'Package files restored. Run pnpm install to reconcile node_modules.'
+              ? `Package files restored. Run ${installer} install to reconcile node_modules.`
               : 'Package files kept. Check the installation before continuing.'
             : action === 'undo'
               ? 'Changes undone.'
