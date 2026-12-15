@@ -29,6 +29,14 @@ If the application blocks embedding, choose **Open externally**. Studio connects
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
 
+## Compare formats across locales
+
+Open **Formats** in the Studio toolbar. Choose a preset and edit the sample to compare the same value across project languages. Use **Add locale** to try another language or region such as `en-US`. Closing the dialog discards the samples and extra locales. The preview, translation drafts and catalogs stay unchanged.
+
+Try **Currency** with `12345.6` and `USD`. The browser formats the amount using each locale’s separators, symbol placement and currency precision. Changing the code never converts the amount.
+
+You can also compare numbers, percentages, measurements, number and date ranges, dates, times, relative time, durations and lists. Enter percentages as displayed (`12.5` means 12.5%). Date and time presets interpret the input as UTC and display it in the chosen time zone. Duration formatting requires browser support for `Intl.DurationFormat`.
+
 ## Test layouts with pseudolocalization
 
 Use the **Original text** menu in the embedded preview toolbar. Switching modes reloads the route and keeps the selected translation draft. Local application state can reset on reload. Choose **Original text** to turn the test off.

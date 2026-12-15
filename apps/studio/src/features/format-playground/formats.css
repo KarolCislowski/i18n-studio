@@ -1,0 +1,98 @@
+.formats {
+  width: min(740px, 94vw);
+  padding: 0;
+}
+.formats-heading,
+.formats-result > div:first-child,
+.formats form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.formats-heading {
+  padding: 14px 20px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.formats-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.formats-inputs,
+.formats-comparison {
+  padding: 22px;
+  min-width: 0;
+}
+.formats-inputs {
+  background: #f7f8fc;
+}
+.formats label {
+  margin: 0 0 16px;
+  min-width: 0;
+}
+.formats :is(input, textarea, select) {
+  min-width: 0;
+  background: white;
+}
+.formats-inputs button {
+  color: var(--purple);
+  font-weight: 600;
+}
+.formats small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.formats h3 {
+  font-size: 15px;
+}
+.formats-result {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.formats-result > div:first-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+.formats-result code {
+  background: var(--tint);
+  color: var(--purple);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.formats-result button {
+  margin-left: auto;
+  padding: 4px;
+}
+.formats-result [lang] {
+  font-size: 21px;
+  margin-top: 4px;
+}
+.formats form {
+  align-items: end;
+  margin-top: 18px;
+}
+.formats form label {
+  flex: 1;
+  margin: 0;
+}
+.formats form button {
+  min-height: 41px;
+}
+.formats form button:hover {
+  background: #4731ae;
+}
+@media (max-width: 600px) {
+  .formats-trigger span {
+    display: none;
+  }
+  .formats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .formats-inputs,
+  .formats-comparison {
+    padding: 16px;
+  }
+}

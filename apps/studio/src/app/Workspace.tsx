@@ -1,3 +1,4 @@
+import FormatPlayground from '../features/format-playground'
 import { project } from '../shared/project'
 import { locales } from '../shared/languages'
 import TranslationExplorer, {
@@ -33,6 +34,7 @@ export default function Workspace() {
         <div className="connection" data-ready={Boolean(preview.language)}>
           {preview.language ? 'Connected' : 'Connecting'}
         </div>
+        <FormatPlayground />
         {preview.language && (
           <LanguagePreview
             state={preview.language}
