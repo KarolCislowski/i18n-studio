@@ -59,15 +59,18 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
   }
   const store = recoveryStore(root, stateDirectory)
   function finish() {
-    store.clear()
     recheck()
+    store.clear()
   }
   return {
     get report() {
       return report
     },
     get applied() {
-      return !!store.current
+      return !installing && !!store.current
+    },
+    get packageRecovery() {
+      return store.current?.version === 2 && !installing
     },
     get interrupted() {
       return !!store.current && store.current.phase !== 'applied'
@@ -76,7 +79,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       return store.current?.id ?? reviewId
     },
     get paths() {
-      return store.current?.changes.map((change) => change.path) ?? []
+      return installing ? [] : (store.current?.changes.map((change) => change.path) ?? [])
     },
     async install(input: unknown) {
       if (installing || !snapshot || !isDeepStrictEqual(input, { confirm: true }))
@@ -95,7 +98,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       check()
       installing = true
       try {
-        await installDependency(root, expected, run, check, checkRoot)
+        await installDependency(root, expected, run, check, checkRoot, store)
         recheck()
       } finally {
         installing = false
@@ -141,9 +144,9 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
           return false
         throw new RecoveryConflict(change.path)
       })
-      store.phase('undoing')
+      if (record.version === 1) store.phase('undoing')
       commit(root, pending)
-      cleanup(record.dirs.map((dir) => join(root, dir)))
+      if (record.version === 1) cleanup(record.dirs.map((dir) => join(root, dir)))
       finish()
     },
     keep() {

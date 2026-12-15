@@ -18,6 +18,7 @@ export default function SetupWizard({
     token: string
     revision: string
     applied: boolean
+    packageRecovery: boolean
     interrupted: boolean
     paths: string[]
   }
@@ -27,6 +28,7 @@ export default function SetupWizard({
   const [paths, setPaths] = useState(initial.paths)
   const [restored, setRestored] = useState(initial.applied)
   const applied = paths.length > 0
+  const packageRecovery = restored && initial.packageRecovery
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [step, setStep] = useState(0)
@@ -78,10 +80,7 @@ export default function SetupWizard({
             setMessage(
               'Installation failed. Package files were restored. Run pnpm install to reconcile node_modules.',
             )
-          else if (installation === 'conflict')
-            setMessage(
-              'Could not restore the installation. Review package.json and pnpm-lock.yaml for edits before retrying.',
-            )
+          else if (installation === 'conflict') window.location.reload()
           else
             setMessage(
               'Installation unavailable. Review your package files and check dependencies again.',
@@ -112,7 +111,15 @@ export default function SetupWizard({
       }
       if (applied) {
         setStep(0)
-        setMessage(action === 'undo' ? 'Changes undone.' : 'Changes kept.')
+        setMessage(
+          packageRecovery
+            ? action === 'undo'
+              ? 'Package files restored. Run pnpm install to reconcile node_modules.'
+              : 'Package files kept. Check the installation before continuing.'
+            : action === 'undo'
+              ? 'Changes undone.'
+              : 'Changes kept.',
+        )
       }
       const result = await response.json()
       setRestored(false)
@@ -174,13 +181,16 @@ export default function SetupWizard({
           {applied ? (
             <>
               <h1 ref={heading} tabIndex={-1}>
-                {restored
-                  ? initial.interrupted
-                    ? 'Setup interrupted'
-                    : 'Previous setup found'
-                  : 'Changes applied'}
+                {packageRecovery
+                  ? 'Installation interrupted'
+                  : restored
+                    ? initial.interrupted
+                      ? 'Setup interrupted'
+                      : 'Previous setup found'
+                    : 'Changes applied'}
               </h1>
               <RecoveryActions
+                packageRecovery={packageRecovery}
                 paths={paths}
                 busy={busy}
                 interrupted={restored && initial.interrupted}

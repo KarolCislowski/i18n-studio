@@ -224,25 +224,31 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
   }
 })
 
-test('asks before installing with pnpm and keeps the selected languages', async ({ page }) => {
-  const cwd = mkdtempSync(join(tmpdir(), 'studio-pnpm-'))
-  mkdirSync(join(cwd, 'app'))
-  writeFileSync(
-    join(cwd, 'app/layout.tsx'),
-    'export default function Layout({children}:{children:React.ReactNode}) {return <html><body>{children}</body></html>}',
-  )
-  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
-  const manifest = JSON.stringify({
-    name: 'fika',
-    packageManager: 'pnpm@12.18.0',
-    dependencies: { next: '^16' },
-  })
-  writeFileSync(join(cwd, 'package.json'), manifest)
-  const bin = join(cwd, 'bin')
-  mkdirSync(bin)
-  writeFileSync(
-    join(bin, 'pnpm'),
-    `#!/usr/bin/env node
+for (const interrupt of [false, true])
+  test(
+    interrupt
+      ? 'restores package files after a terminated CLI during pnpm install'
+      : 'asks before installing with pnpm and keeps the selected languages',
+    async ({ page }) => {
+      const cwd = mkdtempSync(join(tmpdir(), 'studio-pnpm-'))
+      mkdirSync(join(cwd, 'app'))
+      writeFileSync(
+        join(cwd, 'app/layout.tsx'),
+        'export default function Layout({children}:{children:React.ReactNode}) {return <html><body>{children}</body></html>}',
+      )
+      writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+      const manifest = JSON.stringify({
+        name: 'fika',
+        packageManager: 'pnpm@12.18.0',
+        dependencies: { next: '^16' },
+      })
+      writeFileSync(join(cwd, 'package.json'), manifest)
+      const home = mkdtempSync(join(tmpdir(), 'studio-install-home-'))
+      const bin = join(cwd, 'bin')
+      mkdirSync(bin)
+      writeFileSync(
+        join(bin, 'pnpm'),
+        `#!/usr/bin/env node
 const fs=require('node:fs')
 if(!process.argv.includes('--ignore-scripts'))process.exit(1)
 if(process.argv[2]==='add'){
@@ -251,35 +257,71 @@ if(process.argv[2]==='add'){
  fs.writeFileSync('package.json',JSON.stringify(pkg))
  fs.writeFileSync('pnpm-lock.yaml','lock')
 } else if(process.argv[2]==='install'){
+ if(process.env.TEST_STOP==='yes'){
+   fs.writeFileSync('ready','yes')
+   setTimeout(()=>process.exit(1),2000)
+ }else{
  fs.mkdirSync('node_modules/next-intl',{recursive:true})
  fs.writeFileSync('node_modules/next-intl/package.json',JSON.stringify({name:'next-intl',version:'4.17.2'}))
  fs.writeFileSync('ran-install','yes')
+ }
 }else process.exit(1)
 `,
-    { mode: 0o755 },
+        { mode: 0o755 },
+      )
+      const start = () =>
+        spawn(
+          process.execPath,
+          [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+          {
+            cwd,
+            env: {
+              ...process.env,
+              HOME: home,
+              USERPROFILE: home,
+              TEST_STOP: interrupt ? 'yes' : 'no',
+              PATH: bin + ':' + process.env.PATH,
+            },
+          },
+        )
+      let child = start()
+      let exit = once(child, 'exit')
+      try {
+        const [data] = await once(child.stdout, 'data')
+        await page.goto(String(data).trim().split(' ').at(-1)!)
+        for (const name of ['Continue', 'Polish', 'Review plan'])
+          await page.getByRole('button', { name, exact: true }).click()
+        await page.getByRole('button', { name: 'Install dependencies' }).click()
+        await page.getByRole('button', { name: 'Cancel' }).click()
+        expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
+        await page.getByRole('button', { name: 'Install dependencies' }).click()
+        await page.getByRole('button', { name: 'Confirm installation' }).click()
+        if (interrupt) {
+          await expect.poll(() => readdirSync(cwd)).toContain('ready')
+          child.kill('SIGKILL')
+          await exit
+          expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toContain('next-intl')
+          child = start()
+          exit = once(child, 'exit')
+          const [address] = await once(child.stdout, 'data')
+          await page.goto(String(address).trim().split(' ').at(-1)!)
+          await expect(
+            page.getByRole('heading', { name: 'Installation interrupted' }),
+          ).toBeVisible()
+          await page.getByRole('button', { name: 'Restore package files' }).click()
+          await expect(page.getByText(/Package files restored/)).toBeVisible()
+          expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
+          expect(readdirSync(cwd)).not.toContain('pnpm-lock.yaml')
+          return
+        }
+        await expect(page.getByRole('button', { name: 'Apply changes' })).toBeVisible()
+        await expect(page.getByText('en, pl', { exact: true })).toBeVisible()
+        expect(readFileSync(join(cwd, 'ran-install'), 'utf8')).toBe('yes')
+      } finally {
+        child.kill('SIGTERM')
+        await exit
+        rmSync(home, { recursive: true, force: true })
+        rmSync(cwd, { recursive: true, force: true })
+      }
+    },
   )
-  const child = spawn(
-    process.execPath,
-    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
-    { cwd, env: { ...process.env, PATH: bin + ':' + process.env.PATH } },
-  )
-  const exit = once(child, 'exit')
-  try {
-    const [data] = await once(child.stdout, 'data')
-    await page.goto(String(data).trim().split(' ').at(-1)!)
-    for (const name of ['Continue', 'Polish', 'Review plan'])
-      await page.getByRole('button', { name, exact: true }).click()
-    await page.getByRole('button', { name: 'Install dependencies' }).click()
-    await page.getByRole('button', { name: 'Cancel' }).click()
-    expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
-    await page.getByRole('button', { name: 'Install dependencies' }).click()
-    await page.getByRole('button', { name: 'Confirm installation' }).click()
-    await expect(page.getByRole('button', { name: 'Apply changes' })).toBeVisible()
-    await expect(page.getByText('en, pl', { exact: true })).toBeVisible()
-    expect(readFileSync(join(cwd, 'ran-install'), 'utf8')).toBe('yes')
-  } finally {
-    child.kill('SIGTERM')
-    await exit
-    rmSync(cwd, { recursive: true, force: true })
-  }
-})

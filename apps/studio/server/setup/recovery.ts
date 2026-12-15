@@ -1,3 +1,4 @@
+import { ownerRunning, validatePackageRecord, type PackageRecovery } from './packageRecovery'
 import { isSimpleLayout, isEmptyConfig } from './templates'
 import { createHash, randomUUID } from 'node:crypto'
 import {
@@ -13,13 +14,15 @@ import { join } from 'node:path'
 import { homedir } from 'node:os'
 
 export type Change = { path: string; from: string | undefined; to: string | undefined }
-type Recovery = {
-  version: 1
-  id: string
-  phase: 'applying' | 'applied' | 'undoing'
-  changes: Change[]
-  dirs: string[]
-}
+type Recovery =
+  | PackageRecovery
+  | {
+      version: 1
+      id: string
+      phase: 'applying' | 'applied' | 'undoing'
+      changes: Change[]
+      dirs: string[]
+    }
 
 function validChange(change: Change) {
   if (typeof change?.path !== 'string' || typeof change.from !== 'string') return false
@@ -44,14 +47,20 @@ export function recoveryStore(
     .update(JSON.stringify([root, dev, ino]))
     .digest('hex')
   const path = join(directory, key + '.json')
+  const maxBytes = 128 * 1024 * 1024
   function read(): Recovery | undefined {
     const info = lstatSync(path, { throwIfNoEntry: false })
     if (!info) return
-    if (!info.isFile() || info.size > 1024 * 1024) throw Error('Invalid recovery file')
+    if (!info.isFile() || info.size > maxBytes) throw Error('Invalid recovery file')
     const record: Recovery = JSON.parse(readFileSync(path, 'utf8'))
+    if (typeof record.id !== 'string') throw Error('Invalid recovery ID')
+    if (record.version === 2) {
+      validatePackageRecord(record)
+      return record
+    }
     if (
+      info.size > 1024 * 1024 ||
       record.version !== 1 ||
-      typeof record.id !== 'string' ||
       !['applying', 'applied', 'undoing'].includes(record.phase) ||
       !Array.isArray(record.changes) ||
       !record.changes.length ||
@@ -68,7 +77,9 @@ export function recoveryStore(
     mkdirSync(directory, { recursive: true, mode: 0o700 })
     if (!lstatSync(directory).isDirectory()) throw Error('Invalid recovery directory')
     const temp = path + '.' + randomUUID()
-    writeFileSync(temp, JSON.stringify(record), { flag: 'wx', flush: true, mode: 0o600 })
+    const data = JSON.stringify(record)
+    if (Buffer.byteLength(data) > maxBytes) throw Error('Recovery record too large')
+    writeFileSync(temp, data, { flag: 'wx', flush: true, mode: 0o600 })
     try {
       if (initial) linkSync(temp, path)
       else renameSync(temp, path)
@@ -78,6 +89,8 @@ export function recoveryStore(
     return record
   }
   let current = read()
+  if (current?.phase === 'installing' && ownerRunning(current.owner))
+    throw Error('An installation is still running. Wait for it to finish before reopening Studio.')
   function check() {
     if (JSON.stringify(read()) !== JSON.stringify(current))
       throw Error('Recovery record changed. Restart the wizard.')
@@ -92,9 +105,28 @@ export function recoveryStore(
       if (current) throw Error('Previous setup found')
       current = save({ version: 1, id: randomUUID(), phase: 'applying', changes, dirs }, true)
     },
-    phase(phase: Recovery['phase']) {
+    beginInstall(changes: Change[]) {
+      check()
+      if (current) throw Error('Previous setup found')
+      const record: PackageRecovery = {
+        version: 2,
+        id: randomUUID(),
+        phase: 'installing',
+        owner: process.pid,
+        changes,
+      }
+      validatePackageRecord(record)
+      current = save(record, true)
+    },
+    interruptInstall() {
+      check()
+      if (current?.version !== 2) throw Error('No installation record')
+      current = save({ ...current, phase: 'interrupted' })
+    },
+    phase(phase: 'applied' | 'undoing') {
       check()
       if (!current) throw Error('No recovery record')
+      if (current.version !== 1) throw Error('Unexpected recovery type')
       current = save({ ...current, phase })
     },
     clear() {

@@ -1,20 +1,29 @@
 import { useState } from 'react'
 
 type Props = {
+  packageRecovery: boolean
   paths: string[]
   interrupted: boolean
   busy: boolean
   onChange: (action: 'undo' | 'keep') => void
 }
 
-export default function RecoveryActions({ paths, interrupted, busy, onChange }: Props) {
+export default function RecoveryActions({
+  packageRecovery,
+  paths,
+  interrupted,
+  busy,
+  onChange,
+}: Props) {
   const [confirm, setConfirm] = useState(false)
   return (
     <>
       <p>
-        {interrupted
-          ? 'A previous operation stopped before it finished. Undo restores the original state of the files below.'
-          : 'Restart Next.js to try the configuration. Undo restores the original files and removes the files created by the wizard.'}
+        {packageRecovery
+          ? 'The installation was interrupted. Wait for pnpm to exit before continuing. Restore the original package files or keep the current versions. This does not restore node_modules.'
+          : interrupted
+            ? 'A previous operation stopped before it finished. Undo restores the original state of the files below.'
+            : 'Restart Next.js to try the configuration. Undo restores the original files and removes the files created by the wizard.'}
       </p>
       <ul className="recovery-files">
         {paths.map((path) => (
@@ -24,7 +33,7 @@ export default function RecoveryActions({ paths, interrupted, busy, onChange }: 
         ))}
       </ul>
       <p>
-        Undo stops if it finds later edits. You can reopen this wizard on the same computer to
+        Recovery stops if it finds later edits. You can reopen this wizard on the same computer to
         decide later.
       </p>
       {confirm ? (
@@ -44,7 +53,7 @@ export default function RecoveryActions({ paths, interrupted, busy, onChange }: 
       ) : (
         <footer>
           <button type="button" disabled={busy} onClick={() => onChange('undo')}>
-            Undo changes
+            {packageRecovery ? 'Restore package files' : 'Undo changes'}
           </button>
           <button
             className="primary"
@@ -52,7 +61,7 @@ export default function RecoveryActions({ paths, interrupted, busy, onChange }: 
             disabled={busy}
             onClick={() => setConfirm(true)}
           >
-            Keep changes
+            {packageRecovery ? 'Keep package files' : 'Keep changes'}
           </button>
         </footer>
       )}

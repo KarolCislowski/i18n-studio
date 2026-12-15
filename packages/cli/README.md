@@ -36,7 +36,9 @@ For a standalone app on Linux or macOS with an exact pnpm 12 version in packageM
 
 Studio resolves next-intl 4 in a temporary directory, validates the manifest changes and rechecks both package files before writing. It runs a frozen install with lifecycle scripts and pnpmfile hooks disabled. It verifies the local next-intl package and refreshes the preview. Choose **Apply changes** separately to configure the app.
 
-Keep the CLI running during installation. On install failure, Studio attempts to restore package.json and pnpm-lock.yaml if both still match the proposed files. Concurrent edits block restoration. The wizard cannot roll back node_modules or recover an interrupted package install after the CLI exits. Keep a version control checkpoint. Configuration undo does not uninstall packages.
+Keep a version control checkpoint. Before writing, Studio saves the original and proposed contents of `package.json` and `pnpm-lock.yaml` under `~/.i18n-studio/recovery`. These copies may contain private package information. Studio clears the record after successful installation or rollback.
+
+If the CLI stops during installation, wait for pnpm to exit and run `i18n-studio init` again in the same project under the same user account. Choose **Restore package files** to recover the originals and remove a newly created lockfile. Studio stops if either file contains later edits. To preserve the current files and discard recovery data, choose **Keep package files** and confirm. Review the files before running `pnpm install` to reconcile `node_modules`. Studio does not restore that directory. Undoing configuration does not uninstall packages.
 
 ### Apply and undo configuration
 

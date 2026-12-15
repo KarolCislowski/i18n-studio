@@ -2,7 +2,8 @@ import { spawn } from 'node:child_process'
 import { lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { isDeepStrictEqual } from 'node:util'
+import { validatePackageUpdate } from './packageRecovery'
+import type { recoveryStore } from './recovery'
 import { integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
 import type { ProjectReport } from './analyze'
 import { commit, matches, reverse } from './fileChanges'
@@ -55,13 +56,7 @@ async function stage(snapshot: Snapshot, run: typeof runPnpm) {
     const source = read(dir, manifest)
     const resolved = read(dir, lock)
     if (!source || !resolved) throw Error('Missing staged package files')
-    const pkg = JSON.parse(source)
-    const expected = JSON.parse(snapshot.manifest)
-    const version = pkg.dependencies?.['next-intl']
-    if (typeof version !== 'string' || !/^([~^])?4\.\d+\.\d+$/.test(version))
-      throw Error('Unexpected version')
-    expected.dependencies = { ...expected.dependencies, 'next-intl': version }
-    if (!isDeepStrictEqual(pkg, expected)) throw Error('Unexpected manifest changes')
+    validatePackageUpdate(snapshot.manifest, source)
     return [
       { path: manifest, from: snapshot.manifest, to: source },
       { path: lock, from: snapshot.lock, to: resolved },
@@ -83,13 +78,20 @@ export async function installDependency(
   run: typeof runPnpm,
   check: () => void,
   checkRoot: () => void,
+  store: ReturnType<typeof recoveryStore>,
 ) {
   const changes = await stage(snapshot, run).catch(() => {
     throw new InstallationFailure('resolve')
   })
   check()
-  commit(root, changes)
   const undo = reverse(changes)
+  store.beginInstall(undo)
+  try {
+    commit(root, changes)
+  } catch {
+    store.interruptInstall()
+    throw new InstallationFailure('conflict')
+  }
   try {
     await run(root, ['install', '--frozen-lockfile', ...flags])
     checkRoot()
@@ -106,10 +108,14 @@ export async function installDependency(
   } catch {
     try {
       checkRoot()
+      store.check()
       commit(root, undo)
     } catch {
+      store.interruptInstall()
       throw new InstallationFailure('conflict')
     }
+    store.clear()
     throw new InstallationFailure('restored')
   }
+  store.clear()
 }

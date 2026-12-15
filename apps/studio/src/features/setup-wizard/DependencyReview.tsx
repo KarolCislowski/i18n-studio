@@ -110,8 +110,8 @@ function InstallDependencies({ busy, onInstall }: Pick<Props, 'busy' | 'onInstal
         wizard disables lifecycle scripts and pnpm hooks.
       </p>
       <p>
-        On failure, the wizard attempts to restore the two package files. It cannot restore
-        node_modules. Undo changes only covers the later configuration step.
+        The wizard saves a local recovery copy of both package files before writing. It cannot
+        restore node_modules. Undo changes only covers the later configuration step.
       </p>
       {busy ? (
         <p role="status">Installing dependencies… Keep the CLI running.</p>

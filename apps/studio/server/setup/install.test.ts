@@ -1,5 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import {
+  readdirSync,
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  existsSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setupChanges } from './changes'
@@ -15,7 +23,7 @@ const original = JSON.stringify({
 })
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'studio-deps-'))
-  roots.push(root)
+  roots.push(root, root + '-state')
   mkdirSync(join(root, 'app'))
   writeFileSync(join(root, 'package.json'), original)
   writeFileSync(join(root, 'tsconfig.json'), '{}')
@@ -50,7 +58,7 @@ it('stages next-intl with scripts disabled and refreshes the report after a froz
       )
     }
   })
-  const wizard = setupChanges(root, undefined, run)
+  const wizard = setupChanges(root, root + '-state', run)
   const before = wizard.revision
   await wizard.install(confirmation)
   expect(run).toHaveBeenCalledTimes(2)
@@ -65,7 +73,7 @@ it.each([true, false])(
     const root = fixture()
     const lock = join(root, 'pnpm-lock.yaml')
     if (existing) writeFileSync(lock, 'old lock\r\n')
-    const wizard = setupChanges(root, undefined, async (cwd) => {
+    const wizard = setupChanges(root, root + '-state', async (cwd) => {
       if (cwd === root) throw Error('install failed')
       prepare(cwd)
     })
@@ -77,7 +85,7 @@ it.each([true, false])(
 )
 it('preserves a concurrent edit on failure', async () => {
   const root = fixture()
-  const wizard = setupChanges(root, undefined, async (cwd) => {
+  const wizard = setupChanges(root, root + '-state', async (cwd) => {
     if (cwd === root) {
       writeFileSync(join(root, 'package.json'), 'edited')
       throw Error('failed')
@@ -90,7 +98,7 @@ it('preserves a concurrent edit on failure', async () => {
 it('requires explicit confirmation and rejects caller-supplied commands and stale files', async () => {
   const root = fixture()
   const run = vi.fn()
-  const wizard = setupChanges(root, undefined, run)
+  const wizard = setupChanges(root, root + '-state', run)
   for (const input of [{}, { confirm: false }, { confirm: true, command: 'other' }])
     await expect(wizard.install(input)).rejects.toThrow()
   writeFileSync(join(root, 'package.json'), original + '\n')
@@ -102,7 +110,7 @@ it('blocks workspaces, conflicting lockfiles and unsupported managers', async ()
     const root = fixture()
     writeFileSync(join(root, marker), '')
     const run = vi.fn()
-    await expect(setupChanges(root, undefined, run).install(confirmation)).rejects.toThrow()
+    await expect(setupChanges(root, root + '-state', run).install(confirmation)).rejects.toThrow()
     expect(run).not.toHaveBeenCalled()
   }
 })
@@ -110,7 +118,7 @@ it('detects an edited lockfile during resolution and serializes requests', async
   const root = fixture()
   const lock = join(root, 'pnpm-lock.yaml')
   writeFileSync(lock, 'start')
-  const wizard = setupChanges(root, undefined, async (cwd) => {
+  const wizard = setupChanges(root, root + '-state', async (cwd) => {
     prepare(cwd)
     writeFileSync(lock, 'changed')
   })
@@ -124,7 +132,7 @@ it('detects an edited lockfile during resolution and serializes requests', async
 
 it('restores both package files if pnpm exits successfully without installing the dependency', async () => {
   const root = fixture()
-  const wizard = setupChanges(root, undefined, async (cwd) => {
+  const wizard = setupChanges(root, root + '-state', async (cwd) => {
     if (cwd !== root) prepare(cwd)
   })
   await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'restored' })
@@ -134,10 +142,103 @@ it('restores both package files if pnpm exits successfully without installing th
 
 it('rejects unrelated manifest edits in the staged result', async () => {
   const root = fixture()
-  const wizard = setupChanges(root, undefined, async (cwd) => {
+  const wizard = setupChanges(root, root + '-state', async (cwd) => {
     prepare(cwd)
     writeFileSync(join(cwd, 'package.json'), read(cwd).replace('fika', 'unrelated'))
   })
   await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'resolve' })
   expect(read(root)).toBe(original)
+})
+
+it.each([true, false])(
+  'recovers package files after restart with existing lockfile set to %s',
+  async (existing) => {
+    const root = fixture()
+    const dir = root + '-state'
+    if (existing) writeFileSync(join(root, 'pnpm-lock.yaml'), 'original lock\r\n')
+    const wizard = setupChanges(root, dir, async (cwd) => {
+      if (cwd !== root) return prepare(cwd)
+      writeFileSync(join(root, 'pnpm-lock.yaml'), 'user edit')
+      throw Error('failed')
+    })
+    await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'conflict' })
+    const restarted = setupChanges(root, dir)
+    expect(restarted.packageRecovery).toBe(true)
+    expect(restarted.paths).toEqual(['pnpm-lock.yaml', 'package.json'])
+    expect(() => restarted.undo()).toThrow()
+    expect(read(root, 'pnpm-lock.yaml')).toBe('user edit')
+    expect(read(root)).toContain('next-intl')
+    writeFileSync(join(root, 'pnpm-lock.yaml'), 'updated')
+    restarted.undo()
+    expect(read(root)).toBe(original)
+    if (existing) expect(read(root, 'pnpm-lock.yaml')).toBe('original lock\r\n')
+    else expect(existsSync(join(root, 'pnpm-lock.yaml'))).toBe(false)
+    expect(setupChanges(root, dir).applied).toBe(false)
+  },
+)
+it('can keep a partial installation without overwriting user edits', async () => {
+  const root = fixture()
+  const dir = root + '-state'
+  const wizard = setupChanges(root, dir, async (cwd) => {
+    if (cwd !== root) return prepare(cwd)
+    writeFileSync(join(root, 'package.json'), original + ' ')
+    throw Error('failure')
+  })
+  await expect(wizard.install(confirmation)).rejects.toThrow()
+  const next = setupChanges(root, dir)
+  expect(next.packageRecovery).toBe(true)
+  next.keep()
+  expect(read(root)).toBe(original + ' ')
+  expect(setupChanges(root, dir).applied).toBe(false)
+})
+it('prevents another CLI from restoring an active installation and clears the record on rollback', async () => {
+  const root = fixture()
+  const dir = root + '-state'
+  let blocked = false
+  const wizard = setupChanges(root, dir, async (cwd) => {
+    if (cwd !== root) return prepare(cwd)
+    try {
+      setupChanges(root, dir)
+    } catch {
+      blocked = true
+    }
+    throw Error('failure')
+  })
+  await expect(wizard.install(confirmation)).rejects.toMatchObject({ reason: 'restored' })
+  expect(blocked).toBe(true)
+  expect(setupChanges(root, dir).applied).toBe(false)
+})
+
+it('rejects a recovery record that substitutes another package script or path', async () => {
+  const root = fixture()
+  const dir = root + '-state'
+  const wizard = setupChanges(root, dir, async (cwd) => {
+    if (cwd !== root) return prepare(cwd)
+    writeFileSync(join(root, 'pnpm-lock.yaml'), 'edited')
+    throw Error('failed')
+  })
+  await expect(wizard.install(confirmation)).rejects.toThrow()
+  const path = join(dir, readdirSync(dir)[0]!)
+  const record = JSON.parse(readFileSync(path, 'utf8'))
+  record.changes[1].to = JSON.stringify({ ...JSON.parse(original), scripts: { test: 'other' } })
+  writeFileSync(path, JSON.stringify(record))
+  expect(() => setupChanges(root, dir)).toThrow()
+  record.changes[1].to = original
+  record.changes[0].path = '../pnpm-lock.yaml'
+  writeFileSync(path, JSON.stringify(record))
+  expect(() => setupChanges(root, dir)).toThrow()
+})
+it('can recover when only the manifest changed and a lockfile was never written', async () => {
+  const root = fixture()
+  const dir = root + '-state'
+  const wizard = setupChanges(root, dir, async (cwd) => {
+    if (cwd !== root) return prepare(cwd)
+    rmSync(join(root, 'pnpm-lock.yaml'))
+    throw Error('failed')
+  })
+  await expect(wizard.install(confirmation)).rejects.toThrow()
+  const next = setupChanges(root, dir)
+  next.undo()
+  expect(read(root)).toBe(original)
+  expect(existsSync(join(root, 'pnpm-lock.yaml'))).toBe(false)
 })

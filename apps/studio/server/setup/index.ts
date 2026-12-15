@@ -32,6 +32,7 @@ export async function setupWizard(root: string, args: string[]) {
           ...session.report,
           token,
           applied: session.applied,
+          packageRecovery: session.packageRecovery,
           interrupted: session.interrupted,
           paths: session.paths,
           revision: session.revision,
