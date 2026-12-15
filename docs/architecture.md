@@ -38,7 +38,13 @@ Creation accepts one or more translations for the same key. The UI omits blank f
 
 ## Editing JSON messages
 
-The inspector derives a cardinal plural model from the current ICU draft. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample values stay local to the inspector.
+The inspector derives a cardinal plural model from the current ICU draft. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample inputs stay in the inspector. The opt-in embedded preview receives the formatted text only.
+
+### Embedded sample text
+
+The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.
+
+This works after hydration for server and client labels. It does not override component arguments or send samples to the server. Request-scoped rendering overrides remain a separate milestone.
 
 The CLI serves `/api/catalog`. The contributor command `pnpm dev:workspace` mounts the same handler through Vite. It accepts same-origin JSON POST requests up to 64 KiB. A read returns the raw value, a SHA-256 revision of the file and a signature bound to the server session, operation, locale, key and revision. A save requires this signature and valid ICU syntax. Syntax validation does not check whether the component provides every required argument.
 

@@ -1,5 +1,5 @@
 import { isCandidate, type Candidate } from '../../shared/candidate'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { isLanguageState, type LanguageState } from '../language-preview'
 import { isSelection, type Selection } from '../inspector'
 
@@ -19,6 +19,15 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
   const [language, setLanguage] = useState<LanguageState | null>(null)
   const [active, setActive] = useState(false)
   const [texts, setTexts] = useState<Candidate[]>([])
+  const [sampleKeys, setSampleKeys] = useState<string[]>([])
+  const key = selection?.key
+  const locale = selection?.locale
+  const showSample = useCallback(
+    (text: string | null) => {
+      frame.current?.contentWindow?.postMessage({ type: 'i18n:sample', key, locale, text }, origin)
+    },
+    [key, locale],
+  )
   const [keys, setKeys] = useState<string[]>([])
   const [error, setError] = useState('')
   function send(data: unknown) {
@@ -42,6 +51,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     setError('')
     setLanguage(null)
     setKeys([])
+    setSampleKeys([])
     setTexts([])
     setActive(false)
     if (outside || route !== path) setSelection(null)
@@ -78,6 +88,13 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
               ? data.texts
               : [],
           )
+          setSampleKeys(
+            'sampleKeys' in data &&
+              Array.isArray(data.sampleKeys) &&
+              data.sampleKeys.every((item) => typeof item === 'string')
+              ? data.sampleKeys
+              : [],
+          )
           setKeys(data.keys)
           const pending = pendingFocus.current
           pendingFocus.current = null
@@ -107,6 +124,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     }
   }, [onStatic])
   return {
+    showSample: !detached && key && sampleKeys.includes(key) ? showSample : undefined,
     route,
     url,
     frame,

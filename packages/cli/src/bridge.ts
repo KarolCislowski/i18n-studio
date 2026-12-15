@@ -1,3 +1,5 @@
+import { isSampleRequest } from './preview.js'
+import { createSampleText } from './sampleText.js'
 import { isLocation, type Candidate } from './location.js'
 import { studioWindow } from './studioWindow.js'
 export type Connection = { origin: string; locale: string; catalogs: Record<string, unknown> }
@@ -44,26 +46,23 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
   const studio = studioWindow()
   if (!studio) return
   const host = studio
+  const samples = host === window.parent ? createSampleText() : null
   let selected: HTMLElement | undefined
   const elements = () =>
     Array.from(document.querySelectorAll<HTMLElement>('[data-i18n-key]')).filter(
       (node) => node.getClientRects().length,
     )
   function publish() {
-    const keys = [
-      ...new Set(
-        elements()
-          .map((node) => node.dataset.i18nKey)
-          .filter(Boolean),
-      ),
-    ]
+    const visible = elements()
+    const sampleKeys = samples?.sync(visible) ?? []
+    const keys = [...new Set(visible.map((node) => node.dataset.i18nKey).filter(Boolean))]
     const candidates = new Map<string, Candidate>()
     for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-static]')) {
       const candidate = staticCopy(node)
       if (candidate) candidates.set(JSON.stringify(candidate.location ?? candidate.text), candidate)
     }
     const texts = [...candidates.values()]
-    host.postMessage({ type: 'i18n:keys', keys, texts }, origin)
+    host.postMessage({ type: 'i18n:keys', keys, texts, sampleKeys }, origin)
   }
   function inspect(active: boolean) {
     document.body.classList.toggle('inspecting', active)
@@ -85,6 +84,12 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     if (event.origin !== origin || event.source !== host) return
     const data = event.data
     if (!data || typeof data !== 'object' || !('type' in data)) return
+    if (
+      samples &&
+      isSampleRequest(data, locale) &&
+      Object.hasOwn(readValues(data.key, catalogs), locale)
+    )
+      samples.update(data, elements())
     if (data.type === 'i18n:inspect' && 'active' in data && typeof data.active === 'boolean')
       inspect(data.active)
     if (data.type === 'i18n:focus' && 'key' in data && typeof data.key === 'string') {
@@ -127,6 +132,7 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
   inspect(document.body.classList.contains('inspecting'))
   return () => {
     observer.disconnect()
+    samples?.dispose()
     selected?.removeAttribute('data-studio-selected')
     window.removeEventListener('message', receive)
     window.removeEventListener('resize', publish)

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { resolvePreview, isPreviewRequest } from './preview'
+import { resolvePreview, isPreviewRequest, isSampleRequest } from './preview'
 
 it('uses a supported override only during Studio development', () => {
   expect(resolvePreview('pl', true, ['pl', 'sv'])).toBe('pl')
@@ -19,4 +19,21 @@ it('only accepts explicit preview commands for supported modes', () => {
 it('limits language overrides to consumer catalogs', () => {
   expect(resolvePreview('en-GB', true, ['en-GB'])).toBe('en-GB')
   expect(isPreviewRequest({ type: 'i18n:preview', mode: 'pl' }, ['en-GB'])).toBe(false)
+})
+
+it('accepts only scoped text previews and explicit resets for the current locale', () => {
+  const sample = { type: 'i18n:sample', key: 'cart.price', locale: 'sv', text: '15 SEK' }
+  expect(isSampleRequest(sample, 'sv')).toBe(true)
+  expect(isSampleRequest({ ...sample, text: null }, 'sv')).toBe(true)
+  expect(isSampleRequest(sample, 'pl')).toBe(false)
+  for (const invalid of [
+    null,
+    {},
+    { ...sample, text: 42 },
+    { ...sample, text: undefined },
+    { ...sample, key: '' },
+    { ...sample, type: 'i18n:select' },
+  ]) {
+    expect(isSampleRequest(invalid, 'sv')).toBe(false)
+  }
 })

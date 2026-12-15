@@ -1,3 +1,4 @@
+import type { SampleProps } from '../../shared/SamplePreview'
 import { useState } from 'react'
 import { project } from '../../shared/project'
 import { locales, languageName } from '../../shared/languages'
@@ -10,7 +11,7 @@ export { isSelection, type Selection } from './selection'
 
 const groups = project.groups
 
-type EntryProps = {
+type EntryProps = SampleProps & {
   onAdd: (key: string, locale: string) => void
   selection: Selection
   onCatalogValue: (entry: Pick<Selection, 'key' | 'locale'>, value: string) => void
@@ -19,6 +20,7 @@ type EntryProps = {
 export default function Inspector({
   onAdd,
   hidden,
+  showSample,
   selection,
   onCatalogValue,
 }: Omit<EntryProps, 'selection'> & { hidden: boolean; selection: Selection | null }) {
@@ -32,6 +34,7 @@ export default function Inspector({
         <SelectedEntry
           key={JSON.stringify([selection.key, selection.locale])}
           selection={selection}
+          showSample={showSample}
           onAdd={onAdd}
           onCatalogValue={onCatalogValue}
         />
@@ -46,7 +49,7 @@ export default function Inspector({
   )
 }
 
-function SelectedEntry({ selection, onCatalogValue, onAdd }: EntryProps) {
+function SelectedEntry({ showSample, selection, onCatalogValue, onAdd }: EntryProps) {
   const [visited, setVisited] = useState([selection.locale])
   const editing = visited.at(-1) ?? selection.locale
   const hasVariables =
@@ -120,6 +123,7 @@ function SelectedEntry({ selection, onCatalogValue, onAdd }: EntryProps) {
           <div key={code} hidden={editing !== code}>
             <TranslationEditor
               locale={code}
+              showSample={editing === code && code === selection.locale ? showSample : undefined}
               messageKey={selection.key}
               onCatalogValue={(value) =>
                 onCatalogValue({ key: selection.key, locale: code }, value)

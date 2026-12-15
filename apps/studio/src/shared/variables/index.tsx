@@ -1,3 +1,4 @@
+import SamplePreview, { type SampleProps } from '../SamplePreview'
 import { insertAtSelection } from '../insertAtSelection'
 import { useRef, useState } from 'react'
 import { readInterpolation, type Variable, type Samples } from '@i18n-studio/core'
@@ -51,15 +52,19 @@ export function VariableField({
   value,
   onChange,
   inspector = false,
-}: Props & {
-  locale: string
-  value: string
-  onChange: (value: string) => void
-  inspector?: boolean
-}) {
+  showSample,
+}: Props &
+  SampleProps & {
+    locale: string
+    value: string
+    onChange: (value: string) => void
+    inspector?: boolean
+  }) {
   const field = useRef<HTMLTextAreaElement>(null)
   const language = languageName(locale)
   const message = readInterpolation(value)
+  const matches = message?.matches(variables)
+  const formatted = matches ? (message?.preview(locale, samples) ?? null) : null
   function insert({ name, type }: Variable) {
     const token = type === 'number' ? '{' + name + ', number}' : '{' + name + '}'
     insertAtSelection(field.current, token, onChange)
@@ -91,15 +96,14 @@ export function VariableField({
       </div>
       {value.trim() && (
         <div className="variable-preview" aria-live="polite">
-          {message?.matches(variables) ? (
-            <div lang={locale}>
-              {message.preview(locale, samples) ?? 'Enter sample values to preview.'}
-            </div>
+          {matches ? (
+            <div lang={locale}>{formatted ?? 'Enter sample values to preview.'}</div>
           ) : (
             'Use the listed variables with their original types.'
           )}
         </div>
       )}
+      {showSample && <SamplePreview showSample={showSample} text={formatted} />}
     </div>
   )
 }

@@ -33,11 +33,17 @@ If Studio reports that the catalog API is unavailable, restart the development s
 
 Choose **Add key** → **Variables**. Give each variable a name, choose **Text** or **Number**, then select **Add variable**. Click the insertion buttons below each translation at the desired cursor position. Each nonblank language must use the same names and types. Order and repetition may differ. Plain text and Variables share the same translation fields.
 
-Sample values are local to Studio and never enter the catalog. For example, enter `amount` as a number and `currency` as text. Insert them with a space between them to produce `{amount, number} {currency}`. The component supplies both values, as in `t('price', { amount: 99, currency: 'SEK' })`. The currency is a label. Studio does not convert prices.
+Samples never enter the catalog. For example, enter `amount` as a number and `currency` as text. Insert them with a space between them to produce `{amount, number} {currency}`. The component supplies both values, as in `t('price', { amount: 99, currency: 'SEK' })`. The currency is a label. Studio does not convert prices.
 
-In Checkout, inspect **99 SEK** or select `views.checkout.price`. Try 13.5 and EUR, then switch **Editing language**. The app keeps its original price. Each editor has independent samples.
+In Checkout, inspect **99 SEK** or select `views.checkout.price`. Try 13.5 and EUR, then choose **Show in app**. The embedded price changes to **13,5 EUR** in Swedish. **Reset preview** restores **99 SEK**.
 
 The inspector recognizes unstyled number and text arguments. Nested messages, rich text and custom formats stay in the source editor. When extracting a literal, clear **Replace text in component** to create a key with variables. Supply the actual arguments in the component before using it.
+
+## Show samples in the embedded app
+
+Choose **Show in app** below a formatted variable or plural preview. The embedded view follows edits to the sample and translation draft. Use **Reset preview** to restore the application text while keeping the draft. Starting a save, switching keys or languages, or closing the inspector also ends the preview.
+
+Use the same editing and preview language. The control appears for marked elements with a single text node in the embedded view. Every eligible occurrence of the key shows the same sample. External tabs, application state, server requests and component arguments remain unchanged. This visual check can reveal layout issues but cannot simulate business logic.
 
 ## Create and edit plural forms
 
@@ -45,7 +51,7 @@ Choose **Add key** → **Plural forms**. Enter the default text for each languag
 
 New plural keys use the `count` argument. Pass a number from your component, for example `t('cart.books', { count: books.length })`. When extracting a literal, clear **Replace text in component** to create a plural key and wire the argument manually.
 
-Select `views.checkout.itemCount` or inspect **1 vara** in Checkout. Switch **Preview language** to Polish. Try 0, 1, 2, 5, 12, 22 and 1.5 in **Preview count** to see how the active form and formatted output change. The sample stays in the inspector. The app supplies its own count.
+Select `views.checkout.itemCount` or inspect **1 vara** in Checkout. Switch **Preview language** to Polish. Try 0, 1, 2, 5, 12, 22 and 1.5 in **Preview count** to see how the active form and formatted output change. The sample stays in the inspector until you choose **Show in app**.
 
 Choose **Editing language** in the inspector to work on another translation while the application stays in its current language. Each language keeps its own draft and sample count while you switch between editors. Save each draft before changing the key or **Preview language**.
 

@@ -69,3 +69,14 @@ section summary {
   color: white;
   background: #5347bc;
 }
+.editor button.sample-preview,
+.editor button.sample-preview:hover:not(:disabled) {
+  width: 100%;
+  font-size: 0.85rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.55rem;
+}
+.editor button.sample-preview[aria-pressed='false']:enabled {
+  background: var(--tint);
+  color: var(--purple);
+}

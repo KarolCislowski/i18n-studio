@@ -1,15 +1,16 @@
+import SamplePreview, { type SampleProps } from '../SamplePreview'
 import { insertAtSelection } from '../insertAtSelection'
 import './plural.css'
 import { useRef, useState } from 'react'
 import type { PluralMessage } from '@i18n-studio/core'
 
-type Props = {
+type Props = SampleProps & {
   message: PluralMessage
   locale: string
   onChange: (source: string) => void
 }
 
-export default function PluralEditor({ message, locale, onChange }: Props) {
+export default function PluralEditor({ showSample, message, locale, onChange }: Props) {
   const [sample, setSample] = useState('1')
   const count = Number(sample)
   const preview = sample && Number.isFinite(count) ? message.preview(count) : null
@@ -47,6 +48,7 @@ export default function PluralEditor({ message, locale, onChange }: Props) {
           {preview?.text ?? 'Enter a number'}
         </div>
       </div>
+      {showSample && <SamplePreview showSample={showSample} text={preview?.text ?? null} />}
       <p>Use # where the number should appear.</p>
       {message.forms.map(({ selector, value }) => (
         <div key={selector} className={preview?.selector === selector ? 'active' : undefined}>

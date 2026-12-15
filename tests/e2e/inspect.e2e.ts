@@ -711,3 +711,72 @@ test('previews checkout price variables without changing or saving application d
   await expect(inspector.getByText('13,5 EUR', { exact: true })).toBeVisible()
   await expect(price).toBeVisible()
 })
+
+test('shows sample text in one embedded preview only and restores application values', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  const price = frame.locator('[data-i18n-key="views.checkout.price"]')
+  await page.getByRole('button', { name: 'views.checkout.price' }).click()
+  const show = inspector.getByRole('button', { name: 'Show in app' })
+  const reset = inspector.getByRole('button', { name: 'Reset preview' })
+  await expect(show).toBeDisabled({ timeout: 2000 })
+  await inspector.getByLabel('Sample for amount').fill('13.5')
+  await inspector.getByLabel('Sample for currency').fill('EUR')
+  await expect(price).toHaveText('99 SEK')
+  await show.click()
+  await expect(price).toHaveText('13,5 EUR')
+  const second = await page.context().newPage()
+  try {
+    await second.goto('http://localhost:3011/checkout')
+    await expect(second.getByText('99 SEK', { exact: true })).toBeVisible()
+  } finally {
+    await second.close()
+  }
+  await inspector.getByLabel('Sample for currency').fill('<b>PLN</b>')
+  await expect(price).toHaveText('13,5 <b>PLN</b>')
+  await expect(price.locator('b')).toHaveCount(0)
+  await reset.click()
+  await expect(price).toHaveText('99 SEK')
+  await expect(inspector.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  await show.click()
+  await inspector.getByRole('combobox', { name: 'Editing language' }).selectOption('pl')
+  await expect(price).toHaveText('99 SEK')
+  await expect(show).toHaveCount(0)
+  await page.getByRole('button', { name: 'views.checkout.itemCount' }).click()
+  const count = inspector.getByRole('spinbutton', { name: 'Preview count' })
+  await count.fill('2')
+  await show.click()
+  await expect(frame.getByText('2 varor', { exact: true })).toBeVisible()
+  await count.fill('0')
+  await expect(frame.getByText('Inga varor', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'views.checkout.title' }).click()
+  await expect(frame.getByText('1 vara', { exact: true })).toBeVisible()
+})
+
+test('ends a live draft preview when saving and never writes the sample count', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const original = readFileSync(file, 'utf8')
+  await page.getByRole('button', { name: 'views.checkout.itemCount' }).click()
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  await inspector.getByRole('spinbutton', { name: 'Preview count' }).fill('3')
+  await inspector.getByRole('textbox', { name: 'other form' }).fill('# böcker')
+  await inspector.getByRole('button', { name: 'Show in app' }).click()
+  await expect(frame.getByText('3 böcker', { exact: true })).toBeVisible()
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  try {
+    await inspector.getByRole('button', { name: 'Save changes' }).click()
+    await expect(inspector.getByText('Saved', { exact: true })).toBeVisible()
+    await expect(inspector.getByRole('button', { name: 'Show in app' })).toBeVisible({
+      timeout: 2000,
+    })
+    await expect(frame.getByText('1 vara', { exact: true })).toBeVisible()
+    expect(readFileSync(file, 'utf8')).toBe(original.replace('# varor}', '# böcker}'))
+  } finally {
+    writeFileSync(file, original)
+  }
+})

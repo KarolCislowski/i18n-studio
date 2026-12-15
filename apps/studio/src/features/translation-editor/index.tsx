@@ -1,3 +1,4 @@
+import type { SampleProps } from '../../shared/SamplePreview'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { requestEntry, type Entry } from '../../shared/catalog'
 import { VariableField, VariableSamples } from '../../shared/variables'
@@ -5,9 +6,18 @@ import { readPlural, readInterpolation, type Samples } from '@i18n-studio/core'
 import PluralEditor from '../../shared/plural-editor'
 import './editor.css'
 
-type Props = { locale: string; messageKey: string; onCatalogValue: (value: string) => void }
+type Props = SampleProps & {
+  locale: string
+  messageKey: string
+  onCatalogValue: (value: string) => void
+}
 
-export default function TranslationEditor({ locale, messageKey, onCatalogValue }: Props) {
+export default function TranslationEditor({
+  showSample,
+  locale,
+  messageKey,
+  onCatalogValue,
+}: Props) {
   const [entry, setEntry] = useState<Entry>()
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -91,6 +101,7 @@ export default function TranslationEditor({ locale, messageKey, onCatalogValue }
                 <VariableSamples variables={variables} samples={samples} onChange={setSamples} />
                 <VariableField
                   inspector
+                  showSample={saving ? undefined : showSample}
                   variables={variables}
                   samples={samples}
                   locale={locale}
@@ -99,7 +110,12 @@ export default function TranslationEditor({ locale, messageKey, onCatalogValue }
                 />
               </>
             ) : plural && !sourceMode ? (
-              <PluralEditor message={plural} locale={locale} onChange={change} />
+              <PluralEditor
+                showSample={saving ? undefined : showSample}
+                message={plural}
+                locale={locale}
+                onChange={change}
+              />
             ) : (
               <label>
                 Translation

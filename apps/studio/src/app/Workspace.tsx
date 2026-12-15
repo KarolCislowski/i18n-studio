@@ -85,6 +85,7 @@ export default function Workspace() {
         <Inspector
           hidden={!right}
           selection={preview.selection}
+          showSample={right ? preview.showSample : undefined}
           onAdd={(key, locale) => explorer.setDialog({ key, locale })}
           onCatalogValue={(entry, value) => {
             preview.updateValue(entry, value)
