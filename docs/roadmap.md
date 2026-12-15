@@ -48,7 +48,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Test layouts with accents, expansion, keys, missing labels and RTL direction.
 - [x] Compare formatting presets across project languages and additional locales.
 - [x] Inspect translated labels, placeholders, image alternatives, titles and ARIA names and descriptions.
-- [ ] Compare regional settings across isolated previews.
+- [x] Simulate regional settings independently of the preview language.
+- [ ] Isolate language overrides and compare multiple previews of the same route.
 - [ ] Add translation memory, context, terminology and rich text workflows.
 
 ## Later exploration

@@ -1,3 +1,4 @@
+import type { RegionalSettings } from 'i18n-studio'
 import { previewUrl } from './pseudolocalization'
 import { isCandidate, type Candidate } from '../../shared/candidate'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -11,6 +12,7 @@ const origin = project.appOrigin
 export function usePreview(onStatic: (text: Candidate, locale: string) => void) {
   const [route, setRoute] = useState(project.views[0].path)
   const [pseudo, setPseudo] = useState('off')
+  const [regional, setRegional] = useState<RegionalSettings>()
   const url = origin + route
   const frame = useRef<HTMLIFrameElement>(null)
   const pendingFocus = useRef<string | null>(null)
@@ -128,7 +130,8 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
       }
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') send({ type: 'i18n:inspect', active: false })
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]'))
+        send({ type: 'i18n:inspect', active: false })
     }
     window.addEventListener('message', receive)
     window.addEventListener('keydown', escape)
@@ -140,7 +143,12 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
   return {
     showSample: !detached && key && sampleKeys.includes(key) ? showSample : undefined,
     route,
-    url: previewUrl(url, pseudo),
+    url: previewUrl(url, pseudo, regional),
+    regional,
+    changeRegional(settings: RegionalSettings | undefined) {
+      setRegional(settings)
+      open()
+    },
     pseudo,
     changePseudo(mode: string) {
       setPseudo(mode)

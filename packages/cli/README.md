@@ -86,6 +86,31 @@ The loader recognizes literal translation keys and local constant results in `pl
 
 Studio follows native input, textarea and select labels and looks up translated text in elements referenced by `aria-labelledby` and `aria-describedby`. Keep those references as element IDs. The inspector lists translation sources and does not compute the final screen reader announcement.
 
+## Simulate regional settings
+
+Opt in with `<Inspection localeSimulator {...props} />` on routes that support regional overrides. In a Next.js Server Component, read the reserved query parameter after the Studio development guard. Import `regionalPreview` from `i18n-studio/next` and pass the result to your formatting code.
+
+```tsx
+const settings = regionalPreview((await searchParams).__i18nRegion)
+const price = settings
+  ? new Intl.NumberFormat(settings.region, {
+      style: 'currency',
+      currency: settings.currency,
+    }).format(amount)
+  : regularPrice
+const time = settings
+  ? new Intl.DateTimeFormat(settings.region, {
+      timeZone: settings.timeZone,
+      hourCycle: settings.hourCycle,
+      timeStyle: 'short',
+    }).format(instant)
+  : regularTime
+```
+
+Use `settings?.direction` on the preview container and keep the original message locale. The helper returns `undefined` for missing, repeated or invalid values and outside Studio development. It never writes cookies or profile data. Your application controls which values use the simulation. Keep currency conversion separate.
+
+**Locale** opens the simulator in the embedded preview toolbar. Applying a preset or resetting it reloads the route. Other query parameters and the selected preview language stay in place.
+
 ## Compare formats across locales
 
 Open **Formats** in the Studio toolbar. Choose a preset and edit the sample to compare the same value across project languages. Use **Add locale** to try another language or region such as `en-US`. Closing the dialog discards the samples and extra locales. The preview, translation drafts and catalogs stay unchanged.

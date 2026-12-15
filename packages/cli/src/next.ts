@@ -7,3 +7,4 @@ export async function getStudioLanguage<L extends string>(profileLocale: L, loca
   const mode = resolvePreview(override, Boolean(origin), locales)
   return { origin, mode, locale: mode === 'profile' ? profileLocale : mode }
 }
+export { regionalPreview } from './regional.js'

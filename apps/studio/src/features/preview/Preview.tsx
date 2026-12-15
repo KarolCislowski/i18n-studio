@@ -1,3 +1,4 @@
+import LocaleSimulator from '../locale-simulator'
 import { pseudoModes } from './pseudolocalization'
 import './preview.css'
 import {
@@ -62,6 +63,9 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
               ))}
             </select>
           )}
+        {!preview.detached && (preview.language?.localeSimulator || preview.regional) && (
+          <LocaleSimulator current={preview.regional} onChange={preview.changeRegional} />
+        )}
         <div className="devices">
           {devices.map(([name, Icon]) => (
             <button

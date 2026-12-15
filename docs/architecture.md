@@ -38,6 +38,10 @@ The Next.js integration opts in with the `pseudolocalization` capability in the 
 
 Core transforms a copy of the active catalog before formatting. The parser identifies literal ranges, which are sorted by source offset to preserve numeric select keys, quoting, argument styles, tags and branches. The keys and missing modes walk the union of supplied catalogs. The server and client receive the same transformed messages. Inspection uses the original catalogs. Vite bundles the core transformer and FormatJS parser into the standalone CLI helper so consumers need no workspace dependencies.
 
+## Locale simulator
+
+Routes advertise `localeSimulator` on the language handshake. Studio stores the regional settings in memory and serializes them as JSON in the embedded URL under `__i18nRegion`. Reset removes this override. The Next.js helper validates the locale, time zone, currency, direction and hour cycle during Studio development. Consumers choose where to apply these settings. Checkout temporarily replaces the ICU price with a currency sample and displays two fixed instants across the Stockholm daylight saving transition. Pseudolocalization can still force RTL.
+
 ## Language preview
 
 Checkout announces its profile locale and preview mode to Studio when the bridge mounts or the mode changes. Studio sends preview commands only to the active preview. Checkout verifies the parent or opener, origin and supported mode before setting a session cookie or removing it for profile mode.

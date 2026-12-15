@@ -35,6 +35,14 @@ Turn on **Inspect** and click the **Rabattkod** input in Checkout. Choose **Labe
 
 The inspector also supports translated image alternatives, titles and ARIA names and descriptions. See [attribute inspection](packages/cli/README.md#inspect-translated-attributes) for the supported JSX patterns.
 
+## Simulate regional settings
+
+Choose **Polish** in **Preview language**, open **Locale** in the embedded preview toolbar and apply **Swedish (Sweden)**. Checkout still says **Twój koszyk**. The price sample shows **99,00 kr**. The two delivery times are one hour apart in UTC. Stockholm jumps from 01:30 to 03:30 on March 29, 2026.
+
+Choose one of eight presets or adjust the formatting locale, time zone, currency, hour cycle and direction independently. The currency changes how the same amount is displayed. The RTL pseudolocalization mode takes precedence over the direction setting.
+
+**Apply settings** and **Reset settings** reload the embedded preview, clearing unsaved form input in Checkout. Reset restores the regular ICU price and removes the sample times. The preview language stays selected. Escape cancels unapplied changes. Opening externally uses the original URL.
+
 ## Compare formats across locales
 
 Open **Formats** in the Studio toolbar. Choose a preset and edit the sample to compare the same value across project languages. Use **Add locale** to try another language or region such as `en-US`. Closing the dialog discards the samples and extra locales. The preview, translation drafts and catalogs stay unchanged.

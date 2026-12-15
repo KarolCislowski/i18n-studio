@@ -23,3 +23,4 @@ export function studioRules(): Rules {
     },
   }
 }
+export type { RegionalSettings } from './regional.js'

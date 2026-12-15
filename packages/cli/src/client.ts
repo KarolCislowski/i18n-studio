@@ -9,8 +9,14 @@ export function Inspection({
   profileLocale,
   catalogs,
   pseudolocalization = false,
-}: Connection & { mode: string; profileLocale: string; pseudolocalization?: boolean }) {
-  useLanguagePreview(origin, mode, profileLocale, catalogs, pseudolocalization)
+  localeSimulator = false,
+}: Connection & {
+  mode: string
+  profileLocale: string
+  pseudolocalization?: boolean
+  localeSimulator?: boolean
+}) {
+  useLanguagePreview(origin, mode, profileLocale, catalogs, pseudolocalization, localeSimulator)
   useEffect(() => connectStudio({ origin, locale, catalogs }), [origin, locale, catalogs])
   return null
 }

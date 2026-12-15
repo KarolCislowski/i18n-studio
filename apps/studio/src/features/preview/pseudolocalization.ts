@@ -1,3 +1,4 @@
+import type { RegionalSettings } from 'i18n-studio'
 export const pseudoModes = [
   ['off', 'Original text'],
   ['accent', 'Accented'],
@@ -7,9 +8,10 @@ export const pseudoModes = [
   ['rtl', 'Right to left'],
 ] as const
 
-export function previewUrl(url: string, mode: string) {
-  if (mode === 'off') return url
+export function previewUrl(url: string, mode: string, regional?: RegionalSettings) {
+  if (mode === 'off' && !regional) return url
   const target = new URL(url)
-  target.searchParams.set('__i18nStudio', mode)
+  if (mode !== 'off') target.searchParams.set('__i18nStudio', mode)
+  if (regional) target.searchParams.set('__i18nRegion', JSON.stringify(regional))
   return target.href
 }
