@@ -88,6 +88,8 @@ History covers successful inspector edits in the current Studio tab. Reloading o
 4. Choose **Apply to editor** to review the result without writing to disk. Applying the unchanged file version clears the draft.
 5. Choose **Save changes** to write the merged translation. If the file changed again, compare the new version before saving.
 
+Use **Merged preview** to check the formatted result in the editing language. Try a preset such as **1**, **2**, **5** or **22**, enter a number or choose a select option. The preview shows the matching selector and updates as you resolve conflicts. Unresolved forms use your draft. Samples stay in the dialog and never change the translation or application preview.
+
 Automatic merging supports a single `plural`, `selectordinal` or `select` expression with the same argument, type and offset across all three versions. Other messages use manual comparison.
 
 To abandon your draft immediately, choose **Discard draft and reload**.

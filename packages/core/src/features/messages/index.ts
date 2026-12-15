@@ -1,3 +1,4 @@
+import { pluralSelector } from './previewForms.js'
 import { parse, TYPE } from '@formatjs/icu-messageformat-parser'
 import IntlMessageFormat from 'intl-messageformat'
 
@@ -99,13 +100,7 @@ export function readVariant(source: string, locale: string): VariantMessage | nu
       ...model,
       kind: rules.resolvedOptions().type === 'ordinal' ? 'selectordinal' : 'plural',
       preview(count: number) {
-        const exact = '=' + count
-        const category = rules.select(count)
-        const selector = Object.hasOwn(options, exact)
-          ? exact
-          : Object.hasOwn(options, category)
-            ? category
-            : 'other'
+        const selector = pluralSelector(options, rules, count)
         return { selector, text: format(count) }
       },
     }

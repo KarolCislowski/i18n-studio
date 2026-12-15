@@ -106,6 +106,8 @@ Studio compares the original signed value, the current file value and the local 
 
 The result follows file order, inserting new draft selectors before `other`. The inspector requires all conflicting forms to be resolved before applying the proposed merge. Choosing a whole version switches to manual editing. Applying the result only updates the draft and its baseline. The next explicit save still checks the reviewed revision.
 
+The comparison dialog derives sample controls from the active ICU branches of the merged source. Exact selectors take precedence over locale rules, which use the count minus the plural offset. IntlMessageFormat renders the result in the editing locale. Branches that need additional values or application renderers show an unavailable state. Invalid or non-variant sources hide the preview. Sample state lives in the dialog and never enters the merge result, catalog or preview bridge.
+
 ### Embedded sample text
 
 The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.

@@ -1,8 +1,11 @@
+import { VariantSample } from './VariantSample'
 import SamplePreview, { type SampleProps } from '../SamplePreview'
 import { insertAtSelection } from '../insertAtSelection'
 import './variant.css'
 import { useRef, useState } from 'react'
 import { validOption, type VariantMessage } from '@i18n-studio/core'
+
+export { VariantSample }
 
 type Props = SampleProps & {
   message: VariantMessage
@@ -13,7 +16,6 @@ type Props = SampleProps & {
 export default function VariantEditor({ showSample, message, locale, onChange }: Props) {
   const [sample, setSample] = useState(message.kind === 'select' ? 'other' : '1')
   const count = Number(sample)
-  const ordinal = message.kind === 'selectordinal'
   const preview =
     message.kind === 'select'
       ? message.preview(sample)
@@ -22,49 +24,12 @@ export default function VariantEditor({ showSample, message, locale, onChange }:
         : null
   return (
     <div className="variant">
-      {message.kind === 'select' ? (
-        <label>
-          Preview option
-          <select
-            aria-label="Preview option"
-            value={preview?.selector}
-            onChange={(event) => setSample(event.target.value)}
-          >
-            {message.forms.map(({ selector }) => (
-              <option key={selector} value={selector}>
-                {selector === 'other' ? 'Default' : selector}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <>
-          <label>
-            {ordinal ? 'Preview position' : 'Preview count'}
-            <input
-              type="number"
-              step="any"
-              value={sample}
-              onChange={(event) => setSample(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.preventDefault()
-              }}
-            />
-          </label>
-          <div className="samples">
-            {(ordinal ? [1, 2, 3, 11, 12, 22] : [0, 1, 2, 5, 12, 22]).map((value) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={!!preview && value === count}
-                onClick={() => setSample(String(value))}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      <VariantSample
+        kind={message.kind}
+        options={message.forms.map((form) => form.selector)}
+        sample={message.kind === 'select' ? (preview?.selector ?? 'other') : sample}
+        onChange={setSample}
+      />
       <div className="example" aria-live="polite">
         <small>
           {message.argument} → {preview?.selector ?? '—'}

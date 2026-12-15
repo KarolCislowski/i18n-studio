@@ -126,3 +126,32 @@ dialog.conflict {
   color: var(--purple);
   font-weight: 600;
 }
+.merged-preview {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.merged-preview .variant {
+  margin: 0;
+}
+.preview-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+.merged-preview .preview-notice {
+  color: #774409;
+}
+.merged-preview .preview-result {
+  background: #f2f1ff;
+  padding: 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+.preview-result small {
+  color: var(--purple);
+}

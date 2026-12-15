@@ -1,3 +1,4 @@
+import { MergedPreview } from './MergedPreview'
 import { mergeForms, type FormChoice } from '@i18n-studio/core'
 import { FormChoices } from './FormChoices'
 import { useMessageDiff } from './MessageDiff'
@@ -96,6 +97,7 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
                 Resume form merge
               </button>
             ))}
+          <MergedPreview source={result} locale={locale} pending={!!pending} />
           <label>
             Merged translation
             <textarea
