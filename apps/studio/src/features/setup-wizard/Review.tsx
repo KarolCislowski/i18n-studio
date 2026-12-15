@@ -1,3 +1,4 @@
+import RoutePreview from './RoutePreview'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import FilePreview from './FilePreview'
 import { downloadJson } from './downloadJson'
@@ -9,11 +10,15 @@ import { Download } from 'lucide-react'
 type Plan = SetupPolicy & { sourceLocale: string }
 export default function Review({
   plan,
+  token,
+  revision,
   report,
   busy,
   onRefresh,
   onInstall,
 }: {
+  token: string
+  revision: string
   plan: Plan
   report: ProjectReport
   busy: boolean
@@ -47,13 +52,17 @@ export default function Review({
       </dl>
       <LanguageSimulator policy={plan} />
       <p>{strategy?.detail}</p>
-      <FilePreview
-        report={report}
-        policy={plan}
-        busy={busy}
-        onInstall={onInstall}
-        onRefresh={onRefresh}
-      />
+      {plan.strategy === 'url' ? (
+        <RoutePreview policy={plan} token={token} revision={revision} />
+      ) : (
+        <FilePreview
+          report={report}
+          policy={plan}
+          busy={busy}
+          onInstall={onInstall}
+          onRefresh={onRefresh}
+        />
+      )}
       <button
         className="primary"
         type="button"

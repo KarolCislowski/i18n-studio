@@ -16,6 +16,16 @@ Review the router, declared dependencies, package manager and existing integrati
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. Otherwise, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
 
+### Preview URL prefixes
+
+Choose **URL prefix** and open **Review**. The wizard scans the active App Router directory for page and route files. Choose a preview language, search by URL pattern or source path, and expand a row to compare file locations. **Scan routes again** reads the latest structure. **Download route plan** saves every result and warning in `i18n-routes.json`, including rows hidden by filters.
+
+- **Add prefix** proposes a `[locale]` directory for all supported languages, including the default. For example, `src/app/(store)/projects/[id]/page.tsx` would move to `src/app/[locale]/(store)/projects/[id]/page.tsx`. The Polish URL pattern is `/pl/projects/[id]`.
+- **Keep URL** leaves route handlers such as API endpoints at their existing addresses.
+- **Needs review** flags potential conflicts, including existing locale prefixes, dynamic first segments, duplicate URL patterns and parallel or intercepted routes.
+
+This is a read-only estimate based on default App Router file conventions. It does not evaluate Next.js configuration, move files, generate redirects or check every possible route overlap. Review layouts, existing links, custom extensions, base paths and proxy rules before migrating. Pages Router routes are outside the scan.
+
 ### Preview next-intl files
 
 For a Next.js 16 App Router app with TypeScript, choose **Browser preference** or **User profile** and open **Integration preview** on the review screen. Expand **Create** entries for the proposed configuration, request module, language resolver and empty JSON catalogs. **Review** entries show how to merge changes into an existing Next.js configuration or layout. Keep your wrappers and providers. The request module reads the `NEXT_LOCALE` cookie and browser preferences on the server. It leaves routes unchanged and does not set cookies.

@@ -243,6 +243,8 @@ export default function SetupWizard({
               )}
               {step === 2 && (
                 <Review
+                  token={initial.token}
+                  revision={revision}
                   report={report}
                   plan={plan}
                   busy={busy}

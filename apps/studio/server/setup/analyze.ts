@@ -146,17 +146,7 @@ function integrationFiles(root: string, app: string | undefined) {
   }
 }
 
-export function analyzeProject(root: string) {
-  const manifest = manifestAt(root)
-  const dependencies: Record<string, unknown> = {
-    ...record(manifest.devDependencies),
-    ...record(manifest.dependencies),
-  }
-  function version(name: string) {
-    const value = dependencies[name]
-    if (typeof value !== 'string') return null
-    return /^[~^<>=*0-9][0-9a-zA-Z.*+<>~^|= -]*$/.test(value) ? value : 'Declared'
-  }
+export function routingInfo(root: string) {
   const src = directory(root, 'src')
   function router(name: string) {
     if (directory(root, name)) return name
@@ -172,6 +162,21 @@ export function analyzeProject(root: string) {
       ),
     )
     .filter((path) => file(root, path))
+  return { app, pages, directories, routingFiles }
+}
+
+export function analyzeProject(root: string) {
+  const manifest = manifestAt(root)
+  const dependencies: Record<string, unknown> = {
+    ...record(manifest.devDependencies),
+    ...record(manifest.dependencies),
+  }
+  function version(name: string) {
+    const value = dependencies[name]
+    if (typeof value !== 'string') return null
+    return /^[~^<>=*0-9][0-9a-zA-Z.*+<>~^|= -]*$/.test(value) ? value : 'Declared'
+  }
+  const { app, pages, directories, routingFiles } = routingInfo(root)
   return {
     name: typeof manifest.name === 'string' && manifest.name ? manifest.name : basename(root),
     next: version('next'),

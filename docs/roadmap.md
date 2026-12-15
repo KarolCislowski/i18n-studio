@@ -69,7 +69,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Install and recover next-intl in standalone npm 10 and 11 projects.
 - [x] Generate a server-side profile adapter with cookie, browser and default fallbacks.
 - [x] Select an existing typed server locale function and verify the binding after a restart.
-- [ ] Extend integration to URL prefixes and per-route policies.
+- [x] Preview an always-prefixed App Router migration and export route conflicts without changing files.
+- [ ] Support optional default-language prefixes, URL migration and per-route policies.
 
 ## Later exploration
 

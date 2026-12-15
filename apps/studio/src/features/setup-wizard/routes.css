@@ -1,0 +1,62 @@
+.route-preview .fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 18px;
+}
+.route-preview .warning {
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.route-preview nav button:disabled {
+  cursor: default;
+}
+.route-list summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.route-list summary::before {
+  content: '›';
+  font-weight: 700;
+}
+.route-list details[open] summary::before {
+  transform: rotate(90deg);
+}
+.route-list summary span {
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+.route-list [data-action='review'] {
+  background: #fff3d8;
+  color: #82500c;
+}
+.route-list [data-action='keep'] {
+  background: #edf1f5;
+  color: #465469;
+}
+.route-list summary code:last-child:not(:first-of-type) {
+  color: var(--purple);
+  font-weight: 600;
+}
+.route-preview button {
+  margin: 8px 8px 0 0;
+}
+@media (max-width: 640px) {
+  .route-preview .fields {
+    grid-template-columns: 1fr;
+  }
+  .route-list summary {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .route-list summary code {
+    grid-column: 2;
+  }
+  .route-list summary svg {
+    grid-column: 1;
+    transform: rotate(90deg);
+  }
+}

@@ -130,9 +130,7 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
   if (policy.profileLookup !== undefined && (!lookup || policy.strategy !== 'profile'))
     notes.push('The selected profile function changed. Go back and choose it again.')
   if (policy.strategy === 'url')
-    notes.push(
-      'URL prefixes require custom routing. Select Browser preference or User profile to preview files.',
-    )
+    notes.push('URL migration is a read-only preview. File changes are unavailable.')
   if (
     project.router !== 'App Router' ||
     !project.typescript ||

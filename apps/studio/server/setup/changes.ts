@@ -1,3 +1,4 @@
+import { scanRoutes } from './routes'
 import { verifyIntegration } from './verification'
 import { runPackageTool } from './packageTool'
 import { recoveryStore } from './recovery'
@@ -129,6 +130,12 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       } finally {
         installing = false
       }
+    },
+    routes() {
+      checkRoot()
+      store.check()
+      if (installing || store.current) throw Error('Route preview unavailable')
+      return scanRoutes(root)
     },
     refresh() {
       if (installing) throw Error('Installation in progress')
