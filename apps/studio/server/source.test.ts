@@ -1,3 +1,4 @@
+import { metadataStore } from './metadata'
 import { it, expect, afterEach, afterAll } from 'vitest'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs'
@@ -40,4 +41,14 @@ it('rechecks the source immediately before writing', () => {
   writeFileSync(file, text + ' ')
   expect(() => plan.apply(() => {})).toThrow(/source changed/i)
   expect(readFileSync(file, 'utf8')).toBe(text + ' ')
+})
+
+it('rejects source replacement when a reviewed occurrence is excluded in another session', () => {
+  const occurrence = 'a'.repeat(64)
+  const target = { ...location, occurrence }
+  const plan = prepareSource(root, target, 'pay')
+  metadataStore(root).setExcluded(occurrence, true)
+  expect(() => plan.apply(() => {})).toThrow(/excluded/i)
+  expect(() => prepareSource(root, target, 'pay')).toThrow(/excluded/i)
+  expect(readFileSync(file, 'utf8')).toBe(text)
 })

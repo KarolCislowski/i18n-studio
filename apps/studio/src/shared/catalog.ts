@@ -1,5 +1,5 @@
 import { isMetadata, record, type Metadata } from './metadata'
-import type { SourceLocation } from './candidate'
+import { isOccurrence, type SourceLocation } from './candidate'
 export type Entry = { value: string; revision: string; token: string }
 
 export class CatalogConflict extends Error {}
@@ -24,6 +24,13 @@ async function request(payload: unknown): Promise<unknown> {
   }
   if (!response.ok) throw new Error('Catalog request failed.')
   return data
+}
+
+export async function textExclusions(update?: { occurrence: string; excluded: boolean }) {
+  const result = await request({ operation: 'exclusions', ...update })
+  if (!Array.isArray(result) || !result.every(isOccurrence))
+    throw Error('Unexpected exclusion response.')
+  return result
 }
 
 export async function requestEntry(

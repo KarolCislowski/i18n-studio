@@ -61,6 +61,7 @@ export async function setupWizard(root: string, args: string[]) {
       req.url === '/api/setup/existing' ||
       req.url === '/api/setup/connect' ||
       req.url === '/api/setup/maintenance' ||
+      req.url === '/api/setup/exclude-copy' ||
       req.url === '/api/setup/scan' ||
       req.url === '/api/setup/review-copy' ||
       req.url === '/api/setup/apply-copy' ||

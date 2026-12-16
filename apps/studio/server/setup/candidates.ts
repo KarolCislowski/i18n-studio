@@ -1,3 +1,4 @@
+import { occurrenceIds } from '../../../../packages/cli/src/occurrence'
 import { visitLabels, localTranslators } from '../../../../packages/cli/src/jsx'
 import ts from 'typescript'
 import { translatedAttributes } from '../../../../packages/cli/src/attributes'
@@ -6,6 +7,7 @@ import { skipsStaticText } from '../../../../packages/cli/src/staticText'
 type Kind =
   'JSX' | 'Attribute' | 'Rich text' | 'Interpolation' | 'Plural' | 'Notification' | 'Validation'
 export type Candidate = {
+  occurrence: string
   kind: Kind
   text: string
   line: number
@@ -66,13 +68,15 @@ export function candidates(path: string, source: string) {
       ?.length
   )
     throw Error('Invalid source')
+  const identify = occurrenceIds(path)
   const result: Candidate[] = []
-  function add(kind: Kind, node: ts.Node, value: string, plain = false) {
+  function add(kind: Kind, node: ts.Node, value: string, plain = false, identity = node) {
     const text = value.trim().replace(/\s+/gu, ' ')
     if (!visible(text)) return
     const offset = node.getStart(file)
     result.push({
       kind,
+      occurrence: identify(identity),
       namespaces: [],
       text,
       line: file.getLineAndCharacterOfPosition(offset).line + 1,
@@ -113,7 +117,13 @@ export function candidates(path: string, source: string) {
         )
         const kind = rich ? 'Rich text' : count ? 'Plural' : dynamic ? 'Interpolation' : 'JSX'
         const native = ts.isJsxElement(node) && /^[a-z]/.test(node.openingElement.tagName.getText())
-        add(kind, first, content(children), native && kind === 'JSX' && node.children.length === 1)
+        add(
+          kind,
+          first,
+          content(children),
+          native && kind === 'JSX' && node.children.length === 1,
+          children.length > 1 ? node : first,
+        )
       }
       for (const child of children) visit(child, nested || hasText)
       return

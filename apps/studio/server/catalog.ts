@@ -64,6 +64,19 @@ export function catalogApi(
         body.operation === 'extract'
       )
         return reply(403, { error: 'Source extraction is unavailable during setup.' })
+      if (
+        !setup &&
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'exclusions'
+      ) {
+        if (!('occurrence' in body)) return reply(200, metadata.exclusions())
+        return reply(
+          200,
+          metadata.setExcluded(body.occurrence, 'excluded' in body ? body.excluded : undefined),
+        )
+      }
       if (body && typeof body === 'object' && 'operation' in body && body.operation === 'list') {
         return reply(200, storage.list())
       }

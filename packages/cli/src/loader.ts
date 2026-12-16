@@ -1,3 +1,4 @@
+import { occurrenceIds } from './occurrence.js'
 import { createHash } from 'node:crypto'
 import { relative, isAbsolute, sep } from 'node:path'
 import { visitLabels } from './jsx.js'
@@ -8,6 +9,7 @@ export default function instrument(this: LoaderContext | void, source: string) {
   const path = this?.resourcePath
     ? relative(this.getOptions().root, this.resourcePath).split(sep).join('/')
     : ''
+  const identify = occurrenceIds(path)
   let revision: string | undefined
   const edits: { position: number; attribute: string }[] = []
   visitLabels(
@@ -21,7 +23,7 @@ export default function instrument(this: LoaderContext | void, source: string) {
       revision ??= createHash('sha256').update(source).digest('hex')
       const offset = child.getStart()
       const line = child.getSourceFile().getLineAndCharacterOfPosition(offset).line + 1
-      const marker = JSON.stringify({ path, line, offset, revision })
+      const marker = JSON.stringify({ path, line, offset, revision, occurrence: identify(child) })
       edits.push({ position, attribute: 'data-i18n-static={' + JSON.stringify(marker) + '}' })
     },
     (position, key, marker) =>

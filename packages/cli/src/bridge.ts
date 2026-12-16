@@ -3,7 +3,7 @@ import { scrollSync } from './scrollSync.js'
 import { attributes, elementParts, inspectable, markers, references } from './elementParts.js'
 import { isSampleRequest } from './preview.js'
 import { createSampleText } from './sampleText.js'
-import { isLocation, type Candidate } from './location.js'
+import { isOccurrence, isLocation, type Candidate } from './location.js'
 import { studioWindow } from './studioWindow.js'
 export type Connection = { origin: string; locale: string; catalogs: Record<string, unknown> }
 function readValues(key: string, catalogs: Connection['catalogs']) {
@@ -104,6 +104,18 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
       samples.update(data, elements())
     if (data.type === 'i18n:inspect' && 'active' in data && typeof data.active === 'boolean')
       inspect(data.active)
+    if (
+      data.type === 'i18n:exclusions' &&
+      'ids' in data &&
+      Array.isArray(data.ids) &&
+      data.ids.every(isOccurrence)
+    ) {
+      const excluded = new Set(data.ids)
+      for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-static]')) {
+        const id = staticCopy(node)?.location?.occurrence
+        node.toggleAttribute('data-studio-excluded', !!id && excluded.has(id))
+      }
+    }
     if (data.type === 'i18n:scroll' && 'ratio' in data) scroll?.apply(data.ratio)
     if (
       (data.type === 'i18n:focus' || data.type === 'i18n:highlight') &&
@@ -131,7 +143,7 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
       return
     const target = event.target.closest<HTMLElement>(inspectable + ', [data-i18n-static]')
     if (!target) return
-    const text = staticCopy(target)
+    const text = target.hasAttribute('data-studio-excluded') ? undefined : staticCopy(target)
     if (!text && !elementParts(target).length) return
     if (
       target.matches(

@@ -1,3 +1,4 @@
+import { metadataStore } from '../metadata'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { parse } from '@formatjs/icu-messageformat-parser'
@@ -33,8 +34,11 @@ export function scanCopy(root: string, project: Project) {
       memory.set(id, matches)
     }
   }
+  const metadata = metadataStore(root)
+  const excluded = new Set(metadata.exclusions())
   const items = report.items.map((item) => ({
     ...item,
+    excluded: excluded.has(item.occurrence),
     matches: Object.fromEntries(
       locales.map((locale) => [
         locale,
@@ -77,7 +81,7 @@ export function scanCopy(root: string, project: Project) {
     }
     if (messages[locale] !== item.text)
       throw new CatalogError('The source text must match the scanned text.')
-    const source = prepareSource(root, location, key)
+    const source = prepareSource(root, { ...location, occurrence: item.occurrence }, key)
     const catalog =
       reuse === true ? storage.prepareMany(key, {}, messages) : storage.prepareMany(key, messages)
     const token = randomUUID()
@@ -98,7 +102,15 @@ export function scanCopy(root: string, project: Project) {
       throw Error('Review this change again')
     plan.apply()
   }
-  return { project, report: { ...report, items, locales }, review, apply }
+  function exclude(input: unknown) {
+    if (!input || typeof input !== 'object' || !('id' in input) || !('excluded' in input))
+      throw Error('Invalid exclusion')
+    const item = items.find((row) => row.id === input.id)
+    if (!item) throw Error('Unknown occurrence')
+    pending = undefined
+    metadata.setExcluded(item.occurrence, input.excluded)
+  }
+  return { project, exclude, report: { ...report, items, locales }, review, apply }
 }
 export type CopyReport = ReturnType<typeof scanCopy>['report']
 export type CopyPreview = ReturnType<ReturnType<typeof scanCopy>['review']>

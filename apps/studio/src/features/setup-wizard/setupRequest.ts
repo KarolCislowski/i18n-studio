@@ -1,4 +1,5 @@
-type Action = 'existing' | 'connect' | 'maintenance' | 'scan' | 'review-copy' | 'apply-copy'
+type Action =
+  'exclude-copy' | 'existing' | 'connect' | 'maintenance' | 'scan' | 'review-copy' | 'apply-copy'
 export type Session = { token: string; revision: string }
 export async function request(session: Session, action: Action, data: object) {
   const response = await fetch('/api/setup/' + action, {

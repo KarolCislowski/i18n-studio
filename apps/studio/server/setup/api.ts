@@ -38,6 +38,7 @@ export async function setupApi(
       ['/api/setup/existing', () => session.existing()],
       ['/api/setup/connect', () => session.connect(JSON.parse(body))],
       ['/api/setup/maintenance', () => session.maintenance(JSON.parse(body))],
+      ['/api/setup/exclude-copy', () => session.excludeCopy(JSON.parse(body))],
       ['/api/setup/scan', () => session.scan()],
       ['/api/setup/review-copy', () => session.reviewCopy(JSON.parse(body))],
       ['/api/setup/apply-copy', () => session.applyCopy(JSON.parse(body))],

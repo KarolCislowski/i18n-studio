@@ -10,6 +10,7 @@ export default function ProjectScan(session: Session) {
   const [query, setQuery] = useState('')
   const [selected, select] = useState<Item>()
   const [page, setPage] = useState(0)
+  const [showExcluded, setShowExcluded] = useState(false)
   const [saved, setSaved] = useState('')
   async function scan(message = '') {
     setBusy(true)
@@ -26,7 +27,22 @@ export default function ProjectScan(session: Session) {
       setBusy(false)
     }
   }
-  const items = report?.items ?? []
+  async function toggle(item: Item) {
+    setBusy(true)
+    setError('')
+    try {
+      await request(session, 'exclude-copy', { id: item.id, excluded: !item.excluded })
+      setShowExcluded(false)
+      await scan(item.excluded ? 'Restored for translation.' : 'Excluded from translation.')
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
+  const all = report?.items ?? []
+  const hidden = all.filter((item) => item.excluded)
+  const viewingExcluded = showExcluded && hidden.length > 0
+  const items = viewingExcluded ? hidden : all.filter((item) => !item.excluded)
   const counts = new Map<string, number>()
   for (const item of items) counts.set(item.text, (counts.get(item.text) ?? 0) + 1)
   const filtered = items.filter((item) =>
@@ -53,8 +69,8 @@ export default function ProjectScan(session: Session) {
       {report && (
         <>
           <p>
-            {items.length} candidates in {report.scanned} scanned files. Skipped files or entries:{' '}
-            {report.skipped}.
+            {all.length - hidden.length} candidates in {report.scanned} scanned files. Skipped files
+            or entries: {report.skipped}.
           </p>
           {report.limited && <p className="warning">Scan limit reached. Results are partial.</p>}
           {!report.locales.length && (
@@ -62,6 +78,19 @@ export default function ProjectScan(session: Session) {
               Keep a supported setup to review JSX replacements. Other text needs manual
               integration.
             </p>
+          )}
+          {hidden.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowExcluded(!viewingExcluded)
+                setPage(0)
+                select(undefined)
+                setQuery('')
+              }}
+            >
+              {viewingExcluded ? 'Show candidates' : 'Show excluded (' + hidden.length + ')'}
+            </button>
           )}
           {items.length > 0 && (
             <div className="fields">
@@ -86,14 +115,24 @@ export default function ProjectScan(session: Session) {
               </small>
               <button
                 type="button"
-                aria-expanded={selected === item}
-                onClick={() => select(selected === item ? undefined : item)}
+                disabled={busy}
+                aria-expanded={item.excluded ? undefined : selected === item}
+                aria-label={item.excluded ? 'Restore ' + item.text : undefined}
+                onClick={() =>
+                  item.excluded ? toggle(item) : select(selected === item ? undefined : item)
+                }
               >
+                {item.excluded && 'Restore · '}
                 {item.text}
               </button>
               <code>
                 {item.path}:{item.line}
               </code>
+              {selected === item && (
+                <button type="button" disabled={busy} onClick={() => toggle(item)}>
+                  Exclude from translation
+                </button>
+              )}
               {selected === item &&
                 (item.namespaces.length && report.locales.length ? (
                   <Replacement

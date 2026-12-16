@@ -1,3 +1,4 @@
+import { isOccurrence } from '../../../packages/cli/src/location.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,6 +18,7 @@ import {
 type Review = { status: Status; hash: string }
 type Data = {
   version: 1
+  exclusions?: string[]
   messages: Record<string, MessageContext>
   reviews: Record<string, Record<string, Review>>
   glossary: Record<string, Term[]>
@@ -25,6 +27,8 @@ function valid(value: unknown): value is Data {
   return (
     record(value) &&
     value.version === 1 &&
+    (value.exclusions === undefined ||
+      (Array.isArray(value.exclusions) && value.exclusions.every(isOccurrence))) &&
     record(value.messages) &&
     Object.values(value.messages).every(isContext) &&
     record(value.glossary) &&
@@ -103,6 +107,10 @@ export function metadataStore(root: string) {
       ...data.glossary,
       [locale]: terms.map(({ avoid, preferred }) => ({ avoid, preferred })),
     }
+    persist(before, data)
+    return session(data, key, locale, translation)
+  }
+  function persist(before: string | undefined, data: Data) {
     const temp = file + '.' + randomUUID() + '.tmp'
     writeFileSync(temp, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
     try {
@@ -112,7 +120,22 @@ export function metadataStore(root: string) {
       unlinkSync(temp)
       throw error
     }
-    return session(data, key, locale, translation)
   }
-  return { read, save }
+  function exclusions() {
+    return parse(contents(file)).exclusions ?? []
+  }
+  function setExcluded(occurrence: unknown, excluded: unknown) {
+    if (!isOccurrence(occurrence) || typeof excluded !== 'boolean')
+      throw new CatalogError('Invalid text exclusion.')
+    const before = contents(file)
+    const data = parse(before)
+    const ids = new Set(data.exclusions)
+    if (ids.has(occurrence) === excluded) return [...ids]
+    if (excluded) ids.add(occurrence)
+    else ids.delete(occurrence)
+    data.exclusions = [...ids].sort()
+    persist(before, data)
+    return data.exclusions
+  }
+  return { read, save, exclusions, setExcluded }
 }

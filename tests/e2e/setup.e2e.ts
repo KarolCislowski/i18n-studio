@@ -933,3 +933,33 @@ test('opens existing catalogs on Pages Router without installing a runtime', asy
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('excludes scanned text before setup and restores it after another scan', async ({ page }) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-exclude-'))
+  writeFileSync(join(cwd, 'package.json'), '{"name":"sample"}')
+  writeFileSync(join(cwd, 'card.tsx'), '<input placeholder="Brand name"/>')
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(child, 'exit')
+  try {
+    const [data] = await once(child.stdout, 'data')
+    await page.goto(String(data).trim().split(' ').at(-1)!)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Scan project text').click()
+    await button('Brand name').click()
+    await button('Exclude from translation').click({ timeout: 4000 })
+    await expect(button('Brand name')).toHaveCount(0)
+    await page.reload()
+    await button('Scan project text').click()
+    await button('Show excluded (1)').click()
+    await button('Restore Brand name').click()
+    await expect(button('Brand name')).toBeVisible()
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

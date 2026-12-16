@@ -2064,3 +2064,42 @@ test('shows all forms together in the inspector while keeping the active sample 
   await page.setViewportSize({ width: 375, height: 740 })
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
+
+test('excludes hardcoded text from inspection across reloads and restores it', async ({ page }) => {
+  const root = 'apps/playground-next/.next-e2e/site/'
+  const path = root + 'i18n-studio.metadata.json'
+  const before = existsSync(path) ? readFileSync(path, 'utf8') : null
+  const snapshot = () =>
+    ['src/features/checkout/index.tsx', 'src/shared/i18n/sv.json'].map((file) =>
+      readFileSync(root + file, 'utf8'),
+    )
+  const original = snapshot()
+  try {
+    const frame = await openCheckout(page)
+    const label = frame.getByText('Free shipping', { exact: true })
+    const inspect = page.getByRole('button', { name: 'Inspect translations' })
+    await inspect.click()
+    await label.click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Exclude from translation' }).click({ timeout: 4000 })
+    await expect(dialog).toBeHidden()
+    const list = page.getByRole('region', { name: 'Hardcoded text' })
+    await expect(list.getByRole('button', { name: /Free shipping/ })).toHaveCount(0)
+    await expect(label).not.toHaveCSS('outline-style', 'dashed')
+    await label.click()
+    await expect(dialog).toBeHidden()
+    await page.reload()
+    await expect(label).toBeVisible()
+    await inspect.click()
+    await list.getByText('Excluded (1)').click()
+    await expect(label).not.toHaveCSS('outline-style', 'dashed')
+    await list.getByRole('button', { name: 'Restore Free shipping' }).click()
+    await expect(label).toHaveCSS('outline-style', 'dashed')
+    await label.click()
+    await expect(dialog.getByLabel('Swedish translation')).toHaveValue('Free shipping')
+    expect(snapshot()).toEqual(original)
+  } finally {
+    if (before !== null) writeFileSync(path, before)
+    else if (existsSync(path)) unlinkSync(path)
+  }
+})

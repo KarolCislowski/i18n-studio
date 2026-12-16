@@ -267,3 +267,19 @@ dialog:has(.translation-fields) {
   color: #8b420b;
   line-height: 1.45;
 }
+.static-copy summary {
+  font-size: 13px;
+  padding: 8px 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+.static-copy details svg {
+  color: var(--purple);
+}
+dialog .exclude-copy {
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+}

@@ -12,7 +12,10 @@ import { project, catalogOnly } from '../../shared/project'
 import { locales } from '../../shared/languages'
 const origin = project.appOrigin
 
-export function usePreview(onStatic: (text: Candidate, locale: string) => void) {
+export function usePreview(
+  onStatic: (text: Candidate, locale: string) => void,
+  excluded: string[],
+) {
   const comparison = useComparison()
   const comparing = comparison.languages.length > 0
   const [history, setHistory] = useState(() => createHistory(project.views[0].path))
@@ -50,6 +53,10 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     }
     target.postMessage(data, origin)
   }
+  const syncExclusions = useEffectEvent(() => {
+    if (texts.length) send({ type: 'i18n:exclusions', ids: excluded })
+  })
+  useEffect(() => syncExclusions(), [excluded, texts])
   function open(outside = false, path = route) {
     load(history.visit(path), outside)
   }
@@ -93,7 +100,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
   const receive = useEffectEvent((event: MessageEvent<unknown>) => {
     const target = external.current ?? frame.current?.contentWindow
     if (comparing) {
-      if (!comparison.receive(event, active, followRoute, key)) return
+      if (!comparison.receive(event, active, followRoute, key, excluded)) return
     } else if (!target || event.source !== target || event.origin !== origin) return
     const data = event.data
     if (isLanguageState(data)) {
@@ -145,6 +152,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
         data.type === 'i18n:static' &&
         'text' in data &&
         isCandidate(data.text) &&
+        !excluded.includes(data.text.location?.occurrence ?? '') &&
         'locale' in data &&
         typeof data.locale === 'string' &&
         locales.includes(data.locale)

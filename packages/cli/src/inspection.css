@@ -23,11 +23,11 @@
   ):hover {
   box-shadow: 0 0 0 7px #7355ec22;
 }
-.inspecting [data-i18n-static] {
+.inspecting [data-i18n-static]:not([data-studio-excluded]) {
   outline: 2px dashed #b45309;
   outline-offset: 3px;
   cursor: crosshair;
 }
-.inspecting [data-i18n-static]:hover {
+.inspecting [data-i18n-static]:not([data-studio-excluded]):hover {
   background-color: #fbbf2433;
 }

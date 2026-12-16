@@ -21,10 +21,12 @@ export function CreateDialog({
   rows,
   onCancel,
   onCreated,
+  onExclude,
 }: {
   initial: CreateDraft
   rows: CatalogRow[]
   onCancel: () => void
+  onExclude: (id: string) => Promise<void>
   onCreated: (entry: CatalogRow) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -79,6 +81,18 @@ export function CreateDialog({
     ref.current?.showModal()
     ref.current?.querySelector<HTMLInputElement>('input[role="combobox"]')?.focus()
   }, [])
+  async function exclude() {
+    if (!location?.occurrence) return
+    setBusy(true)
+    setError('')
+    try {
+      await onExclude(location.occurrence)
+      onCancel()
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
   async function submit(preview: boolean) {
     setBusy(true)
     setError('')
@@ -145,6 +159,17 @@ export function CreateDialog({
           <p className="source-path">
             {location.path}:{location.line}
           </p>
+        )}
+        {location?.occurrence && !review && (
+          <button
+            type="button"
+            className="exclude-copy"
+            disabled={busy}
+            onClick={exclude}
+            title="Hide this occurrence from translation suggestions in all languages"
+          >
+            Exclude from translation
+          </button>
         )}
         <fieldset disabled={busy || !!review}>
           {!review && !replace && (

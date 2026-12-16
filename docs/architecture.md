@@ -64,6 +64,8 @@ The bridge associates text and translated attributes with an element through dev
 
 The loader marks eligible literal children with `data-i18n-static` containing a project-relative path, line, offset and SHA-256 source revision. The bridge groups visible candidates by source location for `i18n:keys`. Clicking a candidate sends `i18n:static` with the candidate and locale. The dialog defaults to component replacement when a location is available. The user can opt out for catalog-only creation.
 
+The loader and project scanner derive an occurrence ID from the relative file path, source text and syntax tree position. The loader includes it in the source marker. The optional `exclusions` array in `i18n-studio.metadata.json` stores these SHA-256 IDs. The bridge receives `i18n:exclusions` and skips inspection of matching nodes while still reporting them for restoration. Studio checks exclusions again before replacing a reviewed occurrence. Older markers without an ID support the existing creation workflow.
+
 ### Source replacement
 
 The server limits edits to regular JSX and TSX files inside the application, excluding symlinks, hidden paths and dependencies. It verifies the source revision and runs the same JSX analysis as the loader. The selected offset must still point to an eligible literal. The server generates a call using a single compatible translator in lexical scope. The browser receives the original and proposed element, and a session signature covering the source location, catalog revisions, key, translations and JSX change.
@@ -82,7 +84,7 @@ The development loader identifies literal keys in `t.rich()` calls. The project 
 
 ## Context and glossary
 
-The `metadata` operation on the catalog endpoint reads and writes a versioned `i18n-studio.metadata.json` at the project root. The `messages` map holds guidance by key, `reviews` holds status and a SHA-256 digest of the saved text by key and locale, and `glossary` holds term pairs by locale. Approval is valid only for the matching text. Metadata is optional and is never imported by the application.
+The `metadata` operation on the catalog endpoint reads and writes a versioned `i18n-studio.metadata.json` at the project root. The `messages` map holds guidance by key, `reviews` holds status and a SHA-256 digest of the saved text by key and locale, `glossary` holds term pairs by locale, and the optional `exclusions` list holds occurrence IDs. Approval is valid only for the matching text. Metadata is optional and is never imported by the application.
 
 Studio checks the selected catalog entry, signs the metadata revision for that key and locale, and validates the editor's catalog revision. Concurrent edits to shared guidance or the same language's glossary invalidate the corresponding session. The server merges unrelated changes and rechecks file contents before renaming a temporary file. Invalid metadata and symbolic links are rejected. The existing 64 KiB request limit includes the editing language's glossary.
 

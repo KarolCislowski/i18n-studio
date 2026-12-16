@@ -15,7 +15,7 @@ import { Preview, usePreview } from '../features/preview'
 
 export default function Workspace() {
   const explorer = useExplorer()
-  const preview = usePreview(explorer.addStatic)
+  const preview = usePreview(explorer.addStatic, explorer.excluded)
   const locale =
     preview.language?.mode === 'profile'
       ? preview.language.profileLocale
@@ -68,6 +68,9 @@ export default function Workspace() {
             {!catalogOnly && (
               <HardcodedText
                 texts={preview.texts}
+                excluded={explorer.excluded}
+                onRestore={explorer.restore}
+                error={explorer.exclusionError}
                 onAdd={(text) => explorer.addStatic(text, locale)}
               />
             )}
@@ -117,6 +120,7 @@ export default function Workspace() {
       {explorer.dialog && (
         <CreateDialog
           initial={explorer.dialog}
+          onExclude={(id) => explorer.exclude(id, true)}
           rows={explorer.rows}
           onCancel={() => explorer.setDialog(null)}
           onCreated={(entry) => {

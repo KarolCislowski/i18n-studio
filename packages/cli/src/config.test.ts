@@ -15,7 +15,9 @@ it('only adds a local JSX rule for a Studio development server', () => {
   vi.stubEnv('I18N_STUDIO_ORIGIN', 'http://localhost:4400')
   expect(studioRules()).toMatchObject({
     '*.{tsx,jsx}': {
-      loaders: [{ loader: 'i18n-studio/loader', options: { root: process.cwd() } }],
+      loaders: [
+        { loader: 'i18n-studio/loader', options: { root: process.cwd(), markerVersion: 2 } },
+      ],
     },
   })
 })

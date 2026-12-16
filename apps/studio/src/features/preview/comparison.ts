@@ -36,7 +36,12 @@ export function useComparison() {
     for (const index of frames.current.keys()) if (index !== except) post(index, data)
   }
   function send(data: unknown) {
-    if (data && typeof data === 'object' && 'type' in data && data.type === 'i18n:inspect')
+    if (
+      data &&
+      typeof data === 'object' &&
+      'type' in data &&
+      (data.type === 'i18n:inspect' || data.type === 'i18n:exclusions')
+    )
       broadcast(data)
     else post(source.current, data)
   }
@@ -45,6 +50,7 @@ export function useComparison() {
     active: boolean,
     followRoute: (path: unknown, kind?: unknown) => boolean,
     key?: string,
+    excluded: string[] = [],
   ) {
     const index = languages.findIndex(
       (_, i) => frames.current.get(i)?.contentWindow === event.source,
@@ -90,6 +96,8 @@ export function useComparison() {
       broadcast({ type: 'i18n:scroll', ratio: data.ratio }, index)
       return false
     }
+    if (data.type === 'i18n:keys' && index !== source.current)
+      post(index, { type: 'i18n:exclusions', ids: excluded })
     if (data.type === 'i18n:escape') broadcast({ type: 'i18n:inspect', active: false })
     if (data.type === 'i18n:static') return 'locale' in data && data.locale === languages[index]
     return index === source.current

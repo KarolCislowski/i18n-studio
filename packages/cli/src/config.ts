@@ -24,7 +24,10 @@ export function studioRules(): Rules {
   return {
     '*.{tsx,jsx}': {
       condition: { all: ['development', { not: 'foreign' }] },
-      loaders: [{ loader: 'i18n-studio/loader', options: { root: process.cwd() } }],
+      // Invalidate cached Turbopack transforms when the source marker format changes.
+      loaders: [
+        { loader: 'i18n-studio/loader', options: { root: process.cwd(), markerVersion: 2 } },
+      ],
     },
   }
 }

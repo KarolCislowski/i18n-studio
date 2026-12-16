@@ -40,6 +40,8 @@ Choose **Review setup updates**, inspect the file diffs, confirm and choose **Ap
 
 Run `i18n-studio init` from the application directory with TypeScript installed. On the first screen choose **Scan project text**. Scanning is optional and read-only. You can scan before configuring i18n. Filter by text, file path or category. Repeated phrases show a count across the scanned results. Review each occurrence in context.
 
+Select a candidate and choose **Exclude from translation** to hide just that occurrence, even before setup. Choose **Show excluded** and then **Restore** to bring it back. The scan and the [live preview](#find-hardcoded-text) share exclusions.
+
 Studio parses local JS, JSX, TS and TSX files without executing them. It looks for JSX text, literal accessibility attributes and placeholders, rich text, interpolation, possible plurals, common toast and alert calls, and simple Zod validation messages. These are suggestions. For example, a count next to a label can indicate a plural. Dynamic expressions appear as `{…}`. Check the original file for their meaning.
 
 The scan skips hidden paths, linked files, dependencies, common build and test outputs, declarations and files over 256 KiB. It limits traversal to 15 levels, 30,000 directory entries, 16 MiB of source, 2,000 scanned or skipped entries and 1,000 candidates. A single candidate can contain up to 500 characters. The results show skipped entries and warn when the scan stops at a limit. A scan can miss text or flag text you intend to keep.
@@ -625,7 +627,7 @@ Select a saved translation in the inspector and open **Context & glossary**. The
 - **Review status** applies to the saved text in one language. Save translation edits before approving them. An approved message shows **Needs review** when its text differs from the approved version.
 - **Add term** pairs wording to avoid with a preferred term for all keys in the editing language. The editor flags whole terms in ICU literal text as you type. Character counts include ICU source syntax. Both checks are advisory.
 
-Studio creates `i18n-studio.metadata.json` beside `i18n-studio.config.ts` on the first metadata save. You can version this file with your team. The application does not need it. A conflicting save keeps the draft open. Copy any notes you want to keep before choosing **Discard draft and reload**.
+Studio creates `i18n-studio.metadata.json` in the application root on the first metadata save or text exclusion. You can version this file with your team. The application does not need it. A conflicting save keeps the draft open. Copy any notes you want to keep before choosing **Discard draft and reload**.
 
 ## Use translation memory
 
@@ -646,6 +648,9 @@ The same rule detects text like `<button>Continue</button>` or `<p>{'Free shippi
 - **Use existing key** appears when all supplied values are already saved. Saved values are read-only. You can also supply missing languages while connecting the key.
 - Clear **Replace text in component** and choose **Create** to save just the catalog entries.
 - **Preview changes** shows the JSX before and after the edit, plus each proposed catalog entry. **Apply changes** writes the component and the affected catalogs. Use **Back** to edit the draft or **Cancel** to discard it.
+- **Exclude from translation** hides the selected occurrence from suggestions and removes its inspection outline in every language. No key is required. Expand **Excluded** under **Hardcoded text** and use the restore button beside the location to undo it.
+
+Studio saves exclusion IDs in `i18n-studio.metadata.json`. Share this file with your team through version control. The component and translation files stay unchanged. Identical text at other locations remains available. Changing the literal, moving the file or rearranging the surrounding code can make Studio suggest the text again.
 
 Automatic replacement requires one matching translator already in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use plain messages without ICU arguments. Studio does not add imports, hooks or props. For dynamic namespaces, ambiguous bindings or components without a translator, clear **Replace text in component**, choose **Create** and wire the key manually.
 

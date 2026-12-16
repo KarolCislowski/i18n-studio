@@ -1,12 +1,33 @@
 import type { Candidate } from '../../shared/candidate'
 import { useState, useEffect, useCallback } from 'react'
-import { listCatalog, type CatalogRow } from '../../shared/catalog'
+import { catalogOnly } from '../../shared/project'
+import { textExclusions, listCatalog, type CatalogRow } from '../../shared/catalog'
 import type { NewMessage, CreateDraft } from './CreateDialog'
 
 export function useExplorer() {
   const [rows, setRows] = useState<CatalogRow[]>([])
   const [dialog, setDialog] = useState<CreateDraft | null>(null)
   const [error, setError] = useState('')
+  const [excluded, setExcluded] = useState<string[]>([])
+  const [exclusionError, setExclusionError] = useState('')
+  useEffect(() => {
+    if (catalogOnly) return
+    let current = true
+    textExclusions()
+      .then((ids) => {
+        if (current) setExcluded(ids)
+      })
+      .catch((reason: Error) => {
+        if (current) setExclusionError(reason.message)
+      })
+    return () => {
+      current = false
+    }
+  }, [])
+  async function exclude(occurrence: string, excluded: boolean) {
+    setExcluded(await textExclusions({ occurrence, excluded }))
+    setExclusionError('')
+  }
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     let current = true
@@ -47,6 +68,16 @@ export function useExplorer() {
     [],
   )
   return {
+    excluded,
+    exclude,
+    exclusionError,
+    async restore(id: string) {
+      try {
+        await exclude(id, false)
+      } catch (e) {
+        setExclusionError((e as Error).message)
+      }
+    },
     addStatic,
     rows,
     dialog,

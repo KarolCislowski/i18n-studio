@@ -1,3 +1,4 @@
+import { metadataStore } from './metadata'
 import { createHash, randomUUID } from 'node:crypto'
 import {
   lstatSync,
@@ -47,6 +48,12 @@ function writeChecked(root: string, path: string, expected: string, next: string
 export function prepareSource(root: string, location: unknown, key: string) {
   if (!isLocation(location)) throw new CatalogError('Invalid source location.')
   const { path, offset, revision, line } = location
+  const { occurrence } = location
+  function checkExclusion() {
+    if (occurrence && metadataStore(root).exclusions().includes(occurrence))
+      throw new CatalogError('This text is excluded from translation. Restore it first.')
+  }
+  checkExclusion()
   const original = readFileSync(sourceFile(root, path), 'utf8')
   if (createHash('sha256').update(original).digest('hex') !== revision)
     throw new CatalogError('Source changed. Reload the preview.')
@@ -60,6 +67,7 @@ export function prepareSource(root: string, location: unknown, key: string) {
     before,
     after,
     apply<T>(commit: () => T) {
+      checkExclusion()
       writeChecked(root, path, original, updated)
       try {
         return commit()

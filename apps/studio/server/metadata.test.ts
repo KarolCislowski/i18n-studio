@@ -90,3 +90,17 @@ it('preserves independent edits to other languages and keys', () => {
     terms,
   })
 })
+
+it('merges reversible occurrence exclusions with translation metadata and rejects invalid IDs', () => {
+  const { store, file } = setup()
+  const id = 'a'.repeat(64)
+  const initial = store.read('ui.pay', 'sv', 'Betala')
+  expect(store.exclusions()).toEqual([])
+  expect(existsSync(file)).toBe(false)
+  expect(() => store.setExcluded('bad', true)).toThrow()
+  store.setExcluded(id, true)
+  store.save('ui.pay', 'sv', 'Betala', value, initial.revision)
+  expect(store.setExcluded(id, true)).toEqual([id])
+  expect(store.setExcluded(id, false)).toEqual([])
+  expect(store.read('ui.pay', 'sv', 'Betala').value).toEqual(value)
+})

@@ -180,6 +180,13 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       scan = scanCopy(root, this.configured)
       return scan.report
     },
+    excludeCopy(input: unknown) {
+      checkRoot()
+      store.check()
+      if (installing || store.current || !scan) throw Error('Scan expired')
+      scan.exclude(input)
+      scan = undefined
+    },
     reviewCopy(input: unknown) {
       return activeScan().review(input)
     },
