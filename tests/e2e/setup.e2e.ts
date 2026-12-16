@@ -967,3 +967,56 @@ test('excludes scanned text before setup and restores it after another scan', as
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('offers opt-in live inspection, shows the launch command and preserves undo', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-live-'))
+  mkdirSync(join(cwd, 'app'))
+  writeFileSync(
+    join(cwd, 'app/layout.tsx'),
+    'export default function Layout({children}:{children:React.ReactNode}){return <html><body>{children}</body></html>}',
+  )
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({
+      name: 'demo',
+      packageManager: 'yarn@4.9.4',
+      dependencies: { next: '^16', 'next-intl': '^4' },
+      devDependencies: { 'dev-i18n-studio': '^0.1.0-beta.1' },
+    }),
+  )
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(child, 'exit')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  try {
+    const [data] = await once(child.stdout, 'data')
+    await page.goto(String(data).trim().split(' ').at(-1)!)
+    await click('Continue')
+    await click('Review plan')
+    const toggle = page.getByRole('checkbox', { name: 'Set up live preview' })
+    await expect(toggle).not.toBeChecked()
+    await toggle.check({ timeout: 3000 })
+    await expect(page.getByText('i18n-studio.config.ts', { exact: true })).toBeVisible()
+    await click('Apply changes')
+    const command = page.getByText(
+      'yarn dev-i18n-studio dev -- next dev --hostname localhost --port 3000',
+      { exact: true },
+    )
+    await expect(command).toBeVisible()
+    await page.reload()
+    await expect(command).toBeVisible()
+    await click('Undo changes')
+    await expect(command).toHaveCount(0)
+    expect(readdirSync(cwd)).not.toContain('i18n-studio.config.ts')
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

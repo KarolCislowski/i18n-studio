@@ -278,6 +278,18 @@ For a Next.js 16 App Router app with TypeScript, choose **Browser preference** o
 
 **Download file preview** saves a separate `i18n-preview.json` containing the proposed files, notes and optional package command. Downloading the preview runs no command. If next-intl 4 is already declared, the preview covers configuration only. Inspect workspace dependencies manually. The wizard checks common paths and literal configuration patterns without evaluating project code. Dynamic settings may require additional review. Existing integration files, static export or conflicting libraries can prevent a preview. You can still download the language plan.
 
+### Set up live preview
+
+In a fresh Next.js 16 TypeScript App Router app, declare `dev-i18n-studio` locally and choose **Browser preference** or **User profile**. With a supported simple root layout, an empty or absent Next.js configuration and no existing Studio configuration, select **Set up live preview** on the review screen. Leave it unchecked for the standard translation setup. URL migrations, route rules and custom integrations still use the manual instructions below.
+
+Review the generated `i18n-studio.config.ts`, Turbopack rules, request module, layout and `StudioPreview.tsx` before applying. Studio reads the shared and feature catalogs and uses the selected language codes as labels. Only the development preview loads all languages for inspection. The preview override leaves the saved profile preference unchanged.
+
+1. Choose **Apply changes**. Copy the launch command shown for your package manager and run it from the app directory in a second terminal. With Yarn, run `yarn dev-i18n-studio dev -- next dev --hostname localhost --port 3000`.
+2. Once both servers are ready, choose **Open live preview** at http://localhost:4400. Select **Home** to inspect `/`. **Open in Studio** still opens the catalog editor without a running app.
+3. Choose **Keep changes** before saving translations or customizing files. Add other views with concrete example URLs in `i18n-studio.config.ts`. Restart the development command after editing the config. If you change ports, keep the app origin and Next.js command in sync.
+
+The wizard leaves package scripts unchanged. Adding a language through setup maintenance also updates an unchanged generated Studio configuration. If you customize the configuration, manage new languages manually. Keep Studio installed during builds because the Next.js config imports its rules.
+
 ### Connect a user profile
 
 **User profile** adds `getProfileLocale.ts` beside the generated request module in `shared/i18n` or `src/shared/i18n`. Under **Profile language function**, choose an existing server function or leave **Connect manually later** selected. Review the import and function name before applying. The generated adapter calls the selected function at request time. It never edits the selected module. If the file changes before applying, refresh the project and select the function again.
@@ -682,7 +694,11 @@ The same rule detects text like `<button>Continue</button>` or `<p>{'Free shippi
 
 Studio saves exclusion IDs in `i18n-studio.metadata.json`. Share this file with your team through version control. The component and translation files stay unchanged. Identical text at other locations remains available. Changing the literal, moving the file or rearranging the surrounding code can make Studio suggest the text again.
 
-Automatic replacement requires one matching translator already in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use plain messages without ICU arguments. Studio does not add imports, hooks or props. For dynamic namespaces, ambiguous bindings or components without a translator, clear **Replace text in component**, choose **Create** and wire the key manually.
+Live inspection reuses one matching translator in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use plain messages without ICU arguments.
+
+For a first translation in a file without next-intl, Studio can propose a new translator in a named, exported, top-level function component. It adds `useTranslations()` for a synchronous component or `await getTranslations()` for an async server component. Review the import, local binding and JSX replacement, then choose **Apply changes**. The first insertion always requires review. This works independently of the setup wizard and requires a working next-intl configuration. The project text scan still requires an existing translator.
+
+For dynamic namespaces, ambiguous bindings, nested callbacks or name conflicts, clear **Replace text in component**, choose **Create** and wire the key manually.
 
 If a file changes after review, refresh the preview and review again. Blank fields are skipped. Use **Missing** to fill in those languages later.
 

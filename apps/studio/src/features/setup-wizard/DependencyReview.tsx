@@ -10,7 +10,7 @@ type Props = {
   onRefresh: () => void
 }
 
-function CopyCommand({ command }: { command: string }) {
+export function CopyCommand({ command }: { command: string }) {
   const [label, setLabel] = useState('Copy command')
   async function copy() {
     try {

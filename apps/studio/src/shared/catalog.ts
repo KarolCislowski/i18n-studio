@@ -79,7 +79,13 @@ function creationRequest(input: Creation) {
   return { operation: input.location ? 'extract' : 'createMany', ...input }
 }
 
-export type Review = { before: string; after: string; revision: string; token: string }
+export type Review = {
+  addsTranslator?: boolean
+  before: string
+  after: string
+  revision: string
+  token: string
+}
 
 export async function reviewChanges(input: Creation): Promise<Review> {
   const data = await request(creationRequest(input))
@@ -95,7 +101,13 @@ export async function reviewChanges(input: Creation): Promise<Review> {
     'token' in data &&
     typeof data.token === 'string'
   )
-    return { before: data.before, after: data.after, revision: data.revision, token: data.token }
+    return {
+      addsTranslator: 'addsTranslator' in data && data.addsTranslator === true,
+      before: data.before,
+      after: data.after,
+      revision: data.revision,
+      token: data.token,
+    }
   throw new Error('Invalid change preview.')
 }
 export async function applyChanges(input: Creation, { revision, token }: Review) {

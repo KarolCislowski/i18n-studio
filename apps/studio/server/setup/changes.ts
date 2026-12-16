@@ -82,6 +82,10 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         return null
       }
     },
+    get connectionStatus() {
+      const project = this.configured
+      return { configured: !!project, livePreview: !!project?.livePreview }
+    },
     existing() {
       checkRoot()
       store.check()

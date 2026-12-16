@@ -25,8 +25,10 @@ export function validatedPolicy(input: unknown) {
           'profileLookup',
           'profileWriter',
           'features',
+          'livePreview',
         ].includes(key),
     ) ||
+    ('livePreview' in input && input.livePreview !== true) ||
     !('strategy' in input) ||
     (input.strategy !== 'browser' && input.strategy !== 'profile') ||
     !('defaultLocale' in input) ||
@@ -46,6 +48,7 @@ export function validatedPolicy(input: unknown) {
     throw Error('Invalid profile writer')
   const locales: string[] = input.locales
   if (
+    ('livePreview' in input && locales.includes('profile')) ||
     !locales.length ||
     locales.length > 100 ||
     new Set(locales).size !== locales.length ||
@@ -62,6 +65,7 @@ export function validatedPolicy(input: unknown) {
   return {
     ...(profileLookup !== undefined ? { profileLookup } : {}),
     ...(profileWriter !== undefined ? { profileWriter } : {}),
+    ...('livePreview' in input ? { livePreview: true as const } : {}),
     ...featureSettings('features' in input ? input.features : undefined),
     strategy: input.strategy,
     locales,

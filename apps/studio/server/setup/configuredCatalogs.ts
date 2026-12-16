@@ -1,3 +1,8 @@
+import {
+  studioConfig,
+  previewClient,
+  previewElement,
+} from '../../src/features/setup-wizard/livePreview'
 import { join } from 'node:path'
 import { featureDirectories, type CatalogPlan } from '../../src/features/setup-wizard/catalogPlan'
 import { usesProfile } from '../../src/features/setup-wizard/routeRules'
@@ -5,7 +10,7 @@ import { mixedRequest, policySource } from './mixedFiles'
 import { urlConfig, urlRequest, localeLayout } from './urlTemplates'
 import { prefixPolicy, mixedPolicy } from './urlMigration'
 import { lstatSync, readFileSync } from 'node:fs'
-import { pluginSource, requestSource } from '../../src/features/setup-wizard/integrationPlan'
+import { nextConfigSource, requestSource } from '../../src/features/setup-wizard/integrationPlan'
 import type { ProjectReport } from './analyze'
 import { projectFile } from './fileChanges'
 import { validatedPolicy } from './policy'
@@ -39,7 +44,19 @@ export function generatedInstallation(root: string, report: ProjectReport) {
     return {
       policy,
       missing,
-      project: { directory, locales: [...locales], ...(features ? { featureCatalogs } : {}) },
+      project: {
+        ...('livePreview' in policy && policy.livePreview
+          ? {
+              livePreview:
+                source('i18n-studio.config.ts') === studioConfig(directory, policy) &&
+                source(directory + '/StudioPreview.tsx') === previewClient &&
+                source(app + '/layout.tsx').includes(previewElement),
+            }
+          : {}),
+        directory,
+        locales: [...locales],
+        ...(features ? { featureCatalogs } : {}),
+      },
     }
   }
   function source(path: string) {
@@ -99,8 +116,7 @@ export function generatedInstallation(root: string, report: ProjectReport) {
   const policy = validatedPolicy(raw)
   if (
     request !== requestSource(policy) ||
-    source('next.config.ts') !==
-      pluginSource(directory) + '\n\nexport default withNextIntl({})\n' ||
+    source('next.config.ts') !== nextConfigSource(directory, policy.livePreview) ||
     !source(app + '/layout.tsx').includes(
       '<NextIntlClientProvider>{children}</NextIntlClientProvider>',
     )

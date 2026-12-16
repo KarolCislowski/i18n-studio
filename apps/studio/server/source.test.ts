@@ -52,3 +52,51 @@ it('rejects source replacement when a reviewed occurrence is excluded in another
   expect(() => prepareSource(root, target, 'pay')).toThrow(/excluded/i)
   expect(readFileSync(file, 'utf8')).toBe(text)
 })
+
+it.each([
+  [
+    'export async function Card(){return <b>Pay</b>}',
+    'await getTranslations()',
+    'next-intl/server',
+  ],
+  ["'use client'\nexport function Card(){return <b>Pay</b>}", 'useTranslations()', 'next-intl'],
+])(
+  'previews the first translator for %s without writing before apply',
+  (source, call, moduleName) => {
+    writeFileSync(file, source)
+    const target = {
+      ...location,
+      revision: createHash('sha256').update(source).digest('hex'),
+      offset: source.indexOf('Pay'),
+      line: source.split('\n').length,
+    }
+    expect(() => prepareSource(root, target, 'cart.pay')).toThrow()
+    const plan = prepareSource(root, target, 'cart.pay', true)
+    expect(plan.addsTranslator).toBe(true)
+    expect(plan.after).toContain("from '" + moduleName + "'")
+    expect(plan.after).toContain(call)
+    expect(plan.after).toContain("{t('cart.pay')}")
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    plan.apply(() => {})
+    const updated = readFileSync(file, 'utf8')
+    expect(updated).toContain('const t = ' + call)
+    if (source.startsWith("'use client'")) expect(updated.startsWith("'use client'\n")).toBe(true)
+  },
+)
+it.each([
+  'export function Card(t){return <b>Pay</b>}',
+  'export function Card(){return items.map(()=> <b>Pay</b>)}',
+  "export function Card(){'use server'; return <b>Pay</b>}",
+  'export function helper(){return <b>Pay</b>}',
+  "import {useTranslations} from 'next-intl'; export function Card(){const copy=useTranslations('other');return <b>Pay</b>}",
+  "'use client'; export async function Card(){return <b>Pay</b>}",
+])('declines unsafe first translator insertion in %s', (source) => {
+  writeFileSync(file, source)
+  const target = {
+    ...location,
+    revision: createHash('sha256').update(source).digest('hex'),
+    offset: source.indexOf('Pay'),
+    line: 1,
+  }
+  expect(() => prepareSource(root, target, 'cart.pay', true)).toThrow(/translator/)
+})

@@ -1,3 +1,4 @@
+import { firstTranslator } from './firstTranslator'
 import { metadataStore } from './metadata'
 import { createHash, randomUUID } from 'node:crypto'
 import {
@@ -45,7 +46,12 @@ function writeChecked(root: string, path: string, expected: string, next: string
   }
 }
 
-export function prepareSource(root: string, location: unknown, key: string) {
+export function prepareSource(
+  root: string,
+  location: unknown,
+  key: string,
+  allowFirstTranslator = false,
+) {
   if (!isLocation(location)) throw new CatalogError('Invalid source location.')
   const { path, offset, revision, line } = location
   const { occurrence } = location
@@ -57,13 +63,16 @@ export function prepareSource(root: string, location: unknown, key: string) {
   const original = readFileSync(sourceFile(root, path), 'utf8')
   if (createHash('sha256').update(original).digest('hex') !== revision)
     throw new CatalogError('Source changed. Reload the preview.')
-  const change = replacement(original, offset, key)
+  const existing = replacement(original, offset, key)
+  const change =
+    existing ?? (allowFirstTranslator ? firstTranslator(original, offset, key) : undefined)
   if (!change || change.line !== line)
     throw new CatalogError(
       'No unambiguous translator matches this key here. Create the catalog entry only or check the namespace.',
     )
   const { before, after, updated } = change
   return {
+    addsTranslator: !existing,
     before,
     after,
     apply<T>(commit: () => T) {

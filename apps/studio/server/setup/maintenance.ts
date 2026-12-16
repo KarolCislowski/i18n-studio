@@ -1,3 +1,4 @@
+import { studioConfig } from '../../src/features/setup-wizard/livePreview'
 import { lstatSync, readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { catalogFiles } from '../../src/features/setup-wizard/catalogPlan'
@@ -100,6 +101,13 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
         content: original.includes('\r\n') ? content.replaceAll('\n', '\r\n') : content,
       })
   }
+  if (add.length && 'livePreview' in policy && policy.livePreview) {
+    const path = 'i18n-studio.config.ts'
+    const original = studioConfig(directory, policy)
+    if (readFileSync(projectFile(root, path), 'utf8') !== original)
+      throw Error('Review customized Studio config')
+    files.push({ path, action: 'Update', before: original, content: studioConfig(directory, next) })
+  }
   if (add.length) files.push(...catalogFiles(directory, { ...next, locales: add }))
   if (!files.length) throw Error('No changes')
   const changes = files.map((file) => ({ path: file.path, from: file.before, to: file.content }))
@@ -116,6 +124,23 @@ export function validTemplateUpdate(change: Change, changes: Change[]) {
     typeof change.to !== 'string'
   )
     return false
+  if (change.path === 'i18n-studio.config.ts') {
+    const request = changes.find((row) => /^(?:src\/)?shared\/i18n\/request\.ts$/.test(row?.path))
+    if (!request) return false
+    try {
+      return (['from', 'to'] as const).every((side) => {
+        const data = /const policy = (\{[\s\S]*?\n\}) as const/.exec(request[side] ?? '')?.[1]
+        if (!data) return false
+        const policy = validatedPolicy(JSON.parse(data))
+        return (
+          policy.livePreview &&
+          change[side] === studioConfig(request.path.slice(0, -'/request.ts'.length), policy)
+        )
+      })
+    } catch {
+      return false
+    }
+  }
   const match = /^((?:src\/)?shared\/i18n\/)(request|routing|routePolicy)\.ts$/.exec(change.path)
   if (!match) return false
   const [, directory, name] = match

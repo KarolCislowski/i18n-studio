@@ -64,6 +64,11 @@ function validChange(change: Change) {
     /^(?:src\/)?features\/[A-Za-z][A-Za-z0-9_-]{0,63}\/i18n\/[a-zA-Z0-9-]+\.json$/.test(change.path)
   )
     return change.to === undefined && change.from === '{}\n'
+  if (
+    change.path === 'i18n-studio.config.ts' ||
+    /^(?:src\/)?shared\/i18n\/StudioPreview\.tsx$/.test(change.path)
+  )
+    return change.to === undefined
   if (change.path === 'next.config.ts')
     return change.to === undefined || (typeof change.to === 'string' && isEmptyConfig(change.to))
   if (/^(?:src\/)?app\/layout\.tsx$/.test(change.path))

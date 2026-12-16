@@ -1,3 +1,5 @@
+import LivePreviewLaunch from './LivePreviewLaunch'
+import { supportsLivePreview } from './livePreview'
 import ExistingSetup from './ExistingSetup'
 import ProjectScan from './ProjectScan'
 import { namespaceError } from './catalogPlan'
@@ -26,6 +28,7 @@ export default function SetupWizard({
     token: string
     revision: string
     configured: boolean
+    livePreview: boolean
     applied: boolean
     verification: Verification | null
     packageRecovery: boolean
@@ -34,6 +37,8 @@ export default function SetupWizard({
   }
 }) {
   const [report, setReport] = useState<ProjectReport>(initial)
+  const [enabled, setEnabled] = useState(false)
+  const [connected, setConnected] = useState(initial.livePreview)
   const [configured, setConfigured] = useState(initial.configured)
   const [verification, setVerification] = useState(initial.verification)
   const [revision, setRevision] = useState(initial.revision)
@@ -88,7 +93,10 @@ export default function SetupWizard({
     .filter(Boolean)
   const catalogs = features.length ? { features } : {}
   const error = namespaceError(features) || ruleError(rules, locales)
+  const offerPreview = !rules.length && strategy !== 'url' && supportsLivePreview(report)
+  const preview = offerPreview && enabled ? { livePreview: true as const } : {}
   const plan = {
+    ...preview,
     ...catalogs,
     ...(rules.length ? { routeRules: rules } : {}),
     sourceLocale: locales[0] ?? '',
@@ -114,7 +122,14 @@ export default function SetupWizard({
         },
         body: JSON.stringify(
           action === 'apply'
-            ? (reviewed ?? { locales, defaultLocale, strategy, ...selection, ...catalogs })
+            ? (reviewed ?? {
+                locales,
+                defaultLocale,
+                strategy,
+                ...selection,
+                ...catalogs,
+                ...preview,
+              })
             : { confirm: action === 'keep' || action === 'install' },
         ),
       })
@@ -169,6 +184,7 @@ export default function SetupWizard({
       const result = await response.json()
       setVerification(result.verification)
       setConfigured(result.configured)
+      setConnected(result.livePreview)
       if (action === 'verify') return
       if (applied) {
         setStep(0)
@@ -238,6 +254,9 @@ export default function SetupWizard({
           }}
         >
           {message && <p role="status">{message}</p>}
+          {configured && connected && (applied || step === 0) && (
+            <LivePreviewLaunch manager={report.manager} />
+          )}
           {configured && (applied || step === 0) && (
             <div className="catalog-link">
               {!applied && <strong>Already configured</strong>}
@@ -353,6 +372,23 @@ export default function SetupWizard({
               )}
               {submitted && error && <p role="alert">{error}</p>}
               {submitted && strategy === 'url' && urlError && <p role="alert">{urlError}</p>}
+              {step === 2 && offerPreview && (
+                <section className="file-preview live-option">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={enabled}
+                      disabled={busy}
+                      onChange={(event) => setEnabled(event.target.checked)}
+                    />
+                    Set up live preview
+                  </label>
+                  <p>
+                    Inspect text and preview languages on your home page during development. Studio
+                    will use port 4400 and Next.js will use port 3000.
+                  </p>
+                </section>
+              )}
               {step === 2 && (
                 <Review
                   token={initial.token}

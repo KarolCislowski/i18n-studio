@@ -50,7 +50,7 @@ export async function createTranslations(
     }
   }
   const source = replace
-    ? (await import('./source.ts')).prepareSource(root, body.location, key)
+    ? (await import('./source.ts')).prepareSource(root, body.location, key, true)
     : undefined
   const catalogs = storage.prepareMany(key, values, existing)
   const { revision } = catalogs
@@ -61,7 +61,17 @@ export async function createTranslations(
       JSON.stringify([operation, key, values, existing, body.location, revision, before, after]),
     )
     .digest('hex')
-  if (!('token' in body)) return { status: 200, data: { before, after, revision, token } }
+  if (!('token' in body))
+    return {
+      status: 200,
+      data: {
+        before,
+        after,
+        revision,
+        token,
+        ...(source?.addsTranslator ? { addsTranslator: true } : {}),
+      },
+    }
   if (body.revision !== revision) throw new RevisionConflict()
   if (body.token !== token)
     return { status: 403, data: { error: 'Invalid change preview. Review the changes again.' } }

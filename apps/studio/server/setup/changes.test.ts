@@ -1030,3 +1030,74 @@ it('resurfaces an excluded phrase when text after an expression changes', async 
   writeFileSync(file, 'const label = <p>Hello {name}, welcome back</p>')
   expect((await session.scan()).items[0]?.excluded).toBe(false)
 })
+
+function liveFixture() {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({
+      dependencies: { next: '^16', 'next-intl': '^4' },
+      devDependencies: { 'dev-i18n-studio': '^0.1.0-beta.1' },
+    }),
+  )
+  return root
+}
+it.each(['browser', 'profile'])(
+  'reviews, applies and undoes live %s inspection across restarts',
+  (strategy) => {
+    const root = liveFixture()
+    const input = { ...policy, strategy, livePreview: true, features: ['cart'] } as const
+    const session = setupChanges(root)
+    session.apply(input)
+    const read = (file: string) => readFileSync(join(root, file), 'utf8')
+    expect(read('next.config.ts')).toContain('studioRules()')
+    expect(read('i18n-studio.config.ts')).toContain('features/cart/i18n')
+    expect(read('app/layout.tsx')).toContain("process.env.NODE_ENV === 'development'")
+    expect(read('shared/i18n/request.ts')).toContain('getStudioLanguage')
+    expect(setupChanges(root).configured?.locales).toEqual(['en', 'pl'])
+    setupChanges(root).undo()
+    expect(read('app/layout.tsx')).toBe(layout)
+    expect(readdirSync(root)).not.toContain('i18n-studio.config.ts')
+  },
+)
+it('keeps preview languages in sync when adding a language and undoing', () => {
+  const root = liveFixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, livePreview: true })
+  session.keep()
+  const review = session.maintenance({ defaultLocale: 'pl', add: ['sv'] })
+  session.apply({ maintenance: review.id })
+  const config = () => readFileSync(join(root, 'i18n-studio.config.ts'), 'utf8')
+  expect(config()).toContain('"sv"')
+  setupChanges(root).undo()
+  expect(config()).not.toContain('"sv"')
+})
+it('rejects live preview without a declared package or over an existing config', () => {
+  const input = { ...policy, livePreview: true }
+  expect(() => setupChanges(fixture()).apply(input)).toThrow()
+  const root = liveFixture()
+  writeFileSync(join(root, 'i18n-studio.config.ts'), 'custom')
+  expect(() => setupChanges(root).apply(input)).toThrow()
+  expect(() => setupChanges(root).apply({ ...policy, livePreview: 'true' })).toThrow()
+  expect(readFileSync(join(root, 'i18n-studio.config.ts'), 'utf8')).toBe('custom')
+})
+
+it('preserves custom Studio settings and hides stale launch instructions', () => {
+  const root = liveFixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, livePreview: true })
+  session.keep()
+  const file = join(root, 'i18n-studio.config.ts')
+  const custom = readFileSync(file, 'utf8').replace('localhost:3000', 'localhost:3600')
+  writeFileSync(file, custom)
+  expect(session.configured?.locales).toEqual(['en', 'pl'])
+  expect(session.configured?.livePreview).toBeFalsy()
+  expect(() => session.maintenance({ defaultLocale: 'en', add: ['de'] })).toThrow()
+  expect(readFileSync(file, 'utf8')).toBe(custom)
+})
+it('prevents a maintenance update from shadowing the profile preview mode', () => {
+  const session = setupChanges(liveFixture())
+  session.apply({ ...policy, livePreview: true })
+  session.keep()
+  expect(() => session.maintenance({ defaultLocale: 'pl', add: ['profile'] })).toThrow()
+})

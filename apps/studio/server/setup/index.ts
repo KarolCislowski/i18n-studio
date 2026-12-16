@@ -34,7 +34,7 @@ export async function setupWizard(root: string, args: string[]) {
           ...session.report,
           token,
           applied: session.applied,
-          configured: !!session.configured,
+          ...session.connectionStatus,
           verification: session.verification,
           packageRecovery: session.packageRecovery,
           interrupted: session.interrupted,

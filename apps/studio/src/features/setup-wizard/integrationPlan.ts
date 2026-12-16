@@ -1,3 +1,13 @@
+import {
+  supportsLivePreview,
+  liveConfig,
+  liveOptions,
+  previewLayout,
+  previewElement,
+  previewClient,
+  previewRequest,
+  studioConfig,
+} from './livePreview'
 import { catalogFiles, catalogLoaders, type CatalogPlan } from './catalogPlan'
 import type { ProfileFunction } from '../../../server/setup/profileFunctions'
 import { profileAdapter, profileWriterAdapter } from './profileAdapter'
@@ -20,30 +30,36 @@ type IntegrationPlan = {
 }
 
 export type SetupPolicy = LanguagePolicy &
-  CatalogPlan & { profileLookup?: string; profileWriter?: string }
+  CatalogPlan & { profileLookup?: string; profileWriter?: string; livePreview?: true }
 
-export function requestSource({ locales, defaultLocale, strategy, features }: SetupPolicy) {
+export function requestSource({
+  locales,
+  defaultLocale,
+  strategy,
+  features,
+  livePreview,
+}: SetupPolicy) {
   const profile = strategy === 'profile'
   const profileImport = profile ? "import { getProfileLocale } from './getProfileLocale'\n" : ''
   const lookup = profile ? '  const profile = await getProfileLocale()\n' : ''
   const preference = profile ? "    signedIn: profile !== null,\n    profile: profile ?? '',\n" : ''
   const loaders = catalogLoaders({ locales, ...(features ? { features } : {}) })
-  return `import { cookies, headers } from 'next/headers'
+  return `${livePreview ? "import { cache } from 'react'\n" : ''}import { cookies, headers } from 'next/headers'
 import { getRequestConfig } from 'next-intl/server'
 ${profileImport}import { resolveLanguage } from './resolveLanguage'
 
-const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features }, null, 2)} as const
+const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview }, null, 2)} as const
 
 const catalogs = {
 ${loaders}
 }
 
-export default getRequestConfig(async () => {
+${livePreview ? 'async function preference() {' : 'export default getRequestConfig(async () => {'}
 ${lookup}  const { locale } = resolveLanguage(policy, {
 ${preference}    cookie: (await cookies()).get('NEXT_LOCALE')?.value ?? '',
     browser: (await headers()).get('accept-language') ?? '',
   })
-  const load = catalogs[locale as keyof typeof catalogs]
+${livePreview ? '  return locale\n}\n\n' + previewRequest : ''}  const load = catalogs[locale as keyof typeof catalogs]
   return { locale, messages: (await load()).default }
 })
 `
@@ -53,6 +69,17 @@ export function pluginSource(base: string) {
   return `import createNextIntlPlugin from 'next-intl/plugin'
 
 const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
+}
+
+export function nextConfigSource(base: string, livePreview = false) {
+  const options = livePreview ? liveOptions : '{}'
+  return (
+    (livePreview ? liveConfig : '') +
+    pluginSource(base) +
+    '\n\nexport default withNextIntl(' +
+    options +
+    ')\n'
+  )
 }
 
 function proposals(
@@ -79,7 +106,7 @@ function proposals(
       ...(configSource
         ? { action: 'Update' as const, before: configSource }
         : { action: 'Create' as const }),
-      content: (plugin + '\n\nexport default withNextIntl({})\n').replace(
+      content: nextConfigSource(base, policy.livePreview).replace(
         /\n/g,
         configSource?.includes('\r\n') ? '\r\n' : '\n',
       ),
@@ -101,14 +128,25 @@ function proposals(
       content: profileWriterAdapter(writer, policy.locales),
     })
   files.push(...catalogFiles(base, policy))
+  if (policy.livePreview)
+    files.push(
+      { path: 'i18n-studio.config.ts', action: 'Create', content: studioConfig(base, policy) },
+      { path: base + '/StudioPreview.tsx', action: 'Create', content: previewClient },
+    )
   if (layout && layoutSource) {
     const content = layoutSource
       .replace(/export default (?:async )?function/, 'export default async function')
-      .replace('return', 'const locale = await getLocale()\n  return')
+      .replace(
+        'return',
+        'const locale = await getLocale()\n  ' +
+          (policy.livePreview ? previewLayout : '') +
+          'return',
+      )
       .replace(/<html[^>]*>/, '<html lang={locale}>')
       .replace(
         /<body>(\s*)\{children\}/,
-        '<body>$1<NextIntlClientProvider>{children}</NextIntlClientProvider>',
+        '<body>$1<NextIntlClientProvider>{children}</NextIntlClientProvider>' +
+          (policy.livePreview ? previewElement : ''),
       )
     const imports =
       "import { NextIntlClientProvider } from 'next-intl'\nimport { getLocale } from 'next-intl/server'\n\n"
@@ -142,6 +180,10 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
     notes.push('Select the current profile read and save functions again.')
   if (policy.profileLookup !== undefined && (!lookup || policy.strategy !== 'profile'))
     notes.push('The selected profile function changed. Go back and choose it again.')
+  if (policy.livePreview && (!supportsLivePreview(project) || policy.locales.includes('profile')))
+    notes.push(
+      'Live preview requires a local Studio dependency, an unused Studio config path and a supported layout and Next.js config. The language code profile is reserved.',
+    )
   if (policy.strategy === 'url') notes.push('URL migration requires a separate file review.')
   if (
     project.router !== 'App Router' ||

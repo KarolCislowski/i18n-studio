@@ -227,6 +227,7 @@ export function analyzeProject(root: string) {
       'react-intl',
       '@lingui/react',
     ].filter((name) => version(name)),
+    studioDependency: !!version('dev-i18n-studio'),
     studio: file(root, 'i18n-studio.config.ts'),
     ...packageManager(root, manifest),
   }

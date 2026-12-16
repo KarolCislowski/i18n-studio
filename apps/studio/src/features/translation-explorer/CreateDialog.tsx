@@ -128,7 +128,7 @@ export function CreateDialog({
       }
       const input = { key, values, existing, ...(location && replace ? { location } : {}) }
       const plan = review ?? (await reviewChanges(input))
-      if (preview) {
+      if (preview || (!review && plan.addsTranslator)) {
         setReview(plan)
         setBusy(false)
         return
@@ -349,6 +349,12 @@ export function CreateDialog({
         {review && (
           <div className="change-preview">
             <h3>Component</h3>
+            {review.addsTranslator && (
+              <p>
+                This component needs a translator. Review the new import and translator before
+                applying.
+              </p>
+            )}
             <pre>
               <del>{review.before}</del>
               <ins>{review.after}</ins>
