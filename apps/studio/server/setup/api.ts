@@ -1,3 +1,4 @@
+import { setupBodyLimit } from '../../src/features/setup-wizard/setupRequest'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import { InstallationFailure } from './install'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -25,7 +26,7 @@ export async function setupApi(
     req.setEncoding('utf8')
     for await (const chunk of req) {
       body += chunk
-      if (body.length > 16384) {
+      if (body.length > setupBodyLimit) {
         res.writeHead(413).end()
         return
       }

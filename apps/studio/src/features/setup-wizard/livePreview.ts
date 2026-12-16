@@ -12,25 +12,40 @@ export function supportsLivePreview(project: ProjectReport) {
   )
 }
 
-export function studioConfig(
-  directory: string,
-  policy: CatalogPlan & UrlPolicy & { routeRules?: RouteRule[] },
-) {
-  const rule = policy.routeRules && matchRoute(policy.routeRules, '/')
+export const previewOrigin = 'http://localhost:3000'
+export type ViewPolicy = UrlPolicy & { routeRules?: RouteRule[]; viewPaths?: string[] }
+
+export function studioView(source: string, policy: ViewPolicy) {
+  const rule = policy.routeRules && matchRoute(policy.routeRules, source)
   const localized = rule ? rule.strategy === 'url' : !!policy.prefix
   const path = localized
-    ? publicPath('/', policy.defaultLocale, policy)
-    : mount('/', policy.basePath)
+    ? publicPath(source, policy.defaultLocale, policy)
+    : mount(source, policy.basePath)
+  const name =
+    source === '/'
+      ? 'Home'
+      : source
+          .slice(1)
+          .split('/')
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1).replaceAll('-', ' '))
+          .join(' / ')
+  return { name, path }
+}
+
+export function studioConfig(directory: string, policy: CatalogPlan & ViewPolicy) {
+  const views = (policy.viewPaths ?? ['/']).map((source) => studioView(source, policy))
+  if (new Set(views.map((view) => view.path)).size !== views.length)
+    throw Error('Duplicate Studio URLs')
   const { locales, features } = policy
   return (
     'export default ' +
     JSON.stringify(
       {
-        appOrigin: 'http://localhost:3000',
+        appOrigin: previewOrigin,
         messages: directory,
         ...(features ? { featureCatalogs: featureDirectories(directory, features) } : {}),
         languages: Object.fromEntries(locales.map((code) => [code, code])),
-        views: [{ name: 'Home', path }],
+        views,
         groups: {},
       },
       null,

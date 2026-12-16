@@ -74,6 +74,8 @@ Direct replacement requests a signed plan and applies it in one interaction. Opt
 
 ### Preview connection
 
+The wizard shares one App Router inventory between the migration review and Studio view selection. It resolves parameter examples into logical paths before applying each page’s language rule and base path. The server validates the selected paths against the current inventory before writing. Generated policies retain the logical paths in `viewPaths` so maintenance can rebuild localized URLs without scanning the migrated directory tree. Older policies without this field retain their original Home view.
+
 Generated integrations enable inspection only in development when the CLI supplies the Studio origin. A prefixed layout validates the route locale before applying the preview override. Its request module resolves the same override for Server Components. Mixed integrations resolve the current visit first and use its language as the preview fallback. The route proxy, switcher and persistence logic continue to use the original visit. Changing the preview invalidates the wizard file review. Recovery checks the generated layout and configuration against the appropriate templates.
 
 Studio embeds the application in an iframe by default. The bridge reports marked keys on mount, DOM updates and resize. Choosing a key in Studio scrolls its first visible match into view and activates inspection. Both directions check the expected origin and window reference.

@@ -1,3 +1,4 @@
+import type { RouteScan } from './useRouteInventory'
 import UrlMigration from './UrlMigration'
 import type { RouteRule } from './routeRules'
 import { dependencyPlan } from './dependencyPlan'
@@ -13,6 +14,7 @@ import { Download } from 'lucide-react'
 
 type Plan = SetupPolicy & { sourceLocale: string; routeRules?: RouteRule[] }
 export default function Review({
+  scan,
   plan,
   onMigration,
   token,
@@ -22,6 +24,7 @@ export default function Review({
   onRefresh,
   onInstall,
 }: {
+  scan: RouteScan
   token: string
   revision: string
   plan: Plan
@@ -67,7 +70,7 @@ export default function Review({
         <>
           {plan.routeRules ? (
             <UrlMigration
-              key={String(plan.livePreview)}
+              key={revision + JSON.stringify(plan.viewPaths)}
               policy={plan}
               token={token}
               revision={revision}
@@ -76,6 +79,7 @@ export default function Review({
             />
           ) : (
             <RoutePreview
+              scan={scan}
               policy={plan}
               token={token}
               revision={revision}

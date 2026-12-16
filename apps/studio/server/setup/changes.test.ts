@@ -1314,3 +1314,73 @@ it.each([
     expect(setupChanges(root).configured?.livePreview).toBe(true)
   },
 )
+
+it('generates only reviewed page views and preserves them through maintenance', () => {
+  const root = liveFixture()
+  for (const path of ['(public)/about', 'projects/[id]', 'docs/[...slug]', 'blog/[[...parts]]']) {
+    mkdirSync(join(root, 'app', path), { recursive: true })
+    writeFileSync(join(root, 'app', path, 'page.tsx'), pageSource)
+  }
+  const session = setupChanges(root)
+  const viewPaths = ['/about', '/projects/42', '/docs/intro/examples', '/blog']
+  session.apply({ ...policy, livePreview: true, viewPaths })
+  const views = () =>
+    JSON.parse(
+      readFileSync(join(root, 'i18n-studio.config.ts'), 'utf8').slice('export default '.length),
+    ).views
+  expect(views().map((view: { path: string }) => view.path)).toEqual(viewPaths)
+  session.keep()
+  const current = setupChanges(root)
+  current.apply({ maintenance: current.maintenance({ add: ['sv'], defaultLocale: 'en' }).id })
+  expect(setupChanges(root).configured?.livePreview).toBe(true)
+  setupChanges(root).undo()
+  expect(views().map((view: { path: string }) => view.path)).toEqual(viewPaths)
+})
+
+it('rejects invented, stale, duplicate and unsafe view paths before writing', () => {
+  const root = liveFixture()
+  mkdirSync(join(root, 'app/[id]'))
+  writeFileSync(join(root, 'app/[id]/page.tsx'), pageSource)
+  const session = setupChanges(root)
+  for (const viewPaths of [
+    [],
+    ['/ok', '/ok'],
+    ['//host'],
+    ['/..'],
+    ['/%2e'],
+    ['/42?x'],
+    ['/[id]'],
+    ['/a/b'],
+    ['/'],
+  ]) {
+    expect(() => session.apply({ ...policy, livePreview: true, viewPaths })).toThrow()
+  }
+  expect(() => session.apply({ ...policy, viewPaths: ['/42'] })).toThrow()
+  rmSync(join(root, 'app/[id]/page.tsx'))
+  expect(() => session.apply({ ...policy, livePreview: true, viewPaths: ['/42'] })).toThrow()
+  expect(readdirSync(root)).not.toContain('i18n-studio.config.ts')
+})
+
+it('localizes each reviewed view using its own route rule and tracks a changed default', () => {
+  const root = liveFixture()
+  mkdirSync(join(root, 'app/projects/[id]'), { recursive: true })
+  writeFileSync(join(root, 'app/page.tsx'), pageSource)
+  writeFileSync(join(root, 'app/projects/[id]/page.tsx'), pageSource)
+  const session = setupChanges(root)
+  const review = session.migration({
+    ...mixed,
+    livePreview: true,
+    viewPaths: ['/', '/projects/42'],
+  })
+  expect(review.id).toBeTruthy()
+  session.apply({ migration: review.id })
+  const config = () => readFileSync(join(root, 'i18n-studio.config.ts'), 'utf8')
+  expect(config()).toContain('"path": "/"')
+  expect(config()).toContain('"path": "/pl/projects/42"')
+  session.keep()
+  const current = setupChanges(root)
+  current.apply({ maintenance: current.maintenance({ add: [], defaultLocale: 'en' }).id })
+  expect(config()).toContain('"path": "/en/projects/42"')
+  setupChanges(root).undo()
+  expect(config()).toContain('"path": "/pl/projects/42"')
+})

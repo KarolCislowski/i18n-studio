@@ -1,3 +1,4 @@
+export const setupBodyLimit = 16384
 type Action =
   'exclude-copy' | 'existing' | 'connect' | 'maintenance' | 'scan' | 'review-copy' | 'apply-copy'
 export type Session = { token: string; revision: string }

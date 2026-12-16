@@ -1,3 +1,4 @@
+import { verifyViewPages } from '../../src/features/setup-wizard/viewRoutes'
 import { catalogFiles } from '../../src/features/setup-wizard/catalogPlan'
 import { usesProfile } from '../../src/features/setup-wizard/routeRules'
 import { validatedRules, type MixedPolicy } from './mixedPolicy'
@@ -47,10 +48,11 @@ export function prefixPolicy(raw: unknown): PrefixSetup {
       'Domain routing and translated segments require manual integration. Use the downloaded route plan.',
     )
   if (input.prefix !== 'always' && input.prefix !== 'as-needed') throw Error('Invalid prefix')
-  const { locales, defaultLocale } = validatedPolicy({
+  const { locales, defaultLocale, viewPaths } = validatedPolicy({
     locales: input.locales,
     defaultLocale: input.defaultLocale,
     strategy: 'browser',
+    ...('viewPaths' in input ? { viewPaths: input.viewPaths } : {}),
     ...('livePreview' in input ? { livePreview: input.livePreview } : {}),
   })
   const { options, error } = urlPlan(
@@ -66,6 +68,7 @@ export function prefixPolicy(raw: unknown): PrefixSetup {
   const policy = {
     strategy: 'url',
     ...(input.livePreview === true ? { livePreview: true as const } : {}),
+    ...(viewPaths ? { viewPaths } : {}),
     ...featureSettings(input.features),
     locales,
     defaultLocale,
@@ -159,6 +162,7 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
       'Automatic migration requires Next.js 16 App Router, next-intl 4 in dependencies, a plain TypeScript layout and an empty or absent next.config.ts.',
     )
   const inventory = scanRoutes(root)
+  if (policy.viewPaths) verifyViewPages(inventory, policy.viewPaths)
   const app = inventory.app
   if (!app || inventory.routingFiles?.length)
     manual('Keep existing proxy or middleware rules. Integrate language routing manually.')

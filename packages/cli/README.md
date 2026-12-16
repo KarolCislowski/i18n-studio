@@ -219,7 +219,7 @@ The wizard moves supported `page.tsx` files under `[locale]`, replaces the root 
 
 Use the downloaded plan for language domains, translated segments, existing proxy rules, custom layouts and conflicting routes. Relative imports, metadata exports, unusual permissions and large files can also require manual migration. File checks cannot resolve every dependency. After keeping changes, [connect navigation and metadata](#connect-navigation-and-metadata) in your pages. Update the proxy’s page and public asset lists as the app grows.
 
-Run a production build and test with `next start`. On Next.js 16.5.1, explicitly binding the server with `-H 127.0.0.1` can cause repeated rewrites with a base path. Use the default binding or `next start -H localhost`. For a local IPv4-only test with the new generated configuration, set `I18N_LOCAL_IPV4=1` for both `next build` and `next start -H 127.0.0.1`. This opts out of proxy URL normalization. Leave it unset for deployments.
+Run a production build and test with `next start`. On Next.js 16.5.1, explicitly binding the server with `-H 127.0.0.1` can cause repeated rewrites with a base path. Use the default binding or `next start -H localhost`. For a local IPv4-only test with the new generated configuration, set `I18N_LOCAL_IPV4=1` for `next dev -H 127.0.0.1` or for both `next build` and `next start -H 127.0.0.1`. This opts out of proxy URL normalization. Leave it unset for deployments.
 
 Local recovery history includes complete copies of moved pages under `~/.i18n-studio/recovery/`. Reopen `init` in the same project to undo or keep changes. Editing any affected file blocks undo. Keep the migration before editing catalogs in Studio.
 
@@ -293,13 +293,26 @@ For a Next.js 16 App Router app with TypeScript, choose **Browser preference** o
 
 In a fresh Next.js 16 TypeScript App Router app, declare `dev-i18n-studio` locally and choose **Browser preference**, **User profile** or **URL prefix**. Supported page and section rules can also use live preview. With a supported simple root layout, an empty or absent Next.js configuration and no existing Studio configuration, select **Set up live preview** on the review screen. Leave it unchecked for the standard translation setup. Domain routing, translated path segments and custom integrations still require manual setup.
 
+Under **Studio views**, check the selected pages and their full preview URLs. The wizard discovers pages in `app` or `src/app`, removes route group names and selects static pages automatically. It skips route handlers, private directories, parallel slots and intercepted routes. Home appears only when a page resolves to the root URL.
+
+| App Router page              | Example input | Application path    |
+| ---------------------------- | ------------- | ------------------- |
+| `(marketing)/about/page.tsx` | None          | `/about`            |
+| `projects/[id]/page.tsx`     | `42`          | `/projects/42`      |
+| `docs/[...slug]/page.tsx`    | `guide/start` | `/docs/guide/start` |
+| `blog/[[...parts]]/page.tsx` | Leave empty   | `/blog`             |
+
+Enter one example per parameter to include a dynamic page. Use letters, numbers, dots, underscores, hyphens or tildes within each segment. Use slashes only for catch-all values. Choose examples that exist in your development data. The wizard checks route patterns without requesting records or signing in. Examples are written to generated files and the downloaded plan. Keep sensitive data out of these fields.
+
+Use **Clear selection** to start with a small subset or **Select ready pages** to include every complete example. Uncheck pages to remove duplicates or reduce the request size. Live preview needs at least one unique URL. After adding or removing a page, choose **Find pages again**. Changes to selected paths require a fresh migration review.
+
 Review the generated `i18n-studio.config.ts`, Turbopack rules, request module, layout and `StudioPreview.tsx` before applying. Studio reads the shared and feature catalogs and uses the selected language codes as labels. Only the development preview loads all languages for inspection. The preview override leaves the saved profile preference unchanged.
 
 1. Choose **Apply changes** for a simple setup. For prefix migrations or route rules, review the generated files and confirm the migration first. Copy the launch command shown for your package manager and run it from the app directory in a second terminal. With Yarn, run `yarn dev-i18n-studio dev -- next dev --hostname localhost --port 3000`.
-2. Once both servers are ready, choose **Open live preview** at http://localhost:4400. Select **Home** to inspect the root page. Studio respects the base path and the language rule for that page. For example, with `/store` and English as the default, Home opens `/store/en` with mandatory prefixes or `/store` with optional default prefixes. **Open in Studio** still opens the catalog editor without a running app.
+2. Once both servers are ready, choose **Open live preview** at http://localhost:4400. Open any selected view. Studio respects the base path and each page’s language rule. For example, with `/store` and English as the default, Home opens `/store/en` with mandatory prefixes or `/store` with optional default prefixes. **Open in Studio** still opens the catalog editor without a running app.
 3. Choose **Keep changes** before saving translations or customizing files. Add other views with concrete example URLs in `i18n-studio.config.ts`. Restart the development command after editing the config. If you change ports, keep the app origin and Next.js command in sync.
 
-Changing the Studio preview language keeps the current URL and the saved language. Return to the app language to see the result of the route rules. Changing the default language in setup also updates Home if its generated URL changes.
+Changing the Studio preview language keeps the current URL and the saved language. Return to the app language to see the result of the route rules. Changing the default language in setup updates affected view URLs in an unchanged generated Studio configuration.
 
 The wizard leaves package scripts unchanged. Adding a language through setup maintenance also updates an unchanged generated Studio configuration. If you customize the configuration, manage new languages manually. Keep Studio installed during builds because the Next.js config imports its rules.
 

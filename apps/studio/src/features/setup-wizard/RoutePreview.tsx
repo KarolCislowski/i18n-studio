@@ -1,5 +1,6 @@
 import UrlMigration from './UrlMigration'
-import { useEffect, useMemo, useState } from 'react'
+import type { RouteScan } from './useRouteInventory'
+import { useMemo, useState } from 'react'
 import { ArrowRight, FileDown, RefreshCw } from 'lucide-react'
 import type { RouteInventory } from '../../../server/setup/routes'
 import type { SetupPolicy } from './integrationPlan'
@@ -15,48 +16,21 @@ const pageSize = 20
 const labels = { prefix: 'Add prefix', review: 'Needs review', keep: 'Keep URL' }
 
 export default function RoutePreview({
+  scan,
   policy,
   token,
   revision,
   busy,
   onMigration,
 }: {
+  scan: RouteScan
   policy: SetupPolicy & UrlOptions
   token: string
   revision: string
   busy: boolean
   onMigration: (id: string) => void
 }) {
-  const [inventory, setInventory] = useState<RouteInventory>()
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    async function scan() {
-      setInventory(undefined)
-      setError('')
-      try {
-        const response = await fetch('/api/setup/routes', {
-          method: 'POST',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Studio-Session': token,
-            'X-Studio-Revision': revision,
-          },
-          body: '{}',
-        })
-        if (!response.ok) throw Error()
-        const result = await response.json()
-        if (!controller.signal.aborted) setInventory(result)
-      } catch {
-        if (!controller.signal.aborted)
-          setError('Could not scan routes. Check the CLI and reload the wizard.')
-      }
-    }
-    void scan()
-    return () => controller.abort()
-  }, [token, revision, attempt])
+  const { inventory, error, rescan } = scan
   return (
     <section className="file-preview route-preview">
       <h2>URL migration preview</h2>
@@ -72,14 +46,14 @@ export default function RoutePreview({
       {!inventory && !error && <p role="status">Scanning App Router routes…</p>}
       {inventory && <RouteList inventory={inventory} policy={policy} />}
       {(inventory || error) && (
-        <button type="button" onClick={() => setAttempt(attempt + 1)}>
+        <button type="button" onClick={rescan}>
           <RefreshCw />
           Scan routes again
         </button>
       )}
       {inventory?.app && (
         <UrlMigration
-          key={revision + String(policy.livePreview)}
+          key={revision + JSON.stringify(policy.viewPaths)}
           policy={policy}
           token={token}
           revision={revision}

@@ -987,6 +987,10 @@ test('offers opt-in live inspection, shows the launch command and preserves undo
       devDependencies: { 'dev-i18n-studio': '^0.1.0-beta.1' },
     }),
   )
+  for (const path of ['(public)/about', 'projects/[id]', 'docs/[...slug]', '@dialog/ignored']) {
+    mkdirSync(join(cwd, 'app', path), { recursive: true })
+    writeFileSync(join(cwd, 'app', path, 'page.tsx'), 'export default function Page(){return null}')
+  }
   const child = spawn(
     process.execPath,
     [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
@@ -1002,6 +1006,21 @@ test('offers opt-in live inspection, shows the launch command and preserves undo
     const toggle = page.getByRole('checkbox', { name: 'Set up live preview' })
     await expect(toggle).not.toBeChecked()
     await toggle.check({ timeout: 3000 })
+    const views = page.getByRole('region', { name: 'Studio views' })
+    await expect(views.getByText('/about', { exact: true }).first()).toBeVisible()
+    await expect(views).not.toContainText('ignored')
+    await views.getByRole('button', { name: 'Clear selection' }).click()
+    await expect(page.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
+    await views.getByRole('button', { name: 'Select ready pages' }).click()
+    await expect(views.getByLabel('Include /about')).toBeChecked()
+    await views.getByLabel('Example id for /projects/[id]').fill('a'.repeat(16384))
+    await expect(views.getByRole('alert')).toContainText('Select fewer views')
+    await views.getByLabel('Example id for /projects/[id]').fill('../bad')
+    await expect(page.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
+    await views.getByLabel('Example id for /projects/[id]').fill('42')
+    await views.getByLabel('Example slug for /docs/[...slug]').fill('guide/start')
+    await expect(views).toContainText('http://localhost:3000/projects/42')
+    await views.getByLabel('Include /about').uncheck()
     await expect(page.getByText('i18n-studio.config.ts', { exact: true })).toBeVisible()
     await click('Apply changes')
     const command = page.getByText(
@@ -1009,6 +1028,13 @@ test('offers opt-in live inspection, shows the launch command and preserves undo
       { exact: true },
     )
     await expect(command).toBeVisible()
+    const config = JSON.parse(
+      readFileSync(join(cwd, 'i18n-studio.config.ts'), 'utf8').slice('export default '.length),
+    )
+    expect(config.views).toEqual([
+      { name: 'Docs / Guide / Start', path: '/docs/guide/start' },
+      { name: 'Projects / 42', path: '/projects/42' },
+    ])
     await page.reload()
     await expect(command).toBeVisible()
     await click('Undo changes')

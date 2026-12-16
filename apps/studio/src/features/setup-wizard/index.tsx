@@ -1,3 +1,5 @@
+import { useRouteInventory } from './useRouteInventory'
+import { ViewSelection, useViewSelection } from './ViewSelection'
 import LivePreviewLaunch from './LivePreviewLaunch'
 import { supportsLivePreview } from './livePreview'
 import ExistingSetup from './ExistingSetup'
@@ -96,18 +98,25 @@ export default function SetupWizard({
   const offerPreview =
     (strategy !== 'url' || (url.prefix !== 'domain' && !url.segments.length)) &&
     supportsLivePreview(report)
-  const preview = offerPreview && enabled ? { livePreview: true as const } : {}
-  const plan = {
-    ...preview,
+  const live = offerPreview && enabled
+  const scan = useRouteInventory(
+    initial.token,
+    revision,
+    step === 2 && !applied && (live || (strategy === 'url' && !rules.length)),
+  )
+  const settings = {
     ...catalogs,
     ...(rules.length ? { routeRules: rules } : {}),
-    sourceLocale: locales[0] ?? '',
     defaultLocale,
     locales,
     strategy,
     ...selection,
     ...(strategy === 'url' ? options : {}),
   }
+  const views = useViewSelection(scan.inventory, settings)
+  const blocked = live && (!scan.inventory || !!views.error)
+  const preview = live && !blocked ? { livePreview: true as const, viewPaths: views.paths } : {}
+  const plan = { ...settings, ...preview, sourceLocale: locales[0] ?? '' }
   async function change(
     action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
     reviewed?: { migration: string } | { maintenance: string },
@@ -386,13 +395,15 @@ export default function SetupWizard({
                     Set up live preview
                   </label>
                   <p>
-                    Inspect text and preview languages on your home page during development. Studio
+                    Inspect text and preview languages on selected pages during development. Studio
                     will use port 4400 and Next.js will use port 3000.
                   </p>
+                  {enabled && <ViewSelection scan={scan} selection={views} busy={busy} />}
                 </section>
               )}
-              {step === 2 && (
+              {step === 2 && !blocked && (
                 <Review
+                  scan={scan}
                   token={initial.token}
                   revision={revision}
                   report={report}
@@ -435,7 +446,7 @@ export default function SetupWizard({
                     <button
                       className="primary"
                       type="button"
-                      disabled={busy}
+                      disabled={busy || blocked}
                       onClick={() => change('apply')}
                     >
                       Apply changes

@@ -12,6 +12,7 @@ import type { PrefixPolicy } from '../../src/features/setup-wizard/resolveLangua
 export type PrefixSetup = {
   strategy: 'url'
   livePreview?: true
+  viewPaths?: string[]
   locales: string[]
   defaultLocale: string
   prefix: Exclude<PrefixPolicy, 'domain'>

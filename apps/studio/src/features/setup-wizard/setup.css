@@ -817,3 +817,68 @@ button:disabled {
   overflow-wrap: anywhere;
   margin-bottom: 12px;
 }
+.view-selection h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 0;
+}
+.view-selection h3 span {
+  font-size: 13px;
+  color: var(--purple);
+}
+.view-list {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: auto;
+  max-height: 26rem;
+}
+.view-row {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.view-row + .view-row {
+  border-top: 1px solid var(--line);
+}
+.view-row input[type='checkbox'] {
+  margin: 0;
+  flex-shrink: 0;
+}
+.view-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin: 8px 0 0 28px;
+}
+.view-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  font-size: 13px;
+}
+.view-fields input {
+  width: 100%;
+  min-width: 0;
+}
+.view-address {
+  display: grid;
+  margin: 6px 0 0 28px;
+  color: var(--purple);
+  font-size: 13px;
+}
+.view-address code {
+  font-size: 12px;
+}
+
+.view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.view-actions button {
+  margin: 0;
+  font-size: 13px;
+}

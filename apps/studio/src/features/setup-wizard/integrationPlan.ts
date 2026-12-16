@@ -30,7 +30,12 @@ type IntegrationPlan = {
 }
 
 export type SetupPolicy = LanguagePolicy &
-  CatalogPlan & { profileLookup?: string; profileWriter?: string; livePreview?: true }
+  CatalogPlan & {
+    profileLookup?: string
+    profileWriter?: string
+    livePreview?: true
+    viewPaths?: string[]
+  }
 
 export function requestSource({
   locales,
@@ -38,6 +43,7 @@ export function requestSource({
   strategy,
   features,
   livePreview,
+  viewPaths,
 }: SetupPolicy) {
   const profile = strategy === 'profile'
   const profileImport = profile ? "import { getProfileLocale } from './getProfileLocale'\n" : ''
@@ -48,7 +54,7 @@ export function requestSource({
 import { getRequestConfig } from 'next-intl/server'
 ${profileImport}import { resolveLanguage } from './resolveLanguage'
 
-const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview }, null, 2)} as const
+const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview, viewPaths }, null, 2)} as const
 
 const catalogs = {
 ${loaders}

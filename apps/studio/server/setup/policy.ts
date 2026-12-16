@@ -1,3 +1,4 @@
+import { validRoutePath } from '../../src/features/setup-wizard/routeRules'
 import { namespaceError } from '../../src/features/setup-wizard/catalogPlan'
 
 export function featureSettings(features: unknown) {
@@ -26,6 +27,7 @@ export function validatedPolicy(input: unknown) {
           'profileWriter',
           'features',
           'livePreview',
+          'viewPaths',
         ].includes(key),
     ) ||
     ('livePreview' in input && input.livePreview !== true) ||
@@ -37,6 +39,16 @@ export function validatedPolicy(input: unknown) {
     !Array.isArray(input.locales)
   )
     throw Error('Invalid policy')
+  const viewPaths = 'viewPaths' in input ? input.viewPaths : undefined
+  if (
+    viewPaths !== undefined &&
+    (!('livePreview' in input) ||
+      !Array.isArray(viewPaths) ||
+      !viewPaths.length ||
+      new Set(viewPaths).size !== viewPaths.length ||
+      !viewPaths.every((path) => typeof path === 'string' && validRoutePath(path)))
+  )
+    throw Error('Invalid Studio views')
   const profileLookup = 'profileLookup' in input ? input.profileLookup : undefined
   if (
     profileLookup !== undefined &&
@@ -66,6 +78,7 @@ export function validatedPolicy(input: unknown) {
     ...(profileLookup !== undefined ? { profileLookup } : {}),
     ...(profileWriter !== undefined ? { profileWriter } : {}),
     ...('livePreview' in input ? { livePreview: true as const } : {}),
+    ...(viewPaths ? { viewPaths: viewPaths as string[] } : {}),
     ...featureSettings('features' in input ? input.features : undefined),
     strategy: input.strategy,
     locales,

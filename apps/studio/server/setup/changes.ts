@@ -1,6 +1,7 @@
 import { installationInfo, maintenancePlan } from './maintenance'
 import { existingCatalogs, currentSelection, type CatalogSelection } from './existing'
 import { prepareMigration, migrationReason, type MigrationReview } from './urlMigration'
+import { verifyViewPages } from '../../src/features/setup-wizard/viewRoutes'
 import { scanRoutes } from './routes'
 import { verifyIntegration } from './verification'
 import { runPackageTool } from './packageTool'
@@ -249,7 +250,9 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         migration = undefined
         return applyFiles(plan.changes, plan.dirs)
       }
-      const { files } = integrationPlan(report, validatedPolicy(input))
+      const policy = validatedPolicy(input)
+      if (policy.viewPaths) verifyViewPages(scanRoutes(root), policy.viewPaths)
+      const { files } = integrationPlan(report, policy)
       if (!canApply(report, files)) throw Error('Manual setup required')
       const changes = files.map((file) => ({
         path: file.path,

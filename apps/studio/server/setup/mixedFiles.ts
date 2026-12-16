@@ -37,7 +37,7 @@ export function policySource(policy: MixedPolicy) {
   return `import type { LanguagePolicy } from './resolveLanguage'
 import type { RouteRule } from './routeRules'
 
-export const policy: LanguagePolicy & {routeRules: RouteRule[];${policy.livePreview ? ' livePreview: true;' : ''}${policy.features ? ' features: string[];' : ''} basePath?: string; siteDomain?: string; profileLookup?: string; profileWriter?: string} = ${JSON.stringify(policy, null, 2)}
+export const policy: LanguagePolicy & {routeRules: RouteRule[];${policy.livePreview ? ' livePreview: true; viewPaths?: string[];' : ''}${policy.features ? ' features: string[];' : ''} basePath?: string; siteDomain?: string; profileLookup?: string; profileWriter?: string} = ${JSON.stringify(policy, null, 2)}
 `
 }
 

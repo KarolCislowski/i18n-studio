@@ -89,6 +89,11 @@ async function migrate(cwd: string, page: Page, prefix: string, live: boolean) {
       await page.getByLabel('I reviewed the file moves').check()
       await page.getByLabel('Set up live preview').check()
       await expect(page.getByRole('button', { name: 'Apply URL migration' })).toHaveCount(0)
+      const views = page.getByRole('region', { name: 'Studio views' })
+      await views.getByLabel('Example id for /products/[id]').fill('42')
+      await expect(views).toContainText(
+        prefix === 'always' ? '/store/en/products/42' : '/store/products/42',
+      )
     }
     await page.getByRole('button', { name: 'Review file migration', exact: true }).click()
     await page.getByLabel('I reviewed the file moves').check()
@@ -146,7 +151,7 @@ export default async function Page({params}:Props){
 async function verifyPreview(cwd: string, page: Page, prefix: string, env: NodeJS.ProcessEnv) {
   const server = spawn(process.execPath, [next, 'dev', '--webpack', '-H', '127.0.0.1', '-p', '0'], {
     cwd,
-    env: { ...env, I18N_STUDIO_ORIGIN: 'http://localhost:4400' },
+    env: { ...env, I18N_LOCAL_IPV4: '1', I18N_STUDIO_ORIGIN: 'http://localhost:4400' },
   })
   const exit = once(server, 'exit')
   try {
@@ -164,7 +169,13 @@ async function verifyPreview(cwd: string, page: Page, prefix: string, env: NodeJ
         .addCookies(
           ['session', 'profile', 'NEXT_LOCALE'].map((name) => ({ name, value: 'en', url: origin })),
         )
-    const url = origin + (mixed ? '/app' : prefix === 'always' ? '/store/en' : '/store')
+    const config = JSON.parse(
+      readFileSync(join(cwd, 'i18n-studio.config.ts'), 'utf8').slice('export default '.length),
+    )
+    const views: { path: string; name: string }[] = config.views
+    const base = mixed ? '/app' : prefix === 'always' ? '/store/en' : '/store'
+    expect(views.map((view) => view.path)).toContain(base)
+    const url = origin + base
     const setMode = async (value: string) =>
       page.context().addCookies([{ name: 'i18n-studio-locale', value, url: origin }])
     await setMode('pl')
@@ -176,6 +187,12 @@ async function verifyPreview(cwd: string, page: Page, prefix: string, env: NodeJ
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.locator('h1')).toHaveText(mixed ? 'Cart' : 'Shop')
+    const product = views.find((view) => view.name === 'Products / 42')
+    if (!product) throw Error('Missing product view')
+    const productUrl = origin + product.path
+    await page.goto(productUrl)
+    await expect(page).toHaveURL(productUrl)
+    await expect(page.locator('h1')).toHaveText(mixed ? 'Shop' : 'Shop 42')
     if (mixed) {
       const cookies = await page.context().cookies(origin)
       for (const name of ['profile', 'NEXT_LOCALE'])
@@ -371,6 +388,7 @@ test('applies mixed rules and persists only explicit choices in production', asy
       await page.getByLabel('Fixed language 4').selectOption('sv')
       await button('Review plan').click()
       await page.getByLabel('Set up live preview').check()
+      await page.getByLabel('Example id for /products/[id]').fill('42')
       await expect(button('Review route integration')).toBeVisible()
       await button('Review route integration').click()
       await expect(button('Apply route rules')).toBeDisabled()
@@ -392,6 +410,9 @@ test('applies mixed rules and persists only explicit choices in production', asy
       await button('Apply setup updates').click()
       await expect(button('Keep changes')).toBeVisible()
       expect(readFileSync(lost, 'utf8')).toBe('{}\n')
+      expect(readFileSync(join(cwd, 'i18n-studio.config.ts'), 'utf8')).toContain(
+        '"/pl/products/42"',
+      )
       await button('Keep changes').click()
       await button('Forget undo history').click()
       await page.getByRole('link', { name: 'Open in Studio' }).click()
