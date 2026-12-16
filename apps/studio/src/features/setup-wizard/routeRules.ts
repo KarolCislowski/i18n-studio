@@ -1,8 +1,11 @@
+import type { Source } from './routePreferences'
 import { validBasePath } from './urlPath'
 import type { Strategy } from './resolveLanguage'
 
 export type RouteRule = { path: string; scope: 'exact' | 'section' } & (
-  { strategy: Strategy } | { strategy: 'fixed'; locale: string }
+  | { strategy: Strategy }
+  | { strategy: 'fixed'; locale: string }
+  | { strategy: 'priority'; sources: Source[] }
 )
 
 export function validRoutePath(path: string) {
@@ -38,6 +41,23 @@ export function ruleError(rules: readonly RouteRule[], locales: readonly string[
     if (seen.has(key))
       return 'Duplicate rule for ' + rule.path + '. Change the scope or remove one rule.'
     seen.add(key)
+    if (rule.strategy === 'priority') {
+      const { sources } = rule
+      if (!sources.length) return 'Add a language source for rule ' + (index + 1) + '.'
+      if (
+        sources.some(
+          (source) =>
+            source.startsWith('custom:') && !/^custom:[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(source),
+        )
+      )
+        return (
+          'Name each custom source in rule ' +
+          (index + 1) +
+          '. Start with a letter and use up to 64 letters, numbers, underscores or hyphens.'
+        )
+      if (new Set(sources).size !== sources.length)
+        return 'Remove duplicate sources in rule ' + (index + 1) + '.'
+    }
     if (rule.strategy === 'fixed' && !locales.includes(rule.locale))
       return 'Select a supported language for rule ' + (index + 1) + '.'
   }

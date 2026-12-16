@@ -79,7 +79,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Apply reviewed prefix routing and proxy changes with recovery for simple App Router projects.
 - [x] Verify production navigation, language switching, static generation and metadata for both prefix policies.
 - [x] Edit, simulate and export page and section language rules.
-- [ ] Add starter presets, tenant preferences, custom sources and priority controls.
+- [x] Add starter presets and simulate tenant preferences, custom sources and explicit priority.
 - [ ] Resolve persistence conflicts and support an optional language switcher.
 - [ ] Integrate per-route language policies into generated projects and verify production behavior.
 

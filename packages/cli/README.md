@@ -32,6 +32,25 @@ A page-only match wins. Otherwise the most specific matching section wins, regar
 
 On **Review**, choose a rule or enter a concrete **Visit path** such as `/products/42`. The simulator shows the matched rule, language and resulting address. **Download plan** includes the rules in `routeRules` and omits the simulated visitor. Plans with rules require manual integration. The wizard hides file changes and URL migration until you remove all rules.
 
+### Start with a preset
+
+Open **Languages → Route rules** and choose a **Starter preset**. Review the proposed paths and choose **Add suggested rules**. The wizard skips paths you already configured, even if their scope differs. It keeps the main strategy and lets you edit or remove each suggestion.
+
+| Preset       | Suggested rules                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Website      | Use browser preference on the home page and localized URLs under `/blog`.                                                     |
+| Store        | Localize product URLs under `/products` and use the profile strategy under `/checkout` and `/account`.                        |
+| Business app | Use browser preference on `/login` and the profile strategy under `/dashboard` and `/admin`.                                  |
+| SaaS         | Use browser preference on `/login`. Under `/app`, try the organization, profile, remembered choice and browser in that order. |
+
+### Choose language sources in order
+
+Select **Source priority** as a rule's strategy. Use the arrows to reorder sources. Remove a source to ignore it for that rule. **Add source** starts with a custom value. Enter a short name such as `region` or choose a built-in source. Use a unique name starting with a letter, followed by letters, digits, underscores or hyphens, up to 64 ASCII characters. Names appear in the downloaded plan. Keep credentials and code out of these fields.
+
+The first supported value wins. **Organization language** represents the current tenant's preference, including for guests when available. **User profile** is skipped for guests. Missing or unsupported values are skipped. The default language always comes last.
+
+For example, try the SaaS preset on `/app/orders`. Set the organization language to Swedish and the signed-in profile to Polish. Swedish wins. Clear the organization language to use Polish, or move the profile above the organization to let signed-in users override it. The simulator uses sample values only. Connecting real tenant and custom sources requires manual integration.
+
 ### Preview localized addresses
 
 Choose **URL prefix or domain** and select a **Prefix policy**. With Polish as the default and English also enabled, the same page has these public addresses.

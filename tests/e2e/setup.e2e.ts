@@ -708,3 +708,76 @@ test('simulates route rules, exports only settings and prevents partial writes',
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('merges starter rules and simulates a custom priority list without exporting visitor data', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-starter-'))
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ name: 'sample', dependencies: { next: '^16' } }),
+  )
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(child, 'exit')
+  try {
+    await page.setViewportSize({ width: 375, height: 812 })
+    const [data] = await once(child.stdout, 'data')
+    await page.goto(String(data).trim().split(' ').at(-1) ?? '')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Continue').click()
+    await page.getByLabel('Additional languages').fill('pl, sv')
+    await page.getByText('Route rules', { exact: true }).click()
+    await expect(page.getByLabel('Starter preset')).toBeVisible()
+    await button('Add rule').click()
+    await page.getByLabel('Path 1').fill('/login')
+    await page.getByLabel('Strategy 1').selectOption('fixed')
+    await page.getByLabel('Starter preset').selectOption('SaaS')
+    await button('Add suggested rules').click()
+    await expect(button('Add suggested rules')).toBeDisabled()
+    await expect(page.getByLabel('Strategy 1')).toHaveValue('fixed')
+    await expect(page.getByLabel('Path 2')).toHaveValue('/app')
+    const rule = page.getByRole('group', { name: 'Rule 2', exact: true })
+    await rule.getByRole('button', { name: 'Add source' }).click()
+    await rule.getByLabel('Custom source name').fill('region')
+    await rule.getByRole('button', { name: 'Move up' }).last().click()
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(375)
+    await button('Review plan').click()
+    await page.getByLabel('Visit path').fill('/app/42')
+    await expect(page.getByLabel('Priority order')).toHaveText(
+      'Organization language → User profile → Remembered language → region → Browser languages → Default language',
+    )
+    await page.getByLabel('Organization language').selectOption('sv')
+    await page.getByLabel('Signed in').check()
+    await page.getByLabel('Profile language').selectOption('pl')
+    const result = page.getByLabel('Selected language')
+    await expect(result).toContainText('Swedish')
+    await page.getByLabel('Organization language').selectOption('')
+    await expect(result).toContainText('Polish')
+    await page.getByLabel('Signed in').uncheck()
+    await page.getByLabel('Custom language from region').selectOption('sv')
+    await page.getByLabel('Browser languages').fill('pl-PL')
+    await expect(result).toContainText('Swedish')
+    await expect(result).toContainText('region')
+    const download = page.waitForEvent('download')
+    await button('Download plan').click()
+    const plan = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+    expect(plan.routeRules[1]).toEqual({
+      path: '/app',
+      scope: 'section',
+      strategy: 'priority',
+      sources: ['tenant', 'profile', 'cookie', 'custom:region', 'browser'],
+    })
+    expect(JSON.stringify(plan)).not.toContain('pl-PL')
+    await expect(button('Apply changes')).toHaveCount(0)
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

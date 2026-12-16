@@ -1,8 +1,15 @@
+import { useState } from 'react'
+import { presets, starterRules } from './routePresets'
+import SourcePriority from './SourcePriority'
 import { languageName } from './languages'
 import { strategies } from './strategies'
 import type { RouteRule } from './routeRules'
 
-const choices = [...strategies, { id: 'fixed', title: 'Fixed language' }] as const
+const choices = [
+  ...strategies,
+  { id: 'priority', title: 'Source priority' },
+  { id: 'fixed', title: 'Fixed language' },
+] as const
 
 export function ruleLabel(rule: RouteRule) {
   const name =
@@ -21,6 +28,8 @@ export default function RouteRuleEditor({
   locales: string[]
   onChange: (rules: RouteRule[]) => void
 }) {
+  const [preset, setPreset] = useState<(typeof presets)[number]>('Website')
+  const suggestions = starterRules(preset, rules)
   return (
     <details className="route-rules url-settings" open={rules.length > 0}>
       <summary>Route rules</summary>
@@ -33,6 +42,34 @@ export default function RouteRuleEditor({
         settings or require a prefix by default. Plans with rules are available for simulation and
         download only.
       </p>
+      <div className="starter-rules">
+        <label>
+          Starter preset
+          <select
+            value={preset}
+            onChange={(e) => {
+              const next = presets.find((name) => name === e.target.value)
+              if (next) setPreset(next)
+            }}
+          >
+            {presets.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <p>Keep existing paths and the main strategy. Edit any suggested rule after adding it.</p>
+        {suggestions.map((rule) => (
+          <p key={rule.path}>{ruleLabel(rule)}</p>
+        ))}
+        {!suggestions.length && <p>All suggested paths already have rules.</p>}
+        <button
+          type="button"
+          disabled={!suggestions.length}
+          onClick={() => onChange([...rules, ...suggestions])}
+        >
+          Add suggested rules
+        </button>
+      </div>
       {rules.map((rule, i) => {
         const number = i + 1
         const { path, scope } = rule
@@ -73,9 +110,11 @@ export default function RouteRuleEditor({
                     const strategy = choices.find((item) => item.id === e.target.value)?.id
                     if (strategy)
                       update(
-                        strategy === 'fixed'
-                          ? { path, scope, strategy, locale: locales[0] ?? '' }
-                          : { path, scope, strategy },
+                        strategy === 'priority'
+                          ? { path, scope, strategy, sources: ['profile', 'cookie', 'browser'] }
+                          : strategy === 'fixed'
+                            ? { path, scope, strategy, locale: locales[0] ?? '' }
+                            : { path, scope, strategy },
                       )
                   }}
                 >
@@ -105,6 +144,12 @@ export default function RouteRuleEditor({
                 </label>
               )}
             </div>
+            {rule.strategy === 'priority' && (
+              <SourcePriority
+                sources={rule.sources}
+                onChange={(sources) => update({ ...rule, sources })}
+              />
+            )}
             <button type="button" onClick={() => onChange(rules.filter((_, index) => index !== i))}>
               Remove rule {number}
             </button>

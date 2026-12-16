@@ -1,3 +1,4 @@
+import { customName, isCustom, sourceTitle, resolvePriority } from './routePreferences'
 import { matchRoute, validRoutePath, type RouteRule } from './routeRules'
 import { ruleLabel } from './RouteRuleEditor'
 import { useState } from 'react'
@@ -7,11 +8,12 @@ import { examplePath } from './strategies'
 import { mount, publicPath, type UrlOptions } from './urlPath'
 
 const reasons = {
+  tenant: 'The current organization supplies this language.',
   fixed: 'This route always uses the selected language.',
   domain: 'The domain determines the language.',
   unprefixed: 'An address without a prefix selects the default language.',
   prefix: 'The address specifies a supported language.',
-  profile: 'The signed-in user’s profile takes priority over this device.',
+  profile: 'The signed-in user’s profile supplied this language.',
   cookie: 'This device remembers a previous language choice.',
   browser: 'This is the best available match for the browser preferences.',
   default: 'No preference matched. The app uses its default language.',
@@ -33,20 +35,19 @@ export default function LanguageSimulator({
   const [prefix, setPrefix] = useState('')
   const [browser, setBrowser] = useState('')
   const [domain, setDomain] = useState(policy.domains?.[policy.defaultLocale] ?? '')
+  const [tenant, setTenant] = useState('')
+  const [custom, setCustom] = useState<Record<string, string>>({})
+  const sources = rule?.strategy === 'priority' ? rule.sources : undefined
+  const visitor = { signedIn, profile, cookie, prefix, browser, domain, tenant, custom }
   const { locale, source } =
     rule?.strategy === 'fixed'
       ? { locale: rule.locale, source: 'fixed' as const }
-      : resolveLanguage(
-          { ...policy, strategy: rule?.strategy ?? policy.strategy },
-          {
-            signedIn,
-            profile,
-            cookie,
-            prefix,
-            browser,
-            domain,
-          },
-        )
+      : rule?.strategy === 'priority'
+        ? resolvePriority(policy, rule.sources, visitor)
+        : resolveLanguage({ ...policy, strategy: rule?.strategy ?? policy.strategy }, visitor)
+  const reason = isCustom(source)
+    ? 'The app supplied a language through ' + sourceTitle(source) + '.'
+    : reasons[source]
   const address =
     strategy === 'url' ? publicPath(path, locale, policy) : mount(path, policy.basePath)
   const redundant =
@@ -74,6 +75,14 @@ export default function LanguageSimulator({
           ))}
         </div>
       )}
+      {sources && (
+        <div className="priority-preview">
+          <h3>Priority order</h3>
+          <p role="group" aria-label="Priority order">
+            {[...sources.map(sourceTitle), 'Default language'].join(' → ')}
+          </p>
+        </div>
+      )}
       <div className="fields">
         {rules && (
           <label>
@@ -86,7 +95,32 @@ export default function LanguageSimulator({
             />
           </label>
         )}
-        {strategy === 'profile' && (
+        {sources?.includes('tenant') && (
+          <label>
+            Organization language
+            <select value={tenant} onChange={(event) => setTenant(event.target.value)}>
+              <option value="">No preference</option>
+              {options}
+            </select>
+          </label>
+        )}
+        {sources?.map((item) => {
+          const name = customName(item)
+          if (!name) return null
+          return (
+            <label key={name}>
+              Custom language from {name}
+              <select
+                value={Object.hasOwn(custom, name) ? custom[name] : ''}
+                onChange={(event) => setCustom({ ...custom, [name]: event.target.value })}
+              >
+                <option value="">No value</option>
+                {options}
+              </select>
+            </label>
+          )
+        })}
+        {(strategy === 'profile' || sources?.includes('profile')) && (
           <>
             <label className="session">
               <input
@@ -134,24 +168,28 @@ export default function LanguageSimulator({
         )}
         {strategy !== 'fixed' && (
           <>
-            <label>
-              Remembered language
-              <select value={cookie} onChange={(event) => setCookie(event.target.value)}>
-                <option value="">No cookie</option>
-                {options}
-              </select>
-            </label>
-            <label>
-              Browser languages
-              <input
-                value={browser}
-                onChange={(event) => setBrowser(event.target.value)}
-                placeholder="e.g. sv-SE, en"
-                list="sample-languages"
-                spellCheck={false}
-              />
-              <datalist id="sample-languages">{options}</datalist>
-            </label>
+            {(!sources || sources.includes('cookie')) && (
+              <label>
+                Remembered language
+                <select value={cookie} onChange={(event) => setCookie(event.target.value)}>
+                  <option value="">No cookie</option>
+                  {options}
+                </select>
+              </label>
+            )}
+            {(!sources || sources.includes('browser')) && (
+              <label>
+                Browser languages
+                <input
+                  value={browser}
+                  onChange={(event) => setBrowser(event.target.value)}
+                  placeholder="e.g. sv-SE, en"
+                  list="sample-languages"
+                  spellCheck={false}
+                />
+                <datalist id="sample-languages">{options}</datalist>
+              </label>
+            )}
           </>
         )}
       </div>
@@ -169,7 +207,7 @@ export default function LanguageSimulator({
           <span>
             {redundant
               ? 'The default language prefix is redundant. Redirect to the address shown.'
-              : reasons[source]}
+              : reason}
           </span>
         </output>
       )}

@@ -674,3 +674,52 @@ button:disabled {
   margin-bottom: 6px;
   max-width: 100%;
 }
+.starter-rules,
+.source-order {
+  margin: 16px 0;
+  padding: 14px;
+  background: #f6f7fb;
+  border-radius: 10px;
+}
+.starter-rules label,
+.source-row label {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.source-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.source-row .fields {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.source-actions {
+  display: flex;
+  gap: 6px;
+}
+.source-actions button {
+  background: white;
+  padding: 10px;
+  margin: 0;
+  border: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .source-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .source-actions {
+    justify-content: flex-end;
+    grid-row: 3;
+  }
+}
+.priority-preview {
+  overflow-wrap: anywhere;
+}
+.priority-preview h3 {
+  margin-bottom: 0;
+}
