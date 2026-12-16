@@ -19,7 +19,7 @@ export function customName(source: Source) {
   return isCustom(source) ? sourceTitle(source) : undefined
 }
 
-type Visit = Parameters<typeof resolveLanguage>[1] & {
+export type Visit = Parameters<typeof resolveLanguage>[1] & {
   tenant?: string
   custom?: Record<string, string>
 }

@@ -1,8 +1,9 @@
+import { switchOptions, type SwitchMode } from './languageSwitch'
 import type { Source } from './routePreferences'
 import { validBasePath } from './urlPath'
 import type { Strategy } from './resolveLanguage'
 
-export type RouteRule = { path: string; scope: 'exact' | 'section' } & (
+export type RouteRule = { path: string; scope: 'exact' | 'section'; switcher?: SwitchMode } & (
   | { strategy: Strategy }
   | { strategy: 'fixed'; locale: string }
   | { strategy: 'priority'; sources: Source[] }
@@ -58,6 +59,10 @@ export function ruleError(rules: readonly RouteRule[], locales: readonly string[
       if (new Set(sources).size !== sources.length)
         return 'Remove duplicate sources in rule ' + (index + 1) + '.'
     }
+    if (rule.switcher && !switchOptions(rule).includes(rule.switcher))
+      return (
+        'Change the language switcher for rule ' + (index + 1) + ' or restore its required sources.'
+      )
     if (rule.strategy === 'fixed' && !locales.includes(rule.locale))
       return 'Select a supported language for rule ' + (index + 1) + '.'
   }

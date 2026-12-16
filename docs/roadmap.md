@@ -80,7 +80,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Verify production navigation, language switching, static generation and metadata for both prefix policies.
 - [x] Edit, simulate and export page and section language rules.
 - [x] Add starter presets and simulate tenant preferences, custom sources and explicit priority.
-- [ ] Resolve persistence conflicts and support an optional language switcher.
+- [x] Plan optional per-route language switchers and simulate persistence conflicts across sign-in and organization changes.
 - [ ] Integrate per-route language policies into generated projects and verify production behavior.
 
 ## Later exploration

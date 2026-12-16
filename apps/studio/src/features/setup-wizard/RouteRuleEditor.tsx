@@ -1,3 +1,4 @@
+import SwitchSettings from './SwitchSettings'
 import { useState } from 'react'
 import { presets, starterRules } from './routePresets'
 import SourcePriority from './SourcePriority'
@@ -150,6 +151,7 @@ export default function RouteRuleEditor({
                 onChange={(sources) => update({ ...rule, sources })}
               />
             )}
+            <SwitchSettings rule={rule} number={number} onChange={update} />
             <button type="button" onClick={() => onChange(rules.filter((_, index) => index !== i))}>
               Remove rule {number}
             </button>

@@ -51,6 +51,23 @@ The first supported value wins. **Organization language** represents the current
 
 For example, try the SaaS preset on `/app/orders`. Set the organization language to Swedish and the signed-in profile to Polish. Swedish wins. Clear the organization language to use Polish, or move the profile above the organization to let signed-in users override it. The simulator uses sample values only. Connecting real tenant and custom sources requires manual integration.
 
+### Plan and try a language switcher
+
+Under **Languages → Route rules**, select a **Language switcher** for a rule. The default is **Off**. The wizard offers destinations that the rule reads. Fixed-language rules and rules with only read-only sources have no switcher.
+
+| Mode                                      | Effect of **Simulate switch**                                                          |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| Profile when signed in, device for guests | Change the sample profile for a signed-in user or the remembered language for a guest. |
+| Profile only                              | Require sign-in and leave the device preference unchanged.                             |
+| This device only                          | Change the remembered language and leave the profile unchanged.                        |
+| Change the address only                   | Update the simulated prefix or domain while preserving the page path.                  |
+
+On **Review**, enter a matching **Visit path**, choose a language and click **Simulate switch**. The simulator checks whether the destination would win under the rule's source order. If a higher-priority source wins, the button stays disabled and the explanation identifies that source. Adjust the sample preferences or return to **Languages** to change the order. Removing a required source also requires changing the switcher or restoring that source before review.
+
+Try the SaaS preset with the first mode on `/app`. Leave **Organization language** empty and choose Polish as a guest. Sign in, choose Swedish, then sign out. The guest still sees Polish. Set an organization language to see it take priority. Use **Sample organization** to compare two independent sets of preferences.
+
+This preview changes only sample values on the review screen. The download includes enabled switcher modes. It contains no sample choices. Plans with route rules still need manual integration. No cookies, accounts or application files are updated by the simulator.
+
 ### Preview localized addresses
 
 Choose **URL prefix or domain** and select a **Prefix policy**. With Polish as the default and English also enabled, the same page has these public addresses.

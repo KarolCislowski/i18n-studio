@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs'
@@ -709,9 +709,7 @@ test('simulates route rules, exports only settings and prevents partial writes',
   }
 })
 
-test('merges starter rules and simulates a custom priority list without exporting visitor data', async ({
-  page,
-}) => {
+async function withRouteEditor(page: Page, run: () => Promise<void>) {
   const cwd = mkdtempSync(join(tmpdir(), 'studio-starter-'))
   writeFileSync(
     join(cwd, 'package.json'),
@@ -731,6 +729,19 @@ test('merges starter rules and simulates a custom priority list without exportin
     await button('Continue').click()
     await page.getByLabel('Additional languages').fill('pl, sv')
     await page.getByText('Route rules', { exact: true }).click()
+    await run()
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}
+
+test('merges starter rules and simulates a custom priority list without exporting visitor data', async ({
+  page,
+}) => {
+  await withRouteEditor(page, async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
     await expect(page.getByLabel('Starter preset')).toBeVisible()
     await button('Add rule').click()
     await page.getByLabel('Path 1').fill('/login')
@@ -775,9 +786,112 @@ test('merges starter rules and simulates a custom priority list without exportin
     })
     expect(JSON.stringify(plan)).not.toContain('pl-PL')
     await expect(button('Apply changes')).toHaveCount(0)
-  } finally {
-    child.kill()
-    await exit
-    rmSync(cwd, { recursive: true, force: true })
-  }
+  })
+})
+
+test('simulates explicit switches across login and organization changes without leaking visit data', async ({
+  page,
+}) => {
+  await withRouteEditor(page, async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await page.getByLabel('Starter preset').selectOption('SaaS')
+    await button('Add suggested rules').click()
+    const setting = page.getByLabel('Language switcher 2')
+    await expect(setting).toHaveValue('')
+    await setting.selectOption('adaptive')
+    await button('Review plan').click()
+    const path = page.getByLabel('Visit path')
+    const choice = page.getByLabel('Switch language')
+    const apply = button('Simulate switch')
+    await expect(choice).toHaveCount(0)
+    await path.fill('/app/orders')
+    await choice.selectOption('pl')
+    await apply.click()
+    const cookie = page.getByLabel('Remembered language')
+    const profile = page.getByLabel('Profile language')
+    const result = page.getByLabel('Selected language')
+    await expect(cookie).toHaveValue('pl')
+    await page.getByLabel('Signed in').check()
+    await expect(profile).toHaveValue('')
+    await choice.selectOption('sv')
+    await apply.click()
+    await expect(profile).toHaveValue('sv')
+    await expect(cookie).toHaveValue('pl')
+    await page.getByLabel('Organization language').selectOption('en')
+    await choice.selectOption('pl')
+    await expect(apply).toBeDisabled()
+    await expect(
+      page.getByText('Organization language takes priority.', { exact: false }),
+    ).toBeVisible()
+    await expect(profile).toHaveValue('sv')
+    const org = page.getByLabel('Sample organization')
+    await org.selectOption('b')
+    await expect(cookie).toHaveValue('')
+    await expect(profile).toHaveValue('')
+    await expect(page.getByLabel('Organization language')).toHaveValue('')
+    await org.selectOption('a')
+    await page.getByLabel('Organization language').selectOption('')
+    await expect(result).toContainText('Swedish')
+    await page.getByLabel('Signed in').uncheck()
+    await expect(result).toContainText('Polish')
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(375)
+    const download = page.waitForEvent('download')
+    await button('Download plan').click()
+    const plan = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+    expect(plan.routeRules[1]).toEqual({
+      path: '/app',
+      scope: 'section',
+      strategy: 'priority',
+      sources: ['tenant', 'profile', 'cookie', 'browser'],
+      switcher: 'adaptive',
+    })
+    await button('Back').click()
+    await setting.selectOption('')
+    await button('Review plan').click()
+    await path.fill('/app')
+    await expect(choice).toHaveCount(0)
+  })
+})
+
+test('switches product addresses without writing preferences and flags incompatible source edits', async ({
+  page,
+}) => {
+  await withRouteEditor(page, async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await page.getByLabel('Starter preset').selectOption('Store')
+    await button('Add suggested rules').click()
+    await page.getByLabel('Language switcher 1').selectOption('url')
+    await page.getByLabel('Language switcher 2').selectOption('profile')
+    await page.getByRole('radio', { name: /URL prefix/ }).check()
+    await page.getByLabel('Prefix policy').selectOption('as-needed')
+    await page.getByLabel('Base path').fill('/store')
+    await button('Review plan').click()
+    const path = page.getByLabel('Visit path')
+    const result = page.getByLabel('Selected language')
+    const choice = page.getByLabel('Switch language')
+    const apply = button('Simulate switch')
+    await path.fill('/products/42')
+    await page.getByLabel('Remembered language').selectOption('sv')
+    await choice.selectOption('pl')
+    await apply.click()
+    await expect(result).toContainText('/store/pl/products/42')
+    await choice.selectOption('en')
+    await apply.click()
+    await expect(result).toContainText('/store/products/42')
+    await expect(page.getByLabel('Remembered language')).toHaveValue('sv')
+    await path.fill('/checkout')
+    await expect(apply).toBeDisabled()
+    await expect(page.getByText('Sign in to save a profile preference.')).toBeVisible()
+    await button('Back').click()
+    await page.getByLabel('Strategy 2').selectOption('priority')
+    await page.getByLabel('Language switcher 2').selectOption('adaptive')
+    await button('Remove source 1').click()
+    await button('Review plan').click()
+    await expect(page.getByRole('alert')).toContainText('Change the language switcher')
+    await page.getByLabel('Language switcher 2').selectOption('device')
+    await button('Review plan').click()
+    await expect(page.getByLabel('Visit path')).toBeVisible()
+  })
 })

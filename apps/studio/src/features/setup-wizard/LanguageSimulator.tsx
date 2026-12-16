@@ -1,3 +1,4 @@
+import SwitchPreview from './SwitchPreview'
 import { customName, isCustom, sourceTitle, resolvePriority } from './routePreferences'
 import { matchRoute, validRoutePath, type RouteRule } from './routeRules'
 import { ruleLabel } from './RouteRuleEditor'
@@ -7,6 +8,12 @@ import { resolveLanguage, type LanguagePolicy } from './resolveLanguage'
 import { examplePath } from './strategies'
 import { mount, publicPath, type UrlOptions } from './urlPath'
 
+const emptyPreferences = {
+  profile: '',
+  cookie: '',
+  tenant: '',
+  custom: {} as Record<string, string>,
+}
 const reasons = {
   tenant: 'The current organization supplies this language.',
   fixed: 'This route always uses the selected language.',
@@ -30,14 +37,22 @@ export default function LanguageSimulator({
   const strategy = rule?.strategy ?? policy.strategy
   const valid = validRoutePath(path)
   const [signedIn, setSignedIn] = useState(false)
-  const [profile, setProfile] = useState('')
-  const [cookie, setCookie] = useState('')
   const [prefix, setPrefix] = useState('')
   const [browser, setBrowser] = useState('')
   const [domain, setDomain] = useState(policy.domains?.[policy.defaultLocale] ?? '')
-  const [tenant, setTenant] = useState('')
-  const [custom, setCustom] = useState<Record<string, string>>({})
   const sources = rule?.strategy === 'priority' ? rule.sources : undefined
+  const [organization, setOrganization] = useState<'a' | 'b'>('a')
+  const scoped = sources?.includes('tenant')
+  const scope = scoped ? organization : 'shared'
+  const [preferences, setPreferences] = useState({
+    a: emptyPreferences,
+    b: emptyPreferences,
+    shared: emptyPreferences,
+  })
+  const { tenant, custom, profile, cookie } = preferences[scope]
+  function update(patch: Partial<typeof emptyPreferences>) {
+    setPreferences((current) => ({ ...current, [scope]: { ...current[scope], ...patch } }))
+  }
   const visitor = { signedIn, profile, cookie, prefix, browser, domain, tenant, custom }
   const { locale, source } =
     rule?.strategy === 'fixed'
@@ -95,10 +110,22 @@ export default function LanguageSimulator({
             />
           </label>
         )}
-        {sources?.includes('tenant') && (
+        {scoped && (
+          <label>
+            Sample organization
+            <select
+              value={organization}
+              onChange={(event) => setOrganization(event.target.value === 'a' ? 'a' : 'b')}
+            >
+              <option value="a">Organization A</option>
+              <option value="b">Organization B</option>
+            </select>
+          </label>
+        )}
+        {scoped && (
           <label>
             Organization language
-            <select value={tenant} onChange={(event) => setTenant(event.target.value)}>
+            <select value={tenant} onChange={(event) => update({ tenant: event.target.value })}>
               <option value="">No preference</option>
               {options}
             </select>
@@ -112,7 +139,7 @@ export default function LanguageSimulator({
               Custom language from {name}
               <select
                 value={Object.hasOwn(custom, name) ? custom[name] : ''}
-                onChange={(event) => setCustom({ ...custom, [name]: event.target.value })}
+                onChange={(event) => update({ custom: { ...custom, [name]: event.target.value } })}
               >
                 <option value="">No value</option>
                 {options}
@@ -135,7 +162,7 @@ export default function LanguageSimulator({
               <select
                 disabled={!signedIn}
                 value={profile}
-                onChange={(event) => setProfile(event.target.value)}
+                onChange={(event) => update({ profile: event.target.value })}
               >
                 <option value="">No preference</option>
                 {options}
@@ -171,7 +198,7 @@ export default function LanguageSimulator({
             {(!sources || sources.includes('cookie')) && (
               <label>
                 Remembered language
-                <select value={cookie} onChange={(event) => setCookie(event.target.value)}>
+                <select value={cookie} onChange={(event) => update({ cookie: event.target.value })}>
                   <option value="">No cookie</option>
                   {options}
                 </select>
@@ -193,6 +220,19 @@ export default function LanguageSimulator({
           </>
         )}
       </div>
+      {valid && rule?.switcher && (
+        <SwitchPreview
+          key={JSON.stringify([path, scope, signedIn])}
+          rule={rule}
+          policy={policy}
+          visitor={visitor}
+          onSwitch={(patch) => {
+            if (patch.prefix !== undefined) setPrefix(patch.prefix)
+            else if (patch.domain !== undefined) setDomain(patch.domain)
+            else update(patch)
+          }}
+        />
+      )}
       {!valid ? (
         <p role="alert">
           Enter an application path such as /projects/42 without a query or fragment.
