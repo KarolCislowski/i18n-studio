@@ -4,7 +4,7 @@ Inspect and edit nested JSON messages in a local Next.js App Router application.
 
 ## Install the beta
 
-Once the beta is available on npm, install it in your Next.js application and start the setup wizard.
+Install the [beta from npm](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application and start the setup wizard.
 
 ```sh
 yarn add -D dev-i18n-studio@beta
@@ -13,9 +13,11 @@ yarn dev-i18n-studio init
 
 With npm, run `npm install -D dev-i18n-studio@beta` followed by `npm exec --no -- dev-i18n-studio init`. With pnpm, use `pnpm add -D dev-i18n-studio@beta` and `pnpm exec dev-i18n-studio init`. Keep a version control checkpoint before applying setup changes.
 
+If Yarn reports that the release is quarantined, check `yarn config get npmMinimalAgeGate` and wait for the [minimum package age](https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate) to pass.
+
 ## Install a local build
 
-Run `pnpm pack:cli` from the Studio repository root. The command prints the verified archive path and SHA-512 integrity value. Install `dev-i18n-studio` from the local archive until the first registry release.
+Run `pnpm pack:cli` from the Studio repository root. The command prints the verified archive path and SHA-512 integrity value.
 
 In your Next.js application, replace the example path with the path printed by the build.
 

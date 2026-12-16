@@ -93,7 +93,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Use `dev-i18n-studio` for the npm package, imports and CLI.
 - [x] Check the public registry name and include the MIT license and bundled dependency notices.
 - [x] Verify the beta archive with npm and Yarn and simulate publication under the beta tag.
-- [ ] Publish with explicit approval and verify the registry installation with Yarn.
+- [x] Publish `dev-i18n-studio@0.1.0-beta.0` and verify the registry installation with Yarn.
 
 ## Later exploration
 

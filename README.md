@@ -6,7 +6,7 @@ The idea borrows from Storybook. Each entry opens a real application route in a 
 
 ## Install in another project
 
-Run `pnpm pack:cli` in this repository after installing workspace dependencies. Follow the [local installation guide](packages/cli/README.md#install-a-local-build) with the verified archive in `dist/`. The package and command are both named `dev-i18n-studio`. Use the archive until the first registry release.
+Install the [public beta](https://www.npmjs.com/package/dev-i18n-studio) with `yarn add -D dev-i18n-studio@beta` and start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-beta) for npm, pnpm and local archives.
 
 ## Plan an i18n setup
 
