@@ -209,7 +209,7 @@ importers:
         specifier: ^19
         version: 19.3.1(react@19.3.1)
     devDependencies:
-      i18n-studio:
+      dev-i18n-studio:
         specifier: workspace:*
         version: link:../../packages/cli
 

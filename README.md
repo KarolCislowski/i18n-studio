@@ -6,7 +6,7 @@ The idea borrows from Storybook. Each entry opens a real application route in a 
 
 ## Install in another project
 
-Run `pnpm pack:cli` in this repository after installing workspace dependencies. Follow the [local installation guide](packages/cli/README.md#install-a-local-build) with the verified archive in `dist/`. The public npm package named `i18n-studio` belongs to another project.
+Run `pnpm pack:cli` in this repository after installing workspace dependencies. Follow the [local installation guide](packages/cli/README.md#install-a-local-build) with the verified archive in `dist/`. The package and command are both named `dev-i18n-studio`. Use the archive until the first registry release.
 
 ## Plan an i18n setup
 

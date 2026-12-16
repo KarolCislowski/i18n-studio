@@ -1,4 +1,4 @@
-import type { RegionalSettings } from 'i18n-studio'
+import type { RegionalSettings } from 'dev-i18n-studio'
 export const pseudoModes = [
   ['off', 'Original text'],
   ['accent', 'Accented'],

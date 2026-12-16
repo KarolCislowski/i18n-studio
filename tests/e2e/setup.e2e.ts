@@ -9,7 +9,7 @@ test('plans a multilingual application without loading configuration or writing 
   page,
 }) => {
   const cwd = mkdtempSync(join(tmpdir(), 'studio-wizard-'))
-  const cli = resolve('packages/cli/bin/i18n-studio.mjs')
+  const cli = resolve('packages/cli/bin/dev-i18n-studio.mjs')
   writeFileSync(join(cwd, 'tsconfig.json'), '{}')
   const manifest = JSON.stringify({
     name: 'north-shop',
@@ -288,10 +288,14 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
   const before = readdirSync(cwd, { recursive: true })
   const home = mkdtempSync(join(tmpdir(), 'studio-home-'))
   const start = () =>
-    spawn(process.execPath, [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'], {
-      cwd,
-      env: { ...process.env, HOME: home, USERPROFILE: home },
-    })
+    spawn(
+      process.execPath,
+      [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+      {
+        cwd,
+        env: { ...process.env, HOME: home, USERPROFILE: home },
+      },
+    )
   let child = start()
   let exit = once(child, 'exit')
   try {
@@ -499,7 +503,7 @@ if(process.argv[2]==='add'||process.argv.includes('--package-lock-only')){
       const start = () =>
         spawn(
           process.execPath,
-          [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+          [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
           {
             cwd,
             env: {
@@ -579,7 +583,7 @@ test('reviews, applies and undoes a prefix migration without sending page bodies
   const before = readdirSync(cwd, { recursive: true }).sort()
   const child = spawn(
     process.execPath,
-    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
     { cwd, env: { ...process.env, HOME: home, USERPROFILE: home } },
   )
   const exit = once(child, 'exit')
@@ -630,7 +634,7 @@ test('simulates route rules, exports only settings and prevents partial writes',
   )
   const child = spawn(
     process.execPath,
-    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
     { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
   )
   const exit = once(child, 'exit')
@@ -717,7 +721,7 @@ async function withRouteEditor(page: Page, run: () => Promise<void>) {
   )
   const child = spawn(
     process.execPath,
-    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
     { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
   )
   const exit = once(child, 'exit')
@@ -905,7 +909,7 @@ test('opens existing catalogs on Pages Router without installing a runtime', asy
   const before = readdirSync(cwd, { recursive: true })
   const child = spawn(
     process.execPath,
-    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
     { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
   )
   const exit = once(child, 'exit')
@@ -940,7 +944,7 @@ test('excludes scanned text before setup and restores it after another scan', as
   writeFileSync(join(cwd, 'card.tsx'), '<input placeholder="Brand name"/>')
   const child = spawn(
     process.execPath,
-    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
     { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
   )
   const exit = once(child, 'exit')

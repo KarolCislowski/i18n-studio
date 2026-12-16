@@ -1,7 +1,7 @@
 import { languageName } from '../../src/features/setup-wizard/languages'
 import type { RequestListener } from 'node:http'
 import { catalogPaths } from './configuredCatalogs'
-import type { ClientConfig } from 'i18n-studio'
+import type { ClientConfig } from 'dev-i18n-studio'
 import { studioAssets } from '../assets'
 import { catalogApi } from '../catalog'
 import type { setupChanges } from './changes'

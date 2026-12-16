@@ -1,4 +1,4 @@
-import { previewCatalog } from 'i18n-studio/pseudo'
+import { previewCatalog } from 'dev-i18n-studio/pseudo'
 import pl from './pl.json'
 import sv from './sv.json'
 

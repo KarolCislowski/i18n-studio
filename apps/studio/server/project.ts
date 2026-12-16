@@ -2,7 +2,7 @@ import { validateFeatureCatalogs } from '@i18n-studio/adapter-json'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import type { ClientConfig, StudioView } from 'i18n-studio'
+import type { ClientConfig, StudioView } from 'dev-i18n-studio'
 
 function record(input: unknown): input is Record<string, unknown> {
   return !!input && typeof input === 'object' && !Array.isArray(input)
@@ -125,6 +125,6 @@ export function projectHtml(html: string, client: ClientConfig) {
 export function parseCommand(args: string[]) {
   const [command, separator, executable, ...rest] = args
   if (command !== 'dev' || separator !== '--' || !executable)
-    throw new Error('Usage: i18n-studio dev -- next dev')
+    throw new Error('Usage: dev-i18n-studio dev -- next dev')
   return [executable, ...rest] as const
 }

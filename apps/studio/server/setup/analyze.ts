@@ -19,7 +19,9 @@ function record(value: unknown): Record<string, unknown> {
 }
 function manifestAt(root: string) {
   if (!file(root, 'package.json'))
-    throw new Error('Run i18n-studio init in the application directory containing package.json.')
+    throw new Error(
+      'Run dev-i18n-studio init in the application directory containing package.json.',
+    )
   try {
     const value: unknown = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error()

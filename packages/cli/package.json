@@ -1,5 +1,5 @@
 {
-  "name": "i18n-studio",
+  "name": "dev-i18n-studio",
   "version": "0.1.0-dev.0",
   "type": "module",
   "description": "Local translation inspector for Next.js development",
@@ -25,7 +25,7 @@
     "bin"
   ],
   "bin": {
-    "i18n-studio": "bin/i18n-studio.mjs"
+    "dev-i18n-studio": "bin/dev-i18n-studio.mjs"
   },
   "exports": {
     ".": "./dist/config.js",

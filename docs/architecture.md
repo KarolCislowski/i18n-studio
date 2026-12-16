@@ -58,7 +58,7 @@ The CLI loads `i18n-studio.config.ts` from the application directory, validates 
 
 `pnpm dev:i18n` supplies the Studio origin to the Next.js development server. Checkout loads the inspection bridge only in development with this origin configured. The bridge listens for clicks in the capture phase while inspection is active. It reads the closest marked key, looks up the raw messages in the supplied catalogs and sends a selection to the parent window or external opener with `postMessage`.
 
-The playground calls `studioRules()` in its Next.js configuration. During Studio development, Turbopack runs `i18n-studio/loader` on local TSX and JSX files. The loader uses the optional TypeScript peer dependency to resolve local bindings within one file. It inserts a key attribute into the opening tag without adding wrapper elements or changing the translation call. Ambiguous cases stay unmarked. See the [integration guide](../packages/cli/README.md#enable-automatic-inspection-for-next-intl) for supported patterns.
+The playground calls `studioRules()` in its Next.js configuration. During Studio development, Turbopack runs `dev-i18n-studio/loader` on local TSX and JSX files. The loader uses the optional TypeScript peer dependency to resolve local bindings within one file. It inserts a key attribute into the opening tag without adding wrapper elements or changing the translation call. Ambiguous cases stay unmarked. See the [integration guide](../packages/cli/README.md#enable-automatic-inspection-for-next-intl) for supported patterns.
 
 The bridge associates text and translated attributes with an element through development markers, native labels and ARIA ID references. It includes the related keys in `i18n:keys` and sends optional `parts` (label and key pairs) with `i18n:select`. Studio can request another part via `i18n:focus`. The bridge prefers the selected element when it still exposes that key. No form values are included in these messages.
 
@@ -102,7 +102,7 @@ Issue navigation targets the affected catalog without requesting a language chan
 
 ## Pseudolocalization
 
-The Next.js integration opts in with the `pseudolocalization` capability in the language handshake. The toolbar requests an embedded route using the reserved `__i18nStudio` query parameter and preserves the existing query and fragment. Opening externally uses the original URL. The playground applies RTL to the checkout container and loads `i18n-studio/pseudo` only inside the Studio development branch.
+The Next.js integration opts in with the `pseudolocalization` capability in the language handshake. The toolbar requests an embedded route using the reserved `__i18nStudio` query parameter and preserves the existing query and fragment. Opening externally uses the original URL. The playground applies RTL to the checkout container and loads `dev-i18n-studio/pseudo` only inside the Studio development branch.
 
 Core transforms a copy of the active catalog before formatting. The parser identifies literal ranges, which are sorted by source offset to preserve numeric select keys, quoting, argument styles, tags and branches. The keys and missing modes walk the union of supplied catalogs. The server and client receive the same transformed messages. Inspection uses the original catalogs. Vite bundles the core transformer and FormatJS parser into the standalone CLI helper so consumers need no workspace dependencies.
 

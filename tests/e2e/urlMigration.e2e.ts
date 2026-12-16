@@ -55,7 +55,7 @@ function createShop(cwd: string) {
 async function migrate(cwd: string, page: Page, prefix: string) {
   const child = spawn(
     process.execPath,
-    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
     { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
   )
   const exit = once(child, 'exit')
@@ -244,7 +244,7 @@ test('applies mixed rules and persists only explicit choices in production', asy
     }
     const cli = spawn(
       process.execPath,
-      [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+      [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
       { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
     )
     const closed = once(cli, 'exit')

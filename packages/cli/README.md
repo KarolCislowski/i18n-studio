@@ -4,22 +4,26 @@ Inspect and edit nested JSON messages in a local Next.js App Router application.
 
 ## Install a local build
 
-Run `pnpm pack:cli` from the Studio repository root. The command prints the verified archive path and SHA-512 integrity value. The unscoped name `i18n-studio` on the public npm registry belongs to another project. Install this build from its file path.
+Run `pnpm pack:cli` from the Studio repository root. The command prints the verified archive path and SHA-512 integrity value. Install `dev-i18n-studio` from the local archive until the first registry release.
 
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/i18n-studio-0.1.0-dev.0.tgz
-npm exec --no -- i18n-studio init
+npm install --save-dev /absolute/path/to/dev-i18n-studio-0.1.0-dev.0.tgz
+npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/i18n-studio-0.1.0-dev.0.tgz` or `yarn add -D file:/absolute/path/to/i18n-studio-0.1.0-dev.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-0.1.0-dev.0.tgz` or `yarn add -D file:/absolute/path/to/dev-i18n-studio-0.1.0-dev.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+
+### Upgrade an earlier local build
+
+If your project used the previous local archive, remove the old `i18n-studio` dependency and install the new archive. Update imports, including subpaths such as `dev-i18n-studio/next`, and change the executable in package scripts to `dev-i18n-studio`. Keep `i18n-studio.config.ts` and `i18n-studio.metadata.json` in place. Restart the development server.
 
 ## Plan an integration
 
-With the CLI installed, run `npm exec --no -- i18n-studio init`, `pnpm exec i18n-studio init` or `yarn i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
+With the CLI installed, run `npm exec --no -- dev-i18n-studio init`, `pnpm exec dev-i18n-studio init` or `yarn dev-i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
 
-For VS Code Remote SSH, run `npm exec --no -- i18n-studio init --port 4401 --no-open`, `yarn i18n-studio init --port 4401 --no-open` or `pnpm exec i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
+For VS Code Remote SSH, run `npm exec --no -- dev-i18n-studio init --port 4401 --no-open`, `yarn dev-i18n-studio init --port 4401 --no-open` or `pnpm exec dev-i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
 
 Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile, URL prefix or language domain and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard does not start Next.js. Installation requires a separate confirmation. Continue below for manual configuration.
 
@@ -27,7 +31,7 @@ On **Review**, use **Try a visit** to test a guest or a signed-in profile. The p
 
 ### Connect existing translations
 
-Run `i18n-studio init` in the application directory. On the first screen choose **Check existing setup**. The check reads local files without importing the application or its Studio configuration. Finish or undo pending setup changes first.
+Run `dev-i18n-studio init` in the application directory. On the first screen choose **Check existing setup**. The check reads local files without importing the application or its Studio configuration. Finish or undo pending setup changes first.
 
 If the wizard finds a supported catalog directory, review the path and language list and choose **Connect** for that directory. The choice lasts for the current CLI session. Opening the editor leaves files unchanged. Saving a translation updates the original JSON directly. Keep a version control checkpoint. Catalog edits are outside setup undo.
 
@@ -47,7 +51,7 @@ Choose **Review setup updates**, inspect the file diffs, confirm and choose **Ap
 
 ### Scan and migrate project text
 
-Run `i18n-studio init` from the application directory with TypeScript installed. On the first screen choose **Scan project text**. Scanning is optional and read-only. You can scan before configuring i18n. Filter by text, file path or category. Repeated phrases show a count across the scanned results. Review each occurrence in context.
+Run `dev-i18n-studio init` from the application directory with TypeScript installed. On the first screen choose **Scan project text**. Scanning is optional and read-only. You can scan before configuring i18n. Filter by text, file path or category. Repeated phrases show a count across the scanned results. Review each occurrence in context.
 
 Select a candidate and choose **Exclude from translation** to hide just that occurrence, even before setup. Choose **Show excluded** and then **Restore** to bring it back. The scan and the [live preview](#find-hardcoded-text) share exclusions.
 
@@ -326,7 +330,7 @@ Studio resolves next-intl 4 in a temporary directory, validates the manifest cha
 
 Keep a version control checkpoint. Before writing, Studio saves the original and proposed contents of `package.json` and the matching lockfile under `~/.i18n-studio/recovery`. These copies may contain private package information. Studio clears the record after successful installation or rollback.
 
-If the CLI stops during installation, wait for the package manager to exit and run `i18n-studio init` again in the same project under the same user account. Choose **Restore package files** to recover the originals and remove a newly created lockfile. Studio stops if either file contains later edits. To preserve the current files and discard recovery data, choose **Keep package files** and confirm. Review the files before running `npm install`, `pnpm install` or `yarn install` to reconcile `node_modules`. Studio does not restore that directory, caches or Yarn install state. Undoing configuration does not uninstall packages.
+If the CLI stops during installation, wait for the package manager to exit and run `dev-i18n-studio init` again in the same project under the same user account. Choose **Restore package files** to recover the originals and remove a newly created lockfile. Studio stops if either file contains later edits. To preserve the current files and discard recovery data, choose **Keep package files** and confirm. Review the files before running `npm install`, `pnpm install` or `yarn install` to reconcile `node_modules`. Studio does not restore that directory, caches or Yarn install state. Undoing configuration does not uninstall packages.
 
 ### Apply and undo configuration
 
@@ -334,11 +338,11 @@ To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependen
 
 **Integration checks** runs after applying changes and when reopening a completed setup with its recovery record. It checks the runtime declaration and local next-intl 4 package metadata separately. A hoisted or Plug’n’Play installation may need manual verification. Each generated file is compared with the preview. For edited catalogs, Studio distinguishes JSON objects from invalid JSON or a different top-level type. It does not validate translation keys or run Next.js. Choose **Run checks again** after a repair. This leaves files and undo history intact.
 
-Run `i18n-studio init` again from the same directory under the same user account to reopen the recovery screen. **Undo changes** restores the original files and removes generated files. It stops before writing if a file has been edited or removed. Review the reported path before retrying. Other files in generated directories stay in place. **Keep changes** followed by **Forget undo history** removes the recovery record and leaves the project untouched.
+Run `dev-i18n-studio init` again from the same directory under the same user account to reopen the recovery screen. **Undo changes** restores the original files and removes generated files. It stops before writing if a file has been edited or removed. Review the reported path before retrying. Other files in generated directories stay in place. **Keep changes** followed by **Forget undo history** removes the recovery record and leaves the project untouched.
 
 Choose **Open in Studio** after applying changes to edit your JSON catalogs in the same tab. Use **Add key** to enter translations and **Back to setup** to return. Editing a generated catalog prevents setup undo. Keep the changes first if you are ready to start translating.
 
-Run `init` again after keeping changes. **Already configured** identifies the generated request and plugin templates, provider and catalog files. Changes to these templates can prevent recognition. The wizard leaves existing files alone. This editor works without a Studio config or a running Next.js server. For live inspection, configure the preview bridge and use `i18n-studio dev`.
+Run `init` again after keeping changes. **Already configured** identifies the generated request and plugin templates, provider and catalog files. Changes to these templates can prevent recognition. The wizard leaves existing files alone. This editor works without a Studio config or a running Next.js server. For live inspection, configure the preview bridge and use `dev-i18n-studio dev`.
 
 The wizard stores one recovery record under `~/.i18n-studio/recovery/` before writing. It contains original template source, generated content and relative paths. Moving the project, replacing its directory or changing user accounts can make the record unavailable. After an interrupted operation, undo accepts files still in their original state or matching the generated version. A partial file may need manual repair. Keep a version control checkpoint. Restart Next.js to verify the integration and add your first messages to the empty catalogs.
 
@@ -347,7 +351,7 @@ The wizard stores one recovery record under `~/.i18n-studio/recovery/` before wr
 Create `i18n-studio.config.ts` beside your app's package.json. Node executes this trusted TypeScript module at startup. Restart the CLI after changing it.
 
 ```ts
-import { defineConfig } from 'i18n-studio'
+import { defineConfig } from 'dev-i18n-studio'
 
 export default defineConfig({
   appOrigin: 'http://localhost:3000',
@@ -369,7 +373,7 @@ Add the following script to package.json and run `pnpm dev:i18n`. The app hostna
 ```json
 {
   "scripts": {
-    "dev:i18n": "i18n-studio dev -- next dev --hostname localhost --port 3000"
+    "dev:i18n": "dev-i18n-studio dev -- next dev --hostname localhost --port 3000"
   }
 }
 ```
@@ -395,7 +399,7 @@ Studio uses the first key segment to select the directory. All other keys use `m
 For Next.js with Turbopack, install TypeScript 5.4 or newer in your development environment and add the following rule to `next.config.ts`. If you already have rules, merge them and keep any existing loaders for the same glob.
 
 ```ts
-import { studioRules } from 'i18n-studio'
+import { studioRules } from 'dev-i18n-studio'
 import type { NextConfig } from 'next'
 
 export default {
@@ -496,7 +500,7 @@ Use the returned locale for both server and client messages and pass `mode` and 
 
 ## Simulate regional settings
 
-Opt in with `<Inspection localeSimulator {...props} />` on routes that support regional overrides. In a Next.js Server Component, read the reserved query parameter after the Studio development guard. Import `regionalPreview` from `i18n-studio/next` and pass the result to your formatting code.
+Opt in with `<Inspection localeSimulator {...props} />` on routes that support regional overrides. In a Next.js Server Component, read the reserved query parameter after the Studio development guard. Import `regionalPreview` from `dev-i18n-studio/next` and pass the result to your formatting code.
 
 ```tsx
 const settings = regionalPreview((await searchParams).__i18nRegion)
@@ -549,8 +553,8 @@ if (process.env.NODE_ENV !== 'development' || !origin) {
   return <Checkout locale={locale} messages={messages} />
 }
 const { __i18nStudio: preview } = await searchParams
-const { previewCatalog } = await import('i18n-studio/pseudo')
-const { Inspection } = await import('i18n-studio/client')
+const { previewCatalog } = await import('dev-i18n-studio/pseudo')
+const { Inspection } = await import('dev-i18n-studio/client')
 return (
   <div dir={preview === 'rtl' ? 'rtl' : undefined}>
     <Checkout
@@ -670,7 +674,7 @@ If a file changes after review, refresh the preview and review again. Blank fiel
 In a Server Component, pass the app's profile locale and supported locales to `getStudioLanguage`. Use the resulting locale wherever the app resolves messages, including the document language. This minimal `src/app/checkout/page.tsx` example uses a fixed English profile.
 
 ```tsx
-import { getStudioLanguage } from 'i18n-studio/next'
+import { getStudioLanguage } from 'dev-i18n-studio/next'
 import { createTranslator } from 'next-intl'
 import en from '../../messages/en.json'
 import de from '../../messages/de.json'
@@ -682,7 +686,7 @@ export default async function Checkout() {
   const t = createTranslator({ locale, messages: catalogs[locale] })
   const title = t('checkout.title')
   if (process.env.NODE_ENV !== 'development' || !origin) return <h1>{title}</h1>
-  const { Inspection } = await import('i18n-studio/client')
+  const { Inspection } = await import('dev-i18n-studio/client')
   return (
     <>
       <h1>{title}</h1>
@@ -698,6 +702,6 @@ export default async function Checkout() {
 }
 ```
 
-For highlighting, import `'i18n-studio/inspection.css'` in a development-only wrapper around the inspection component. Mount one inspector per page. Only pass messages suitable for the browser. The lower-level `connectStudio` export from `i18n-studio/bridge` handles DOM selection and returns a cleanup function. The Next.js client adds language switching and route refresh.
+For highlighting, import `'dev-i18n-studio/inspection.css'` in a development-only wrapper around the inspection component. Mount one inspector per page. Only pass messages suitable for the browser. The lower-level `connectStudio` export from `dev-i18n-studio/bridge` handles DOM selection and returns a cleanup function. The Next.js client adds language switching and route refresh.
 
 Open [Studio](http://localhost:4400), turn on **Inspect** and select the heading. Saving updates the JSON file on disk. Review changes in Git. The single preview cookie is shared across tabs on the same hostname. Running plain `next dev` without `I18N_STUDIO_ORIGIN` or building for production skips preview overrides.

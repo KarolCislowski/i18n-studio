@@ -1,7 +1,7 @@
 import { createHistory } from './history'
 import { previewRoute } from './route'
 import { useComparison } from './comparison'
-import type { RegionalSettings } from 'i18n-studio'
+import type { RegionalSettings } from 'dev-i18n-studio'
 import { previewUrl } from './pseudolocalization'
 import { isCandidate, type Candidate } from '../../shared/candidate'
 import { useCallback, useEffectEvent, useEffect, useRef, useState } from 'react'

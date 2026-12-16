@@ -1,6 +1,6 @@
 import { FileText } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { StudioView } from 'i18n-studio'
+import type { StudioView } from 'dev-i18n-studio'
 
 export default function ViewCatalog({
   children,

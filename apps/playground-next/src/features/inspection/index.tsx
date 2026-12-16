@@ -1,5 +1,5 @@
-import { Inspection } from 'i18n-studio/client'
-import 'i18n-studio/inspection.css'
+import { Inspection } from 'dev-i18n-studio/client'
+import 'dev-i18n-studio/inspection.css'
 import pl from '../../shared/i18n/pl.json'
 import sv from '../../shared/i18n/sv.json'
 

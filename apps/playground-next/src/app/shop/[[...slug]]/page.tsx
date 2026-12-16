@@ -20,7 +20,7 @@ export default async function Page({ params, searchParams }: Props) {
   if (process.env.NODE_ENV !== 'development' || !origin)
     return <Shop page={page} locale={locale} messages={{ sv, pl }[locale]} />
   const { previewMessages } = await import('../../../shared/i18n/previewMessages')
-  const { regionalPreview } = await import('i18n-studio/next')
+  const { regionalPreview } = await import('dev-i18n-studio/next')
   const { default: Inspection } = await import('../../../features/inspection')
   const region = regionalPreview(query.__i18nRegion)
   const options = new URLSearchParams()

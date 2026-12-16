@@ -1,7 +1,7 @@
 export function setupOptions(args: string[]) {
   let port = 0
   let open = true
-  const usage = 'Usage: i18n-studio init [--port <1-65535>] [--no-open]'
+  const usage = 'Usage: dev-i18n-studio init [--port <1-65535>] [--no-open]'
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--no-open' && open) open = false
     else if (args[i] === '--port' && !port) {

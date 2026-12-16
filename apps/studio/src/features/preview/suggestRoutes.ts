@@ -1,4 +1,4 @@
-import type { StudioView } from 'i18n-studio'
+import type { StudioView } from 'dev-i18n-studio'
 
 export function suggestRoutes(views: StudioView[], recent: string[], query: string) {
   const names = new Map(views.map((view) => [view.path, view.name]))

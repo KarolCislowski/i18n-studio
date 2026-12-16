@@ -26,7 +26,7 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the 
 
 Use `pnpm pack:cli` or its alias `pnpm test:cli`. The build stages the CLI, browser integration, server, Studio and README in a temporary directory. It removes development dependencies and build scripts from the distribution manifest. The test installs that exact archive offline with npm, checks exports and declarations, exercises setup and catalog editing, then builds a separate Next.js App Router application with webpack. The fixture links workspace copies of the framework and TypeScript peers. It installs Studio from the archive.
 
-A successful run copies the verified file into `dist/` and prints its path and integrity. An older archive can remain after a failed run. Use the output from a successful run. This command never publishes. Before a registry release, choose an npm name you control, update package imports and generated integrations together, and agree on licensing.
+A successful run copies the verified file into `dist/` and prints its path and integrity. An older archive can remain after a failed run. Use the output from a successful run. This command never publishes. Before a registry release, confirm availability of `dev-i18n-studio` and agree on licensing.
 
 ## Browser tests
 

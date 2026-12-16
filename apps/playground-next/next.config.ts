@@ -1,4 +1,4 @@
-import { studioRules } from 'i18n-studio'
+import { studioRules } from 'dev-i18n-studio'
 import type { NextConfig } from 'next'
 
 // Use the TypeScript 6 API so type checks also work when child process output is restricted.

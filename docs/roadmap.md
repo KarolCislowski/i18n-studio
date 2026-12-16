@@ -90,7 +90,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 ## npm distribution
 
 - [x] Build a local archive and verify the installed CLI, wizard and Next.js production build outside the workspace.
-- [ ] Select an owned package name and license, then update imports and generated integration code.
+- [x] Use `dev-i18n-studio` for the npm package, imports and CLI.
+- [ ] Confirm registry availability and select a license.
 - [ ] Verify a release candidate and publish with explicit approval.
 
 ## Later exploration

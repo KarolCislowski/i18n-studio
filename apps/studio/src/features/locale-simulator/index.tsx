@@ -1,4 +1,4 @@
-import type { RegionalSettings } from 'i18n-studio'
+import type { RegionalSettings } from 'dev-i18n-studio'
 import { useEffect, useRef, useState } from 'react'
 import { Earth, X } from 'lucide-react'
 import { currencies, initial, presets, regions, zones } from './presets'

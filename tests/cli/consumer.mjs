@@ -33,6 +33,7 @@ test(
     const dir = mkdtempSync(join(tmpdir(), 'studio-consumer-'))
     t.after(() => rmSync(dir, { recursive: true, force: true }))
     const archive = resolve(process.argv[2])
+    assert.match(archive, /dev-i18n-studio-.*\.tgz$/)
     writeFileSync(join(dir, 'package.json'), '{"type":"module","private":true}')
     execFileSync(
       'npm',
@@ -50,6 +51,7 @@ test(
     const source = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
     const installed = join(dir, 'node_modules', source.name)
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
+    assert.equal(manifest.name, 'dev-i18n-studio')
     assert.equal(manifest.version, source.version)
     assert.equal(manifest.devDependencies, undefined)
     assert.equal(manifest.scripts, undefined)
@@ -74,7 +76,7 @@ test(
       'dist/studio/index.html',
       'dist/studio/setup.html',
       'dist/server/cli.js',
-      manifest.bin['i18n-studio'],
+      manifest.bin['dev-i18n-studio'],
     ]
     for (const entry of Object.values(manifest.exports)) {
       required.push(entry)
@@ -86,7 +88,7 @@ test(
       [
         '--input-type=module',
         '-e',
-        `import {previewCatalog} from 'i18n-studio/pseudo'
+        `import {previewCatalog} from 'dev-i18n-studio/pseudo'
       import assert from 'node:assert/strict'
       const messages={title:'Hello {name}'}
       assert.equal(previewCatalog(messages,[messages],'accent').title,'Ħéļļø {name}')`,
@@ -102,7 +104,7 @@ test(
     )
     const wizardPort = await getPort()
     const wizard = spawn(
-      join(dir, 'node_modules/.bin/i18n-studio'),
+      join(dir, 'node_modules/.bin/dev-i18n-studio'),
       ['init', '--port', String(wizardPort), '--no-open'],
       {
         cwd: dir,
@@ -173,7 +175,7 @@ test(
     writeFileSync(join(dir, 'translations/en.json'), '{"Test":{"hello":"Hello!"}}')
     writeFileSync(
       join(dir, 'i18n-studio.config.ts'),
-      `import {defineConfig} from 'i18n-studio'
+      `import {defineConfig} from 'dev-i18n-studio'
  export default defineConfig({appOrigin:'${appOrigin}',studioPort:${port},messages:'translations',featureCatalogs:{cart:'features/cart/i18n'},languages:{en:'English'},views:[{name:'Custom',path:'/demo'}],groups:{Copy:['Test']}})`,
     )
     writeFileSync(
@@ -182,7 +184,7 @@ test(
  createServer((req,res)=>res.end(process.env.I18N_STUDIO_ORIGIN+' '+process.argv[2])).listen(${appPort},'localhost',()=>console.log('consumer-ready'))`,
     )
     const cli = spawn(
-      join(dir, 'node_modules/.bin/i18n-studio'),
+      join(dir, 'node_modules/.bin/dev-i18n-studio'),
       ['dev', '--', process.execPath, 'demo.mjs', 'arg with spaces'],
       { cwd: dir },
     )

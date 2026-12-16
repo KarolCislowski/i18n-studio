@@ -1,4 +1,4 @@
-import type { StudioConfig } from 'i18n-studio'
+import type { StudioConfig } from 'dev-i18n-studio'
 export default {
   appOrigin: 'http://localhost:3000',
   studioPort: 4400,

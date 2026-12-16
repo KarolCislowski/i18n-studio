@@ -1,4 +1,4 @@
-import { regionalPreview } from 'i18n-studio/next'
+import { regionalPreview } from 'dev-i18n-studio/next'
 
 // Stockholm switches to daylight saving time between these two instants.
 const instants = ['2026-03-29T00:30:00Z', '2026-03-29T01:30:00Z']

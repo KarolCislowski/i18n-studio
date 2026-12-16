@@ -9,7 +9,7 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   webServer: {
     command:
-      'node tests/e2e/prepare-playground.mjs && cd apps/playground-next/.next-e2e/site && i18n-studio dev -- next dev --hostname localhost --port 3011',
+      'node tests/e2e/prepare-playground.mjs && cd apps/playground-next/.next-e2e/site && dev-i18n-studio dev -- next dev --hostname localhost --port 3011',
     url: playground + '/checkout',
     env: {
       I18N_E2E: '1',

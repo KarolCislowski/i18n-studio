@@ -16,7 +16,7 @@ it('only adds a local JSX rule for a Studio development server', () => {
   expect(studioRules()).toMatchObject({
     '*.{tsx,jsx}': {
       loaders: [
-        { loader: 'i18n-studio/loader', options: { root: process.cwd(), markerVersion: 2 } },
+        { loader: 'dev-i18n-studio/loader', options: { root: process.cwd(), markerVersion: 2 } },
       ],
     },
   })

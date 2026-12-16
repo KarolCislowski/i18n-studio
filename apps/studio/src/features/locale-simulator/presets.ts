@@ -1,4 +1,4 @@
-import type { RegionalSettings } from 'i18n-studio'
+import type { RegionalSettings } from 'dev-i18n-studio'
 function preset(
   region: string,
   timeZone: string,

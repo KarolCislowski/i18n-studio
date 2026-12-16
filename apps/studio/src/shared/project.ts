@@ -1,4 +1,4 @@
-import type { ClientConfig } from 'i18n-studio'
+import type { ClientConfig } from 'dev-i18n-studio'
 declare global {
   interface Window {
     __STUDIO_PROJECT__: ClientConfig

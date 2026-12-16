@@ -6,7 +6,7 @@
     "dev": "next dev --hostname localhost --port 3000",
     "build": "next build && node scripts/check-production.mjs",
     "typecheck": "next typegen && tsc --noEmit",
-    "dev:i18n": "i18n-studio dev -- next dev --hostname localhost --port 3000"
+    "dev:i18n": "dev-i18n-studio dev -- next dev --hostname localhost --port 3000"
   },
   "dependencies": {
     "react": "^19",
@@ -15,6 +15,6 @@
     "next-intl": "^4"
   },
   "devDependencies": {
-    "i18n-studio": "workspace:*"
+    "dev-i18n-studio": "workspace:*"
   }
 }
