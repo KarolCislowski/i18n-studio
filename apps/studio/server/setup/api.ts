@@ -1,0 +1,86 @@
+import { CatalogError } from '@i18n-studio/adapter-json'
+import { InstallationFailure } from './install'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { RecoveryConflict } from './fileChanges'
+import type { setupChanges } from './changes'
+
+export async function setupApi(
+  req: IncomingMessage,
+  res: ServerResponse,
+  session: ReturnType<typeof setupChanges>,
+  token: string,
+) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (
+    req.method !== 'POST' ||
+    req.headers.origin !== 'http://' + req.headers.host ||
+    req.headers['x-studio-session'] !== token ||
+    req.headers['content-type'] !== 'application/json'
+  ) {
+    res.writeHead(403).end()
+    return
+  }
+  try {
+    let body = ''
+    req.setEncoding('utf8')
+    for await (const chunk of req) {
+      body += chunk
+      if (body.length > 16384) {
+        res.writeHead(413).end()
+        return
+      }
+    }
+    if (req.headers['x-studio-revision'] !== session.revision) {
+      res.writeHead(412).end()
+      return
+    }
+    const operations = new Map<string, () => unknown>([
+      ['/api/setup/existing', () => session.existing()],
+      ['/api/setup/connect', () => session.connect(JSON.parse(body))],
+      ['/api/setup/maintenance', () => session.maintenance(JSON.parse(body))],
+      ['/api/setup/scan', () => session.scan()],
+      ['/api/setup/review-copy', () => session.reviewCopy(JSON.parse(body))],
+      ['/api/setup/apply-copy', () => session.applyCopy(JSON.parse(body))],
+      ['/api/setup/migration', () => session.migration(JSON.parse(body))],
+      ['/api/setup/routes', () => session.routes()],
+    ])
+    const handle = operations.get(req.url ?? '')
+    if (handle) {
+      const result = await handle()
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result ?? {}))
+      return
+    }
+    if (req.url === '/api/setup/verify') {
+      const verification = session.verification
+      if (!verification) throw Error('Verification unavailable')
+      res
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ verification, configured: !!session.configured }))
+      return
+    }
+    if (req.url === '/api/setup/install') await session.install(JSON.parse(body))
+    else if (req.url === '/api/setup/apply') session.apply(JSON.parse(body))
+    else if (req.url === '/api/setup/refresh') session.refresh()
+    else if (req.url === '/api/setup/keep' && JSON.parse(body)?.confirm === true) session.keep()
+    else if (req.url === '/api/setup/undo') session.undo()
+    else throw Error('Invalid request')
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(
+      JSON.stringify({
+        report: session.report,
+        configured: !!session.configured,
+        verification: session.verification,
+        paths: session.paths,
+        revision: session.revision,
+      }),
+    )
+  } catch (error) {
+    const conflict = error instanceof RecoveryConflict ? error.path : undefined
+    res.writeHead(409, { 'Content-Type': 'application/json' }).end(
+      JSON.stringify({
+        conflict,
+        error: error instanceof CatalogError ? error.message : undefined,
+        installation: error instanceof InstallationFailure ? error.reason : undefined,
+      }),
+    )
+  }
+}

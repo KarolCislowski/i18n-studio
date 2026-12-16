@@ -1,3 +1,4 @@
+import { validateFeatureCatalogs } from '@i18n-studio/adapter-json'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -33,6 +34,16 @@ export function resolveProject(root: string, input: unknown) {
     throw new Error('Choose a valid studioPort distinct from the application port.')
   if (!text(messages) || isAbsolute(messages) || !inside(root, resolve(root, messages)))
     throw new Error('messages must name a directory inside the project.')
+  const features = input.featureCatalogs === undefined ? {} : input.featureCatalogs
+  if (!record(features)) throw Error('Expected catalog directories by feature namespace.')
+  const featureCatalogs = Object.fromEntries(
+    Object.entries(features).map(([name, path]) => {
+      if (!text(path) || isAbsolute(path) || !inside(root, resolve(root, path)))
+        throw Error('Expected a feature catalog directory inside the project.')
+      return [name, resolve(root, path)] as const
+    }),
+  )
+  validateFeatureCatalogs(resolve(root, messages), featureCatalogs)
   if (!record(languages) || !Object.keys(languages).length)
     throw new Error('Configure at least one language.')
   const labels: Record<string, string> = {}
@@ -86,6 +97,7 @@ export function resolveProject(root: string, input: unknown) {
   return {
     client,
     directory: resolve(root, messages),
+    featureCatalogs,
     origin: 'http://' + new URL(appOrigin).hostname + ':' + studioPort,
     studioPort,
   }
@@ -96,8 +108,9 @@ export async function loadProject(root: string) {
     /* @vite-ignore */ pathToFileURL(resolve(root, 'i18n-studio.config.ts')).href
   )
   const project = resolveProject(root, config.default)
-  if (!inside(realpathSync(root), realpathSync(project.directory)))
-    throw new Error('Catalog directory is outside the project.')
+  for (const path of [project.directory, ...Object.values(project.featureCatalogs)])
+    if (!inside(realpathSync(root), realpathSync(path)))
+      throw new Error('Catalog directory is outside the project.')
   return project
 }
 

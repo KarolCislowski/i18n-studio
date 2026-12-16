@@ -1,0 +1,276 @@
+import { installationInfo, maintenancePlan } from './maintenance'
+import { existingCatalogs, currentSelection, type CatalogSelection } from './existing'
+import { prepareMigration, migrationReason, type MigrationReview } from './urlMigration'
+import { scanRoutes } from './routes'
+import { verifyIntegration } from './verification'
+import { runPackageTool } from './packageTool'
+import { recoveryStore, type Change } from './recovery'
+import { randomUUID } from 'node:crypto'
+import { lstatSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import {
+  commit,
+  reverse,
+  verifyDestinations,
+  cleanup,
+  matches,
+  RecoveryConflict,
+} from './fileChanges'
+import { installDependency, packageSnapshot } from './install'
+import { isDeepStrictEqual } from 'node:util'
+import { analyzeProject } from './analyze'
+import { canApply, integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
+import { validatedPolicy } from './policy'
+import { configuredCatalogs } from './configuredCatalogs'
+
+export function setupChanges(directory: string, stateDirectory?: string, run = runPackageTool) {
+  const root = resolve(directory)
+  const original = lstatSync(root)
+  function checkRoot() {
+    const current = lstatSync(root)
+    if (!current.isDirectory() || original.ino !== current.ino || original.dev !== current.dev)
+      throw Error('Project directory changed')
+  }
+  let connection: CatalogSelection | undefined
+  let scan: ReturnType<typeof import('./copyReview').scanCopy> | undefined
+  function activeScan() {
+    checkRoot()
+    store.check()
+    if (
+      installing ||
+      store.current ||
+      !scan?.project ||
+      !isDeepStrictEqual(scan.project, configuredCatalogs(root, report))
+    )
+      throw Error('Scan expired')
+    return scan
+  }
+  let maintenance: { id: string; plan: ReturnType<typeof maintenancePlan> } | undefined
+  let migration: { id: string; plan: ReturnType<typeof prepareMigration> } | undefined
+  let reviewId = randomUUID()
+  let installing = false
+  let report = analyzeProject(root)
+  let snapshot = packageSnapshot(root, report)
+  function recheck() {
+    maintenance = undefined
+    connection = undefined
+    migration = undefined
+    scan = undefined
+    const next = analyzeProject(root)
+    snapshot = packageSnapshot(root, next)
+    report = next
+    reviewId = randomUUID()
+  }
+  const store = recoveryStore(root, stateDirectory)
+  function applyFiles(changes: Change[], dirs: string[]) {
+    store.begin(reverse(changes), dirs)
+    commit(root, changes)
+    store.phase('applied')
+  }
+  function finish() {
+    recheck()
+    store.clear()
+  }
+  return {
+    get configured() {
+      if (installing || (store.current && store.current.phase !== 'applied')) return null
+      try {
+        checkRoot()
+        store.check()
+        return configuredCatalogs(root, report)
+      } catch {
+        return null
+      }
+    },
+    existing() {
+      checkRoot()
+      store.check()
+      if (installing || store.current) throw Error('Resolve previous changes first')
+      const installation = installationInfo(root, report)
+      return {
+        installation,
+        ...(installation ? { catalogs: [], skipped: [] } : existingCatalogs(root)),
+      }
+    },
+    maintenance(input: unknown) {
+      maintenance = undefined
+      checkRoot()
+      store.check()
+      if (installing || store.current || !isDeepStrictEqual(report, analyzeProject(root)))
+        throw Error('Review unavailable')
+      const plan = maintenancePlan(root, report, input)
+      const id = randomUUID()
+      maintenance = { id, plan }
+      return { id, files: plan.files }
+    },
+    connect(input: unknown) {
+      const selection = this.existing().catalogs.find((row) => isDeepStrictEqual(input, row))
+      if (!selection || this.configured) throw Error('Catalog selection changed')
+      connection = selection
+    },
+    get editor() {
+      const generated = this.configured
+      if (generated || !connection || installing || store.current) return generated
+      try {
+        checkRoot()
+        store.check()
+        return currentSelection(root, connection) ? connection : null
+      } catch {
+        return null
+      }
+    },
+    get verification() {
+      const record = store.current
+      if (record?.phase !== 'applied') return null
+      try {
+        checkRoot()
+        store.check()
+      } catch {
+        return null
+      }
+      return verifyIntegration(root, record.changes)
+    },
+    get report() {
+      return report
+    },
+    get applied() {
+      return !installing && !!store.current
+    },
+    get packageRecovery() {
+      return store.current?.version === 2 && !installing
+    },
+    get interrupted() {
+      return !!store.current && store.current.phase !== 'applied'
+    },
+    get revision() {
+      return store.current?.id ?? reviewId
+    },
+    get paths() {
+      return installing ? [] : (store.current?.changes.map((change) => change.path) ?? [])
+    },
+    async install(input: unknown) {
+      if (installing || !snapshot || !isDeepStrictEqual(input, { confirm: true }))
+        throw Error('Installation unavailable')
+      const expected = snapshot
+      function check() {
+        checkRoot()
+        store.check()
+        if (
+          store.current ||
+          !isDeepStrictEqual(report, analyzeProject(root)) ||
+          !isDeepStrictEqual(expected, packageSnapshot(root, report))
+        )
+          throw Error('Dependency review expired')
+      }
+      check()
+      installing = true
+      try {
+        await installDependency(root, expected, run, check, checkRoot, store)
+        recheck()
+      } finally {
+        installing = false
+      }
+    },
+    async scan() {
+      scan = undefined
+      const { scanCopy } = await import('./copyReview')
+      checkRoot()
+      store.check()
+      if (installing || store.current) throw Error('Scan unavailable')
+      scan = scanCopy(root, this.configured)
+      return scan.report
+    },
+    reviewCopy(input: unknown) {
+      return activeScan().review(input)
+    },
+    applyCopy(input: unknown) {
+      activeScan().apply(input)
+      scan = undefined
+    },
+    routes() {
+      checkRoot()
+      store.check()
+      if (installing || store.current) throw Error('Route preview unavailable')
+      return scanRoutes(root)
+    },
+    refresh() {
+      if (installing) throw Error('Installation in progress')
+      checkRoot()
+      store.check()
+      if (store.current) throw Error('Resolve previous changes before refreshing')
+      recheck()
+    },
+    migration(input: unknown): MigrationReview {
+      migration = undefined
+      try {
+        checkRoot()
+        store.check()
+        if (installing || store.current || !isDeepStrictEqual(report, analyzeProject(root)))
+          throw Error('Project changed')
+        const plan = prepareMigration(root, report, input)
+        const id = randomUUID()
+        migration = { id, plan }
+        return { id, moves: plan.moves, files: plan.files }
+      } catch (error) {
+        return { reason: migrationReason(error), moves: [], files: [] }
+      }
+    },
+    apply(input: unknown) {
+      if (installing) throw Error('Installation in progress')
+      checkRoot()
+      if (store.current || !isDeepStrictEqual(report, analyzeProject(root)))
+        throw Error('Project changed')
+      if (input && typeof input === 'object' && 'maintenance' in input) {
+        const reviewed = maintenance
+        if (!reviewed || !isDeepStrictEqual(input, { maintenance: reviewed.id }))
+          throw Error('Review maintenance first')
+        const plan = maintenancePlan(root, report, reviewed.plan.input)
+        if (!isDeepStrictEqual(plan, reviewed.plan)) throw Error('Installation changed')
+        maintenance = undefined
+        return applyFiles(plan.changes, plan.dirs)
+      }
+      if (input && typeof input === 'object' && 'migration' in input) {
+        const reviewed = migration
+        if (!reviewed || !isDeepStrictEqual(input, { migration: reviewed.id }))
+          throw Error('Review URL changes first')
+        const plan = prepareMigration(root, report, reviewed.plan.policy)
+        if (!isDeepStrictEqual(plan, reviewed.plan)) throw Error('Migration changed')
+        migration = undefined
+        return applyFiles(plan.changes, plan.dirs)
+      }
+      const { files } = integrationPlan(report, validatedPolicy(input))
+      if (!canApply(report, files)) throw Error('Manual setup required')
+      const changes = files.map((file) => ({
+        path: file.path,
+        from: file.before,
+        to: file.content,
+      }))
+      const dirs = verifyDestinations(root, changes)
+      if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
+        throw Error('Setup exceeds recovery size limit.')
+      applyFiles(changes, dirs)
+    },
+    undo() {
+      if (installing) throw Error('Installation in progress')
+      checkRoot()
+      store.check()
+      const record = store.current
+      if (!record) throw Error('Nothing to undo')
+      const pending = record.changes.filter((change) => {
+        if (matches(root, change)) return true
+        if (record.phase !== 'applied' && matches(root, { ...change, from: change.to }))
+          return false
+        throw new RecoveryConflict(change.path)
+      })
+      if (record.version === 1) store.phase('undoing')
+      commit(root, pending)
+      if (record.version === 1) cleanup(record.dirs.map((dir) => join(root, dir)))
+      finish()
+    },
+    keep() {
+      if (installing) throw Error('Installation in progress')
+      checkRoot()
+      finish()
+    },
+  }
+}

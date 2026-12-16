@@ -8,7 +8,7 @@ import { useCallback, useEffectEvent, useEffect, useRef, useState } from 'react'
 import { isLanguageState, type LanguageState } from '../language-preview'
 import { isSelection, type InspectorSelection } from '../inspector'
 
-import { project } from '../../shared/project'
+import { project, catalogOnly } from '../../shared/project'
 import { locales } from '../../shared/languages'
 const origin = project.appOrigin
 
@@ -41,6 +41,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
   const [keys, setKeys] = useState<string[]>([])
   const [error, setError] = useState('')
   function send(data: unknown) {
+    if (catalogOnly) return
     if (comparing) return comparison.send(data)
     const target = external.current ?? frame.current?.contentWindow
     if (!target || target.closed) {
@@ -72,7 +73,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
     setHistory(destination)
   }
   useEffect(() => {
-    if (language) return
+    if (catalogOnly || language) return
     const timer = setTimeout(
       () => setError('Preview unavailable. Check the application server or open externally.'),
       10000,
@@ -158,6 +159,7 @@ export function usePreview(onStatic: (text: Candidate, locale: string) => void) 
       send({ type: 'i18n:inspect', active: false })
   })
   useEffect(() => {
+    if (catalogOnly) return
     window.addEventListener('message', receive)
     window.addEventListener('keydown', escape)
     return () => {

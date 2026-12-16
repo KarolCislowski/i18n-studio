@@ -1,13 +1,15 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { studioAssets } from './assets.ts'
+import { setupWizard } from './setup/index.ts'
 import { catalogApi } from './catalog.ts'
 import { loadProject, parseCommand, projectHtml } from './project.ts'
 
 async function run() {
-  const [command, ...args] = parseCommand(process.argv.slice(2))
+  const input = process.argv.slice(2)
+  if (input[0] === 'init') return setupWizard(process.cwd(), input.slice(1))
+  const [command, ...args] = parseCommand(input)
   const project = await loadProject(process.cwd())
   const { origin, directory, client, studioPort } = project
   const catalog = catalogApi(
@@ -16,33 +18,15 @@ async function run() {
     Object.keys(client.languages),
     process.cwd(),
     client.richTextTags,
+    project.featureCatalogs,
   )
-  const root = join(import.meta.dirname, '../studio')
-  const index = projectHtml(readFileSync(join(root, 'index.html'), 'utf8'), client)
-  const assets = new Map(
-    readdirSync(join(root, 'assets')).map((name) => [
-      '/assets/' + name,
-      {
-        mime: name.endsWith('.css') ? 'text/css' : 'text/javascript',
-        content: readFileSync(join(root, 'assets', name)),
-      },
-    ]),
-  )
+  const assets = studioAssets('index.html', (html) => projectHtml(html, client))
   const server = createServer((req, res) => {
     if (req.url === '/api/catalog') {
       void catalog(req, res)
       return
     }
-    const asset = assets.get(req.url ?? '')
-    if (req.method !== 'GET' || (!asset && req.url !== '/')) {
-      res.writeHead(404).end()
-      return
-    }
-    res.writeHead(200, {
-      'Content-Type': (asset?.mime ?? 'text/html') + '; charset=utf-8',
-      'Cache-Control': 'no-store',
-    })
-    res.end(asset?.content ?? index)
+    assets(req, res)
   })
   server.listen(studioPort, new URL(origin).hostname)
   await once(server, 'listening')

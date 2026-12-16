@@ -403,3 +403,18 @@ main [role='alert'] {
     padding: 12px 0;
   }
 }
+
+.catalog-workspace {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (min-width: 961px) {
+  .catalog-workspace nav {
+    width: 36%;
+  }
+  .catalog-workspace section {
+    flex: 1;
+    min-width: 0;
+  }
+}

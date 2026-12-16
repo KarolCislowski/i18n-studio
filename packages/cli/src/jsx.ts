@@ -156,7 +156,7 @@ export function visitLabels(
   visit(file)
 }
 
-function translatorFor(child: ts.JsxChild, checker: ts.TypeChecker, key: string) {
+export function localTranslators(child: ts.JsxChild, checker: ts.TypeChecker) {
   const matches = []
   for (const symbol of checker.getSymbolsInScope(child, ts.SymbolFlags.Value)) {
     const declaration = symbol.valueDeclaration
@@ -171,10 +171,18 @@ function translatorFor(child: ts.JsxChild, checker: ts.TypeChecker, key: string)
     const factory = init && ts.isAwaitExpression(init) ? init.expression : init
     if (!factory || !ts.isCallExpression(factory)) continue
     const namespace = namespaceOf(factory, checker)
-    if (namespace === undefined || (namespace && !key.startsWith(namespace + '.'))) continue
+    if (namespace !== undefined) matches.push({ namespace, name: declaration.name.text })
+  }
+  return matches
+}
+
+function translatorFor(child: ts.JsxChild, checker: ts.TypeChecker, key: string) {
+  const matches = []
+  for (const { namespace, name } of localTranslators(child, checker)) {
+    if (namespace && !key.startsWith(namespace + '.')) continue
     const localKey = namespace ? key.slice(namespace.length + 1) : key
     const escaped = JSON.stringify(localKey).slice(1, -1).replaceAll("'", "\\'")
-    matches.push('{' + declaration.name.text + "('" + escaped + "')}")
+    matches.push('{' + name + "('" + escaped + "')}")
   }
   return matches.length === 1 ? matches[0] : undefined
 }

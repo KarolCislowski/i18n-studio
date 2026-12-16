@@ -1,0 +1,989 @@
+import { afterEach, expect, it } from 'vitest'
+import {
+  mkdtempSync,
+  chmodSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  renameSync,
+} from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { analyzeProject } from './analyze'
+import { integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
+import { setupChanges as openSession } from './changes'
+
+const policy = { strategy: 'browser', locales: ['en', 'pl'], defaultLocale: 'pl' } as const
+const layout =
+  'export default function Layout({children}:{children:React.ReactNode}) {return <html lang="en"><body>{children}</body></html>}\n'
+const roots: string[] = []
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+function stateDirectory(root: string) {
+  return root + '-state'
+}
+function setupChanges(root: string) {
+  return openSession(root, stateDirectory(root))
+}
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'fika-'))
+  roots.push(root, stateDirectory(root))
+  mkdirSync(join(root, 'app'))
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ name: 'fika', dependencies: { next: '^16', 'next-intl': '^4' } }),
+  )
+  writeFileSync(join(root, 'tsconfig.json'), '{}')
+  writeFileSync(join(root, 'app/layout.tsx'), layout)
+  return root
+}
+it('previews simple layouts and empty configs, preserving original bytes for undo', () => {
+  const root = fixture()
+  writeFileSync(join(root, 'next.config.ts'), 'export default {}\r\n')
+  const plan = integrationPlan(analyzeProject(root), policy)
+  expect(plan.files[0]).toMatchObject({ action: 'Update', before: 'export default {}\r\n' })
+  expect(plan.files.at(-1)).toMatchObject({ action: 'Update', before: layout })
+  expect(plan.files.at(-1)?.content).toContain('lang={locale}')
+  const session = setupChanges(root)
+  const before = readdirSync(root, { recursive: true })
+  session.apply(policy)
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(plan.files.at(-1)?.content)
+  expect(readFileSync(join(root, 'shared/i18n/pl.json'), 'utf8')).toBe('{}\n')
+  expect(() => session.apply(policy)).toThrow()
+  session.undo()
+  expect(readdirSync(root, { recursive: true })).toEqual(before)
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(readFileSync(join(root, 'next.config.ts'), 'utf8')).toBe('export default {}\r\n')
+})
+it('refuses custom layouts without disclosing their code', () => {
+  const root = fixture()
+  writeFileSync(join(root, 'app/layout.tsx'), '// private content\n' + layout)
+  expect(JSON.stringify(analyzeProject(root))).not.toContain('private content')
+  expect(() => setupChanges(root).apply(policy)).toThrow()
+})
+it('rejects stale inputs before creating any files', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  writeFileSync(join(root, 'app/layout.tsx'), 'changed')
+  expect(() => session.apply(policy)).toThrow()
+  expect(readdirSync(root)).not.toContain('shared')
+})
+it('rejects untrusted locales, strategies and extra file instructions', () => {
+  const session = setupChanges(fixture())
+  for (const input of [
+    { ...policy, locales: ['pl', '../escape'] },
+    { ...policy, files: [] },
+    { ...policy, strategy: 'url' },
+    { ...policy, locales: ['pl', 'PL'] },
+    { ...policy, defaultLocale: 'de' },
+  ])
+    expect(() => session.apply(input)).toThrow()
+})
+it('leaves all files alone when a translation changed before undo', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  writeFileSync(join(root, 'shared/i18n/pl.json'), 'edited')
+  expect(() => session.undo()).toThrow()
+  expect(readFileSync(join(root, 'shared/i18n/pl.json'), 'utf8')).toBe('edited')
+  expect(readdirSync(root)).toContain('next.config.ts')
+})
+it('refuses undo through a replaced directory symlink', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  renameSync(join(root, 'shared'), join(root, 'backup'))
+  symlinkSync(join(root, 'backup'), join(root, 'shared'), 'dir')
+  expect(() => session.undo()).toThrow()
+  expect(readdirSync(join(root, 'backup/i18n'))).toContain('pl.json')
+})
+
+it('rejects a project directory replaced with a link after preview', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  renameSync(root, root + '-moved')
+  roots.push(root + '-moved')
+  symlinkSync(root + '-moved', root, 'dir')
+  expect(() => session.apply(policy)).toThrow()
+  expect(readdirSync(root)).not.toContain('shared')
+})
+
+it('requires a runtime dependency even when a dev dependency allows a preview', () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ dependencies: { next: '16' }, devDependencies: { 'next-intl': '^4' } }),
+  )
+  expect(() => setupChanges(root).apply(policy)).toThrow()
+})
+
+it('keeps new user files inside generated directories on undo', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  writeFileSync(join(root, 'shared/i18n/extra.json'), '{}')
+  session.undo()
+  expect(readdirSync(join(root, 'shared/i18n'))).toEqual(['extra.json'])
+})
+
+it('restores a completed setup after restart and removes its recovery record', () => {
+  const root = fixture()
+  const before = readdirSync(root, { recursive: true })
+  setupChanges(root).apply(policy)
+  const restarted = setupChanges(root)
+  expect(restarted.applied).toBe(true)
+  restarted.undo()
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(readdirSync(root, { recursive: true })).toEqual(before)
+  expect(setupChanges(root).applied).toBe(false)
+})
+it('protects edits made between sessions and lets the user keep them', () => {
+  const root = fixture()
+  setupChanges(root).apply(policy)
+  writeFileSync(join(root, 'shared/i18n/pl.json'), 'edited')
+  const restarted = setupChanges(root)
+  expect(() => restarted.undo()).toThrow()
+  expect(setupChanges(root).applied).toBe(true)
+  restarted.keep()
+  expect(setupChanges(root).applied).toBe(false)
+  expect(readFileSync(join(root, 'shared/i18n/pl.json'), 'utf8')).toBe('edited')
+})
+it('rejects a stale session after undo and a new setup', () => {
+  const root = fixture()
+  const one = setupChanges(root)
+  one.apply(policy)
+  const stale = setupChanges(root)
+  one.undo()
+  one.apply(policy)
+  expect(() => stale.keep()).toThrow()
+  expect(setupChanges(root).applied).toBe(true)
+})
+
+it.each(['applying', 'undoing'])(
+  'restores a partially written set during %s without touching unrelated files',
+  (phase) => {
+    const root = fixture()
+    setupChanges(root).apply(policy)
+    const dir = stateDirectory(root)
+    const record = join(dir, readdirSync(dir)[0]!)
+    const journal = JSON.parse(readFileSync(record, 'utf8'))
+    writeFileSync(record, JSON.stringify({ ...journal, phase, pid: 0 }))
+    writeFileSync(join(root, 'app/layout.tsx'), layout)
+    rmSync(join(root, 'shared/i18n/pl.json'))
+    const session = setupChanges(root)
+    expect(session.interrupted).toBe(true)
+    session.undo()
+    expect(readdirSync(root)).toEqual(['app', 'package.json', 'tsconfig.json'])
+    expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  },
+)
+it('refuses a deleted catalog after a completed apply', () => {
+  const root = fixture()
+  setupChanges(root).apply(policy)
+  rmSync(join(root, 'shared/i18n/pl.json'))
+  expect(() => setupChanges(root).undo()).toThrow()
+  expect(readdirSync(root)).toContain('next.config.ts')
+})
+
+it('rejects unexpected recovery targets and invalid replacement source', () => {
+  const root = fixture()
+  setupChanges(root).apply(policy)
+  const dir = stateDirectory(root)
+  const record = join(dir, readdirSync(dir)[0]!)
+  const journal = JSON.parse(readFileSync(record, 'utf8'))
+  const change = journal.changes.find((item: { path: string }) => item.path === 'app/layout.tsx')
+  change.to = 'unexpected code'
+  writeFileSync(record, JSON.stringify(journal))
+  expect(() => setupChanges(root)).toThrow()
+  change.to = layout
+  change.path = '../app/layout.tsx'
+  writeFileSync(record, JSON.stringify(journal))
+  expect(() => setupChanges(root)).toThrow()
+})
+
+it('rescans after a manual install and invalidates the previous review', () => {
+  const root = fixture()
+  const path = join(root, 'package.json')
+  const installed = readFileSync(path, 'utf8')
+  writeFileSync(path, '{"dependencies":{"next":"16"}}')
+  const wizard = setupChanges(root)
+  const revision = wizard.revision
+  writeFileSync(path, installed)
+  wizard.refresh()
+  expect(wizard.revision).not.toBe(revision)
+  expect(wizard.report.runtimeIntl).toBe(true)
+  wizard.apply(policy)
+  expect(() => wizard.refresh()).toThrow()
+  wizard.undo()
+  expect(readFileSync(path, 'utf8')).toBe(installed)
+})
+
+it('checks current dependency metadata and all generated files without writing or running project code', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  expect(session.verification).toBeNull()
+  session.apply(policy)
+  expect(session.verification).toMatchObject({ declared: true, installed: false })
+  mkdirSync(join(root, 'node_modules/next-intl'), { recursive: true })
+  const pkg = join(root, 'node_modules/next-intl/package.json')
+  writeFileSync(pkg, JSON.stringify({ name: 'next-intl', version: '4.17.3' }))
+  const revision = session.revision
+  const checks = session.verification!
+  expect(checks.installed).toBe(true)
+  expect(checks.files.map((file) => file.path)).toEqual(session.paths)
+  expect(checks.files.every((file) => file.status === 'matched')).toBe(true)
+  writeFileSync(join(root, 'package.json'), '{"dependencies":{"next":"16"}}')
+  writeFileSync(pkg, JSON.stringify({ name: 'next-intl', version: '3.0.0' }))
+  const config = join(root, 'next.config.ts')
+  writeFileSync(config, 'throw Error("private source")')
+  rmSync(join(root, 'shared/i18n/request.ts'))
+  writeFileSync(join(root, 'shared/i18n/pl.json'), '{"hello":"Cześć"}')
+  writeFileSync(join(root, 'shared/i18n/en.json'), '{')
+  const restarted = setupChanges(root)
+  expect(restarted.verification).toEqual(session.verification)
+  expect(session.verification).toMatchObject({
+    declared: false,
+    installed: false,
+    files: expect.arrayContaining([
+      { path: 'next.config.ts', status: 'changed' },
+      { path: 'shared/i18n/request.ts', status: 'missing' },
+      { path: 'shared/i18n/pl.json', status: 'edited' },
+      { path: 'shared/i18n/en.json', status: 'invalid' },
+    ]),
+  })
+  expect(JSON.stringify(session.verification)).not.toMatch(/private source|Cześć/)
+  expect(session.revision).toBe(revision)
+  expect(readFileSync(config, 'utf8')).toContain('private source')
+  expect(() => session.undo()).toThrow()
+  session.keep()
+  expect(session.verification).toBeNull()
+})
+
+it('flags the profile adapter until edited and protects it after a restart', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  const path = 'shared/i18n/getProfileLocale.ts'
+  session.apply({ ...policy, strategy: 'profile' })
+  const adapter = readFileSync(join(root, path), 'utf8')
+  const restarted = setupChanges(root)
+  expect(restarted.verification?.files).toContainEqual({ path, status: 'unconfigured' })
+  writeFileSync(join(root, path), 'throw Error("never execute")')
+  expect(restarted.verification?.files).toContainEqual({ path, status: 'changed' })
+  expect(() => restarted.undo()).toThrow()
+  writeFileSync(join(root, path), adapter)
+  restarted.undo()
+  expect(readdirSync(root)).not.toContain('shared')
+})
+
+it('binds only a reviewed profile lookup and never owns the session module', () => {
+  const root = fixture()
+  mkdirSync(join(root, 'server'))
+  const file = join(root, 'server/session.ts')
+  const source = "export async function getUserLanguage():Promise<string|null>{ return 'pl' }"
+  writeFileSync(file, source)
+  const session = setupChanges(root)
+  const profile = {
+    ...policy,
+    strategy: 'profile',
+    profileLookup: session.report.profileLookups?.[0]?.id,
+  }
+  expect(profile.profileLookup).toEqual(expect.any(String))
+  expect(() => session.apply({ ...profile, profileLookup: '../other' })).toThrow()
+  expect(() => session.apply({ ...profile, strategy: 'browser' })).toThrow()
+  writeFileSync(file, source + '\n')
+  expect(() => session.apply(profile)).toThrow()
+  expect(readdirSync(root)).not.toContain('shared')
+  session.refresh()
+  expect(() => session.apply(profile)).toThrow()
+  session.apply({ ...profile, profileLookup: session.report.profileLookups[0]!.id })
+  const path = 'shared/i18n/getProfileLocale.ts'
+  const adapter = readFileSync(join(root, path), 'utf8')
+  expect(adapter).toContain("import { getUserLanguage as readLocale } from '../../server/session'")
+  expect(adapter).toContain('return (await readLocale()) ?? null')
+  const recovered = setupChanges(root)
+  expect(recovered.verification?.files).toContainEqual({ path, status: 'matched' })
+  writeFileSync(file, 'export const other = 1')
+  expect(recovered.verification?.files).toContainEqual({ path, status: 'lookupMissing' })
+  recovered.undo()
+  expect(readFileSync(file, 'utf8')).toBe('export const other = 1')
+})
+
+it('recognizes generated catalogs across keep and restart without reapplying or loading code', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  expect(session.configured).toBeNull()
+  session.apply(policy)
+  const project = { directory: 'shared/i18n', locales: ['en', 'pl'] }
+  expect(session.configured).toEqual(project)
+  expect(setupChanges(root).configured).toEqual(project)
+  session.undo()
+  expect(session.configured).toBeNull()
+  session.apply(policy)
+  session.keep()
+  expect(session.configured).toEqual(project)
+  const file = join(root, 'shared/i18n/pl.json')
+  writeFileSync(file, '{"title":"Hej"}')
+  const restarted = setupChanges(root)
+  expect(restarted.configured).toEqual(project)
+  expect(() => restarted.apply(policy)).toThrow()
+  expect(readFileSync(file, 'utf8')).toBe('{"title":"Hej"}')
+  renameSync(file, file + '.old')
+  expect(restarted.configured).toBeNull()
+  symlinkSync(file + '.old', file)
+  expect(restarted.configured).toBeNull()
+})
+
+it('rejects a modified request module even if it still contains a policy', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  const file = join(root, 'shared/i18n/request.ts')
+  writeFileSync(file, readFileSync(file, 'utf8') + 'throw Error()')
+  expect(session.configured).toBeNull()
+})
+
+it('requires explicit current profile bindings and checks the save helper across restart and undo', () => {
+  const root = fixture()
+  const file = join(root, 'auth.ts')
+  const reader = 'export function getLocale(): string | null { return null }'
+  const source =
+    reader +
+    "\nexport async function saveLocale(locale:string):Promise<boolean>{throw Error('not during setup')}"
+  writeFileSync(file, source)
+  const session = setupChanges(root)
+  const profile = {
+    ...policy,
+    strategy: 'profile',
+    profileLookup: session.report.profileLookups[0]!.id,
+  } as const
+  const path = 'shared/i18n/saveProfileLocale.ts'
+  expect(integrationPlan(session.report, profile).files.map((f) => f.path)).not.toContain(path)
+  const profileWriter = session.report.profileWriters[0]!.id
+  const selection = { ...profile, profileWriter }
+  const preview = integrationPlan(session.report, selection).files.find((f) => f.path === path)
+  expect(preview?.content).toContain("import { saveLocale as writeLocale } from '../../auth'")
+  expect(preview?.content).toContain("import 'server-only'")
+  expect(() => session.apply({ ...policy, profileWriter })).toThrow()
+  expect(() => session.apply({ ...policy, strategy: 'profile', profileWriter })).toThrow()
+  expect(() => session.apply({ ...profile, profileWriter: profile.profileLookup })).toThrow()
+  expect(() => session.apply({ ...profile, profileWriter: {} })).toThrow()
+  writeFileSync(file, source + '\n')
+  expect(() => session.apply(selection)).toThrow()
+  session.refresh()
+  expect(() =>
+    session.apply({ ...selection, profileLookup: session.report.profileLookups[0]!.id }),
+  ).toThrow()
+  session.apply({
+    ...profile,
+    profileLookup: session.report.profileLookups[0]!.id,
+    profileWriter: session.report.profileWriters[0]!.id,
+  })
+  const adapter = join(root, path)
+  expect(readFileSync(adapter, 'utf8')).toBe(preview?.content)
+  expect(readFileSync(join(root, 'shared/i18n/request.ts'), 'utf8')).not.toContain(
+    'saveProfileLocale',
+  )
+  const recovered = setupChanges(root)
+  expect(recovered.verification?.files).toContainEqual({ path, status: 'matched' })
+  writeFileSync(file, reader)
+  expect(recovered.verification?.files).toContainEqual({ path, status: 'writerMissing' })
+  writeFileSync(adapter, 'edited')
+  expect(() => recovered.undo()).toThrow()
+  writeFileSync(adapter, preview!.content)
+  recovered.undo()
+  expect(readdirSync(root)).not.toContain('shared')
+  expect(readFileSync(file, 'utf8')).toBe(reader)
+})
+
+const routing = { ...policy, strategy: 'url', prefix: 'as-needed' } as const
+const pageSource = 'export default function Page(){return <h1>Private title</h1>}\r\n'
+function routeFixture() {
+  const root = fixture()
+  mkdirSync(join(root, 'app/projects/[id]'), { recursive: true })
+  writeFileSync(join(root, 'app/projects/[id]/page.tsx'), pageSource)
+  writeFileSync(join(root, 'app/page.tsx'), pageSource)
+  mkdirSync(join(root, 'app/api'), { recursive: true })
+  writeFileSync(join(root, 'app/api/route.ts'), 'export function GET(){return new Response()}')
+  return root
+}
+it('reviews server-owned URL changes and restores every original after restart', () => {
+  const root = routeFixture()
+  const before = readdirSync(root, { recursive: true }).sort()
+  const session = setupChanges(root)
+  const review = session.migration(routing)
+  expect(review.id).toEqual(expect.any(String))
+  expect(JSON.stringify(review)).not.toContain('Private title')
+  expect(review.moves).toContainEqual({
+    from: 'app/projects/[id]/page.tsx',
+    to: 'app/[locale]/projects/[id]/page.tsx',
+  })
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+  expect(() => session.apply(routing)).toThrow()
+  expect(() => session.apply({ migration: 'bad' })).toThrow()
+  expect(() => session.apply({ migration: review.id, files: [] })).toThrow()
+  session.apply({ migration: review.id })
+  expect(readFileSync(join(root, 'app/[locale]/projects/[id]/page.tsx'), 'utf8')).toBe(pageSource)
+  expect(readFileSync(join(root, 'proxy.ts'), 'utf8')).toContain('next-intl/middleware')
+  expect(readdirSync(join(root, 'app'))).not.toContain('page.tsx')
+  expect(readFileSync(join(root, 'app/api/route.ts'), 'utf8')).toContain('GET')
+  const recovered = setupChanges(root)
+  expect(recovered.configured).toEqual({ directory: 'shared/i18n', locales: ['en', 'pl'] })
+  expect(recovered.verification?.files.every((file) => file.status === 'matched')).toBe(true)
+  writeFileSync(join(root, 'app/[locale]/page.tsx'), 'edited')
+  expect(() => recovered.undo()).toThrow()
+  expect(readdirSync(join(root, 'app'))).not.toContain('page.tsx')
+  writeFileSync(join(root, 'app/[locale]/page.tsx'), pageSource)
+  recovered.undo()
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(readFileSync(join(root, 'app/page.tsx'), 'utf8')).toBe(pageSource)
+})
+it('refuses stale URL previews and protects an already configured project', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  const { id } = session.migration({ ...routing, prefix: 'always' })
+  writeFileSync(join(root, 'app/page.tsx'), pageSource + '\n')
+  expect(() => session.apply({ migration: id })).toThrow()
+  expect(readdirSync(root)).not.toContain('proxy.ts')
+  const current = session.migration(routing)
+  session.apply({ migration: current.id })
+  session.keep()
+  const again = setupChanges(root)
+  expect(again.configured).not.toBeNull()
+  expect(again.migration(routing).id).toBeUndefined()
+  expect(() => again.apply({ migration: current.id })).toThrow()
+})
+it.each([
+  'proxy.ts',
+  'app/projects/layout.tsx',
+  'app/[locale]/old.ts',
+  'app/projects/loading.tsx',
+  'middleware.js',
+])('keeps %s and offers manual URL migration', (path) => {
+  const root = routeFixture()
+  mkdirSync(join(root, path, '..'), { recursive: true })
+  writeFileSync(join(root, path), 'private code')
+  const review = setupChanges(root).migration(routing)
+  expect(review.id).toBeUndefined()
+  expect(review.reason).toBeTruthy()
+  expect(JSON.stringify(review)).not.toContain('private code')
+})
+it('does not move a page with relative imports or a linked page', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  const page = join(root, 'app/page.tsx')
+  writeFileSync(page, "import Item from './Item'\n" + pageSource)
+  expect(session.migration(routing).id).toBeUndefined()
+  renameSync(page, page + '.old')
+  symlinkSync(page + '.old', page)
+  expect(session.migration(routing).id).toBeUndefined()
+})
+
+it('keeps pages with nonstandard permissions in place', () => {
+  const root = routeFixture()
+  chmodSync(join(root, 'app/page.tsx'), 0o700)
+  expect(setupChanges(root).migration(routing).id).toBeUndefined()
+})
+
+it('rejects new routes added after reviewing the URL migration', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  const { id } = session.migration(routing)
+  mkdirSync(join(root, 'app/about'))
+  writeFileSync(join(root, 'app/about/page.tsx'), pageSource)
+  expect(() => session.apply({ migration: id })).toThrow()
+  expect(readdirSync(root)).not.toContain('proxy.ts')
+})
+
+it('offers page metadata helpers only with an explicit public site domain', () => {
+  const session = setupChanges(routeFixture())
+  const navigation = (siteDomain?: string) =>
+    session
+      .migration({ ...routing, basePath: '/store', ...(siteDomain ? { siteDomain } : {}) })
+      .files.find((file) => file.path === 'shared/i18n/navigation.ts')?.content
+  expect(navigation()).not.toContain('getAlternates')
+  const source = navigation('shop.example')
+  expect(source).toContain('export function getAlternates')
+  expect(source).toContain('https://shop.example/store')
+})
+
+it('recognizes the original prefix configuration after an upgrade', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration({ ...routing, basePath: '/store' }).id })
+  const config = join(root, 'next.config.ts')
+  writeFileSync(
+    config,
+    readFileSync(config, 'utf8').replace(
+      /export default withNextIntl[^]*$/,
+      'export default withNextIntl({"basePath":"/store"})\n',
+    ),
+  )
+  expect(setupChanges(root).configured).toEqual({ directory: 'shared/i18n', locales: ['en', 'pl'] })
+})
+
+const mixed = {
+  ...policy,
+  routeRules: [
+    { path: '/projects', scope: 'section', strategy: 'url', switcher: 'url' },
+    { path: '/', scope: 'exact', strategy: 'browser', switcher: 'device' },
+  ],
+}
+it('reviews and recovers mixed routes without moving original pages', () => {
+  const root = routeFixture()
+  const before = readdirSync(root, { recursive: true }).sort()
+  const session = setupChanges(root)
+  const review = session.migration(mixed)
+  expect(review.id).toBeTruthy()
+  expect(review.moves).toEqual([])
+  expect(review.files.map((file) => file.path)).toEqual(
+    expect.arrayContaining([
+      'proxy.ts',
+      'shared/i18n/LanguageSwitcher.tsx',
+      'shared/i18n/request.ts',
+      'app/layout.tsx',
+    ]),
+  )
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+  expect(() => session.apply(mixed)).toThrow()
+  session.apply({ migration: review.id })
+  const restart = setupChanges(root)
+  expect(restart.configured).toEqual({ directory: 'shared/i18n', locales: ['en', 'pl'] })
+  expect(readFileSync(join(root, 'app/page.tsx'), 'utf8')).toBe(pageSource)
+  expect(restart.migration(mixed).id).toBeUndefined()
+  const proxy = join(root, 'proxy.ts')
+  const original = readFileSync(proxy)
+  writeFileSync(proxy, 'edited')
+  expect(() => restart.undo()).toThrow()
+  writeFileSync(proxy, original)
+  restart.undo()
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+})
+it('rechecks mixed route inventory and reserved destinations after preview', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  const { id } = session.migration(mixed)
+  expect(id).toBeTruthy()
+  mkdirSync(join(root, 'app/about'))
+  writeFileSync(join(root, 'app/about/page.tsx'), pageSource)
+  expect(() => session.apply({ migration: id })).toThrow()
+  writeFileSync(join(root, 'proxy.ts'), 'keep')
+  expect(session.migration(mixed).id).toBeUndefined()
+  expect(readFileSync(join(root, 'proxy.ts'), 'utf8')).toBe('keep')
+})
+it('rejects invalid mixed policies before creating files', () => {
+  const session = setupChanges(routeFixture())
+  const rule = { path: '/admin', scope: 'section', strategy: 'fixed', locale: 'pl' }
+  for (const routeRules of [
+    [],
+    [rule, rule],
+    [{ ...rule, path: '/../a' }],
+    [{ ...rule, locale: 'fr' }],
+    [{ ...rule, switcher: 'device' }],
+    [{ ...rule, source: 'fake' }],
+    [{ ...rule, strategy: 'other' }],
+    [{ path: '/', scope: 'exact', strategy: 'priority', sources: ['user'] }],
+  ]) {
+    expect(session.migration({ ...mixed, routeRules }).id).toBeUndefined()
+  }
+  expect(session.migration({ ...mixed, extra: true }).id).toBeUndefined()
+  expect(session.migration({ ...mixed, strategy: 'url', prefix: 'domain' }).id).toBeUndefined()
+})
+
+it('binds selected profile functions for a profile section with a browser default', () => {
+  const root = routeFixture()
+  writeFileSync(
+    join(root, 'auth.ts'),
+    "export function getLocale(): string | null { return null }\nexport async function saveLocale(locale:string):Promise<boolean>{throw Error('not during setup')}",
+  )
+  const session = setupChanges(root)
+  const settings = {
+    ...policy,
+    routeRules: [
+      { path: '/projects', scope: 'section', strategy: 'profile', switcher: 'adaptive' },
+    ],
+    profileLookup: session.report.profileLookups[0]?.id,
+    profileWriter: session.report.profileWriters[0]?.id,
+  }
+  expect(settings.profileWriter).toBeTruthy()
+  const review = session.migration(settings)
+  expect(review.id).toBeTruthy()
+  expect(review.files.find((file) => file.path.endsWith('/routeContext.ts'))?.content).toContain(
+    'saveProfileLocale(locale)',
+  )
+  expect(session.migration({ ...settings, profileWriter: 'unknown' }).id).toBeUndefined()
+})
+
+it('connects the profile adapter for route rules and disables unavailable writes', () => {
+  const review = setupChanges(routeFixture()).migration({
+    ...policy,
+    routeRules: [{ path: '/', scope: 'exact', strategy: 'profile', switcher: 'adaptive' }],
+  })
+  const context = review.files.find((file) => file.path.endsWith('/routeContext.ts'))?.content
+  expect(context).toContain('await getProfileLocale()')
+  expect(context).toContain('= undefined')
+  expect(
+    review.files.find((file) => file.path.endsWith('/LanguageSwitcher.tsx'))?.content,
+  ).toContain('Profile updates are unavailable.')
+})
+
+it.each([policy, { ...policy, strategy: 'profile' }, routing, mixed])(
+  'creates and recovers feature catalogs for %j',
+  (base) => {
+    const root = routeFixture()
+    const before = readdirSync(root, { recursive: true }).sort()
+    const session = setupChanges(root)
+    const settings = { ...base, features: ['cart', 'account'] }
+    if ('routeRules' in settings || settings.strategy === 'url') {
+      const review = session.migration(settings)
+      expect(review.id).toBeTruthy()
+      session.apply({ migration: review.id })
+    } else session.apply(settings)
+    const request = readFileSync(join(root, 'shared/i18n/request.ts'), 'utf8')
+    expect(request).toContain("import('../../features/cart/i18n/pl.json')")
+    expect(readFileSync(join(root, 'features/account/i18n/en.json'), 'utf8')).toBe('{}\n')
+    const recovered = setupChanges(root)
+    expect(recovered.configured).toEqual({
+      directory: 'shared/i18n',
+      locales: ['en', 'pl'],
+      featureCatalogs: { cart: 'features/cart/i18n', account: 'features/account/i18n' },
+    })
+    recovered.undo()
+    expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+  },
+)
+it('rejects invalid names, path collisions and existing feature files before writing', () => {
+  const root = fixture()
+  mkdirSync(join(root, 'features/cart/i18n'), { recursive: true })
+  writeFileSync(join(root, 'features/cart/i18n/pl.json'), '{}')
+  const session = setupChanges(root)
+  for (const features of [
+    ['cart'],
+    ['../app'],
+    ['a.b'],
+    ['a', 'A'],
+    ['con'],
+    ['prototype'],
+    ['constructor'],
+    [],
+    [1],
+    'shop',
+  ]) {
+    expect(() => session.apply({ ...policy, features })).toThrow()
+  }
+  expect(readdirSync(root)).not.toContain('shared')
+})
+
+it('scans visible copy on demand without executing modules or following links', async () => {
+  const root = fixture()
+  const source = `throw Error('should not execute')
+ const status='Approved'
+ toast.success("Order saved")
+ z.string().min(2,"Too short")
+ const view=<><h1>Order saved</h1><p>Hello {name}</p><p>{count} items</p>
+ <p>Read <b>terms</b></p><img alt="Your order" src="/avatar" />
+ <pre><span>Private text</span></pre><a href="/page">https://example.com</a>
+ <div translate="no"><input placeholder="Skip me"/></div><span>USD 123</span>
+ <Box id="raw" className="red">SKU_234</Box><p>{t('title')}</p></>`
+  writeFileSync(join(root, 'app/page.tsx'), source)
+  for (const dir of ['.cache', 'node_modules', 'dist', 'coverage']) {
+    mkdirSync(join(root, dir))
+    writeFileSync(join(root, dir, 'ignored.jsx'), '<p>Ignored</p>')
+  }
+  symlinkSync(join(root, 'app/page.tsx'), join(root, 'link.tsx'))
+  writeFileSync(join(root, 'app/large.tsx'), ' '.repeat(300000))
+  const result = await setupChanges(root).scan()
+  expect(result.skipped).toBe(1)
+  expect(result.items.map((item) => [item.kind, item.text])).toEqual([
+    ['Notification', 'Order saved'],
+    ['Validation', 'Too short'],
+    ['JSX', 'Order saved'],
+    ['Interpolation', 'Hello {…}'],
+    ['Plural', '{…} items'],
+    ['Rich text', 'Read terms'],
+    ['Attribute', 'Your order'],
+  ])
+  expect(result.items[2]).toMatchObject({ path: 'app/page.tsx', line: 5 })
+  expect(JSON.stringify(result)).not.toContain('should not execute')
+  expect(readFileSync(join(root, 'app/page.tsx'), 'utf8')).toBe(source)
+})
+
+it('reviews one scanned occurrence, detects stale changes and reuses an exact feature translation', async () => {
+  const root = fixture()
+  const file = join(root, 'app/page.tsx')
+  const source =
+    "import { useTranslations } from 'next-intl'\nexport function Page(){const t=useTranslations('cart');return <><b>Pay</b><button>Pay</button><input placeholder='Email'/></>}"
+  writeFileSync(file, source)
+  const session = setupChanges(root)
+  session.apply({ ...policy, features: ['cart'] })
+  await expect(session.scan()).rejects.toThrow()
+  session.keep()
+  const result = await session.scan()
+  const input = {
+    id: result.items[0]!.id,
+    locale: 'en',
+    key: 'cart.pay',
+    values: { en: 'Pay', pl: 'Zapłać' },
+  }
+  expect(() => session.reviewCopy({ ...input, id: 'other' })).toThrow()
+  expect(() => session.reviewCopy({ ...input, id: result.items[2]!.id })).toThrow()
+  expect(() => session.reviewCopy({ ...input, key: 'checkout.pay' })).toThrow()
+  expect(() => session.reviewCopy({ ...input, values: { en: 'Wrong', pl: 'Zapłać' } })).toThrow()
+  expect(() => session.reviewCopy({ ...input, values: { en: 'Pay', pl: '{price}' } })).toThrow()
+  const first = session.reviewCopy(input)
+  expect(first.after).toBe("<b>{t('pay')}</b>")
+  expect(readFileSync(file, 'utf8')).toBe(source)
+  expect(() => session.applyCopy({ token: 'forged' })).toThrow()
+  const stale = session.reviewCopy(input)
+  writeFileSync(file, source + ' ')
+  expect(() => session.applyCopy({ token: stale.token })).toThrow()
+  const pl = join(root, 'features/cart/i18n/pl.json')
+  expect(readFileSync(pl, 'utf8')).toBe('{}\n')
+  writeFileSync(file, source)
+  const changed = session.reviewCopy(input)
+  writeFileSync(pl, '{"other":"Inne"}')
+  expect(() => session.applyCopy({ token: changed.token })).toThrow()
+  expect(readFileSync(file, 'utf8')).toBe(source)
+  const plan = session.reviewCopy(input)
+  session.applyCopy({ token: plan.token })
+  expect(() => session.applyCopy({ token: plan.token })).toThrow()
+  expect(readFileSync(file, 'utf8')).toContain('<button>Pay</button>')
+  const next = await session.scan()
+  expect(next.items[0]?.matches.en).toEqual(['cart.pay'])
+  const reuse = session.reviewCopy({
+    id: next.items[0]!.id,
+    locale: 'en',
+    key: 'cart.pay',
+    reuse: true,
+  })
+  expect(reuse.values).toEqual({ en: 'Pay', pl: 'Zapłać' })
+  session.applyCopy({ token: reuse.token })
+  expect(readFileSync(file, 'utf8')).toContain("<button>{t('pay')}</button>")
+  expect(JSON.parse(readFileSync(pl, 'utf8'))).toEqual({ other: 'Inne', pay: 'Zapłać' })
+})
+
+it('keeps templates and text without translators manual and suggests only local namespaces', async () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'app/page.tsx'),
+    [
+      "import {useTranslations as translate} from 'next-intl'",
+      "export function Panel(){const t=translate('cart');return <div><h1>Pay</h1><p>{`Hi ${user.name}`}</p><p>{`${count} messages`}</p></div>}",
+      'export function Banner(){return <b>News</b>}',
+    ].join('\n'),
+  )
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const { items } = await session.scan()
+  expect(items.map((i) => [i.text, i.kind, i.namespaces])).toEqual([
+    ['Pay', 'JSX', ['cart']],
+    ['Hi {…}', 'Interpolation', []],
+    ['{…} messages', 'Plural', []],
+    ['News', 'JSX', []],
+  ])
+})
+
+it('reports partial results when a file contains more than a thousand labels', async () => {
+  const root = fixture()
+  writeFileSync(join(root, 'app/many.tsx'), '<>' + '<p>Copy</p>'.repeat(1001) + '</>')
+  const result = await setupChanges(root).scan()
+  expect(result.limited).toBe(true)
+  expect(result.items).toHaveLength(1000)
+})
+
+it('filters exact matches by translator scope before limiting suggestions', async () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'app/page.tsx'),
+    "import {useTranslations} from 'next-intl'; export function Page(){const t=useTranslations('shop');return <b>Pay</b>}",
+  )
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  for (const locale of ['en', 'pl']) {
+    const value = locale === 'en' ? 'Pay' : 'Zapłać'
+    writeFileSync(
+      join(root, 'shared/i18n', locale + '.json'),
+      JSON.stringify({ a: value, b: value, c: value, d: value, e: value, shop: { pay: value } }),
+    )
+  }
+  expect((await session.scan()).items[0]?.matches.en).toEqual(['shop.pay'])
+})
+
+it.each(['app', 'pages', 'mixed'])(
+  'connects existing JSON explicitly without running or changing a %s project',
+  (router) => {
+    const root = fixture()
+    if (router === 'pages') renameSync(join(root, 'app'), join(root, 'pages'))
+    if (router === 'mixed') mkdirSync(join(root, 'pages'))
+    writeFileSync(join(root, 'i18n-studio.config.ts'), "throw Error('Do not execute')")
+    const dir = join(root, 'messages')
+    mkdirSync(dir)
+    writeFileSync(join(dir, 'en.json'), '{"title":"Title"}')
+    writeFileSync(join(dir, 'pl.json'), '{"title":"Tytuł"}')
+    const before = readdirSync(root, { recursive: true })
+    const session = setupChanges(root)
+    expect(session.editor).toBeNull()
+    const result = session.existing()
+    expect(result.catalogs).toEqual([{ directory: 'messages', locales: ['en', 'pl'] }])
+    expect(() => session.connect({ directory: '../messages', locales: ['en'] })).toThrow()
+    session.connect(result.catalogs[0])
+    expect(session.editor).toEqual(result.catalogs[0])
+    expect(session.configured).toBeNull()
+    expect(setupChanges(root).editor).toBeNull()
+    expect(readdirSync(root, { recursive: true })).toEqual(before)
+    writeFileSync(join(dir, 'sv.json'), '{}')
+    expect(session.editor).toBeNull()
+    expect(() => session.connect(result.catalogs[0])).toThrow()
+  },
+)
+it('skips linked and incompatible existing catalogs', () => {
+  const root = fixture()
+  mkdirSync(join(root, 'messages'))
+  writeFileSync(join(root, 'messages/en.json'), '{"title":5}')
+  symlinkSync(join(root, 'messages'), join(root, 'locales'))
+  mkdirSync(join(root, 'translations'))
+  symlinkSync(join(root, 'package.json'), join(root, 'translations/pl.json'))
+  const session = setupChanges(root)
+  expect(session.existing().catalogs).toEqual([])
+  expect(() => session.connect({ directory: 'messages', locales: ['en'] })).toThrow()
+})
+
+it.each([policy, { ...policy, strategy: 'profile' }, routing, mixed])(
+  'reconfigures a kept default locale and restores the original installation for %j',
+  (base) => {
+    const root = routeFixture()
+    const session = setupChanges(root)
+    if ('routeRules' in base || base.strategy === 'url')
+      session.apply({ migration: session.migration(base).id })
+    else session.apply(base)
+    session.keep()
+    const en = join(root, 'shared/i18n/en.json')
+    writeFileSync(en, '{"title":"Leave alone"}')
+    const files = [
+      'request.ts',
+      ...('routeRules' in base
+        ? ['routePolicy.ts']
+        : base.strategy === 'url'
+          ? ['routing.ts']
+          : []),
+    ]
+    const snapshot = () =>
+      files.map((name) => readFileSync(join(root, 'shared/i18n', name), 'utf8'))
+    const before = snapshot()
+    expect(session.existing().installation?.defaultLocale).toBe('pl')
+    const result = session.maintenance({ defaultLocale: 'en', add: [] })
+    expect(result.files.length).toBeGreaterThan(0)
+    expect(JSON.stringify(result)).not.toContain('Leave alone')
+    expect(snapshot()).toEqual(before)
+    expect(() => session.apply({ maintenance: 'forged' })).toThrow()
+    session.apply({ maintenance: result.id })
+    expect(snapshot()).not.toEqual(before)
+    const restart = setupChanges(root)
+    expect(restart.configured?.locales).toEqual(['en', 'pl'])
+    restart.undo()
+    expect(snapshot()).toEqual(before)
+    expect(readFileSync(en, 'utf8')).toBe('{"title":"Leave alone"}')
+  },
+)
+
+it('repairs missing feature catalogs and the resolver, adds a language and protects later edits', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, features: ['cart'] })
+  session.keep()
+  const missing = ['features/cart/i18n/pl.json', 'shared/i18n/resolveLanguage.ts']
+  for (const name of missing) rmSync(join(root, name))
+  expect(session.existing().installation?.missing.sort()).toEqual(missing)
+  const input = { defaultLocale: 'sv', add: ['sv'] }
+  const plan = session.maintenance(input)
+  expect(plan.files.map((file) => file.path)).toEqual(
+    expect.arrayContaining([...missing, 'shared/i18n/sv.json', 'features/cart/i18n/sv.json']),
+  )
+  const file = join(root, missing[0]!)
+  writeFileSync(file, '{"edited":"Zmieniono"}')
+  expect(() => session.apply({ maintenance: plan.id })).toThrow()
+  expect(readdirSync(join(root, 'shared/i18n'))).not.toContain('sv.json')
+  const next = session.maintenance(input)
+  session.apply({ maintenance: next.id })
+  expect(setupChanges(root).configured?.locales).toEqual(['en', 'pl', 'sv'])
+  expect(readFileSync(file, 'utf8')).toContain('Zmieniono')
+  writeFileSync(join(root, 'features/cart/i18n/sv.json'), '{"title":"Korg"}')
+  expect(() => setupChanges(root).undo()).toThrow()
+  expect(readFileSync(join(root, 'shared/i18n/request.ts'), 'utf8')).toContain('sv.json')
+})
+
+it('refuses arbitrary paths, duplicate languages, occupied files, edited templates and pending changes', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  const input = { defaultLocale: 'en', add: ['sv'] }
+  expect(() => session.maintenance(input)).toThrow()
+  session.keep()
+  for (const add of [['../sv'], ['en'], ['sv', 'sv']])
+    expect(() => session.maintenance({ ...input, add })).toThrow()
+  expect(() => session.maintenance({ ...input, path: 'x' })).toThrow()
+  writeFileSync(join(root, 'shared/i18n/sv.json'), '{}')
+  expect(() => session.maintenance(input)).toThrow()
+  const request = join(root, 'shared/i18n/request.ts')
+  writeFileSync(request, readFileSync(request, 'utf8') + '// custom')
+  expect(session.existing().installation).toBeNull()
+  expect(() => session.maintenance({ defaultLocale: 'en', add: [] })).toThrow()
+})
+
+it('rejects directories with metadata masquerading as language files and incompatible message formats', () => {
+  const root = fixture()
+  for (const [directory, file, data] of [
+    ['messages', 'metadata.json', '{"title":"Project"}'],
+    ['locales', 'en.json', '{"title":"Hello {{name}}"}'],
+    ['translations', 'de.json', '{"cart.title":"Titel"}'],
+  ] as const) {
+    mkdirSync(join(root, directory))
+    writeFileSync(join(root, directory, file), data)
+  }
+  expect(setupChanges(root).existing().catalogs).toEqual([])
+})
+
+it('repairs missing prefix routing, rejects new URL languages and refuses modified routing modules', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration(routing).id })
+  session.keep()
+  const file = join(root, 'shared/i18n/routing.ts')
+  const source = readFileSync(file, 'utf8')
+  rmSync(file)
+  const input = { defaultLocale: 'pl', add: [] }
+  expect(() => session.maintenance({ ...input, add: ['sv'] })).toThrow()
+  session.apply({ maintenance: session.maintenance(input).id })
+  expect(readFileSync(file, 'utf8')).toBe(source)
+  setupChanges(root).undo()
+  writeFileSync(file, source + '// customized')
+  expect(() => setupChanges(root).maintenance({ ...input, defaultLocale: 'en' })).toThrow()
+})
+
+it('refuses tampered maintenance recovery code and stale settings', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const input = { defaultLocale: 'en', add: [] }
+  const request = join(root, 'shared/i18n/request.ts')
+  const original = readFileSync(request, 'utf8')
+  const preview = session.maintenance(input)
+  writeFileSync(request, original + '// edited')
+  expect(() => session.apply({ maintenance: preview.id })).toThrow()
+  writeFileSync(request, original)
+  session.apply({ maintenance: session.maintenance(input).id })
+  const dir = stateDirectory(root)
+  const path = join(dir, readdirSync(dir)[0]!)
+  const journal = JSON.parse(readFileSync(path, 'utf8'))
+  journal.changes[0].to += '// injected'
+  writeFileSync(path, JSON.stringify(journal))
+  expect(() => setupChanges(root)).toThrow(/recovery/)
+})

@@ -1,0 +1,413 @@
+import ExistingSetup from './ExistingSetup'
+import ProjectScan from './ProjectScan'
+import { namespaceError } from './catalogPlan'
+import RouteRuleEditor from './RouteRuleEditor'
+import { usesProfile, ruleError, type RouteRule } from './routeRules'
+import type { Verification } from '../../../server/setup/verification'
+import { useState, useEffect, useRef } from 'react'
+import { Languages, ArrowRight, ArrowLeft, Check, ShieldCheck } from 'lucide-react'
+import type { ProjectReport } from '../../../server/setup/analyze'
+import ProjectSummary from './ProjectSummary'
+import Preferences from './Preferences'
+import RecoveryActions from './RecoveryActions'
+import Review from './Review'
+import { canApply, integrationPlan } from './integrationPlan'
+import { parseLanguages } from './languages'
+import { urlPlan, type UrlDraft } from './urlDraft'
+import UrlPreferences from './UrlPreferences'
+import type { Strategy } from './strategies'
+import './setup.css'
+
+const steps = ['Project', 'Languages', 'Review'] as const
+export default function SetupWizard({
+  report: initial,
+}: {
+  report: ProjectReport & {
+    token: string
+    revision: string
+    configured: boolean
+    applied: boolean
+    verification: Verification | null
+    packageRecovery: boolean
+    interrupted: boolean
+    paths: string[]
+  }
+}) {
+  const [report, setReport] = useState<ProjectReport>(initial)
+  const [configured, setConfigured] = useState(initial.configured)
+  const [verification, setVerification] = useState(initial.verification)
+  const [revision, setRevision] = useState(initial.revision)
+  const [paths, setPaths] = useState(initial.paths)
+  const [restored, setRestored] = useState(initial.applied)
+  const applied = paths.length > 0
+  const packageRecovery = restored && initial.packageRecovery
+  const installer = packageRecovery
+    ? paths.includes('package-lock.json')
+      ? 'npm'
+      : paths.includes('yarn.lock')
+        ? 'yarn'
+        : 'pnpm'
+    : report.manager.toLowerCase()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [step, setStep] = useState(0)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [step, applied])
+  useEffect(() => {
+    if (message) window.scrollTo(0, 0)
+  }, [message])
+  const [source, setSource] = useState('en')
+  const [extra, setExtra] = useState('')
+  const [preferred, setPreferred] = useState('')
+  const [strategy, setStrategy] = useState<Strategy>('browser')
+  const [rules, setRules] = useState<RouteRule[]>([])
+  const [url, setUrl] = useState<UrlDraft>({
+    prefix: 'always',
+    basePath: initial.integration.basePath ?? '',
+    domains: {},
+    segments: [],
+  })
+  const [profileLookup, setProfileLookup] = useState('')
+  const [profileWriter, setProfileWriter] = useState('')
+  const showProfile = strategy === 'profile' || usesProfile(rules)
+  const selection =
+    showProfile && profileLookup
+      ? { profileLookup, ...(profileWriter ? { profileWriter } : {}) }
+      : {}
+  const [submitted, setSubmitted] = useState(false)
+  const { locales, invalid } = parseLanguages(source, extra)
+  const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
+  const { options, error: urlError } = urlPlan(url, locales)
+  const [names, setNames] = useState('')
+  const features = names
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
+  const catalogs = features.length ? { features } : {}
+  const error = namespaceError(features) || ruleError(rules, locales)
+  const plan = {
+    ...catalogs,
+    ...(rules.length ? { routeRules: rules } : {}),
+    sourceLocale: locales[0] ?? '',
+    defaultLocale,
+    locales,
+    strategy,
+    ...selection,
+    ...(strategy === 'url' ? options : {}),
+  }
+  async function change(
+    action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
+    reviewed?: { migration: string } | { maintenance: string },
+  ) {
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch('/api/setup/' + action, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Studio-Session': initial.token,
+          'X-Studio-Revision': revision,
+        },
+        body: JSON.stringify(
+          action === 'apply'
+            ? (reviewed ?? { locales, defaultLocale, strategy, ...selection, ...catalogs })
+            : { confirm: action === 'keep' || action === 'install' },
+        ),
+      })
+      if (response.status === 412) {
+        setMessage('The setup has changed. Reload this page before continuing.')
+        return
+      }
+      if (!response.ok) {
+        if (action === 'verify') {
+          setMessage('Could not verify the current setup. Reload this page and try again.')
+          return
+        }
+        if (action === 'install') {
+          const { installation } = await response.json()
+          if (installation === 'resolve')
+            setMessage(
+              `${installer} could not prepare next-intl. Check the package manager version and registry access. Project files were not changed.`,
+            )
+          else if (installation === 'restored')
+            setMessage(
+              `Installation failed. Package files were restored. Run ${installer} install to reconcile node_modules.`,
+            )
+          else if (installation === 'conflict') window.location.reload()
+          else
+            setMessage(
+              'Installation unavailable. Review your package files and check dependencies again.',
+            )
+          return
+        }
+        if (action === 'refresh') {
+          setMessage('Could not read the project. Check package.json and try again.')
+          return
+        }
+        if (response.status === 409) {
+          const { conflict } = await response.json()
+          if (conflict) {
+            setMessage(
+              `Undo stopped before writing. Check ${conflict} for edits or missing content. Restore its expected contents to retry, or keep the current files.`,
+            )
+            return
+          }
+        }
+        setMessage(
+          action === 'keep'
+            ? 'Could not clear the recovery record. Restart the wizard.'
+            : applied
+              ? 'Could not undo changes. Check for edits to the affected files before trying again.'
+              : 'Could not apply changes. Check the project and restart the wizard to refresh the preview.',
+        )
+        return
+      }
+      const result = await response.json()
+      setVerification(result.verification)
+      setConfigured(result.configured)
+      if (action === 'verify') return
+      if (applied) {
+        setStep(0)
+        setMessage(
+          packageRecovery
+            ? action === 'undo'
+              ? `Package files restored. Run ${installer} install to reconcile node_modules.`
+              : 'Package files kept. Check the installation before continuing.'
+            : action === 'undo'
+              ? 'Changes undone.'
+              : 'Changes kept.',
+        )
+      }
+      setRestored(false)
+      setRevision(result.revision)
+      setPaths(result.paths)
+      setReport(result.report)
+      if (action === 'install')
+        setMessage('next-intl installed. Review the configuration before applying it.')
+      if (action === 'refresh')
+        setMessage('Project checked. Review the updated integration preview.')
+    } catch {
+      setMessage('Connection lost. Reload this page and check the project files.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  function next() {
+    if (busy || applied) return
+    setMessage('')
+    if (step === 1 && (invalid.length || error || (strategy === 'url' && urlError))) {
+      setSubmitted(true)
+      return
+    }
+    setSubmitted(false)
+    setStep(step + 1)
+  }
+  return (
+    <>
+      <header>
+        <span className="logo">
+          <Languages />
+        </span>
+        <strong>i18n Studio</strong>
+        <span>Setup wizard</span>
+      </header>
+      <main>
+        <aside>
+          <ol>
+            {steps.map((label, i) => (
+              <li key={label} aria-current={!applied && step === i ? 'step' : undefined}>
+                <span>{applied || step > i ? <Check /> : i + 1}</span>
+                {label}
+              </li>
+            ))}
+          </ol>
+          <div className="local">
+            <ShieldCheck />
+            <strong>Local setup</strong>
+            <p>Run init again in this project to recover changes after a restart.</p>
+          </div>
+        </aside>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (step < 2) next()
+          }}
+        >
+          {message && <p role="status">{message}</p>}
+          {configured && (applied || step === 0) && (
+            <div className="catalog-link">
+              {!applied && <strong>Already configured</strong>}
+              <p>
+                Edit translations without starting your app.{' '}
+                {applied && 'Saving changes to a catalog prevents setup undo.'}
+              </p>
+              <a href="/studio">Open in Studio</a>
+            </div>
+          )}
+          {applied ? (
+            <>
+              <h1 ref={heading} tabIndex={-1}>
+                {packageRecovery
+                  ? 'Installation interrupted'
+                  : restored
+                    ? initial.interrupted
+                      ? 'Setup interrupted'
+                      : 'Previous setup found'
+                    : 'Changes applied'}
+              </h1>
+              <RecoveryActions
+                verification={verification}
+                packageRecovery={packageRecovery}
+                paths={paths}
+                busy={busy}
+                interrupted={restored && initial.interrupted}
+                onChange={change}
+              />
+            </>
+          ) : (
+            <>
+              <div className="eyebrow">
+                Step {step + 1} of 3 · {steps[step]}
+              </div>
+              <h1 ref={heading} tabIndex={-1}>
+                {[report.name, 'Choose your languages', 'Review your plan'][step]}
+              </h1>
+              {step === 0 && (
+                <>
+                  <ProjectSummary report={report} configured={configured} />
+                  <ExistingSetup
+                    key={'existing-' + revision}
+                    busy={busy}
+                    token={initial.token}
+                    revision={revision}
+                    onApply={(maintenance) => change('apply', { maintenance })}
+                  />
+                  <ProjectScan key={revision} token={initial.token} revision={revision} />
+                </>
+              )}
+              {step === 1 && (
+                <Preferences
+                  source={source}
+                  extra={extra}
+                  locales={locales}
+                  fallback={defaultLocale}
+                  strategy={strategy}
+                  showProfile={showProfile}
+                  url={{ ...options, defaultLocale }}
+                  onSource={setSource}
+                  onExtra={setExtra}
+                  onDefault={setPreferred}
+                  onStrategy={setStrategy}
+                  lookups={report.profileLookups}
+                  profileLookup={profileLookup}
+                  onProfileLookup={(value) => {
+                    setProfileLookup(value)
+                    setProfileWriter('')
+                  }}
+                  writers={report.profileWriters}
+                  profileWriter={profileWriter}
+                  onProfileWriter={setProfileWriter}
+                />
+              )}
+              {step === 1 && (
+                <div>
+                  <label>
+                    Feature namespaces (optional)
+                    <input
+                      value={names}
+                      onChange={(event) => setNames(event.target.value)}
+                      placeholder="cart, checkout"
+                      aria-describedby="feature-help"
+                    />
+                  </label>
+                  <p id="feature-help">
+                    Separate names with commas. Leave blank to keep all translations in the shared
+                    catalog.
+                  </p>
+                  {features.length > 0 && !namespaceError(features) && (
+                    <p>
+                      For example, <code>{features[0]}.title</code> stores <code>title</code> in{' '}
+                      <code>
+                        {report.directories[0] === 'src/app' ? 'src/' : ''}features/{features[0]}
+                        /i18n/{defaultLocale}.json
+                      </code>
+                      .
+                    </p>
+                  )}
+                </div>
+              )}
+              {step === 1 && strategy === 'url' && (
+                <UrlPreferences
+                  draft={url}
+                  onChange={setUrl}
+                  locales={locales}
+                  detected={report.integration.basePath}
+                />
+              )}
+              {step === 1 && (
+                <RouteRuleEditor rules={rules} locales={locales} onChange={setRules} />
+              )}
+              {submitted && error && <p role="alert">{error}</p>}
+              {submitted && strategy === 'url' && urlError && <p role="alert">{urlError}</p>}
+              {step === 2 && (
+                <Review
+                  token={initial.token}
+                  revision={revision}
+                  report={report}
+                  plan={plan}
+                  onMigration={(id) => change('apply', { migration: id })}
+                  busy={busy}
+                  onRefresh={() => change('refresh')}
+                  onInstall={() => change('install')}
+                />
+              )}
+              {submitted && invalid.length > 0 && (
+                <p role="alert">
+                  Check these language codes: {invalid.join(', ')}. Try en or pt-BR.
+                </p>
+              )}
+              <footer>
+                {step > 0 && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setMessage('')
+                      setSubmitted(false)
+                      setStep(step - 1)
+                    }}
+                  >
+                    <ArrowLeft />
+                    Back
+                  </button>
+                )}
+                {step < 2 && (
+                  <button className="primary" type="submit">
+                    {step === 0 ? 'Continue' : 'Review plan'}
+                    <ArrowRight />
+                  </button>
+                )}
+                {step === 2 &&
+                  !rules.length &&
+                  canApply(report, integrationPlan(report, plan).files) && (
+                    <button
+                      className="primary"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => change('apply')}
+                    >
+                      Apply changes
+                    </button>
+                  )}
+              </footer>
+            </>
+          )}
+        </form>
+      </main>
+    </>
+  )
+}

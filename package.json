@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter i18n-studio build:integration && pnpm --filter @i18n-studio/playground-next dev",
+    "setup:demo": "pnpm build:studio && pnpm --filter @i18n-studio/playground-next exec i18n-studio init",
     "dev:studio": "pnpm --filter @i18n-studio/studio dev",
     "dev:i18n": "pnpm build:studio && pnpm --filter @i18n-studio/playground-next dev:i18n",
     "test": "vitest run",

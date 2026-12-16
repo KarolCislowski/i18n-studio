@@ -2,6 +2,7 @@ import { diagnose } from '@i18n-studio/core'
 import { Diagnostics } from './Diagnostics'
 import { ListChecks, KeyRound, Plus, RefreshCw, Search } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
+import { catalogOnly } from '../../shared/project'
 import { locales } from '../../shared/languages'
 import type { CatalogRow } from '../../shared/catalog'
 import { buildTree, type Branch } from './tree'
@@ -30,7 +31,7 @@ export default function TranslationExplorer({
   onSelect,
 }: Props) {
   const [query, setQuery] = useState('')
-  const [scope, setScope] = useState('View')
+  const [scope, setScope] = useState(catalogOnly ? 'All' : 'View')
   const [diagnostics, setDiagnostics] = useState(false)
   const issues = useMemo(
     () => rows.flatMap((row) => diagnose(row.values, locales).map((issue) => ({ ...issue, row }))),
@@ -101,20 +102,22 @@ export default function TranslationExplorer({
         />
       </label>
       <div className="scopes">
-        {['All', 'View', 'Missing'].map((name, index) => (
-          <button
-            key={name}
-            aria-label={['All keys', 'Current view', 'Missing translations'][index]}
-            aria-pressed={!diagnostics && scope === name}
-            onClick={() => {
-              setScope(name)
-              setDiagnostics(false)
-            }}
-          >
-            {name}
-            {name === 'Missing' ? ' ' + missing.size : ''}
-          </button>
-        ))}
+        {['All', 'View', 'Missing'].map((name, index) =>
+          catalogOnly && name === 'View' ? null : (
+            <button
+              key={name}
+              aria-label={['All keys', 'Current view', 'Missing translations'][index]}
+              aria-pressed={!diagnostics && scope === name}
+              onClick={() => {
+                setScope(name)
+                setDiagnostics(false)
+              }}
+            >
+              {name}
+              {name === 'Missing' ? ' ' + missing.size : ''}
+            </button>
+          ),
+        )}
       </div>
       <button
         className="diagnostic-toggle"

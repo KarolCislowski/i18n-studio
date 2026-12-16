@@ -54,6 +54,38 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Store shared key context, per-language reviews and preferred terminology outside application catalogs.
 - [x] Support structured rich text editing.
 
+## Next.js setup wizard
+
+- [x] Analyze a project without running its configuration, select languages and a strategy, and export a draft.
+- [x] Simulate language selection for guests and signed-in users before generating code.
+- [x] Preview file and dependency changes for an App Router integration with unchanged URLs.
+- [x] Apply reviewed configuration changes to simple TypeScript layouts with conflict detection and session undo.
+- [x] Recover after a CLI restart and protect subsequent edits during undo.
+- [x] Preview the runtime dependency and expected lockfile changes, then refresh after manual installation.
+- [x] Install next-intl on supported standalone pnpm 12 projects and restore package files on failure.
+- [x] Recover package files after an interrupted pnpm installation.
+- [x] Install and recover next-intl on standalone Yarn Classic 1.22 and Yarn 4 node_modules projects.
+- [x] Check dependency metadata, generated configuration and catalogs after applying changes.
+- [x] Install and recover next-intl in standalone npm 10 and 11 projects.
+- [x] Recognize generated catalogs after keeping changes and restarting setup. Open them in Studio without launching the app.
+- [x] Verify server rendering, client hydration and language changes in a production build of a generated TypeScript App Router project without Studio markers.
+- [x] Generate a server-side profile adapter with cookie, browser and default fallbacks.
+- [x] Select an existing typed server locale function and verify the binding after a restart.
+- [x] Connect an optional authenticated profile writer to a server-only save helper for explicit language changes.
+- [x] Preview an always-prefixed App Router migration and export route conflicts without changing files.
+- [x] Simulate and export optional default-language prefixes, redundant prefix redirects and legacy route conflicts.
+- [x] Preview and export base paths, translated static segments and one domain per language with collision checks.
+- [x] Preview legacy redirects, canonical URLs, hreflang and existing proxy decisions with route exclusions.
+- [x] Apply reviewed prefix routing and proxy changes with recovery for simple App Router projects.
+- [x] Verify production navigation, language switching, static generation and metadata for both prefix policies.
+- [x] Edit, simulate and export page and section language rules.
+- [x] Add starter presets and simulate tenant preferences, custom sources and explicit priority.
+- [x] Plan optional per-route language switchers and simulate persistence conflicts across sign-in and organization changes.
+- [x] Integrate per-route language policies into generated projects and verify production behavior.
+- [x] Generate and edit feature-local JSON catalogs with exclusive namespace ownership.
+- [x] Scan local project text on demand and review individual JSX replacements with exact translation reuse.
+- [x] Connect existing ICU JSON catalogs and review repairs and language changes for generated App Router installations.
+
 ## Later exploration
 
 Evaluate additional JSX patterns and storage adapters against real integration needs.

@@ -1,0 +1,153 @@
+import { catalogLoaders } from '../../src/features/setup-wizard/catalogPlan'
+import { pluginSource } from '../../src/features/setup-wizard/integrationPlan'
+import type { PrefixPolicy } from '../../src/features/setup-wizard/resolveLanguage'
+
+export type PrefixSetup = {
+  strategy: 'url'
+  locales: string[]
+  defaultLocale: string
+  prefix: Exclude<PrefixPolicy, 'domain'>
+  basePath?: string
+  features?: readonly string[]
+  siteDomain?: string
+}
+
+export function urlConfig(
+  directory: string,
+  policy: Pick<PrefixSetup, 'basePath'>,
+  legacy = false,
+) {
+  const options = legacy
+    ? JSON.stringify({ basePath: policy.basePath })
+    : `{
+  ${policy.basePath ? 'basePath: ' + JSON.stringify(policy.basePath) + ',\n  ' : ''}skipProxyUrlNormalize: process.env.I18N_LOCAL_IPV4 === '1',
+}`
+  return pluginSource(directory) + '\n\nexport default withNextIntl(' + options + ')\n'
+}
+
+export function urlRequest(policy: PrefixSetup) {
+  return `import { getRequestConfig } from 'next-intl/server'
+
+const policy = ${JSON.stringify(policy, null, 2)} as const
+
+const catalogs = {
+${catalogLoaders(policy)}
+}
+
+export default getRequestConfig(async ({requestLocale}) => {
+  const requested = await requestLocale
+  const locale = requested && Object.hasOwn(catalogs, requested) ? requested : policy.defaultLocale
+  const load = catalogs[locale as keyof typeof catalogs]
+  return {locale, messages: (await load()).default}
+})
+`
+}
+
+export function routingSource(policy: PrefixSetup) {
+  return `import { defineRouting } from 'next-intl/routing'
+
+export const routing = defineRouting(${JSON.stringify(
+    {
+      locales: policy.locales,
+      defaultLocale: policy.defaultLocale,
+      localePrefix: policy.prefix,
+      ...(policy.siteDomain ? { alternateLinks: false } : {}),
+      localeDetection: policy.prefix === 'always',
+      localeCookie: policy.prefix === 'always',
+    },
+    null,
+    2,
+  )})
+`
+}
+
+export const localeLayout = `import { hasLocale, NextIntlClientProvider } from 'next-intl'
+import { setRequestLocale } from 'next-intl/server'
+import { notFound } from 'next/navigation'
+import { routing } from '../../shared/i18n/routing'
+
+export function generateStaticParams() {
+  return routing.locales.map(locale => ({locale}))
+}
+
+export default async function RootLayout({children, params}: {
+  children: React.ReactNode
+  params: Promise<{locale: string}>
+}) {
+  const {locale} = await params
+  if (!hasLocale(routing.locales, locale)) notFound()
+  setRequestLocale(locale)
+  return <html lang={locale}><body><NextIntlClientProvider>{children}</NextIntlClientProvider></body></html>
+}
+`
+
+export function navigationSource(policy: PrefixSetup) {
+  const navigation = `import { createNavigation } from 'next-intl/navigation'
+import { routing } from './routing'
+
+export const { Link, redirect, usePathname, useRouter, getPathname } = createNavigation(routing)
+`
+
+  if (!policy.siteDomain) return navigation
+  return (
+    navigation +
+    `
+export function getAlternates(locale: string, href: string) {
+  const base = ${JSON.stringify('https://' + policy.siteDomain + (policy.basePath ?? ''))}
+  function address(language: string) {
+    const path = getPathname({ locale: language, href })
+    return ${policy.basePath ? "path === '/' ? base : " : ''}base + path
+  }
+  const languages = Object.fromEntries(routing.locales.map(code => [code, address(code)]))
+  return {
+    canonical: address(locale),
+    languages: { ...languages, 'x-default': address(routing.defaultLocale) },
+  }
+}
+`
+  )
+}
+
+export const pageMatcher = `function matches(pattern: string, parts: string[]) {
+  const tokens = pattern.split('/').filter(Boolean)
+  for (const [i, token] of tokens.entries()) {
+    if (token.startsWith('[[...')) return true
+    if (!parts[i]) return false
+    if (token.startsWith('[...')) return true
+    if (!token.startsWith('[') && parts[i] !== token) return false
+  }
+  return parts.length === tokens.length
+}
+
+`
+
+export function proxySource(pages: string[], assets: string[], policy: PrefixSetup) {
+  return `import createMiddleware from 'next-intl/middleware'
+import { NextResponse, type NextRequest } from 'next/server'
+import { routing } from './shared/i18n/routing'
+
+const localize = createMiddleware(routing)
+const pages: string[] = ${JSON.stringify(pages)}
+const assets = new Set<string>(${JSON.stringify(assets)})
+
+${pageMatcher}export default function proxy(request: NextRequest) {
+  const {pathname} = request.nextUrl
+  if (!['GET','HEAD'].includes(request.method) || assets.has(pathname) || /\\.[^/]+$/.test(pathname)) return NextResponse.next()
+  const parts = pathname.split('/').filter(Boolean)
+  if (['api', 'webhook', 'webhooks', '_next', 'assets', '.well-known'].includes(parts[0] ?? '')) return NextResponse.next()
+  const locale = routing.locales.find(code => code === parts[0])
+  const route = locale ? parts.slice(1) : parts
+  if (!pages.some(pattern => matches(pattern, route))) return NextResponse.next()
+${
+  policy.prefix === 'as-needed'
+    ? `  if (locale === routing.defaultLocale) {
+    const target = new URL(request.url)
+    target.pathname = request.nextUrl.basePath + (route.length ? '/' + route.join('/') : '')
+    return NextResponse.redirect(target, 308)
+  }
+`
+    : ''
+}  return localize(request)
+}
+`
+}

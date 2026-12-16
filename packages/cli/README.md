@@ -6,6 +6,331 @@ Inspect and edit nested JSON messages in a local Next.js App Router application.
 
 From the Studio repository root, run `pnpm build:studio` and then `npm pack ./packages/cli`. In your Next.js project, run `pnpm add -D /absolute/path/to/i18n-studio-0.1.0-dev.0.tgz`. Install development dependencies in the build stage as well.
 
+## Plan an integration
+
+With the CLI installed, run `npm exec -- i18n-studio init`, `pnpm exec i18n-studio init` or `yarn i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
+
+For VS Code Remote SSH, run `npm exec -- i18n-studio init --port 4401 --no-open`, `yarn i18n-studio init --port 4401 --no-open` or `pnpm exec i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
+
+Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile, URL prefix or language domain and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard does not start Next.js. Installation requires a separate confirmation. Continue below for manual configuration.
+
+On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. With **Skip the default language**, a bare address selects the default. For other visits without a match, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
+
+### Connect existing translations
+
+Run `i18n-studio init` in the application directory. On the first screen choose **Check existing setup**. The check reads local files without importing the application or its Studio configuration. Finish or undo pending setup changes first.
+
+If the wizard finds a supported catalog directory, review the path and language list and choose **Connect** for that directory. The choice lasts for the current CLI session. Opening the editor leaves files unchanged. Saving a translation updates the original JSON directly. Keep a version control checkpoint. Catalog edits are outside setup undo.
+
+The wizard checks `messages`, `locales`, `translations`, `i18n`, `i18n/messages`, `i18n/locales` and `shared/i18n` at the project root and under `src`. It also checks `public/locales`. Each directory must have one regular JSON file per locale, such as `en.json` or `pt-BR.json`. Use canonical tags with a two- or three-letter language code, nested objects and ICU-compatible string values. A directory can contain up to 100 language files totaling 16 MiB. Linked files, dotted property names, ambiguous keys, unsupported JSON contents and incompatible message syntax prevent connection. Check again if files are added or removed.
+
+This catalog-only connection works with App Router, Pages Router and mixed projects. It leaves application routing, dependencies, hooks and source files alone. Check message semantics before editing catalogs from another library. There is no automatic conversion of i18next interpolation, locale subdirectories, YAML or remote storage. For other JSON paths or feature mappings, use [Studio configuration](#configure-feature-catalogs) with `dev`.
+
+### Repair or update a generated installation
+
+After **Keep changes**, choose **Check existing setup** to manage a recognized App Router installation. The wizard shows the languages, default and any missing files it can recreate.
+
+- Change the default language for browser, profile, prefix or mixed-rule setups. For URL-based policies, review redirects and previously published addresses.
+- Add language codes to browser or profile setups without a profile writer. Each new language starts with empty shared and feature catalogs. Add translations before publishing. Adding languages to routed projects or projects with a writer requires reviewing route conflicts or storage constraints manually.
+- Restore missing catalog files, `resolveLanguage.ts` or prefix `routing.ts` when their templates can be determined. **Empty JSON files cannot recover lost translations.** Restore a backup before reviewing changes if one is available.
+
+Choose **Review setup updates**, inspect the file diffs, confirm and choose **Apply setup updates**. Existing translation values are preserved. Reopening `init` lets you undo this update or keep it. Undo stops if a file in the update has since changed. Removing languages, changing strategy, repairing custom templates and reconstructing session code remain manual. If recognition fails, check your saved configuration and backups before proceeding.
+
+### Scan and migrate project text
+
+Run `i18n-studio init` from the application directory with TypeScript installed. On the first screen choose **Scan project text**. Scanning is optional and read-only. You can scan before configuring i18n. Filter by text, file path or category. Repeated phrases show a count across the scanned results. Review each occurrence in context.
+
+Studio parses local JS, JSX, TS and TSX files without executing them. It looks for JSX text, literal accessibility attributes and placeholders, rich text, interpolation, possible plurals, common toast and alert calls, and simple Zod validation messages. These are suggestions. For example, a count next to a label can indicate a plural. Dynamic expressions appear as `{…}`. Check the original file for their meaning.
+
+The scan skips hidden paths, linked files, dependencies, common build and test outputs, declarations and files over 256 KiB. It limits traversal to 15 levels, 30,000 directory entries, 16 MiB of source, 2,000 scanned or skipped entries and 1,000 candidates. A single candidate can contain up to 500 characters. The results show skipped entries and warn when the scan stops at a limit. A scan can miss text or flag text you intend to keep.
+
+#### Replace a single label
+
+First keep your generated setup and make a version control checkpoint. These replacements are separate from setup undo. Reopen `init` and scan again. For automatic replacement, the component needs a matching next-intl translator in scope. For example, a client component might already contain the following code.
+
+```tsx
+const t = useTranslations('cart')
+return <button>Pay</button>
+```
+
+1. Choose **Pay** and select the language of the original text.
+2. Choose **Reuse** for an exact match, or enter `cart.pay` and plain translations for all remaining languages. Studio suggests up to five complete matches compatible with the local translator. Check that the meaning fits this occurrence.
+3. Choose **Review replacement** for a new key. Reusing a key opens the review directly. Inspect the component change and every translation.
+4. Choose **Apply replacement**. The button now contains `{t('pay')}`. Studio rescans the project. Each change applies to one occurrence.
+
+If a source or catalog changed, scan again and review the current files. Only a single plain text child of a native JSX element in a JSX or TSX file is eligible. Add missing translator bindings yourself. Review mixed markup, attributes, dynamic expressions, validation and notifications manually. The wizard never adds hooks or imports and never changes all matching phrases at once.
+
+### Plan language selection by route
+
+In **Languages**, choose a main strategy, then open **Route rules** and choose **Add rule**. Enter the application path before localization. Leave out the base path, language prefix, query string and fragment. Paths are case-sensitive. Use `/` for the home page and omit trailing slashes elsewhere.
+
+For example, choose **Browser preference** as the main strategy and add these rules.
+
+| Path         | Scope             | Strategy                 |
+| ------------ | ----------------- | ------------------------ |
+| `/products`  | Page and subpages | URL prefix or domain     |
+| `/app`       | Page and subpages | User profile             |
+| `/app/admin` | This page only    | Fixed language (English) |
+
+A page-only match wins. Otherwise the most specific matching section wins, regardless of row order. A section includes its own page and descendants. Here `/app/admin/users` uses the profile rule, while `/application` uses the main strategy. A fixed language ignores visitor preferences. URL rules inherit the main URL settings when present and otherwise prefix every language.
+
+On **Review**, choose a rule or enter a concrete **Visit path** such as `/products/42`. The simulator shows the matched rule, language and resulting address. **Download plan** includes the rules in `routeRules` and omits the simulated visitor. Use **Review route integration** to check whether the wizard can apply these rules.
+
+### Start with a preset
+
+Open **Languages → Route rules** and choose a **Starter preset**. Review the proposed paths and choose **Add suggested rules**. The wizard skips paths you already configured, even if their scope differs. It keeps the main strategy and lets you edit or remove each suggestion.
+
+| Preset       | Suggested rules                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Website      | Use browser preference on the home page and localized URLs under `/blog`.                                                     |
+| Store        | Localize product URLs under `/products` and use the profile strategy under `/checkout` and `/account`.                        |
+| Business app | Use browser preference on `/login` and the profile strategy under `/dashboard` and `/admin`.                                  |
+| SaaS         | Use browser preference on `/login`. Under `/app`, try the organization, profile, remembered choice and browser in that order. |
+
+### Choose language sources in order
+
+Select **Source priority** as a rule's strategy. Use the arrows to reorder sources. Remove a source to ignore it for that rule. **Add source** starts with a custom value. Enter a short name such as `region` or choose a built-in source. Use a unique name starting with a letter, followed by letters, digits, underscores or hyphens, up to 64 ASCII characters. Names appear in the downloaded plan. Keep credentials and code out of these fields.
+
+The first supported value wins. **Organization language** represents the current tenant's preference, including for guests when available. **User profile** is skipped for guests. Missing or unsupported values are skipped. The default language always comes last.
+
+For example, try the SaaS preset on `/app/orders`. Set the organization language to Swedish and the signed-in profile to Polish. Swedish wins. Clear the organization language to use Polish, or move the profile above the organization to let signed-in users override it. The simulator uses sample values only. Connecting real tenant and custom sources requires manual integration.
+
+### Plan and try a language switcher
+
+Under **Languages → Route rules**, select a **Language switcher** for a rule. The default is **Off**. The wizard offers destinations that the rule reads. Fixed-language rules and rules with only read-only sources have no switcher.
+
+| Mode                                      | Effect of **Simulate switch**                                                          |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| Profile when signed in, device for guests | Change the sample profile for a signed-in user or the remembered language for a guest. |
+| Profile only                              | Require sign-in and leave the device preference unchanged.                             |
+| This device only                          | Change the remembered language and leave the profile unchanged.                        |
+| Change the address only                   | Update the simulated prefix or domain while preserving the page path.                  |
+
+On **Review**, enter a matching **Visit path**, choose a language and click **Simulate switch**. The simulator checks whether the destination would win under the rule's source order. If a higher-priority source wins, the button stays disabled and the explanation identifies that source. Adjust the sample preferences or return to **Languages** to change the order. Removing a required source also requires changing the switcher or restoring that source before review.
+
+Try the SaaS preset with the first mode on `/app`. Leave **Organization language** empty and choose Polish as a guest. Sign in, choose Swedish, then sign out. The guest still sees Polish. Set an organization language to see it take priority. Use **Sample organization** to compare two independent sets of preferences.
+
+This preview changes only sample values on the review screen. The download includes enabled switcher modes. It contains no sample choices. No cookies, accounts or application files are updated by the simulator.
+
+### Preview localized addresses
+
+Choose **URL prefix or domain** and select a **Prefix policy**. With Polish as the default and English also enabled, the same page has these public addresses.
+
+| Policy                                  | Polish               | English              | Visit without a prefix               |
+| --------------------------------------- | -------------------- | -------------------- | ------------------------------------ |
+| Prefix every language (`always`)        | `/pl/projects/13324` | `/en/projects/13324` | Choose by cookie, browser or default |
+| Skip the default language (`as-needed`) | `/projects/13324`    | `/en/projects/13324` | Always use Polish                    |
+
+Choose **One domain per language** to give each language a distinct HTTPS hostname without a locale prefix. Enter a hostname such as `shop.example` for each language. Omit protocols, ports and paths. The wizard compares hostnames without regard to case. Use **Visit domain** in the simulator to test the selection. Previewing a domain does not contact it or configure DNS.
+
+**Base path** is the shared mount point before any language prefix. Leave it empty for the site root. With the optional TypeScript peer, the wizard can suggest a string literal from a direct export such as `export default { basePath: '/portal' }`. Confirm the value for your deployment. Enter it manually for dynamic configuration, wrappers or indirect exports.
+
+Choose **Add segment** to translate a whole static segment wherever it appears in page paths. Enter `projects` as the original and `projekty` for Polish. A blank field preserves the original. With `/portal` as the base path and a dedicated Polish domain, `projects/[id]` becomes `https://shop.pl/portal/projekty/[id]`. Parameters, catch-alls, route groups and source filenames stay intact. Route handlers keep their original paths under the base path.
+
+Open **Review**. The wizard scans the active App Router directory for page and route files. Choose a preview language, search by URL pattern or source path, and expand a row to compare file locations. **Scan routes again** reads the latest structure. **Download route plan** saves every result and warning in `i18n-routes.json`, including rows hidden by filters.
+
+- **Add prefix** proposes a `[locale]` directory for all supported languages. For example, `src/app/(store)/projects/[id]/page.tsx` would move to `src/app/[locale]/(store)/projects/[id]/page.tsx`. With **Prefix every language**, the Polish URL pattern is `/pl/projects/[id]`.
+- **Default URL** omits the prefix for the default language. The internal file still lives under `[locale]`. Expand the row to review a suggested redirect from the redundant prefix, such as `/pl/projects/[id]` to `/projects/[id]`.
+- **Keep URL** leaves route handlers such as API endpoints at their existing addresses.
+- **Needs review** flags potential conflicts, including existing locale prefixes, dynamic first segments, duplicate URL patterns and parallel or intercepted routes.
+
+Both downloads include the selected `prefix` policy and any active `siteDomain`, `basePath`, `domains` and `slugs` settings. Domain mode uses `prefix: "domain"`. **Localized URL** rows use a `targets` map keyed by language instead of a single template. Their `target` is `null`. **Needs review** rows have no proposed destination. In the route plan, localizable pages use `action: "prefix"`. For simple prefixes, `target` is the prefixed template. The field `defaultTarget` is the public default address and `defaultRedirect` contains a proposed redirect or `null`. If a legacy page or handler could capture a prefixed address, review the conflict before moving files. For example, `/en/shop/sale` overlaps the proposed `/en/shop/[id]`.
+
+The route scan is a read-only estimate based on default App Router file conventions. It does not evaluate Next.js configuration, move files, generate redirects or check every possible route overlap. Review layouts, existing links, custom extensions, base paths and proxy rules before migrating. Pages Router routes are outside the scan.
+
+### Keep translations with each feature
+
+In **Languages**, enter comma-separated names such as `cart, checkout` in **Feature namespaces**. Leave the field empty to keep a single shared catalog per language. Choose up to 32 names, each starting with an ASCII letter and containing up to 64 letters, digits, hyphens or underscores. The wizard rejects reserved file names and duplicates even if their case differs.
+
+Review the generated paths before applying. For an application with `src/app`, English and Polish, the wizard creates the following files for each language.
+
+| Studio key     | Polish catalog                       | Example file content           |
+| -------------- | ------------------------------------ | ------------------------------ |
+| `cart.title`   | `src/features/cart/i18n/pl.json`     | `{"title":"Koszyk"}`           |
+| `checkout.pay` | `src/features/checkout/i18n/pl.json` | `{"pay":"Zapłać"}`             |
+| `common.save`  | `src/shared/i18n/pl.json`            | `{"common":{"save":"Zapisz"}}` |
+
+For a root `app` directory, omit `src/`. Files start empty. The wizard leaves existing catalogs untouched and stops if a destination is occupied. Keep the setup changes before editing the catalogs. In **Open in Studio**, create messages with their full key. The generated next-intl request module loads all catalogs for the selected language in parallel. Use `const t = await getTranslations('cart')` and `t('title')` in a server component.
+
+A feature owns its entire top-level namespace across languages. Keep that namespace out of the shared files, even as an empty object. The exported plan includes the optional `features` list. To connect a live preview, [configure the same feature directories](#configure-feature-catalogs).
+
+### Apply route rules
+
+Start with a version control checkpoint. Use a Next.js 16 TypeScript App Router project with next-intl 4 in dependencies, a plain root layout and an empty or absent `next.config.ts`. Existing proxies, middleware, language domains, translated segments, custom layouts and route conflicts require manual integration.
+
+1. Choose **Review route integration** on **Review**. Expand the files and check any linked profile functions. Confirm the review and choose **Apply route rules**. Changes to the route inventory or affected files require a fresh review.
+2. Check the result and keep or undo the changes before editing generated files. The wizard protects subsequent edits during undo.
+3. Connect application data in `shared/i18n/routeContext.ts` (under `src` for `src/app`). Run a production build and test each section, including sign-in, sign-out, organization changes and page reloads.
+
+Pages stay in place. The proxy matches the scanned pages, handles language prefixes through redirects and internal rewrites, and skips API and webhook routes. Update its page and asset lists when adding routes or public files. Requests resolve language dynamically. Use full document navigation between sections with different rules so the root layout and switcher refresh. Add your own page links and SEO metadata, including alternate URLs if you supplied a site domain.
+
+#### Connect application data
+
+Implement `readRouteContext()` using the current server session. It returns `signedIn` and optional `profile`, `tenant`, `tenantKey` and `custom` values. A selected profile lookup supplies the saved language. The initial adapter treats a null result as a guest. Read authentication status separately if signed-in users can have no saved language. Provide custom values by name, for example `custom: { region: 'pl' }`.
+
+For rules with an organization source, supply a stable, opaque `tenantKey` of 1–64 ASCII letters, digits, underscores or hyphens. Scope profile reads and writes to the authenticated user and authorized organization. Missing or invalid keys disable changes and skip organization-specific data. Device choices use an HTTP-only cookie named `NEXT_LOCALE_<tenantKey>` for these rules and `NEXT_LOCALE` elsewhere.
+
+Profile changes require a selected writer or an implementation of `writeProfile(locale)` that authorizes the current session and returns a promise resolving to true on success. Without a writer the profile control is disabled. A higher-priority source can also prevent changes. URL switches preserve query parameters and change only the address. Automatic language selection never saves a preference.
+
+### Apply a prefix migration
+
+Start with a version control checkpoint. Use **Review file migration** for a Next.js 16 TypeScript App Router app with next-intl 4 in runtime dependencies, a plain root layout and an empty or absent `next.config.ts`. Review the paths and expand generated files. Confirm the review and choose **Apply URL migration**. Any change to the scanned routes or affected file contents requires a fresh review.
+
+The wizard moves supported `page.tsx` files under `[locale]`, replaces the root layout, configures the optional base path and creates a proxy, routing, navigation helpers, request configuration and empty catalogs. API and webhook handlers stay in place. With required prefixes a bare page redirects temporarily to the negotiated language. With optional default prefixes a bare page always uses the default language and a redundant default prefix redirects permanently.
+
+Use the downloaded plan for language domains, translated segments, existing proxy rules, custom layouts and conflicting routes. Relative imports, metadata exports, unusual permissions and large files can also require manual migration. File checks cannot resolve every dependency. After keeping changes, [connect navigation and metadata](#connect-navigation-and-metadata) in your pages. Update the proxy’s page and public asset lists as the app grows.
+
+Run a production build and test with `next start`. On Next.js 16.5.1, explicitly binding the server with `-H 127.0.0.1` can cause repeated rewrites with a base path. Use the default binding or `next start -H localhost`. For a local IPv4-only test with the new generated configuration, set `I18N_LOCAL_IPV4=1` for both `next build` and `next start -H 127.0.0.1`. This opts out of proxy URL normalization. Leave it unset for deployments.
+
+Local recovery history includes complete copies of moved pages under `~/.i18n-studio/recovery/`. Reopen `init` in the same project to undo or keep changes. Editing any affected file blocks undo. Keep the migration before editing catalogs in Studio.
+
+### Connect navigation and metadata
+
+Use the generated `Link` with an application path such as `/products/42`. It keeps the active language. Pass `locale="pl"` to switch to Polish. Next.js and the routing helpers supply the base path and language prefix.
+
+If you entered **Site domain**, the generated navigation module also exports `getAlternates`. Call it in each page’s `generateMetadata` with a concrete path without a query string or fragment. It returns an HTTPS canonical URL, one alternate per language and the default language’s public address for `x-default`. The proxy disables automatic alternate headers in this mode. Pages publish these links only after you connect the helper.
+
+For example, after keeping a migration with English and Polish, add a `title` message to both catalogs. In `src/app/[locale]/products/[id]/page.tsx`, use the following pattern.
+
+```tsx
+import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { Link, getAlternates } from '../../../../shared/i18n/navigation'
+
+type Props = { params: Promise<{ locale: string; id: string }> }
+
+export function generateStaticParams() {
+  return [{ id: '42' }]
+}
+
+export async function generateMetadata({ params }: Props) {
+  const { locale, id } = await params
+  return { alternates: getAlternates(locale, '/products/' + encodeURIComponent(id)) }
+}
+
+export default async function Page({ params }: Props) {
+  const { locale, id } = await params
+  setRequestLocale(locale)
+  const t = await getTranslations()
+  return (
+    <main>
+      <h1>{t('title')}</h1>
+      <Link href={'/products/' + encodeURIComponent(id)} locale={locale === 'en' ? 'pl' : 'en'}>
+        {locale === 'en' ? 'Polski' : 'English'}
+      </Link>
+    </main>
+  )
+}
+```
+
+The generated layout supplies language parameters. Supply your own product IDs and call `setRequestLocale` before reading translations in each page you want to prerender. Reading request-specific data can still make a page dynamic. Verify the build output and reload a translated product URL.
+
+### Review redirects and search engine links
+
+For prefix routing, enter **Site domain** without a protocol or path to preview absolute HTTPS links. Domain routing uses the configured language hosts. Expand a page in **URL migration preview** and switch **Preview language** to see its self-canonical URL. The hreflang list includes the same page in every language and uses the default language for `x-default`. Dynamic segments are patterns. Substitute actual parameters before publishing. Without a domain, the plan leaves `seo` empty (`null`).
+
+- **307** proposes a temporary redirect from a bare address when every language has a prefix. The preview language represents the negotiated language. The route export includes all destinations in `byLocale`.
+- **308** proposes a permanent redirect for a redundant default prefix or a translated legacy path. Domain mode keeps the request on its original language host.
+- Unchanged addresses need no redirect. Overlapping sources or a source matching a public destination require manual review. Studio withholds the affected rules to avoid redirect chains and loops.
+
+### Test a proxy decision
+
+In **Proxy preview**, enter a path including any base path and query, for example `/portal/pl/projects/123?tab=files`. Use **Preview language** to select a preferred language or domain. The simulator preserves query strings and fills dynamic parameters. It does not send the request to your application.
+
+If Studio detects an existing proxy or middleware, use **Existing proxy result** to simulate its decision. Keep its responses, redirects and rewrites. Only a pass-through result proceeds to language routing. Preserve headers and cookies when integrating. Multiple routing files require manual review. Studio does not parse custom matchers or run or modify the proxy.
+
+The proposed policy applies to GET and HEAD page requests. It excludes route handlers, API and webhook paths, framework and asset directories, file extensions and detected extensionless files in `public`. Review custom endpoints and scan warnings. **Download route plan** includes the `proxy` policy and per-page `seo`, `redirects` and `redirectWarning` fields. Test inputs stay in the browser.
+
+### Preview next-intl files
+
+For a Next.js 16 App Router app with TypeScript, choose **Browser preference** or **User profile** and open **Integration preview** on the review screen. Expand **Create** entries for the proposed configuration, request module, language resolver and empty JSON catalogs. **Review** entries show how to merge changes into an existing Next.js configuration or layout. Keep your wrappers and providers. The request module reads the `NEXT_LOCALE` cookie and browser preferences on the server. It leaves routes unchanged and does not set cookies.
+
+**Download file preview** saves a separate `i18n-preview.json` containing the proposed files, notes and optional package command. Downloading the preview runs no command. If next-intl 4 is already declared, the preview covers configuration only. Inspect workspace dependencies manually. The wizard checks common paths and literal configuration patterns without evaluating project code. Dynamic settings may require additional review. Existing integration files, static export or conflicting libraries can prevent a preview. You can still download the language plan.
+
+### Connect a user profile
+
+**User profile** adds `getProfileLocale.ts` beside the generated request module in `shared/i18n` or `src/shared/i18n`. Under **Profile language function**, choose an existing server function or leave **Connect manually later** selected. Review the import and function name before applying. The generated adapter calls the selected function at request time. It never edits the selected module. If the file changes before applying, refresh the project and select the function again.
+
+Discovery requires the optional TypeScript peer. Studio looks for named function declarations and exported const arrow functions in .ts files under the app's source root, including auth, server, lib, shared and features. It considers paths related to authentication, users, sessions, profiles, locales, languages or server code. Names must start with get, read, load or fetch and end with Locale or Language. Functions must take no arguments and explicitly return string, optionally combined with null or undefined, or a Promise of that type. Studio skips client modules, links and ambiguous module names. Discovery is bounded and checks syntax only. Confirm that the function reads the authenticated user and is safe to call on the server.
+
+With manual setup the initial function returns `null`, so the app works for guests before authentication is connected. Replace the function body with a call to your own server-side session service. For example, if your app already exposes `getSession`, import it from your authentication module and use the following implementation.
+
+```ts
+export async function getProfileLocale(): Promise<string | null> {
+  const session = await getSession()
+  return session?.user?.locale ?? null
+}
+```
+
+Read the authenticated session for each request. Do not share a cached preference across users. Return `null` for guests and users without a preference. A supported profile language wins over `NEXT_LOCALE`. Missing or unsupported values fall back to the cookie, then `Accept-Language`, then the default language. The adapter does not write profile data. Handle session failures according to your application's authentication policy.
+
+**Integration checks** shows **Connect your session** for an unchanged manual adapter. For a selected function, **Check session function** means the export could no longer be detected. Editing it triggers **Review changes** and blocks automatic undo. Studio never runs the lookup to verify it. Test a signed-in user and a guest at the same URL with conflicting profile and cookie preferences.
+
+### Save an explicit profile language choice
+
+**Save profile language** defaults to **Read only**. Select a detected **Profile language function** first. Then select your app’s server function for saving the language. Changing the reader clears the save selection. Review both imports before applying the plan.
+
+Studio looks for a named export such as `saveUserLocale(locale: string): Promise<boolean>` in the same locations as the reader. Names must start with set, save or update and end with Locale or Language. The function must take one required string and explicitly return `Promise<boolean>`. If no function matches, add a typed wrapper in your app and restart the wizard before applying.
+
+Your function must check the current session on every call, authorize the update and persist the choice for that user only. Return `true` after saving and `false` for guests or denied changes. Studio can check the signature but cannot verify authorization. Never accept a user ID from the language form.
+
+When you select a writer, Studio generates `saveProfileLocale.ts` beside the reader. Call it from your existing settings form’s server action. For example, in a module beside the generated helper you can use the following action.
+
+```ts
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { saveProfileLocale } from './saveProfileLocale'
+
+export async function changeLanguage(form: FormData) {
+  const saved = await saveProfileLocale(form.get('locale'))
+  if (!saved) throw new Error('Could not save your language preference.')
+  revalidatePath('/', 'layout')
+}
+```
+
+The helper rejects values outside the configured language codes before calling the writer. Errors thrown by the writer propagate to the action. The wizard adds no form or public endpoint. Page visits, link navigation and the language simulator never invoke the helper. **Check save function** means the reviewed export or signature is missing. Undo removes the generated helper if unchanged and leaves your application functions and saved preferences intact.
+
+### Review dependencies
+
+In **Runtime dependency**, check the proposed entry in the app’s package.json and the expected lockfile. **Add** proposes next-intl 4. **Move** preserves a compatible version from devDependencies. **Keep** indicates an existing runtime declaration. The preview lists lockfile names and expected actions. The package manager resolves the actual changes and may save a more specific range than the requested ^4.
+
+For a standalone app with a known package manager, choose **Copy command** and run it in the app directory. Conflicts, linked lockfiles, Plug’n’Play and workspaces require manual review. Studio checks simple package.json workspace patterns and flags pnpm workspace files for confirmation. Studio checks the header of an existing yarn.lock for compatibility with the declared Yarn release. Lockfile contents stay on the server.
+
+Choose **Check dependencies again** after installation. The wizard rereads the project without resetting your language choices. This checks declarations, not the contents of node_modules. Other open tabs must reload to use the new review.
+
+### Install dependencies with npm, pnpm or Yarn
+
+In a standalone app on Linux or macOS, declare an exact version in `packageManager`. For npm, an existing version 3 `package-lock.json` also works when `packageManager` is absent. The wizard supports these setups.
+
+| Package manager   | Project requirements                                                                                                                            | Lockfile            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| npm 10 or 11      | No project .npmrc, shrinkwrap, overrides, devEngines or optionalDependencies. Any existing lockfile must use version 3 without workspace links. | `package-lock.json` |
+| pnpm 12           | No custom pnpm hooks or project registry settings                                                                                               | `pnpm-lock.yaml`    |
+| Yarn Classic 1.22 | No project `.yarnrc` or `.yarnrc.yml`                                                                                                           | `yarn.lock`         |
+| Yarn 4            | A `.yarnrc.yml` containing only `nodeLinker: node-modules`                                                                                      | `yarn.lock`         |
+
+Choose **Install dependencies** and review the prompt. **Confirm installation** allows the package manager to download dependencies and modify package.json, the lockfile and node_modules. Yarn may also update its cache and install state. Studio checks that npm or Yarn matches the declared version before each step. Only use this with a trusted project and package manager. Workspaces, Plug’n’Play, custom Yarn resolutions, linked lockfiles, local dependencies and unsupported package managers use the manual flow above.
+
+Studio resolves next-intl 4 in a temporary directory, validates the manifest changes and rechecks both package files before writing. Lifecycle scripts are disabled. pnpm and Yarn use frozen or immutable installs, with pnpmfile hooks disabled for pnpm. For npm, Studio prepares the lockfile with `--package-lock-only`, then runs `npm install --no-save` in the app. This may add, update or remove packages in node_modules. Studio checks that the installed next-intl version matches the prepared lockfile. After verification the wizard refreshes the preview. Choose **Apply changes** separately to configure the app.
+
+Keep a version control checkpoint. Before writing, Studio saves the original and proposed contents of `package.json` and the matching lockfile under `~/.i18n-studio/recovery`. These copies may contain private package information. Studio clears the record after successful installation or rollback.
+
+If the CLI stops during installation, wait for the package manager to exit and run `i18n-studio init` again in the same project under the same user account. Choose **Restore package files** to recover the originals and remove a newly created lockfile. Studio stops if either file contains later edits. To preserve the current files and discard recovery data, choose **Keep package files** and confirm. Review the files before running `npm install`, `pnpm install` or `yarn install` to reconcile `node_modules`. Studio does not restore that directory, caches or Yarn install state. Undoing configuration does not uninstall packages.
+
+### Apply and undo configuration
+
+To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and refresh the dependency review after installation. Automatic edits currently support a plain TypeScript root layout with a single children slot, an absent or empty TypeScript Next.js configuration, and the browser or profile strategy. Custom layouts and wrappers stay manual. Expand **Update** to compare removed and added lines. Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
+
+**Integration checks** runs after applying changes and when reopening a completed setup with its recovery record. It checks the runtime declaration and local next-intl 4 package metadata separately. A hoisted or Plug’n’Play installation may need manual verification. Each generated file is compared with the preview. For edited catalogs, Studio distinguishes JSON objects from invalid JSON or a different top-level type. It does not validate translation keys or run Next.js. Choose **Run checks again** after a repair. This leaves files and undo history intact.
+
+Run `i18n-studio init` again from the same directory under the same user account to reopen the recovery screen. **Undo changes** restores the original files and removes generated files. It stops before writing if a file has been edited or removed. Review the reported path before retrying. Other files in generated directories stay in place. **Keep changes** followed by **Forget undo history** removes the recovery record and leaves the project untouched.
+
+Choose **Open in Studio** after applying changes to edit your JSON catalogs in the same tab. Use **Add key** to enter translations and **Back to setup** to return. Editing a generated catalog prevents setup undo. Keep the changes first if you are ready to start translating.
+
+Run `init` again after keeping changes. **Already configured** identifies the generated request and plugin templates, provider and catalog files. Changes to these templates can prevent recognition. The wizard leaves existing files alone. This editor works without a Studio config or a running Next.js server. For live inspection, configure the preview bridge and use `i18n-studio dev`.
+
+The wizard stores one recovery record under `~/.i18n-studio/recovery/` before writing. It contains original template source, generated content and relative paths. Moving the project, replacing its directory or changing user accounts can make the record unavailable. After an interrupted operation, undo accepts files still in their original state or matching the generated version. A partial file may need manual repair. Keep a version control checkpoint. Restart Next.js to verify the integration and add your first messages to the empty catalogs.
+
 ## Configure the app
 
 Create `i18n-studio.config.ts` beside your app's package.json. Node executes this trusted TypeScript module at startup. Restart the CLI after changing it.
@@ -37,6 +362,22 @@ Add the following script to package.json and run `pnpm dev:i18n`. The app hostna
   }
 }
 ```
+
+### Configure feature catalogs
+
+For a project with separate feature catalogs, set these fields in the Studio configuration above.
+
+```ts
+messages: 'src/shared/i18n',
+featureCatalogs: {
+  cart: 'src/features/cart/i18n',
+  checkout: 'src/features/checkout/i18n',
+},
+```
+
+Use distinct project-relative directories without symbolic links. Provide a separate regular `<locale>.json` file for each language in every directory. Use `{}` when there are no messages yet. Move any existing `cart` and `checkout` objects out of the shared files and store their contents directly in the corresponding feature files. Back up your catalogs before reorganizing them.
+
+Studio uses the first key segment to select the directory. All other keys use `messages`. The `groups` setting controls display only. In an existing app, load feature files under their respective top-level names alongside shared messages in your application and preview bridge. The wizard already generates this merge for new installations.
 
 ## Enable automatic inspection for next-intl
 

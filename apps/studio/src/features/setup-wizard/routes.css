@@ -1,0 +1,113 @@
+.route-preview .fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 18px;
+}
+.route-preview .warning {
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.route-preview nav button:disabled {
+  cursor: default;
+}
+.route-list summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.route-list summary::before {
+  content: '›';
+  font-weight: 700;
+}
+.route-list details[open] summary::before {
+  transform: rotate(90deg);
+}
+.route-list summary span {
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+.route-list [data-action='review'] {
+  background: #fff3d8;
+  color: #82500c;
+}
+.route-list [data-action='keep'] {
+  background: #edf1f5;
+  color: #465469;
+}
+.route-list summary code:last-child:not(:first-of-type) {
+  color: var(--purple);
+  font-weight: 600;
+}
+.route-preview button {
+  margin: 8px 8px 0 0;
+}
+@media (max-width: 640px) {
+  .route-preview .fields {
+    grid-template-columns: 1fr;
+  }
+  .route-list summary {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .route-list summary code {
+    grid-column: 2;
+  }
+  .route-list summary svg {
+    grid-column: 1;
+    transform: rotate(90deg);
+  }
+}
+
+.url-settings .site-domain {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.site-domain input {
+  padding: 10px;
+  border: 1px solid #bec4d5;
+  border-radius: 8px;
+  min-width: 0;
+}
+.proxy-preview,
+.page-publishing {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.proxy-preview .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.proxy-preview .fields label {
+  min-width: 0;
+}
+.proxy-preview output {
+  display: block;
+  padding: 10px;
+  background: var(--tint);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.page-publishing dd {
+  margin: 4px 0 10px;
+}
+.page-publishing dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.migration {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 18px;
+  overflow-wrap: anywhere;
+}
+.migration label {
+  display: block;
+  margin: 16px 0 8px;
+}

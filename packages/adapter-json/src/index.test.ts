@@ -1,4 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, afterEach, beforeEach, expect, it } from 'vitest'
@@ -129,5 +137,52 @@ describe('creating translations together', () => {
       /already exists/,
     )
     expect(readFileSync(join(dir, 'sv.json'), 'utf8')).toBe('{}')
+  })
+})
+
+describe('feature catalogs', () => {
+  let feature: string
+  beforeEach(() => {
+    feature = join(dir, 'cart')
+    mkdirSync(feature)
+    writeFileSync(join(dir, 'sv.json'), '{}')
+    writeFileSync(join(feature, 'pl.json'), '{"title":"Koszyk"}')
+    writeFileSync(join(feature, 'sv.json'), '{}')
+    catalogs = jsonCatalogs(dir, ['pl', 'sv'], { cart: feature })
+  })
+  it('lists full keys and routes reads, updates and multilingual creation to the owner', () => {
+    expect(catalogs.list()[0]).toEqual({ key: 'cart.title', values: { pl: 'Koszyk' } })
+    const { revision } = catalogs.read('pl', 'cart.title')
+    catalogs.save('pl', 'cart.title', 'Twój koszyk', revision)
+    expect(() => catalogs.save('pl', 'cart.title', 'Koszyk', revision)).toThrow(/changed/)
+    catalogs.prepareMany('cart.item.name', { pl: 'Produkt', sv: 'Produkt' }).apply()
+    const { revision: draft } = catalogs.prepare('sv', 'cart.title')
+    catalogs.create('sv', 'cart.title', 'Varukorg', draft)
+    expect(JSON.parse(readFileSync(join(feature, 'pl.json'), 'utf8'))).toEqual({
+      title: 'Twój koszyk',
+      item: { name: 'Produkt' },
+    })
+    expect(catalogs.read('sv', 'cart.title').value).toBe('Varukorg')
+    expect(readFileSync(file, 'utf8')).toBe(original)
+    expect(catalogs.read('pl', 'ui.save').value).toBe('Same')
+    expect(() => catalogs.prepare('sv', 'cart')).toThrow(/namespace/)
+  })
+  it('checks shared ownership across languages again before applying a batch', () => {
+    const plan = catalogs.prepareMany('cart.extra', { pl: 'Dodaj' })
+    writeFileSync(join(dir, 'sv.json'), '{"cart":{}}')
+    expect(() => plan.apply()).toThrow(/cart/)
+    expect(() => catalogs.list()).toThrow(/cart/)
+    expect(readFileSync(join(feature, 'pl.json'), 'utf8')).toBe('{"title":"Koszyk"}')
+  })
+  it('rejects a catalog file owned by two features', () => {
+    const shop = join(dir, 'shop')
+    mkdirSync(shop)
+    linkSync(join(feature, 'pl.json'), join(shop, 'pl.json'))
+    expect(() => jsonCatalogs(dir, ['pl'], { cart: feature, shop }).list()).toThrow(/file/)
+  })
+  it('refuses reused directories and linked feature directories', () => {
+    expect(() => jsonCatalogs(dir, ['pl'], { cart: feature, shop: feature }).list()).toThrow()
+    symlinkSync(feature, join(dir, 'shop'))
+    expect(() => jsonCatalogs(dir, ['pl'], { shop: join(dir, 'shop') }).list()).toThrow()
   })
 })

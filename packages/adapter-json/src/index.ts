@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import {
+  realpathSync,
   openSync,
   closeSync,
   lstatSync,
@@ -8,7 +9,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { insertMessage } from './insert.ts'
 import { parseTree, type ParseError, type Node } from 'jsonc-parser'
 
@@ -52,21 +53,40 @@ function parseCatalog(text: string) {
 
 export type CatalogRow = { key: string; values: Record<string, string> }
 
-export function jsonCatalogs(directory: string, locales: readonly string[]) {
+function directoryCatalogs(
+  directory: string,
+  locales: readonly string[],
+  reserved: readonly string[] = [],
+  exclusive = false,
+) {
   function load(locale: string) {
     if (!locales.includes(locale) || !/^[-A-Za-z0-9_]+$/.test(locale))
       throw new CatalogError('Unsupported locale.')
     const file = join(directory, locale + '.json')
     const stat = lstatSync(file)
-    if (!stat.isFile()) throw new CatalogError('Expected a regular catalog file.')
+    if (!stat.isFile() || (exclusive && stat.nlink !== 1))
+      throw new CatalogError('Expected a regular catalog file.')
     const text = readFileSync(file, 'utf8')
-    return { file, text, mode: stat.mode, ...parseCatalog(text) }
+    const parsed = parseCatalog(text)
+    for (const name of reserved) {
+      if (parsed.messages.has(name) || parsed.namespaces.has(name))
+        throw new CatalogError(
+          'Remove the reserved feature namespace ' +
+            name +
+            ' from the shared ' +
+            locale +
+            ' catalog.',
+        )
+    }
+    return { file, text, mode: stat.mode, ...parsed }
   }
 
-  function list(): CatalogRow[] {
+  function list(validateOnly = false): CatalogRow[] {
     const rows = new Map<string, Record<string, string>>()
     for (const locale of locales) {
-      for (const [key, node] of load(locale).messages) {
+      const { messages } = load(locale)
+      if (validateOnly) continue
+      for (const [key, node] of messages) {
         const values = rows.get(key) ?? {}
         values[locale] = node.value
         rows.set(key, values)
@@ -202,4 +222,89 @@ export function jsonCatalogs(directory: string, locales: readonly string[]) {
     return { revision: fingerprint, apply }
   }
   return { read, save, list, prepare, create, prepareMany }
+}
+
+export function validateFeatureCatalogs(
+  directory: string,
+  features: Readonly<Record<string, string>>,
+) {
+  const paths = new Set([resolve(directory)])
+  for (const [name, path] of Object.entries(features)) {
+    if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name) || name === 'constructor' || name === 'prototype')
+      throw new CatalogError('Invalid feature namespace: ' + name)
+    if (paths.has(resolve(path)))
+      throw new CatalogError('Each namespace needs its own catalog directory.')
+    paths.add(resolve(path))
+  }
+}
+
+export function jsonCatalogs(
+  directory: string,
+  locales: readonly string[],
+  features: Readonly<Record<string, string>> = {},
+): Omit<ReturnType<typeof directoryCatalogs>, 'list'> & { list: () => CatalogRow[] } {
+  const names = Object.keys(features)
+  if (!names.length) return directoryCatalogs(directory, locales)
+  validateFeatureCatalogs(directory, features)
+  const shared = directoryCatalogs(directory, locales, names, true)
+  const owners = new Map(
+    Object.entries(features).map(([name, path]) => [
+      name,
+      directoryCatalogs(path, locales, [], true),
+    ]),
+  )
+  const paths = [directory, ...Object.values(features)].map((path) => resolve(path))
+  function checkOwnership(includeRows = false) {
+    for (const path of paths) {
+      if (realpathSync(path) !== path)
+        throw new CatalogError('Use regular catalog directories without symbolic links.')
+    }
+    return shared.list(!includeRows)
+  }
+  function owner(key: string) {
+    checkOwnership()
+    const dot = key.indexOf('.')
+    const feature = owners.get(dot < 0 ? key : key.slice(0, dot))
+    if (!feature) return { catalog: shared, local: key }
+    if (dot < 0) throw new CatalogError('Expected a message inside the feature namespace.')
+    if (key.length > 512 || key.split('.').length > 32)
+      throw new CatalogError('Invalid translation key.')
+    return { catalog: feature, local: key.slice(dot + 1) }
+  }
+  return {
+    list() {
+      const rows = checkOwnership(true)
+      for (const [name, catalog] of owners) {
+        for (const row of catalog.list()) rows.push({ ...row, key: name + '.' + row.key })
+      }
+      return rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    },
+    read(locale, key) {
+      const { catalog, local } = owner(key)
+      return catalog.read(locale, local)
+    },
+    save(locale, key, value, expected) {
+      const { catalog, local } = owner(key)
+      return catalog.save(locale, local, value, expected)
+    },
+    prepare(locale, key) {
+      const { catalog, local } = owner(key)
+      return catalog.prepare(locale, local)
+    },
+    create(locale, key, value, expected) {
+      const { catalog, local } = owner(key)
+      return catalog.create(locale, local, value, expected)
+    },
+    prepareMany(key, values, existing) {
+      const { catalog, local } = owner(key)
+      const plan = catalog.prepareMany(local, values, existing)
+      return {
+        revision: plan.revision,
+        apply() {
+          checkOwnership()
+          plan.apply()
+        },
+      }
+    },
+  }
 }

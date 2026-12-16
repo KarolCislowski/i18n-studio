@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, symlinkSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { once } from 'node:events'
@@ -60,16 +60,81 @@ test(
         },
       },
     )
+    const wizardPort = await getPort()
+    const wizard = spawn(
+      join(dir, 'node_modules/.bin/i18n-studio'),
+      ['init', '--port', String(wizardPort), '--no-open'],
+      {
+        cwd: dir,
+      },
+    )
+    const wizardExit = once(wizard, 'exit')
+    try {
+      const output = await Promise.race([
+        once(wizard.stdout, 'data').then(([data]) => String(data)),
+        wizardExit.then(() => {
+          throw new Error('The packaged setup wizard exited before startup.')
+        }),
+      ])
+      const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+      assert.equal(url, 'http://127.0.0.1:' + wizardPort)
+      const html = await (await fetch(url)).text()
+      assert.match(html, /id="project-report"/)
+      const script = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+      assert.ok(script)
+      assert.equal((await fetch(url + script)).status, 200)
+      const { token, revision } = JSON.parse(html.match(/id="project-report">([^<]+)</)[1])
+      const setup = (action, session, data = {}) =>
+        fetch(url + '/api/setup/' + action, {
+          method: 'POST',
+          headers: {
+            Origin: url,
+            'Content-Type': 'application/json',
+            'X-Studio-Session': session,
+            'X-Studio-Revision': revision,
+          },
+          body: JSON.stringify(data),
+        })
+      assert.equal((await setup('scan', 'invalid')).status, 403)
+      mkdirSync(join(dir, 'messages'))
+      writeFileSync(join(dir, 'messages/en.json'), '{"title":"Project title"}')
+      const selection = { directory: 'messages', locales: ['en'] }
+      assert.equal((await setup('connect', 'invalid', selection)).status, 403)
+      assert.deepEqual((await (await setup('existing', token)).json()).catalogs, [selection])
+      assert.equal((await setup('connect', token, selection)).status, 200)
+      assert.equal((await fetch(url + '/studio')).status, 200)
+      symlinkSync(
+        resolve('node_modules/typescript'),
+        join(dir, 'node_modules/typescript'),
+        'junction',
+      )
+      writeFileSync(
+        join(dir, 'Panel.tsx'),
+        "throw Error('never execute'); const panel=<p>Review order</p>",
+      )
+      const report = await (await setup('scan', token)).json()
+      assert.deepEqual(
+        report.items.map((item) => item.text),
+        ['Review order'],
+      )
+      assert.doesNotMatch(JSON.stringify(report), /never execute/)
+    } finally {
+      if (wizard.exitCode === null) wizard.kill('SIGTERM')
+      await wizardExit
+    }
     const port = await getPort()
     const appPort = await getPort()
     const origin = 'http://localhost:' + port
     const appOrigin = 'http://localhost:' + appPort
+    const cart = join(dir, 'features/cart/i18n')
+    mkdirSync(cart, { recursive: true })
+    writeFileSync(join(cart, 'en.json'), '{"title":"Cart"}')
     mkdirSync(join(dir, 'translations'))
     writeFileSync(join(dir, 'translations/en.json'), '{"Test":{"hello":"Hello!"}}')
     writeFileSync(
       join(dir, 'i18n-studio.config.ts'),
       `import {defineConfig} from 'i18n-studio'
- export default defineConfig({appOrigin:'${appOrigin}',studioPort:${port},messages:'translations',languages:{en:'English'},views:[{name:'Custom',path:'/demo'}],groups:{Copy:['Test']}})`,
+ export default defineConfig({appOrigin:'${appOrigin}',studioPort:${port},messages:'translations',featureCatalogs:{cart:'features/cart/i18n'},languages:{en:'English'},views:[{name:'Custom',path:'/demo'}],groups:{Copy:['Test']}})`,
     )
     writeFileSync(
       join(dir, 'demo.mjs'),
@@ -109,6 +174,23 @@ test(
       body: JSON.stringify({ locale: 'en', key: 'Test.hello' }),
     })
     assert.equal((await response.json()).value, 'Hello!')
+    assert.doesNotMatch(html, /features\/cart/)
+    const edit = async (data = {}) =>
+      (
+        await fetch(origin + '/api/catalog', {
+          method: 'POST',
+          headers: { Origin: origin, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ locale: 'en', key: 'cart.title', ...data }),
+        })
+      ).json()
+    const entry = await edit()
+    assert.equal(entry.value, 'Cart')
+    assert.equal((await edit({ ...entry, value: 'Basket' })).value, 'Basket')
+    assert.equal(readFileSync(join(cart, 'en.json'), 'utf8'), '{"title":"Basket"}')
+    assert.equal(
+      readFileSync(join(dir, 'translations/en.json'), 'utf8'),
+      '{"Test":{"hello":"Hello!"}}',
+    )
     cli.kill('SIGTERM')
     await exit
     await assert.rejects(fetch(appOrigin))

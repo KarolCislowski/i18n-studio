@@ -4,6 +4,12 @@ i18n Studio is a local developer tool under development for inspecting and editi
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
 
+## Plan an i18n setup
+
+After installing workspace dependencies, run `pnpm setup:demo` from the repository root. The wizard analyzes the playground, which already has translations. Choose languages and compare browser preferences, profile preferences, URL prefixes and language domains. [Preview localized addresses](packages/cli/README.md#preview-localized-addresses) with a base path and translated segments. For simple Next.js 16 App Router projects, [review and apply a prefix migration](packages/cli/README.md#apply-a-prefix-migration). Domains and translated segments require manual integration. Download the choices as `i18n-plan.json`. Previewing changes leaves files untouched. Compatible apps with next-intl 4 can apply configuration changes and undo them after restarting the CLI in the same directory.
+
+See [CLI setup](packages/cli/README.md#plan-an-integration) to try it in an application without a Studio configuration.
+
 ## Inspect and edit a translation
 
 Use Node.js 24 or later and pnpm 12.18.0. From the repository root, run
