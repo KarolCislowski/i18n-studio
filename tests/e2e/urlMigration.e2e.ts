@@ -60,6 +60,33 @@ function createShop(cwd: string, live = false) {
     join(cwd, 'src/app/layout.tsx'),
     'export default function Layout({children}:{children:React.ReactNode}) {return <html><body>{children}</body></html>}',
   )
+  if (live) {
+    writeFileSync(
+      join(cwd, 'next.config.ts'),
+      `import type { NextConfig } from 'next'
+const nextConfig: NextConfig = { poweredByHeader: false, reactStrictMode: true }
+export default nextConfig
+`,
+    )
+    writeFileSync(join(cwd, 'src/app/theme.css'), '.store { --brand: indigo; }')
+    writeFileSync(
+      join(cwd, 'src/providers.tsx'),
+      `'use client'
+import {useLocale} from 'next-intl'
+export function Providers({children}:{children:React.ReactNode}){
+ return <div data-provider={useLocale()}>{children}</div>
+}`,
+    )
+    writeFileSync(
+      join(cwd, 'src/app/layout.tsx'),
+      `import './theme.css'
+import {Providers} from '../providers'
+export const metadata={title:'Custom shop title'}
+export default function RootLayout({children}:Readonly<{children:React.ReactNode}>){
+ return <html lang="en" suppressHydrationWarning><body className="store"><Providers>{children}</Providers></body></html>
+}`,
+    )
+  }
   for (const path of ['page.tsx', 'products/[id]/page.tsx'])
     writeFileSync(
       join(cwd, 'src/app', path),
@@ -179,7 +206,18 @@ async function verifyPreview(cwd: string, page: Page, prefix: string, env: NodeJ
     const setMode = async (value: string) =>
       page.context().addCookies([{ name: 'i18n-studio-locale', value, url: origin }])
     await setMode('pl')
-    await page.goto(url)
+    const response = await page.goto(url)
+    expect(response?.headers()['x-powered-by']).toBeUndefined()
+    await expect(page).toHaveTitle('Custom shop title')
+    await expect(page.locator('body')).toHaveClass('store')
+    await expect(page.locator('[data-provider]')).toHaveAttribute('data-provider', 'pl')
+    await expect
+      .poll(() =>
+        page
+          .locator('body')
+          .evaluate((body) => getComputedStyle(body).getPropertyValue('--brand').trim()),
+      )
+      .toBe('indigo')
     await expect(page).toHaveURL(url)
     await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
     await expect(page.locator('h1')).toHaveText(mixed ? 'Koszyk' : 'Sklep')
@@ -269,6 +307,10 @@ for (const ipv4 of [false, true])
                 'utf8',
               )
               expect(html).toContain('<html lang="' + locale + '"')
+              if (ipv4) {
+                expect(html).toContain('data-provider="' + locale + '"')
+                expect(html).toContain('Custom shop title')
+              }
             }
           const server = spawn(
             process.execPath,

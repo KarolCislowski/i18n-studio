@@ -90,20 +90,27 @@ export default function UrlMigration({
       {review?.reason && <p className="warning">{review.reason}</p>}
       {review && id && (
         <>
-          {!mixed && <h3>Move pages and replace the root layout</h3>}
+          {!mixed && <h3>Move pages and localize the root layout</h3>}
           {review.moves.map((move) => (
             <p key={move.from}>
               <code>{move.from}</code> → <code>{move.to}</code>
             </p>
           ))}
           <h3>Generated files</h3>
+          {review.files.some((file) => file.summary) && (
+            <p>
+              Custom file updates are summarized here. Review local files before keeping changes.
+            </p>
+          )}
           {review.files.map((file) => (
             <details key={file.path}>
               <summary>
-                <span>{file.before ? 'Update' : 'Create'}</span>
+                <span>{file.before || file.summary ? 'Update' : 'Create'}</span>
                 <code>{file.path}</code>
               </summary>
-              <FileDiff file={{ ...file, action: file.before ? 'Update' : 'Create' }} />
+              <FileDiff
+                file={{ ...file, action: file.before || file.summary ? 'Update' : 'Create' }}
+              />
             </details>
           ))}
           {mixed ? (

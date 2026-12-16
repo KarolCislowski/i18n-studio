@@ -1,3 +1,4 @@
+import { applyCustomFiles, UnsupportedLayout } from './customFiles'
 import { verifyViewPages } from '../../src/features/setup-wizard/viewRoutes'
 import { catalogFiles } from '../../src/features/setup-wizard/catalogPlan'
 import { usesProfile } from '../../src/features/setup-wizard/routeRules'
@@ -10,6 +11,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { routePlan } from '../../src/features/setup-wizard/routePlan'
 import {
   canApply,
+  configSummary,
+  layoutSummary,
   integrationPlan,
   previewFiles,
 } from '../../src/features/setup-wizard/integrationPlan'
@@ -33,7 +36,7 @@ export type MigrationReview = {
   id?: string
   reason?: string
   moves: { from: string; to: string }[]
-  files: { path: string; content: string; before?: string }[]
+  files: { path: string; content: string; summary?: boolean; before?: string }[]
 }
 class ManualMigration extends Error {}
 function manual(reason: string): never {
@@ -161,7 +164,7 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
   })
   if (!canApply(report, integration.files))
     manual(
-      'Automatic migration requires Next.js 16 App Router, next-intl 4 in dependencies, a plain TypeScript layout and an empty or absent next.config.ts.',
+      'Automatic migration requires Next.js 16 App Router, next-intl 4 in dependencies, a supported server layout and a static Next.js configuration. For custom integrations, wrap the exported settings with withNextIntl and place NextIntlClientProvider around the existing body contents manually.',
     )
   const inventory = scanRoutes(root)
   if (policy.viewPaths) verifyViewPages(inventory, policy.viewPaths)
@@ -201,7 +204,7 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
       from: file.before,
       to: file.content,
     }))
-    return finalize(root, changes, inventory, files, [], policy)
+    return finalize(root, report, changes, inventory, files, [], policy)
   }
   movableFile(root, layout)
   const localized = app + '/[locale]'
@@ -243,25 +246,44 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
     moves.push({ from: page.file, to: page.destination })
   }
   changes.push(...removals)
-  return finalize(root, changes, inventory, files, moves, policy)
+  return finalize(root, report, changes, inventory, files, moves, policy)
 }
 
 function finalize(
   root: string,
+  report: ProjectReport,
   changes: Change[],
   inventory: ReturnType<typeof scanRoutes>,
   files: MigrationReview['files'],
   moves: MigrationReview['moves'],
   policy: PrefixSetup | MixedPolicy,
 ) {
+  applyCustomFiles(
+    root,
+    report,
+    changes,
+    'routeRules' in policy ? 'mixed' : 'prefix',
+    policy.livePreview,
+  )
   const dirs = verifyDestinations(root, changes)
   if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
     manual('The migration exceeds the recovery size limit. Move these pages manually.')
-  return { changes, dirs, inventory, files, moves, policy }
+  const previews = files.map((file) => {
+    if (report.integration.customConfig && file.path === 'next.config.ts')
+      return { ...file, summary: true, content: configSummary(file.content) }
+    if (report.integration.customLayout && file.path.endsWith('/layout.tsx'))
+      return {
+        ...file,
+        summary: true,
+        content: layoutSummary('routeRules' in policy ? 'mixed' : 'prefix', policy.livePreview),
+      }
+    return file
+  })
+  return { changes, dirs, inventory, files: previews, moves, policy }
 }
 
 export function migrationReason(error: unknown) {
-  return error instanceof ManualMigration
+  return error instanceof ManualMigration || error instanceof UnsupportedLayout
     ? error.message
     : 'Cannot safely prepare this migration. Check settings, file types and destinations.'
 }

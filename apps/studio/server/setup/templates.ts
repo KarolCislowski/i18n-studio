@@ -1,3 +1,4 @@
+import { customFile } from './customFiles'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -27,8 +28,14 @@ export function isEmptyConfig(source: string) {
   return source.length <= 4096 && /^\s*export default\s*\{\s*\}\s*;?\s*$/.test(source)
 }
 export function templates(root: string, layout: string | undefined, config: string | undefined) {
+  const layoutSource = layout?.endsWith('.tsx') ? template(root, layout, isSimpleLayout) : undefined
+  const configSource =
+    config === 'next.config.ts' ? template(root, config, isEmptyConfig) : undefined
   return {
-    layoutSource: layout?.endsWith('.tsx') ? template(root, layout, isSimpleLayout) : undefined,
-    configSource: config === 'next.config.ts' ? template(root, config, isEmptyConfig) : undefined,
+    layoutSource,
+    configSource,
+    customLayout: !layoutSource && layout?.endsWith('.tsx') ? customFile(root, layout) : undefined,
+    customConfig:
+      !configSource && config === 'next.config.ts' ? customFile(root, config) : undefined,
   }
 }

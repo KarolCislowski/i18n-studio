@@ -8,8 +8,9 @@ export function supportsLivePreview(project: ProjectReport) {
   return (
     project.studioDependency &&
     !project.studio &&
-    !!project.integration.layoutSource &&
-    (!project.integration.configs.length || !!project.integration.configSource)
+    !!(project.integration.layoutSource || project.integration.customLayout) &&
+    (!project.integration.configs.length ||
+      !!(project.integration.configSource || project.integration.customConfig))
   )
 }
 

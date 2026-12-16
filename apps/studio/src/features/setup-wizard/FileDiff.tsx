@@ -5,7 +5,7 @@ function lines(source: string) {
 }
 
 export default function FileDiff({ file }: { file: FileProposal }) {
-  if (file.action === 'Review') return <pre>{file.content}</pre>
+  if (file.action === 'Review' || file.summary) return <pre>{file.content}</pre>
   const before = lines(file.before ?? '')
   const after = lines(file.content)
   let start = 0

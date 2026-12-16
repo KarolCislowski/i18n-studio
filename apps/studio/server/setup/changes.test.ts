@@ -1505,3 +1505,183 @@ it('refuses to recover an unrelated manifest edit through a script record', () =
   writeFileSync(file, JSON.stringify(record))
   expect(() => setupChanges(root)).toThrow('Invalid recovery data')
 })
+
+const existingConfig = `import type { NextConfig } from 'next'
+
+// private config
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  images: { remotePatterns: [{ protocol: 'https', hostname: 'images.example.org' }] },
+}
+export default nextConfig;
+`
+const existingLayout = `import './globals.css'
+import { Providers } from './providers'
+export const metadata = { title: 'Private metadata' }
+export default function RootLayout({children}: Readonly<{children: React.ReactNode}>) {
+  return (
+    <html lang="en" suppressHydrationWarning className="theme">
+      <body className="app"><Providers>{children}</Providers></body>
+    </html>
+  )
+}
+`
+
+it.each(['browser', 'profile', 'url', 'mixed'])(
+  'preserves custom settings, providers and private metadata across %s setup',
+  (strategy) => {
+    const root = liveFixture()
+    const config = join(root, 'next.config.ts')
+    const file = join(root, 'app/layout.tsx')
+    const crlf = (text: string) => text.replaceAll('\n', '\r\n')
+    writeFileSync(config, crlf(existingConfig))
+    writeFileSync(file, crlf(existingLayout))
+    writeFileSync(join(root, 'app/page.tsx'), pageSource)
+    const session = setupChanges(root)
+    const input = {
+      ...(strategy === 'url' ? routing : strategy === 'mixed' ? mixed : { ...policy, strategy }),
+      livePreview: true,
+    }
+    const review = strategy === 'url' || strategy === 'mixed' ? session.migration(input) : undefined
+    for (const result of [session.report, review, integrationPlan(session.report, policy)]) {
+      expect(JSON.stringify(result ?? {})).not.toMatch(
+        /Private metadata|private config|images.example.org/,
+      )
+    }
+    if (review) {
+      expect(review.id).toBeTruthy()
+      session.apply({ migration: review.id })
+    } else session.apply(input)
+    const next = readFileSync(config, 'utf8')
+    expect(next).toContain('images.example.org')
+    expect(next).toContain('poweredByHeader: false')
+    expect(next).toContain('studioRules()')
+    expect(next).toContain('withNextIntl(')
+    expect(next).not.toMatch(/(?<!\r)\n/)
+    const localized = strategy === 'url'
+    const source = readFileSync(localized ? join(root, 'app/[locale]/layout.tsx') : file, 'utf8')
+    expect(source).toContain("title: 'Private metadata'")
+    expect(source).toContain(localized ? "'../globals.css'" : "'./globals.css'")
+    expect(source).toContain(localized ? "'../providers'" : "'./providers'")
+    expect(source).toContain('suppressHydrationWarning className="theme"')
+    expect(source).toContain('<body className="app"><NextIntlClientProvider>')
+    expect(source).toContain('<Providers>{children}</Providers></NextIntlClientProvider>')
+    expect(source).toContain('lang={')
+    expect(source).not.toMatch(/(?<!\r)\n/)
+    expect(setupChanges(root).configured?.livePreview).toBe(true)
+    setupChanges(root).undo()
+    expect(readFileSync(file, 'utf8')).toBe(crlf(existingLayout))
+    expect(readFileSync(config, 'utf8')).toBe(crlf(existingConfig))
+  },
+)
+
+it('preserves an inline config and async server layout through maintenance and stale review checks', () => {
+  const root = fixture()
+  const config = join(root, 'next.config.ts')
+  const source = 'export default { reactStrictMode: true }'
+  writeFileSync(config, source)
+  writeFileSync(
+    join(root, 'app/layout.tsx'),
+    existingLayout
+      .replace('function RootLayout', 'async function RootLayout')
+      .replace(' lang="en"', ''),
+  )
+  const stale = setupChanges(root)
+  writeFileSync(config, source.replace('true', 'false'))
+  expect(() => stale.apply(policy)).toThrow()
+  const session = setupChanges(root)
+  session.apply(policy)
+  expect(readFileSync(config, 'utf8')).toContain('reactStrictMode: false')
+  session.keep()
+  const active = setupChanges(root)
+  active.apply({ maintenance: active.maintenance({ add: ['sv'], defaultLocale: 'en' }).id })
+  expect(setupChanges(root).configured?.locales).toContain('sv')
+  setupChanges(root).undo()
+  expect(readFileSync(config, 'utf8')).toContain('reactStrictMode: false')
+})
+it.each([
+  'export default wrap({})',
+  'export default { ...settings }',
+  'export default { turbopack: { rules: {} } }',
+  'export default { i18n: {} }',
+  'export default {reactStrictMode: process.env.FLAG}',
+])('leaves conflicting settings manual for %s', (source) => {
+  const root = fixture()
+  writeFileSync(join(root, 'next.config.ts'), source)
+  expect(() => setupChanges(root).apply(policy)).toThrow()
+  expect(readdirSync(root)).not.toContain('shared')
+})
+it.each([
+  "'use client'\n" + existingLayout,
+  existingLayout.replace('lang="en"', 'lang={language}'),
+  existingLayout.replace('lang="en"', '{...props}'),
+  existingLayout.replace('{children}</Providers>', '{children}{children}</Providers>'),
+  existingLayout.replace('return (', 'if (!children) return null; return ('),
+])('keeps unsafe layout edits manual %#', (source) => {
+  const root = fixture()
+  writeFileSync(join(root, 'app/layout.tsx'), source)
+  expect(() => setupChanges(root).apply(policy)).toThrow()
+  expect(readdirSync(root)).not.toContain('shared')
+})
+
+it('describes private updates without offering a replacement config for download', () => {
+  const root = fixture()
+  writeFileSync(join(root, 'next.config.ts'), existingConfig)
+  writeFileSync(join(root, 'app/layout.tsx'), existingLayout)
+  const files = integrationPlan(analyzeProject(root), policy).files
+  expect(files.find((row) => row.path === 'next.config.ts')?.content).toContain(
+    '...studioNextConfig',
+  )
+  expect(files.find((row) => row.path === 'app/layout.tsx')?.content).toContain('Keep existing')
+})
+
+it('preserves comments that mention generated settings without corrupting recovery', () => {
+  const root = fixture()
+  const source = '// studioRules() and skipProxyUrlNormalize: are not enabled\n' + existingConfig
+  writeFileSync(join(root, 'next.config.ts'), source)
+  const session = setupChanges(root)
+  session.apply(policy)
+  setupChanges(root).undo()
+  expect(readFileSync(join(root, 'next.config.ts'), 'utf8')).toBe(source)
+})
+
+it('keeps React hooks manual when converting a server layout to async', () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'app/layout.tsx'),
+    existingLayout.replace('return (', 'const data = useData(); return ('),
+  )
+  expect(() => setupChanges(root).apply(policy)).toThrow()
+})
+
+it('rejects forged custom originals and leaves user changes alone', () => {
+  const root = fixture()
+  const file = join(root, 'app/layout.tsx')
+  writeFileSync(file, existingLayout)
+  const session = setupChanges(root)
+  session.apply(policy)
+  const current = readFileSync(file, 'utf8')
+  writeFileSync(file, current + ' ')
+  expect(() => setupChanges(root).undo()).toThrow()
+  writeFileSync(file, current)
+  const recordPath = join(stateDirectory(root), readdirSync(stateDirectory(root))[0]!)
+  const record = JSON.parse(readFileSync(recordPath, 'utf8'))
+  record.changes.find((row: { path: string }) => row.path === 'app/layout.tsx').to =
+    existingLayout.replace('Private metadata', 'unrelated')
+  writeFileSync(recordPath, JSON.stringify(record))
+  expect(() => setupChanges(root)).toThrow('Invalid recovery data')
+})
+
+it('requires manual relocation for a layout that loads a local font', () => {
+  const root = fixture()
+  const source =
+    "import localFont from 'next/font/local'\nconst brand = localFont({src:'./brand.woff2'})\n" +
+    existingLayout
+  writeFileSync(join(root, 'app/layout.tsx'), source)
+  writeFileSync(join(root, 'app/page.tsx'), pageSource)
+  const review = setupChanges(root).migration(routing)
+  expect(review.reason).toContain('relative references manually')
+  expect(review.id).toBeUndefined()
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(source)
+})

@@ -21,6 +21,7 @@ export type FileProposal = {
   path: string
   action: 'Create' | 'Review' | 'Update'
   content: string
+  summary?: boolean
   before?: string
 }
 type IntegrationPlan = {
@@ -99,6 +100,32 @@ export function previewFiles(base: string, policy: SetupPolicy): FileProposal[] 
   ]
 }
 
+export function wrapSettings(template: string) {
+  return template.replace(
+    'export default withNextIntl({',
+    'export default withNextIntl({ ...studioNextConfig,',
+  )
+}
+
+export function configSummary(template: string) {
+  return (
+    '// Integration excerpt only. The original settings stay in studioNextConfig locally.\n' +
+    wrapSettings(template)
+  )
+}
+
+export function layoutSummary(mode: 'plain' | 'mixed' | 'prefix', live = false) {
+  return (
+    'Keep existing imports, metadata, attributes and providers. Resolve the request language in the async layout, set html lang and wrap the body contents in NextIntlClientProvider.' +
+    (mode === 'prefix'
+      ? ' Move the layout under [locale], adjust relative imports and validate the locale parameter.'
+      : mode === 'mixed'
+        ? ' Add the language switcher.'
+        : '') +
+    (live ? ' Add the development inspection component.' : '')
+  )
+}
+
 function proposals(
   project: ProjectReport,
   policy: SetupPolicy,
@@ -109,7 +136,7 @@ function proposals(
   const { configs, layout, layoutSource, configSource } = project.integration
   const files: FileProposal[] = []
   const plugin = pluginSource(base)
-  if (configs[0] && !configSource) {
+  if (configs[0] && !configSource && !project.integration.customConfig) {
     files.push({
       path: configs[0],
       action: 'Review',
@@ -120,13 +147,17 @@ function proposals(
   } else
     files.push({
       path: 'next.config.ts',
-      ...(configSource
-        ? { action: 'Update' as const, before: configSource }
-        : { action: 'Create' as const }),
-      content: nextConfigSource(base, policy.livePreview).replace(
-        /\n/g,
-        configSource?.includes('\r\n') ? '\r\n' : '\n',
-      ),
+      ...(project.integration.customConfig
+        ? { action: 'Update' as const, summary: true }
+        : configSource
+          ? { action: 'Update' as const, before: configSource }
+          : { action: 'Create' as const }),
+      content: project.integration.customConfig
+        ? configSummary(nextConfigSource(base, policy.livePreview))
+        : nextConfigSource(base, policy.livePreview).replace(
+            /\n/g,
+            configSource?.includes('\r\n') ? '\r\n' : '\n',
+          ),
     })
   files.push(
     { path: base + '/request.ts', action: 'Create', content: requestSource(policy) },
@@ -168,6 +199,13 @@ function proposals(
       action: 'Update',
       before: layoutSource,
       content: (imports + content).replace(/\r?\n/g, layoutSource.includes('\r\n') ? '\r\n' : '\n'),
+    })
+  } else if (layout && project.integration.customLayout) {
+    files.push({
+      path: layout,
+      action: 'Update',
+      summary: true,
+      content: layoutSummary('plain', policy.livePreview),
     })
   } else if (layout)
     files.push({
@@ -218,6 +256,10 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
   if (notes.length) return { notes, files: [], command: null }
   const { command, dependency, notes: dependencyNotes } = dependencyPlan(project)
   notes.push(...dependencyNotes)
+  if (integration.customLayout || integration.customConfig)
+    notes.push(
+      'Custom file updates are summarized here. Your original source stays local. Review the resulting files before keeping changes.',
+    )
   if (lookup)
     notes.push(
       `The server will call ${lookup.name}() from ${lookup.path} for each request. Confirm it reads the current session and returns a language or null for guests. Studio does not run this function.`,
@@ -244,7 +286,7 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
 export function canApply(report: ProjectReport, files: FileProposal[]) {
   return (
     report.runtimeIntl &&
-    !!report.integration.layoutSource &&
+    !!(report.integration.layoutSource || report.integration.customLayout) &&
     files.length > 0 &&
     files.every((file) => file.action !== 'Review')
   )

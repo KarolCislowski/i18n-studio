@@ -1,3 +1,5 @@
+import { validConfigUndo } from './customConfig'
+import { validLayoutUndo } from './customLayout'
 import { validScriptUndo } from './devScript'
 import { validTemplateUpdate } from './maintenance'
 import { safePage } from './migrationPaths'
@@ -54,12 +56,21 @@ function validMigrationChange(change: Change, changes: Change[]) {
     added.to === undefined &&
     typeof removed.to === 'string' &&
     (original === 'layout.tsx'
-      ? isSimpleLayout(removed.to) &&
-        (added.from === localeLayout() || added.from === localeLayout(true))
+      ? (isSimpleLayout(removed.to) &&
+          (added.from === localeLayout() || added.from === localeLayout(true))) ||
+        (typeof added.from === 'string' && validLayoutUndo(removed.to, added.from, true))
       : removed.to === added.from)
   )
 }
 
+function validChanges(changes: Change[]) {
+  return changes.every(
+    (change) =>
+      validChange(change) ||
+      validMigrationChange(change, changes) ||
+      validTemplateUpdate(change, changes),
+  )
+}
 function validChange(change: Change) {
   if (typeof change?.path !== 'string' || typeof change.from !== 'string') return false
   if (
@@ -73,9 +84,16 @@ function validChange(change: Change) {
     return change.to === undefined
   if (change.path === 'package.json') return validScriptUndo(change)
   if (change.path === 'next.config.ts')
-    return change.to === undefined || (typeof change.to === 'string' && isEmptyConfig(change.to))
+    return (
+      change.to === undefined ||
+      (typeof change.to === 'string' &&
+        (isEmptyConfig(change.to) || validConfigUndo(change.to, change.from)))
+    )
   if (/^(?:src\/)?app\/layout\.tsx$/.test(change.path))
-    return typeof change.to === 'string' && isSimpleLayout(change.to)
+    return (
+      typeof change.to === 'string' &&
+      (isSimpleLayout(change.to) || validLayoutUndo(change.to, change.from))
+    )
   return (
     change.to === undefined &&
     /^(?:src\/)?shared\/i18n\/(?:(?:request|resolveLanguage|routePolicy|routeContext|routeVisit|routePreferences|routeRules|languageSwitch|urlPath)\.ts|LanguageSwitcher\.tsx|getProfileLocale\.ts|saveProfileLocale\.ts|[a-zA-Z0-9-]+\.json)$/.test(
@@ -110,12 +128,7 @@ export function recoveryStore(
       !['applying', 'applied', 'undoing'].includes(record.phase) ||
       !Array.isArray(record.changes) ||
       !record.changes.length ||
-      !record.changes.every(
-        (change) =>
-          validChange(change) ||
-          validMigrationChange(change, record.changes) ||
-          validTemplateUpdate(change, record.changes),
-      ) ||
+      !validChanges(record.changes) ||
       !Array.isArray(record.dirs) ||
       !record.dirs.every(
         (dir) =>
@@ -160,6 +173,7 @@ export function recoveryStore(
     begin(changes: Change[], dirs: string[]) {
       check()
       if (current) throw Error('Previous setup found')
+      if (!validChanges(changes)) throw Error('Invalid recovery data')
       current = save({ version: 1, id: randomUUID(), phase: 'applying', changes, dirs }, true)
     },
     beginInstall(changes: Change[]) {

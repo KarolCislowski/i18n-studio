@@ -1,5 +1,6 @@
 import { scriptChange, scriptSource } from './devScript'
 import type { Launch } from '../../src/features/setup-wizard/launch'
+import { applyCustomFiles } from './customFiles'
 import { installationInfo, maintenancePlan } from './maintenance'
 import { existingCatalogs, currentSelection, type CatalogSelection } from './existing'
 import { prepareMigration, migrationReason, type MigrationReview } from './urlMigration'
@@ -276,6 +277,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         from: file.before,
         to: file.content,
       }))
+      applyCustomFiles(root, report, changes, 'plain', policy.livePreview)
       const dirs = verifyDestinations(root, changes)
       if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
         throw Error('Setup exceeds recovery size limit.')

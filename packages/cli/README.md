@@ -195,7 +195,7 @@ A feature owns its entire top-level namespace across languages. Keep that namesp
 
 ### Apply route rules
 
-Start with a version control checkpoint. Use a Next.js 16 TypeScript App Router project with next-intl 4 in dependencies, a plain root layout and an empty or absent `next.config.ts`. Existing proxies, middleware, language domains, translated segments, custom layouts and route conflicts require manual integration.
+Start with a version control checkpoint. Use a Next.js 16 TypeScript App Router project with next-intl 4 in dependencies, a [supported root layout and Next.js configuration](#existing-settings-and-providers). Existing proxies, middleware, language domains, translated segments and route conflicts require manual integration.
 
 1. Choose **Review route integration** on **Review**. Expand the files and check any linked profile functions. Confirm the review and choose **Apply route rules**. Changes to the route inventory or affected files require a fresh review.
 2. Check the result and keep or undo the changes before editing generated files. The wizard protects subsequent edits during undo.
@@ -213,11 +213,11 @@ Profile changes require a selected writer or an implementation of `writeProfile(
 
 ### Apply a prefix migration
 
-Start with a version control checkpoint. Use **Review file migration** for a Next.js 16 TypeScript App Router app with next-intl 4 in runtime dependencies, a plain root layout and an empty or absent `next.config.ts`. Review the paths and expand generated files. Confirm the review and choose **Apply URL migration**. Any change to the scanned routes or affected file contents requires a fresh review.
+Start with a version control checkpoint. Use **Review file migration** for a Next.js 16 TypeScript App Router app with next-intl 4 in runtime dependencies, a [supported root layout and Next.js configuration](#existing-settings-and-providers). Review the paths and expand generated files. Confirm the review and choose **Apply URL migration**. Any change to the scanned routes or affected file contents requires a fresh review.
 
-The wizard moves supported `page.tsx` files under `[locale]`, replaces the root layout, configures the optional base path and creates a proxy, routing, navigation helpers, request configuration and empty catalogs. API and webhook handlers stay in place. With required prefixes a bare page redirects temporarily to the negotiated language. With optional default prefixes a bare page always uses the default language and a redundant default prefix redirects permanently.
+The wizard moves supported `page.tsx` files under `[locale]`, moves and localizes the root layout, configures the optional base path and creates a proxy, routing, navigation helpers, request configuration and empty catalogs. API and webhook handlers stay in place. With required prefixes a bare page redirects temporarily to the negotiated language. With optional default prefixes a bare page always uses the default language and a redundant default prefix redirects permanently.
 
-Use the downloaded plan for language domains, translated segments, existing proxy rules, custom layouts and conflicting routes. Relative imports, metadata exports, unusual permissions and large files can also require manual migration. File checks cannot resolve every dependency. After keeping changes, [connect navigation and metadata](#connect-navigation-and-metadata) in your pages. Update the proxy’s page and public asset lists as the app grows.
+Use the downloaded plan for language domains, translated segments, existing proxy rules, unsupported layouts and conflicting routes. Relative imports and metadata exports in pages, unusual permissions and large files can also require manual migration. File checks cannot resolve every dependency. After keeping changes, [connect navigation and metadata](#connect-navigation-and-metadata) in your pages. Update the proxy’s page and public asset lists as the app grows.
 
 Run a production build and test with `next start`. On Next.js 16.5.1, explicitly binding the server with `-H 127.0.0.1` can cause repeated rewrites with a base path. Use the default binding or `next start -H localhost`. For a local IPv4-only test with the new generated configuration, set `I18N_LOCAL_IPV4=1` for `next dev -H 127.0.0.1` or for both `next build` and `next start -H 127.0.0.1`. This opts out of proxy URL normalization. Leave it unset for deployments.
 
@@ -291,7 +291,7 @@ For a Next.js 16 App Router app with TypeScript, choose **Browser preference** o
 
 ### Set up live preview
 
-In a fresh Next.js 16 TypeScript App Router app, declare `dev-i18n-studio` locally and choose **Browser preference**, **User profile** or **URL prefix**. Supported page and section rules can also use live preview. With a supported simple root layout, an empty or absent Next.js configuration and no existing Studio configuration, select **Set up live preview** on the review screen. Leave it unchecked for the standard translation setup. Domain routing, translated path segments and custom integrations still require manual setup.
+In a fresh Next.js 16 TypeScript App Router app, declare `dev-i18n-studio` locally and choose **Browser preference**, **User profile** or **URL prefix**. Supported page and section rules can also use live preview. With a [supported root layout and Next.js configuration](#existing-settings-and-providers) and no existing Studio configuration, select **Set up live preview** on the review screen. Leave it unchecked for the standard translation setup. Domain routing, translated path segments and custom integrations still require manual setup.
 
 Choose a **Next.js port** and a **Studio port**. They default to 3000 and 4400. Use different whole numbers from 1 to 65535, excluding port 80 and the port serving the wizard. **Check ports** briefly tries both addresses on localhost. This check is optional and does not reserve the ports. You can save the setup while an existing development server is running. Free both ports before launch or choose other ports before applying. Studio leaves existing processes running.
 
@@ -393,7 +393,7 @@ If the CLI stops during installation, wait for the package manager to exit and r
 
 ### Apply and undo configuration
 
-To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and refresh the dependency review after installation. Automatic edits currently support a plain TypeScript root layout with a single children slot, an absent or empty TypeScript Next.js configuration, and the browser or profile strategy. Custom layouts and wrappers stay manual. Expand **Update** to compare removed and added lines. Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
+To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependencies and refresh the dependency review after installation. For browser and profile setups, expand **Update** to compare template changes or read the summary for [existing settings and providers](#existing-settings-and-providers). Check **Create** for new files. Applying writes the reviewed configuration and catalogs only. Package files and lockfiles stay unchanged.
 
 **Integration checks** runs after applying changes and when reopening a completed setup with its recovery record. It checks the runtime declaration and local next-intl 4 package metadata separately. A hoisted or Plug’n’Play installation may need manual verification. Each generated file is compared with the preview. For edited catalogs, Studio distinguishes JSON objects from invalid JSON or a different top-level type. It does not validate translation keys or run Next.js. Choose **Run checks again** after a repair. This leaves files and undo history intact.
 
@@ -403,7 +403,17 @@ Choose **Open in Studio** after applying changes to edit your JSON catalogs in t
 
 Run `init` again after keeping changes. **Already configured** identifies the generated request and plugin templates, provider and catalog files. Changes to these templates can prevent recognition. The wizard leaves existing files alone. This editor works without a Studio config or a running Next.js server. For live inspection, configure the preview bridge and use `dev-i18n-studio dev`.
 
-The wizard stores one recovery record under `~/.i18n-studio/recovery/` before writing. It contains original template source, generated content and relative paths. Moving the project, replacing its directory or changing user accounts can make the record unavailable. After an interrupted operation, undo accepts files still in their original state or matching the generated version. A partial file may need manual repair. Keep a version control checkpoint. Restart Next.js to verify the integration and add your first messages to the empty catalogs.
+The wizard stores one recovery record under `~/.i18n-studio/recovery/` before writing. It contains the original contents of updated files, generated content and relative paths. Moving the project, replacing its directory or changing user accounts can make the record unavailable. After an interrupted operation, undo accepts files still in their original state or matching the generated version. A partial file may need manual repair. Keep a version control checkpoint. Restart Next.js to verify the integration and add your first messages to the empty catalogs.
+
+### Existing settings and providers
+
+The wizard can update a server layout and static Next.js settings for browser, profile, URL prefix and mixed routing. Keep a version control checkpoint. For custom files the review and download show summaries. The configuration excerpt references your settings as `studioNextConfig`. Review the actual local diff, run your app and check a production build before choosing **Keep changes**.
+
+- **Next.js settings** — You can start without a config or use a `next.config.ts` that exports an object directly or through a single `const`. Type-only imports, a `NextConfig` annotation and `satisfies NextConfig` are supported. Recognized literal settings include `reactStrictMode`, `poweredByHeader`, `images`, `transpilePackages` and `output: 'standalone'`. The wizard keeps the settings and comments and wraps the result with `withNextIntl`.
+- **Root layout** — Use a default exported function in `app/layout.tsx` or `src/app/layout.tsx` with a typed `{ children }` parameter and a single return of HTML and body elements. The wizard updates a literal or missing `lang`, keeps styles, attributes and static metadata, and wraps the body contents in `NextIntlClientProvider`. Existing providers stay in order around the single `{children}` slot. When moving the layout under `[locale]`, the wizard adjusts static relative imports.
+- **Manual integration** — For plugins, computed settings, existing base paths or Turbopack rules, wrap the final configuration once with `withNextIntl` and merge routing and loader options by hand. For client layouts or hooks, move client behavior into a child component, resolve the locale in the server layout and place the existing provider tree inside `NextIntlClientProvider`. Check dynamic imports, local font sources and file-relative paths before moving a layout. Verify the resulting language, styling and provider state across pages.
+
+Custom edits require a locally available TypeScript parser and regular UTF-8 files up to 64 KiB each. Unsupported structures, conflicting names and ambiguous changes require manual review.
 
 ## Configure the app
 

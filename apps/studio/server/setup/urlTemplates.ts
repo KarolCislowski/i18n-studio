@@ -79,9 +79,9 @@ export const routing = defineRouting(${JSON.stringify(
 `
 }
 
-export function localeLayout(live = false) {
+export function localeParts(live = false) {
   const language = live ? 'effective' : 'locale'
-  return `import { hasLocale, NextIntlClientProvider } from 'next-intl'
+  const imports = `import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { routing } from '../../shared/i18n/routing'
@@ -90,14 +90,21 @@ export function generateStaticParams() {
   return routing.locales.map(locale => ({locale}))
 }
 
-export default async function RootLayout({children, params}: {
+`
+  const setup = `  const {locale} = await params
+  if (!hasLocale(routing.locales, locale)) notFound()
+  ${live ? previewLayout(true) + 'const effective = inspection?.locale ?? locale\n  ' : ''}setRequestLocale(${language})
+`
+  return { imports, setup, language }
+}
+
+export function localeLayout(live = false) {
+  const { imports, setup, language } = localeParts(live)
+  return `${imports}export default async function RootLayout({children, params}: {
   children: React.ReactNode
   params: Promise<{locale: string}>
 }) {
-  const {locale} = await params
-  if (!hasLocale(routing.locales, locale)) notFound()
-  ${live ? previewLayout(true) + 'const effective = inspection?.locale ?? locale\n  ' : ''}setRequestLocale(${language})
-  return <html lang={${language}}><body><NextIntlClientProvider>{children}</NextIntlClientProvider>${live ? previewElement : ''}</body></html>
+${setup}  return <html lang={${language}}><body><NextIntlClientProvider>{children}</NextIntlClientProvider>${live ? previewElement : ''}</body></html>
 }
 `
 }

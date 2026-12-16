@@ -3,6 +3,8 @@ import {
   previewClient,
   previewElement,
 } from '../../src/features/setup-wizard/livePreview'
+import { matchesConfig } from './customConfig'
+import { matchesLayout } from './customLayout'
 import { verifiedLaunch } from './devScript'
 import { join } from 'node:path'
 import { featureDirectories } from '../../src/features/setup-wizard/catalogPlan'
@@ -84,7 +86,7 @@ export function generatedInstallation(root: string, report: ProjectReport) {
     if (
       config !== policySource(policy) ||
       request !== mixedRequest(policy) ||
-      source('next.config.ts') !== urlConfig(directory, policy) ||
+      !matchesConfig(source('next.config.ts'), urlConfig(directory, policy)) ||
       !source(app + '/layout.tsx').includes('<LanguageSwitcher />')
     )
       return null
@@ -112,10 +114,11 @@ export function generatedInstallation(root: string, report: ProjectReport) {
     const policy = prefixPolicy(raw)
     if (
       request !== urlRequest(policy) ||
-      ![urlConfig(directory, policy), urlConfig(directory, policy, true)].includes(
-        source('next.config.ts'),
+      ![urlConfig(directory, policy), urlConfig(directory, policy, true)].some((template) =>
+        matchesConfig(source('next.config.ts'), template),
       ) ||
-      source(app + '/[locale]/layout.tsx') !== localeLayout(policy.livePreview)
+      (source(app + '/[locale]/layout.tsx') !== localeLayout(policy.livePreview) &&
+        !matchesLayout(source(app + '/[locale]/layout.tsx'), 'prefix', !!policy.livePreview))
     )
       return null
     regular(app === 'app' ? 'proxy.ts' : 'src/proxy.ts')
@@ -126,10 +129,11 @@ export function generatedInstallation(root: string, report: ProjectReport) {
   const policy = validatedPolicy(raw)
   if (
     request !== requestSource(policy) ||
-    source('next.config.ts') !== nextConfigSource(directory, policy.livePreview) ||
-    !source(app + '/layout.tsx').includes(
-      '<NextIntlClientProvider>{children}</NextIntlClientProvider>',
-    )
+    !matchesConfig(source('next.config.ts'), nextConfigSource(directory, policy.livePreview)) ||
+    (!matchesLayout(source(app + '/layout.tsx'), 'plain', !!policy.livePreview) &&
+      !source(app + '/layout.tsx').includes(
+        '<NextIntlClientProvider>{children}</NextIntlClientProvider>',
+      ))
   )
     return null
   required(directory + '/resolveLanguage.ts')
