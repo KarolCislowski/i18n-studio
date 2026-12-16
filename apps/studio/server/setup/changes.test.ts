@@ -1700,3 +1700,101 @@ it('only prepares the current generated preview with the exact reviewed ports', 
   writeFileSync(join(root, 'i18n-studio.config.ts'), 'throw Error("private")')
   expect(() => session.preview(ports)).toThrow('Review')
 })
+
+function previousIntegration() {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration({ ...routing, basePath: '/store' }).id })
+  session.keep()
+  const proxy = join(root, 'proxy.ts')
+  const config = join(root, 'next.config.ts')
+  const oldProxy = readFileSync(
+    new URL('../../../../tests/fixtures/beta0-proxy.txt', import.meta.url),
+    'utf8',
+  ).replaceAll('\n', '\r\n')
+  const oldConfig = readFileSync(config, 'utf8')
+    .replace(
+      /export default withNextIntl[^]*$/,
+      'export default withNextIntl({"basePath":"/store"})\n',
+    )
+    .replaceAll('\n', '\r\n')
+  writeFileSync(proxy, oldProxy)
+  writeFileSync(config, oldConfig)
+  return { root, proxy, config, oldProxy, oldConfig }
+}
+
+it('reviews generated integration upgrades separately and restores exact prior versions on restart', () => {
+  const { root, proxy, config, oldProxy, oldConfig } = previousIntegration()
+  const catalog = join(root, 'shared/i18n/en.json')
+  writeFileSync(catalog, '{"label":"Keep this"}')
+  const session = setupChanges(root)
+  expect(session.existing().installation?.upgrade.paths).toEqual(['next.config.ts', 'proxy.ts'])
+  const plan = session.maintenance({ upgrade: true })
+  expect(plan.files.map((file) => file.path)).toEqual(['next.config.ts', 'proxy.ts'])
+  expect(JSON.stringify(plan)).not.toContain('Keep this')
+  expect(readFileSync(proxy, 'utf8')).toBe(oldProxy)
+  expect(readFileSync(config, 'utf8')).toBe(oldConfig)
+  expect(() => session.apply({ maintenance: 'wrong' })).toThrow()
+  session.apply({ maintenance: plan.id })
+  expect(readFileSync(proxy, 'utf8')).toContain('next-action')
+  expect(readFileSync(proxy, 'utf8')).toContain('["/","/products/[id]"]')
+  expect(readFileSync(proxy, 'utf8')).toContain('/icon.svg')
+  expect(readFileSync(config, 'utf8')).toContain('skipProxyUrlNormalize')
+  for (const path of [proxy, config]) expect(readFileSync(path, 'utf8')).not.toMatch(/(?<!\r)\n/)
+  const active = setupChanges(root)
+  expect(active.verification?.files.every((row) => row.status === 'matched')).toBe(true)
+  active.undo()
+  expect(readFileSync(proxy, 'utf8')).toBe(oldProxy)
+  expect(readFileSync(config, 'utf8')).toBe(oldConfig)
+  expect(readFileSync(catalog, 'utf8')).toBe('{"label":"Keep this"}')
+})
+
+it('rejects a stale upgrade without exposing or replacing a customized proxy', () => {
+  const { root, config, proxy, oldConfig, oldProxy } = previousIntegration()
+  const session = setupChanges(root)
+  expect(() => session.maintenance({ upgrade: true, add: ['sv'] })).toThrow()
+  const plan = session.maintenance({ upgrade: true })
+  const local = oldProxy + '// private changes'
+  writeFileSync(proxy, local)
+  expect(() => session.apply({ maintenance: plan.id })).toThrow()
+  expect(readFileSync(config, 'utf8')).toBe(oldConfig)
+  const check = setupChanges(root)
+  expect(check.existing().installation?.upgrade.manual).toEqual(['proxy.ts'])
+  expect(JSON.stringify(check.existing())).not.toContain('private changes')
+  expect(() => check.maintenance({ upgrade: true })).toThrow()
+  expect(readFileSync(proxy, 'utf8')).toBe(local)
+})
+
+it('blocks edits after upgrade and rejects forged proxy recovery records', () => {
+  const { root, config, proxy } = previousIntegration()
+  const session = setupChanges(root)
+  session.apply({ maintenance: session.maintenance({ upgrade: true }).id })
+  const upgraded = readFileSync(config, 'utf8')
+  writeFileSync(config, upgraded + '// user')
+  expect(() => setupChanges(root).undo()).toThrow()
+  expect(readFileSync(proxy, 'utf8')).toContain('next-action')
+  const dir = stateDirectory(root)
+  const path = join(dir, readdirSync(dir)[0]!)
+  const record = JSON.parse(readFileSync(path, 'utf8'))
+  record.changes.find((row: { path: string }) => row.path === 'proxy.ts').to += '// injected'
+  writeFileSync(path, JSON.stringify(record))
+  expect(() => setupChanges(root)).toThrow('Invalid recovery data')
+})
+
+it('never offers an upgrade for an already current installation', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration(routing).id })
+  session.keep()
+  expect(session.existing().installation?.upgrade).toEqual({ paths: [], manual: [] })
+  expect(() => session.maintenance({ upgrade: true })).toThrow()
+})
+
+it('keeps current custom Next.js settings out of the upgrade review', () => {
+  const root = routeFixture()
+  writeFileSync(join(root, 'next.config.ts'), existingConfig)
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration(routing).id })
+  session.keep()
+  expect(session.existing().installation?.upgrade).toEqual({ paths: [], manual: [] })
+})

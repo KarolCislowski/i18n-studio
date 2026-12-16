@@ -12,7 +12,9 @@ Each stage is done when every item below it meets its stated outcome, regression
 - [x] Let users choose ports and an optional `dev:i18n` script. Protect existing scripts and handle occupied ports.
 - [x] Preserve settings and providers in supported existing Next.js configurations and custom layouts. Explain manual steps for unsafe edits.
 - [x] Launch Studio from the final screen and show actionable startup errors.
-- [ ] Review and undo integration upgrades after package updates without overwriting local edits.
+- [x] Review and undo integration upgrades after package updates without overwriting local edits.
+
+Stage 1 verification passed locally with `pnpm check` (527 tests, types, lint, formatting and builds) and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/urlMigration.e2e.ts --fully-parallel --workers=3` (24 Chromium tests). The temporary Next.js consumer reviewed, applied, undid and reapplied the historical proxy upgrade before a production build and form submissions with and without JavaScript. [Automatic upgrades](../packages/cli/README.md#upgrade-generated-routing-files) cover known prefix templates. Customized files require manual review.
 
 ## 2. Project scale · 0.3.0-beta.0
 

@@ -156,7 +156,20 @@ const barePageAction = `  // Server Actions post to the visible page URL, includ
   )) return localize(request)
 `
 
-export function proxySource(pages: string[], assets: string[], policy: PrefixSetup) {
+export function proxySource(
+  pages: string[],
+  assets: string[],
+  policy: Pick<PrefixSetup, 'prefix'>,
+  version: 'current' | 'beta.0' = 'current',
+) {
+  const methodCheck = "!['GET','HEAD'].includes(request.method)"
+  const methods =
+    version === 'beta.0'
+      ? ''
+      : (policy.prefix === 'as-needed' ? barePageAction : '') +
+        '  if (' +
+        methodCheck +
+        ') return NextResponse.next()\n'
   return `import createMiddleware from 'next-intl/middleware'
 import { NextResponse, type NextRequest } from 'next/server'
 import { routing } from './shared/i18n/routing'
@@ -167,23 +180,22 @@ const assets = new Set<string>(${JSON.stringify(assets)})
 
 ${pageMatcher}export default function proxy(request: NextRequest) {
   const {pathname} = request.nextUrl
-  if (assets.has(pathname) || /\\.[^/]+$/.test(pathname)) return NextResponse.next()
+  if (${version === 'beta.0' ? methodCheck + ' || ' : ''}assets.has(pathname) || /\\.[^/]+$/.test(pathname)) return NextResponse.next()
   const parts = pathname.split('/').filter(Boolean)
   if (['api', 'webhook', 'webhooks', '_next', 'assets', '.well-known'].includes(parts[0] ?? '')) return NextResponse.next()
   const locale = routing.locales.find(code => code === parts[0])
   const route = locale ? parts.slice(1) : parts
   if (!pages.some(pattern => matches(pattern, route))) return NextResponse.next()
-${policy.prefix === 'as-needed' ? barePageAction : ''}  if (!['GET','HEAD'].includes(request.method)) return NextResponse.next()
-${
-  policy.prefix === 'as-needed'
-    ? `  if (locale === routing.defaultLocale) {
+${methods}${
+    policy.prefix === 'as-needed'
+      ? `  if (locale === routing.defaultLocale) {
     const target = new URL(request.url)
     target.pathname = request.nextUrl.basePath + (route.length ? '/' + route.join('/') : '')
     return NextResponse.redirect(target, 308)
   }
 `
-    : ''
-}  return localize(request)
+      : ''
+  }  return localize(request)
 }
 `
 }

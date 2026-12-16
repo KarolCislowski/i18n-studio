@@ -34,8 +34,8 @@ export default function ExistingSetup(props: Props) {
     <section className="file-preview existing-setup" aria-label="Existing translations">
       <strong>Already using translations?</strong>
       <p>
-        Find JSON catalogs or check a saved installation for missing files. Checking leaves your
-        project unchanged.
+        Find JSON catalogs or check a saved installation for upgrades and missing files. Checking
+        leaves your project unchanged.
       </p>
       <button type="button" disabled={loading || props.busy} onClick={() => inspect()}>
         Check existing setup
@@ -46,6 +46,10 @@ export default function ExistingSetup(props: Props) {
           <Maintenance {...props} installation={result.installation} />
         ) : (
           <>
+            <p>
+              Automatic upgrades require a recognized setup. Check any custom integration files
+              manually.
+            </p>
             {result.catalogs.length ? (
               <p>
                 Choose the files Studio can edit for this CLI session. Saving a translation updates
@@ -88,7 +92,7 @@ function Maintenance({
   const [locale, setLocale] = useState(installation.defaultLocale)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [preview, setPreview] = useState<Preview>()
+  const [preview, setPreview] = useState<Preview & { upgrade: boolean }>()
   const [confirmed, confirm] = useState(false)
   const { locales, invalid } = parseLanguages(installation.defaultLocale, extra)
   const add = locales.filter((code) => !installation.locales.includes(code))
@@ -101,13 +105,13 @@ function Maintenance({
     setError('')
     confirm(false)
   }
-  async function review() {
+  async function review(upgrade: boolean) {
     reset()
     setLoading(true)
     try {
-      setPreview(
-        await request({ token, revision }, 'maintenance', { defaultLocale: selected, add }),
-      )
+      const input = upgrade ? { upgrade: true } : { defaultLocale: selected, add }
+      const plan = await request({ token, revision }, 'maintenance', input)
+      setPreview({ ...plan, upgrade })
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -125,6 +129,39 @@ function Maintenance({
       <p>
         Current languages: {installation.locales.join(', ')}. Default: {installation.defaultLocale}.
       </p>
+      <strong>Integration upgrades</strong>
+      {installation.upgrade.manual.length ? (
+        <p className="warning">
+          Review {installation.upgrade.manual.join(', ')} manually. The files differ from known
+          templates. Keep local edits and compare routing behavior with the current guide.
+        </p>
+      ) : installation.upgrade.paths.length ? (
+        <>
+          <p>
+            Update generated routing files separately from language settings. Translations, package
+            versions and page lists stay unchanged.
+          </p>
+          <ul>
+            {installation.upgrade.paths.map((path) => (
+              <li key={path}>
+                <code>{path}</code> —{' '}
+                {path === 'next.config.ts'
+                  ? 'Use the current local IPv4 routing option.'
+                  : 'Update request handling for localized pages, including Server Actions on unprefixed default-language pages when applicable.'}
+              </li>
+            ))}
+          </ul>
+          {installation.missing.length ? (
+            <p>Repair missing files before upgrading.</p>
+          ) : (
+            <button type="button" onClick={() => review(true)}>
+              Review integration upgrade
+            </button>
+          )}
+        </>
+      ) : (
+        <p>No integration upgrades available.</p>
+      )}
       {installation.missing.length > 0 && (
         <>
           <strong>Missing files</strong>
@@ -182,7 +219,7 @@ function Maintenance({
         </p>
       )}
       {invalid.length > 0 && <p role="alert">Check these language codes: {invalid.join(', ')}.</p>}
-      <button type="button" disabled={!changed || !!invalid.length} onClick={review}>
+      <button type="button" disabled={!changed || !!invalid.length} onClick={() => review(false)}>
         Review setup updates
       </button>
       {error && <p role="alert">{error}</p>}
@@ -203,7 +240,9 @@ function Maintenance({
               checked={confirmed}
               onChange={(e) => confirm(e.target.checked)}
             />{' '}
-            I reviewed the setup updates
+            {preview.upgrade
+              ? 'I reviewed the integration upgrade'
+              : 'I reviewed the setup updates'}
           </label>
           <button
             type="button"
@@ -211,7 +250,7 @@ function Maintenance({
             disabled={!confirmed}
             onClick={() => onApply(preview.id)}
           >
-            Apply setup updates
+            {preview.upgrade ? 'Apply integration upgrade' : 'Apply setup updates'}
           </button>
         </>
       )}

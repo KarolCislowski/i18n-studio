@@ -94,6 +94,39 @@ export default function RootLayout({children}:Readonly<{children:React.ReactNode
     )
 }
 
+async function upgradeProxy(cwd: string, page: Page) {
+  const proxy = join(cwd, 'src/proxy.ts')
+  const original = readFileSync(resolve('tests/fixtures/beta0-proxy.txt'), 'utf8')
+  writeFileSync(proxy, original)
+  await page.reload()
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  for (const undo of [true, false]) {
+    await click('Check existing setup')
+    await expect(page.getByRole('button', { name: 'Review integration upgrade' })).toBeVisible()
+    await click('Review integration upgrade')
+    const entry = page.locator('details').filter({ hasText: 'src/proxy.ts' })
+    await entry.locator('summary').click()
+    await expect(entry.locator('ins')).toContainText('next-action')
+    const apply = page.getByRole('button', { name: 'Apply integration upgrade' })
+    await expect(apply).toBeDisabled()
+    expect(readFileSync(proxy, 'utf8')).toBe(original)
+    await page.getByLabel('I reviewed the integration upgrade').check()
+    await apply.click()
+    await expect(page.getByRole('heading', { name: 'Changes applied' })).toBeVisible()
+    expect(readFileSync(proxy, 'utf8')).toContain('next-action')
+    if (undo) {
+      await page.reload()
+      await click('Undo changes')
+      await expect(page.getByText('Changes undone.')).toBeVisible()
+      expect(readFileSync(proxy, 'utf8')).toBe(original)
+    }
+  }
+  await click('Keep changes')
+  await click('Forget undo history')
+  await click('Check existing setup')
+  await expect(page.getByText('No integration upgrades available.')).toBeVisible()
+}
+
 async function migrate(cwd: string, page: Page, prefix: string, live: boolean) {
   const child = spawn(
     process.execPath,
@@ -128,6 +161,7 @@ async function migrate(cwd: string, page: Page, prefix: string, live: boolean) {
       await page.getByRole('button', { name, exact: true }).click()
     await expect(page.getByText('Already configured')).toBeVisible()
     if (live) await expect(page.getByRole('link', { name: 'Open live preview' })).toBeVisible()
+    if (!live && prefix === 'as-needed') await upgradeProxy(cwd, page)
   } finally {
     child.kill()
     await exit

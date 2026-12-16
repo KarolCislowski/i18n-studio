@@ -1,3 +1,4 @@
+import { integrationUpgrades } from './upgrades'
 import { studioConfig } from '../../src/features/setup-wizard/livePreview'
 import { lstatSync, readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
@@ -34,12 +35,18 @@ function describe(root: string, report: ProjectReport) {
     project: { directory },
   } = found
   const routed = 'routeRules' in policy || policy.strategy === 'url'
+  const upgrades =
+    policy.strategy === 'url' && !('routeRules' in policy)
+      ? integrationUpgrades(root, directory, policy)
+      : { files: [], manual: [] }
   const writer = lstatSync(projectFile(root, directory + '/saveProfileLocale.ts'), {
     throwIfNoEntry: false,
   })
   return {
     found,
+    upgrades,
     settings: {
+      upgrade: { paths: upgrades.files.map((file) => file.path), manual: upgrades.manual },
       locales: [...policy.locales],
       defaultLocale: policy.defaultLocale,
       missing,
@@ -58,6 +65,11 @@ export function installationInfo(root: string, report: ProjectReport) {
 export function maintenancePlan(root: string, report: ProjectReport, input: unknown) {
   const current = describe(root, report)
   if (!current || !input || typeof input !== 'object') throw Error('Unsupported installation')
+  if (isDeepStrictEqual(input, { upgrade: true })) {
+    if (current.upgrades.manual.length || current.settings.missing.length)
+      throw Error('Review integration files first')
+    return prepare(root, current.upgrades.files, input, current.settings)
+  }
   const { defaultLocale, add } = input as Record<string, unknown>
   if (
     !isDeepStrictEqual(input, { defaultLocale, add }) ||
@@ -109,11 +121,20 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
     files.push({ path, action: 'Update', before: original, content: studioConfig(directory, next) })
   }
   if (add.length) files.push(...catalogFiles(directory, { ...next, locales: add }))
+  return prepare(root, files, input, current.settings)
+}
+
+function prepare(
+  root: string,
+  files: FileProposal[],
+  input: unknown,
+  settings: NonNullable<ReturnType<typeof describe>>['settings'],
+) {
   if (!files.length) throw Error('No changes')
   const changes = files.map((file) => ({ path: file.path, from: file.before, to: file.content }))
   const dirs = verifyDestinations(root, changes)
   if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000) throw Error('Review too large')
-  return { files, changes, dirs, input, settings: current.settings }
+  return { files, changes, dirs, input, settings }
 }
 
 // Only allow the recovery journal to restore exact generated modules.

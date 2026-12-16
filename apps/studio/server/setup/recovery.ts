@@ -1,3 +1,4 @@
+import { validUpgradeUndo } from './upgrades'
 import { validConfigUndo } from './customConfig'
 import { validLayoutUndo } from './customLayout'
 import { validScriptUndo } from './devScript'
@@ -68,7 +69,8 @@ function validChanges(changes: Change[]) {
     (change) =>
       validChange(change) ||
       validMigrationChange(change, changes) ||
-      validTemplateUpdate(change, changes),
+      validTemplateUpdate(change, changes) ||
+      validUpgradeUndo(change),
   )
 }
 function validChange(change: Change) {
