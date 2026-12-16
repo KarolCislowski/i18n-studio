@@ -1,3 +1,4 @@
+import { prepareMigration, migrationReason, type MigrationReview } from './urlMigration'
 import { scanRoutes } from './routes'
 import { verifyIntegration } from './verification'
 import { runPackageTool } from './packageTool'
@@ -21,11 +22,13 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
     if (!current.isDirectory() || original.ino !== current.ino || original.dev !== current.dev)
       throw Error('Project directory changed')
   }
+  let migration: { id: string; plan: ReturnType<typeof prepareMigration> } | undefined
   let reviewId = randomUUID()
   let installing = false
   let report = analyzeProject(root)
   let snapshot = packageSnapshot(root, report)
   function recheck() {
+    migration = undefined
     const next = analyzeProject(root)
     snapshot = packageSnapshot(root, next)
     report = next
@@ -112,11 +115,38 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       if (store.current) throw Error('Resolve previous changes before refreshing')
       recheck()
     },
+    migration(input: unknown): MigrationReview {
+      migration = undefined
+      try {
+        checkRoot()
+        store.check()
+        if (installing || store.current || !isDeepStrictEqual(report, analyzeProject(root)))
+          throw Error('Project changed')
+        const plan = prepareMigration(root, report, input)
+        const id = randomUUID()
+        migration = { id, plan }
+        return { id, moves: plan.moves, files: plan.files }
+      } catch (error) {
+        return { reason: migrationReason(error), moves: [], files: [] }
+      }
+    },
     apply(input: unknown) {
       if (installing) throw Error('Installation in progress')
       checkRoot()
       if (store.current || !isDeepStrictEqual(report, analyzeProject(root)))
         throw Error('Project changed')
+      if (input && typeof input === 'object' && 'migration' in input) {
+        const reviewed = migration
+        if (!reviewed || !isDeepStrictEqual(input, { migration: reviewed.id }))
+          throw Error('Review URL changes first')
+        const plan = prepareMigration(root, report, reviewed.plan.policy)
+        if (!isDeepStrictEqual(plan, reviewed.plan)) throw Error('Migration changed')
+        migration = undefined
+        store.begin(reverse(plan.changes), plan.dirs)
+        commit(root, plan.changes)
+        store.phase('applied')
+        return
+      }
       const { files } = integrationPlan(report, validatedPolicy(input))
       if (!canApply(report, files)) throw Error('Manual setup required')
       const changes = files.map((file) => ({

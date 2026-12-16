@@ -143,8 +143,7 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
     notes.push('Select the current profile read and save functions again.')
   if (policy.profileLookup !== undefined && (!lookup || policy.strategy !== 'profile'))
     notes.push('The selected profile function changed. Go back and choose it again.')
-  if (policy.strategy === 'url')
-    notes.push('URL migration is a read-only preview. File changes are unavailable.')
+  if (policy.strategy === 'url') notes.push('URL migration requires a separate file review.')
   if (
     project.router !== 'App Router' ||
     !project.typescript ||

@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest'
 import {
   mkdtempSync,
+  chmodSync,
   mkdirSync,
   writeFileSync,
   readFileSync,
@@ -396,4 +397,104 @@ it('requires explicit current profile bindings and checks the save helper across
   recovered.undo()
   expect(readdirSync(root)).not.toContain('shared')
   expect(readFileSync(file, 'utf8')).toBe(reader)
+})
+
+const routing = { ...policy, strategy: 'url', prefix: 'as-needed' } as const
+const pageSource = 'export default function Page(){return <h1>Private title</h1>}\r\n'
+function routeFixture() {
+  const root = fixture()
+  mkdirSync(join(root, 'app/projects/[id]'), { recursive: true })
+  writeFileSync(join(root, 'app/projects/[id]/page.tsx'), pageSource)
+  writeFileSync(join(root, 'app/page.tsx'), pageSource)
+  mkdirSync(join(root, 'app/api'), { recursive: true })
+  writeFileSync(join(root, 'app/api/route.ts'), 'export function GET(){return new Response()}')
+  return root
+}
+it('reviews server-owned URL changes and restores every original after restart', () => {
+  const root = routeFixture()
+  const before = readdirSync(root, { recursive: true }).sort()
+  const session = setupChanges(root)
+  const review = session.migration(routing)
+  expect(review.id).toEqual(expect.any(String))
+  expect(JSON.stringify(review)).not.toContain('Private title')
+  expect(review.moves).toContainEqual({
+    from: 'app/projects/[id]/page.tsx',
+    to: 'app/[locale]/projects/[id]/page.tsx',
+  })
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+  expect(() => session.apply(routing)).toThrow()
+  expect(() => session.apply({ migration: 'bad' })).toThrow()
+  expect(() => session.apply({ migration: review.id, files: [] })).toThrow()
+  session.apply({ migration: review.id })
+  expect(readFileSync(join(root, 'app/[locale]/projects/[id]/page.tsx'), 'utf8')).toBe(pageSource)
+  expect(readFileSync(join(root, 'proxy.ts'), 'utf8')).toContain('next-intl/middleware')
+  expect(readdirSync(join(root, 'app'))).not.toContain('page.tsx')
+  expect(readFileSync(join(root, 'app/api/route.ts'), 'utf8')).toContain('GET')
+  const recovered = setupChanges(root)
+  expect(recovered.configured).toEqual({ directory: 'shared/i18n', locales: ['en', 'pl'] })
+  expect(recovered.verification?.files.every((file) => file.status === 'matched')).toBe(true)
+  writeFileSync(join(root, 'app/[locale]/page.tsx'), 'edited')
+  expect(() => recovered.undo()).toThrow()
+  expect(readdirSync(join(root, 'app'))).not.toContain('page.tsx')
+  writeFileSync(join(root, 'app/[locale]/page.tsx'), pageSource)
+  recovered.undo()
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(readFileSync(join(root, 'app/page.tsx'), 'utf8')).toBe(pageSource)
+})
+it('refuses stale URL previews and protects an already configured project', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  const { id } = session.migration({ ...routing, prefix: 'always' })
+  writeFileSync(join(root, 'app/page.tsx'), pageSource + '\n')
+  expect(() => session.apply({ migration: id })).toThrow()
+  expect(readdirSync(root)).not.toContain('proxy.ts')
+  const current = session.migration(routing)
+  session.apply({ migration: current.id })
+  session.keep()
+  const again = setupChanges(root)
+  expect(again.configured).not.toBeNull()
+  expect(again.migration(routing).id).toBeUndefined()
+  expect(() => again.apply({ migration: current.id })).toThrow()
+})
+it.each([
+  'proxy.ts',
+  'app/projects/layout.tsx',
+  'app/[locale]/old.ts',
+  'app/projects/loading.tsx',
+  'middleware.js',
+])('keeps %s and offers manual URL migration', (path) => {
+  const root = routeFixture()
+  mkdirSync(join(root, path, '..'), { recursive: true })
+  writeFileSync(join(root, path), 'private code')
+  const review = setupChanges(root).migration(routing)
+  expect(review.id).toBeUndefined()
+  expect(review.reason).toBeTruthy()
+  expect(JSON.stringify(review)).not.toContain('private code')
+})
+it('does not move a page with relative imports or a linked page', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  const page = join(root, 'app/page.tsx')
+  writeFileSync(page, "import Item from './Item'\n" + pageSource)
+  expect(session.migration(routing).id).toBeUndefined()
+  renameSync(page, page + '.old')
+  symlinkSync(page + '.old', page)
+  expect(session.migration(routing).id).toBeUndefined()
+})
+
+it('keeps pages with nonstandard permissions in place', () => {
+  const root = routeFixture()
+  chmodSync(join(root, 'app/page.tsx'), 0o700)
+  expect(setupChanges(root).migration(routing).id).toBeUndefined()
+})
+
+it('rejects new routes added after reviewing the URL migration', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  const { id } = session.migration(routing)
+  mkdirSync(join(root, 'app/about'))
+  writeFileSync(join(root, 'app/about/page.tsx'), pageSource)
+  expect(() => session.apply({ migration: id })).toThrow()
+  expect(readdirSync(root)).not.toContain('proxy.ts')
 })

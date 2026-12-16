@@ -558,3 +558,58 @@ if(process.argv[2]==='add'||process.argv.includes('--package-lock-only')){
       }
     },
   )
+
+test('reviews, applies and undoes a prefix migration without sending page bodies to the wizard', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-prefix-'))
+  const home = mkdtempSync(join(tmpdir(), 'studio-home-'))
+  mkdirSync(join(cwd, 'src/app'), { recursive: true })
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ name: 'route-demo', dependencies: { next: '^16', 'next-intl': '^4' } }),
+  )
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  writeFileSync(
+    join(cwd, 'src/app/layout.tsx'),
+    'export default function Layout({children}:{children:React.ReactNode}) {return <html><body>{children}</body></html>}',
+  )
+  const source = 'export default function Page(){return <h1>Private title</h1>}'
+  writeFileSync(join(cwd, 'src/app/page.tsx'), source)
+  const before = readdirSync(cwd, { recursive: true }).sort()
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: home, USERPROFILE: home } },
+  )
+  const exit = once(child, 'exit')
+  try {
+    const [data] = await once(child.stdout, 'data')
+    await page.goto(String(data).trim().split(' ').at(-1)!)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByLabel('Additional languages').fill('pl')
+    await page.getByRole('radio', { name: /URL prefix/ }).check()
+    await page.getByRole('button', { name: 'Review plan' }).click()
+    await page.getByRole('button', { name: 'Review file migration' }).click()
+    await expect(
+      page.getByText('src/app/[locale]/page.tsx', { exact: true }).filter({ visible: true }),
+    ).toBeVisible()
+    await expect(page.locator('body')).not.toContainText('Private title')
+    const apply = page.getByRole('button', { name: 'Apply URL migration' })
+    await expect(apply).toBeDisabled()
+    expect(readdirSync(cwd, { recursive: true }).sort()).toEqual(before)
+    await page.getByLabel('I reviewed the file moves').check()
+    await apply.click()
+    await expect(page.getByRole('link', { name: 'Open in Studio' })).toBeVisible()
+    expect(readFileSync(join(cwd, 'src/app/[locale]/page.tsx'), 'utf8')).toBe(source)
+    await page.reload()
+    await page.getByRole('button', { name: 'Undo changes' }).click()
+    await expect(page.getByText('Changes undone.')).toBeVisible()
+    expect(readdirSync(cwd, { recursive: true }).sort()).toEqual(before)
+  } finally {
+    child.kill('SIGTERM')
+    await exit
+    rmSync(home, { recursive: true, force: true })
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

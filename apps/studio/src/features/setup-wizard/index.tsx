@@ -82,7 +82,10 @@ export default function SetupWizard({
     ...selection,
     ...(strategy === 'url' ? options : {}),
   }
-  async function change(action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify') {
+  async function change(
+    action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
+    migration?: string,
+  ) {
     setBusy(true)
     setMessage('')
     try {
@@ -95,7 +98,9 @@ export default function SetupWizard({
         },
         body: JSON.stringify(
           action === 'apply'
-            ? { locales, defaultLocale, strategy, ...selection }
+            ? migration
+              ? { migration }
+              : { locales, defaultLocale, strategy, ...selection }
             : { confirm: action === 'keep' || action === 'install' },
         ),
       })
@@ -296,6 +301,7 @@ export default function SetupWizard({
                   revision={revision}
                   report={report}
                   plan={plan}
+                  onMigration={(id) => change('apply', id)}
                   busy={busy}
                   onRefresh={() => change('refresh')}
                   onInstall={() => change('install')}

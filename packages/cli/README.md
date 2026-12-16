@@ -40,7 +40,19 @@ Open **Review**. The wizard scans the active App Router directory for page and r
 
 Both downloads include the selected `prefix` policy and any active `siteDomain`, `basePath`, `domains` and `slugs` settings. Domain mode uses `prefix: "domain"`. **Localized URL** rows use a `targets` map keyed by language instead of a single template. Their `target` is `null`. **Needs review** rows have no proposed destination. In the route plan, localizable pages use `action: "prefix"`. For simple prefixes, `target` is the prefixed template. The field `defaultTarget` is the public default address and `defaultRedirect` contains a proposed redirect or `null`. If a legacy page or handler could capture a prefixed address, review the conflict before moving files. For example, `/en/shop/sale` overlaps the proposed `/en/shop/[id]`.
 
-This is a read-only estimate based on default App Router file conventions. It does not evaluate Next.js configuration, move files, generate redirects or check every possible route overlap. Review layouts, existing links, custom extensions, base paths and proxy rules before migrating. Pages Router routes are outside the scan.
+The route scan is a read-only estimate based on default App Router file conventions. It does not evaluate Next.js configuration, move files, generate redirects or check every possible route overlap. Review layouts, existing links, custom extensions, base paths and proxy rules before migrating. Pages Router routes are outside the scan.
+
+### Apply a prefix migration
+
+Start with a version control checkpoint. Use **Review file migration** for a Next.js 16 TypeScript App Router app with next-intl 4 in runtime dependencies, a plain root layout and an empty or absent `next.config.ts`. Review the paths and expand generated files. Confirm the review and choose **Apply URL migration**. Any change to the scanned routes or affected file contents requires a fresh review.
+
+The wizard moves supported `page.tsx` files under `[locale]`, replaces the root layout, configures the optional base path and creates a proxy, routing, navigation helpers, request configuration and empty catalogs. API and webhook handlers stay in place. With required prefixes a bare page redirects temporarily to the negotiated language. With optional default prefixes a bare page always uses the default language and a redundant default prefix redirects permanently.
+
+Use the downloaded plan for language domains, translated segments, existing proxy rules, custom layouts and conflicting routes. Relative imports, metadata exports, unusual permissions and large files can also require manual migration. File checks cannot resolve every dependency. Review existing links, adopt the generated navigation helpers and add canonical and alternate metadata yourself. Update the proxy’s page and public asset lists as the app grows.
+
+Run a production build and test with `next start`. On Next.js 16.5.1, explicitly binding the server with `-H 127.0.0.1` can cause repeated rewrites with a base path. Use the default binding or localhost for this check.
+
+Local recovery history includes complete copies of moved pages under `~/.i18n-studio/recovery/`. Reopen `init` in the same project to undo or keep changes. Editing any affected file blocks undo. Keep the migration before editing catalogs in Studio.
 
 ### Review redirects and search engine links
 

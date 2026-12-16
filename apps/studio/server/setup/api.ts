@@ -33,6 +33,11 @@ export async function setupApi(
       res.writeHead(412).end()
       return
     }
+    if (req.url === '/api/setup/migration') {
+      const preview = session.migration(JSON.parse(body))
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(preview))
+      return
+    }
     if (req.url === '/api/setup/routes') {
       const inventory = session.routes()
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(inventory))

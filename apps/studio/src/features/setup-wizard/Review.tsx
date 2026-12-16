@@ -1,3 +1,5 @@
+import { dependencyPlan } from './dependencyPlan'
+import DependencyReview from './DependencyReview'
 import RoutePreview from './RoutePreview'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import FilePreview from './FilePreview'
@@ -10,6 +12,7 @@ import { Download } from 'lucide-react'
 type Plan = SetupPolicy & { sourceLocale: string }
 export default function Review({
   plan,
+  onMigration,
   token,
   revision,
   report,
@@ -20,6 +23,7 @@ export default function Review({
   token: string
   revision: string
   plan: Plan
+  onMigration: (id: string) => void
   report: ProjectReport
   busy: boolean
   onInstall: () => void
@@ -53,7 +57,23 @@ export default function Review({
       <LanguageSimulator policy={plan} />
       <p>{strategy?.detail}</p>
       {plan.strategy === 'url' ? (
-        <RoutePreview policy={plan} token={token} revision={revision} />
+        <>
+          <RoutePreview
+            policy={plan}
+            token={token}
+            revision={revision}
+            busy={busy}
+            onMigration={onMigration}
+          />
+          {!report.runtimeIntl && (
+            <DependencyReview
+              {...dependencyPlan(report)}
+              busy={busy}
+              onRefresh={onRefresh}
+              onInstall={onInstall}
+            />
+          )}
+        </>
       ) : (
         <FilePreview
           report={report}

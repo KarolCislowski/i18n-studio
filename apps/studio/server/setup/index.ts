@@ -59,6 +59,7 @@ export async function setupWizard(root: string, args: string[]) {
     )
     if (
       req.url === '/api/setup/routes' ||
+      req.url === '/api/setup/migration' ||
       req.url === '/api/setup/verify' ||
       req.url === '/api/setup/apply' ||
       req.url === '/api/setup/install' ||

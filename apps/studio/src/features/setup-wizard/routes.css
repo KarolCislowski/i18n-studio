@@ -100,3 +100,14 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+.migration {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 18px;
+  overflow-wrap: anywhere;
+}
+.migration label {
+  display: block;
+  margin: 16px 0 8px;
+}

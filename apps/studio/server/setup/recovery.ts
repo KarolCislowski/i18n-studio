@@ -1,3 +1,5 @@
+import { safePage } from './migrationPaths'
+import { localeLayout } from './urlTemplates'
 import { ownerRunning, validatePackageRecord, type PackageRecovery } from './packageRecovery'
 import { isSimpleLayout, isEmptyConfig } from './templates'
 import { createHash, randomUUID } from 'node:crypto'
@@ -23,6 +25,37 @@ type Recovery =
       changes: Change[]
       dirs: string[]
     }
+
+function validMigrationChange(change: Change, changes: Change[]) {
+  if (typeof change?.path !== 'string') return false
+  const { path, from, to } = change
+  const match = /^((?:src\/)?app\/)(.*)$/.exec(path)
+  if (!match)
+    return (
+      typeof from === 'string' &&
+      to === undefined &&
+      /^(?:src\/)?(?:proxy|shared\/i18n\/(?:routing|navigation))\.ts$/.test(path)
+    )
+  const prefix = match[1]!
+  const suffix = match[2]!
+  const generated = suffix.startsWith('[locale]/')
+  const original = generated ? suffix.slice('[locale]/'.length) : suffix
+  const source = prefix + original
+  if (original !== 'layout.tsx' && !safePage(source)) return false
+  const dest = prefix + '[locale]/' + original
+  const removed = generated ? changes.find((c) => c?.path === source) : change
+  const added = generated ? change : changes.find((c) => c?.path === dest)
+  return (
+    !!removed &&
+    !!added &&
+    removed.from === undefined &&
+    added.to === undefined &&
+    typeof removed.to === 'string' &&
+    (original === 'layout.tsx'
+      ? isSimpleLayout(removed.to) && added.from === localeLayout
+      : removed.to === added.from)
+  )
+}
 
 function validChange(change: Change) {
   if (typeof change?.path !== 'string' || typeof change.from !== 'string') return false
@@ -64,10 +97,16 @@ export function recoveryStore(
       !['applying', 'applied', 'undoing'].includes(record.phase) ||
       !Array.isArray(record.changes) ||
       !record.changes.length ||
-      !record.changes.every(validChange) ||
+      !record.changes.every(
+        (change) => validChange(change) || validMigrationChange(change, record.changes),
+      ) ||
       !Array.isArray(record.dirs) ||
       !record.dirs.every(
-        (dir) => typeof dir === 'string' && /^(?:src\/)?shared(?:\/i18n)?$/.test(dir),
+        (dir) =>
+          typeof dir === 'string' &&
+          (/^(?:src\/)?shared(?:\/i18n)?$/.test(dir) ||
+            (/^(?:src\/)?app\/\[locale\](?:\/|$)/.test(dir) &&
+              record.changes.some((change) => change.path.startsWith(dir + '/')))),
       )
     )
       throw Error('Invalid recovery data')
@@ -78,7 +117,8 @@ export function recoveryStore(
     if (!lstatSync(directory).isDirectory()) throw Error('Invalid recovery directory')
     const temp = path + '.' + randomUUID()
     const data = JSON.stringify(record)
-    if (Buffer.byteLength(data) > maxBytes) throw Error('Recovery record too large')
+    if (Buffer.byteLength(data) > (record.version === 1 ? 1024 * 1024 : maxBytes))
+      throw Error('Recovery record too large')
     writeFileSync(temp, data, { flag: 'wx', flush: true, mode: 0o600 })
     try {
       if (initial) linkSync(temp, path)

@@ -1,3 +1,4 @@
+import UrlMigration from './UrlMigration'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, FileDown, RefreshCw } from 'lucide-react'
 import type { RouteInventory } from '../../../server/setup/routes'
@@ -17,10 +18,14 @@ export default function RoutePreview({
   policy,
   token,
   revision,
+  busy,
+  onMigration,
 }: {
   policy: LanguagePolicy & UrlOptions
   token: string
   revision: string
+  busy: boolean
+  onMigration: (id: string) => void
 }) {
   const [inventory, setInventory] = useState<RouteInventory>()
   const [error, setError] = useState('')
@@ -71,6 +76,16 @@ export default function RoutePreview({
           <RefreshCw />
           Scan routes again
         </button>
+      )}
+      {inventory?.app && (
+        <UrlMigration
+          key={revision}
+          policy={policy}
+          token={token}
+          revision={revision}
+          busy={busy}
+          onApply={onMigration}
+        />
       )}
     </section>
   )
