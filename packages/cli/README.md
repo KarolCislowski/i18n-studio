@@ -22,11 +22,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-0.1.0-beta.0.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-0.1.0-beta.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-0.1.0-beta.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 

@@ -34,7 +34,7 @@ Run `pnpm test:beta` before releasing a beta. It repeats the consumer test with 
 Before a registry release, check the package name and version again. A missing registry entry does not reserve the name. To simulate a beta release, replace the example filename with the archive printed by the successful build.
 
 ```sh
-npm publish --dry-run --offline --ignore-scripts --access public --tag beta --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-0.1.0-beta.0.tgz
+npm publish --dry-run --offline --ignore-scripts --access public --tag beta --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-0.1.0-beta.1.tgz
 ```
 
 This offline check cannot verify account permissions. Obtain explicit approval before publishing any archive.
