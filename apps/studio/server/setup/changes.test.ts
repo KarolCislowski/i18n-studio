@@ -631,3 +631,50 @@ it('connects the profile adapter for route rules and disables unavailable writes
     review.files.find((file) => file.path.endsWith('/LanguageSwitcher.tsx'))?.content,
   ).toContain('Profile updates are unavailable.')
 })
+
+it.each([policy, { ...policy, strategy: 'profile' }, routing, mixed])(
+  'creates and recovers feature catalogs for %j',
+  (base) => {
+    const root = routeFixture()
+    const before = readdirSync(root, { recursive: true }).sort()
+    const session = setupChanges(root)
+    const settings = { ...base, features: ['cart', 'account'] }
+    if ('routeRules' in settings || settings.strategy === 'url') {
+      const review = session.migration(settings)
+      expect(review.id).toBeTruthy()
+      session.apply({ migration: review.id })
+    } else session.apply(settings)
+    const request = readFileSync(join(root, 'shared/i18n/request.ts'), 'utf8')
+    expect(request).toContain("import('../../features/cart/i18n/pl.json')")
+    expect(readFileSync(join(root, 'features/account/i18n/en.json'), 'utf8')).toBe('{}\n')
+    const recovered = setupChanges(root)
+    expect(recovered.configured).toEqual({
+      directory: 'shared/i18n',
+      locales: ['en', 'pl'],
+      featureCatalogs: { cart: 'features/cart/i18n', account: 'features/account/i18n' },
+    })
+    recovered.undo()
+    expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+  },
+)
+it('rejects invalid names, path collisions and existing feature files before writing', () => {
+  const root = fixture()
+  mkdirSync(join(root, 'features/cart/i18n'), { recursive: true })
+  writeFileSync(join(root, 'features/cart/i18n/pl.json'), '{}')
+  const session = setupChanges(root)
+  for (const features of [
+    ['cart'],
+    ['../app'],
+    ['a.b'],
+    ['a', 'A'],
+    ['con'],
+    ['prototype'],
+    ['constructor'],
+    [],
+    [1],
+    'shop',
+  ]) {
+    expect(() => session.apply({ ...policy, features })).toThrow()
+  }
+  expect(readdirSync(root)).not.toContain('shared')
+})

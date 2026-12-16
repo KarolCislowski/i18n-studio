@@ -254,6 +254,10 @@ test('applies mixed rules and persists only explicit choices in production', asy
       const button = (name: string) => page.getByRole('button', { name, exact: true })
       await button('Continue').click()
       await page.getByLabel('Additional languages').fill('pl, sv')
+      await page.getByLabel('Feature namespaces').fill('cart, Cart')
+      await button('Review plan').click()
+      await expect(page.getByRole('alert')).toContainText('unique')
+      await page.getByLabel('Feature namespaces').fill('cart, account')
       await page.getByText('Route rules', { exact: true }).click()
       await page.getByLabel('Starter preset').selectOption('SaaS')
       await button('Add suggested rules').click()
@@ -276,6 +280,26 @@ test('applies mixed rules and persists only explicit choices in production', asy
       await button('Keep changes').click()
       await button('Forget undo history').click()
       await expect(page.getByText('Already configured')).toBeVisible()
+      await page.getByRole('link', { name: 'Open in Studio' }).click()
+      await button('Add key').click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByLabel('Key').fill('cart.title')
+      await dialog.getByLabel('English translation').fill('Cart')
+      await dialog.getByLabel('Polish translation').fill('Koszyk')
+      await dialog.getByLabel('Swedish translation').fill('Varukorg')
+      await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+      await expect(dialog).toBeHidden()
+      await page.reload()
+      await expect(button('cart.title')).toBeVisible()
+      expect(JSON.parse(readFileSync(join(cwd, 'src/features/cart/i18n/pl.json'), 'utf8'))).toEqual(
+        { title: 'Koszyk' },
+      )
+      expect(JSON.parse(readFileSync(join(cwd, 'src/shared/i18n/pl.json'), 'utf8'))).toEqual({})
+      writeFileSync(
+        join(cwd, 'src/app/app/page.tsx'),
+        `import { getTranslations } from 'next-intl/server'
+export default async function Page(){const t=await getTranslations('cart');return <h1>{t('title')}</h1>}`,
+      )
     } finally {
       cli.kill()
       await closed
@@ -347,6 +371,7 @@ export async function writeProfile(locale:string){
       await choose('pl')
       await page.reload()
       await lang('pl')
+      await expect(page.getByRole('heading')).toHaveText('Koszyk')
       await cookie('org', 'b')
       await page.reload()
       await lang('en')

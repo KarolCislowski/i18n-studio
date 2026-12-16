@@ -27,9 +27,10 @@ export function catalogApi(
   locales: string[],
   root: string,
   richTextTags: Record<string, string[]> = {},
+  featureCatalogs: Record<string, string> = {},
   setup?: { isCurrent: () => boolean },
 ) {
-  const storage = jsonCatalogs(directory, locales)
+  const storage = jsonCatalogs(directory, locales, featureCatalogs)
   const secret = randomBytes(32)
   const metadata = metadataStore(root)
   function sign(locale: string, key: string, revision: string, create = false) {

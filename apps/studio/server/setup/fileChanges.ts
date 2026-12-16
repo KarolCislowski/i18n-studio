@@ -10,7 +10,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, posix } from 'node:path'
 import type { Change } from './recovery'
 export function reverse(changes: Change[]) {
   return changes.map(({ path, from, to }) => ({ path, from: to, to: from })).reverse()
@@ -117,4 +117,15 @@ export function commit(root: string, changes: Change[]) {
     cleanup(created)
     throw error
   }
+}
+
+export function verifyDestinations(root: string, changes: Change[]) {
+  const dirs = new Set<string>()
+  for (const change of changes) {
+    verify(root, change)
+    for (let dir = posix.dirname(change.path); dir !== '.'; dir = posix.dirname(dir)) {
+      if (!lstatSync(join(root, dir), { throwIfNoEntry: false })) dirs.add(dir)
+    }
+  }
+  return [...dirs].sort()
 }

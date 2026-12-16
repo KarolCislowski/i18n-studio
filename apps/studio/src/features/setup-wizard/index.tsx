@@ -1,3 +1,4 @@
+import { namespaceError } from './catalogPlan'
 import RouteRuleEditor from './RouteRuleEditor'
 import { usesProfile, ruleError, type RouteRule } from './routeRules'
 import type { Verification } from '../../../server/setup/verification'
@@ -78,8 +79,15 @@ export default function SetupWizard({
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
   const { options, error: urlError } = urlPlan(url, locales)
-  const error = ruleError(rules, locales)
+  const [names, setNames] = useState('')
+  const features = names
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
+  const catalogs = features.length ? { features } : {}
+  const error = namespaceError(features) || ruleError(rules, locales)
   const plan = {
+    ...catalogs,
     ...(rules.length ? { routeRules: rules } : {}),
     sourceLocale: locales[0] ?? '',
     defaultLocale,
@@ -106,7 +114,7 @@ export default function SetupWizard({
           action === 'apply'
             ? migration
               ? { migration }
-              : { locales, defaultLocale, strategy, ...selection }
+              : { locales, defaultLocale, strategy, ...selection, ...catalogs }
             : { confirm: action === 'keep' || action === 'install' },
         ),
       })
@@ -292,6 +300,33 @@ export default function SetupWizard({
                   profileWriter={profileWriter}
                   onProfileWriter={setProfileWriter}
                 />
+              )}
+              {step === 1 && (
+                <div>
+                  <label>
+                    Feature namespaces (optional)
+                    <input
+                      value={names}
+                      onChange={(event) => setNames(event.target.value)}
+                      placeholder="cart, checkout"
+                      aria-describedby="feature-help"
+                    />
+                  </label>
+                  <p id="feature-help">
+                    Separate names with commas. Leave blank to keep all translations in the shared
+                    catalog.
+                  </p>
+                  {features.length > 0 && !namespaceError(features) && (
+                    <p>
+                      For example, <code>{features[0]}.title</code> stores <code>title</code> in{' '}
+                      <code>
+                        {report.directories[0] === 'src/app' ? 'src/' : ''}features/{features[0]}
+                        /i18n/{defaultLocale}.json
+                      </code>
+                      .
+                    </p>
+                  )}
+                </div>
               )}
               {step === 1 && strategy === 'url' && (
                 <UrlPreferences

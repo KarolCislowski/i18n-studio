@@ -18,6 +18,7 @@ async function run() {
     Object.keys(client.languages),
     process.cwd(),
     client.richTextTags,
+    project.featureCatalogs,
   )
   const assets = studioAssets('index.html', (html) => projectHtml(html, client))
   const server = createServer((req, res) => {

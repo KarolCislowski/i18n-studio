@@ -1,3 +1,4 @@
+import { catalogFiles, catalogLoaders, type CatalogPlan } from './catalogPlan'
 import type { ProfileFunction } from '../../../server/setup/profileFunctions'
 import { profileAdapter, profileWriterAdapter } from './profileAdapter'
 import { dependencyPlan } from './dependencyPlan'
@@ -18,21 +19,20 @@ type IntegrationPlan = {
   files: FileProposal[]
 }
 
-export type SetupPolicy = LanguagePolicy & { profileLookup?: string; profileWriter?: string }
+export type SetupPolicy = LanguagePolicy &
+  CatalogPlan & { profileLookup?: string; profileWriter?: string }
 
-export function requestSource({ locales, defaultLocale, strategy }: LanguagePolicy) {
+export function requestSource({ locales, defaultLocale, strategy, features }: SetupPolicy) {
   const profile = strategy === 'profile'
   const profileImport = profile ? "import { getProfileLocale } from './getProfileLocale'\n" : ''
   const lookup = profile ? '  const profile = await getProfileLocale()\n' : ''
   const preference = profile ? "    signedIn: profile !== null,\n    profile: profile ?? '',\n" : ''
-  const loaders = locales
-    .map((tag) => "  '" + tag + "': () => import('./" + tag + ".json'),")
-    .join('\n')
+  const loaders = catalogLoaders({ locales, ...(features ? { features } : {}) })
   return `import { cookies, headers } from 'next/headers'
 import { getRequestConfig } from 'next-intl/server'
 ${profileImport}import { resolveLanguage } from './resolveLanguage'
 
-const policy = ${JSON.stringify({ locales, defaultLocale, strategy }, null, 2)} as const
+const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features }, null, 2)} as const
 
 const catalogs = {
 ${loaders}
@@ -57,7 +57,7 @@ const withNextIntl = createNextIntlPlugin('./${base}/request.ts')`
 
 function proposals(
   project: ProjectReport,
-  policy: LanguagePolicy,
+  policy: SetupPolicy,
   lookup?: ProfileFunction,
   writer?: ProfileFunction,
 ): FileProposal[] {
@@ -100,8 +100,7 @@ function proposals(
       action: 'Create',
       content: profileWriterAdapter(writer, policy.locales),
     })
-  for (const tag of policy.locales)
-    files.push({ path: base + '/' + tag + '.json', action: 'Create', content: '{}\n' })
+  files.push(...catalogFiles(base, policy))
   if (layout && layoutSource) {
     const content = layoutSource
       .replace(/export default (?:async )?function/, 'export default async function')

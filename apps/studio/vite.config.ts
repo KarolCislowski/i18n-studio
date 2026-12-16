@@ -31,6 +31,7 @@ export default defineConfig({
               Object.keys(project.client.languages),
               root,
               project.client.richTextTags,
+              project.featureCatalogs,
             ),
           )
       },

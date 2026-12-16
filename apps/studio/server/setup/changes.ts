@@ -6,7 +6,14 @@ import { recoveryStore } from './recovery'
 import { randomUUID } from 'node:crypto'
 import { lstatSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { commit, reverse, verify, cleanup, matches, RecoveryConflict } from './fileChanges'
+import {
+  commit,
+  reverse,
+  verifyDestinations,
+  cleanup,
+  matches,
+  RecoveryConflict,
+} from './fileChanges'
 import { installDependency, packageSnapshot } from './install'
 import { isDeepStrictEqual } from 'node:util'
 import { analyzeProject } from './analyze'
@@ -154,11 +161,9 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         from: file.before,
         to: file.content,
       }))
-      for (const change of changes) verify(root, change)
-      const shared = report.directories[0] === 'src/app' ? 'src/shared' : 'shared'
-      const dirs = [shared, shared + '/i18n'].filter(
-        (dir) => !lstatSync(join(root, dir), { throwIfNoEntry: false }),
-      )
+      const dirs = verifyDestinations(root, changes)
+      if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
+        throw Error('Setup exceeds recovery size limit.')
       store.begin(reverse(changes), dirs)
       commit(root, changes)
       store.phase('applied')

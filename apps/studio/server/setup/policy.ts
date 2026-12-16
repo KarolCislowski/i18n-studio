@@ -1,10 +1,31 @@
+import { namespaceError } from '../../src/features/setup-wizard/catalogPlan'
+
+export function featureSettings(features: unknown) {
+  if (features === undefined) return {}
+  if (
+    !Array.isArray(features) ||
+    !features.length ||
+    !features.every((name) => typeof name === 'string') ||
+    namespaceError(features)
+  )
+    throw Error('Invalid feature namespaces')
+  return { features: features as string[] }
+}
+
 export function validatedPolicy(input: unknown) {
   if (
     !input ||
     typeof input !== 'object' ||
     Object.keys(input).some(
       (key) =>
-        !['strategy', 'defaultLocale', 'locales', 'profileLookup', 'profileWriter'].includes(key),
+        ![
+          'strategy',
+          'defaultLocale',
+          'locales',
+          'profileLookup',
+          'profileWriter',
+          'features',
+        ].includes(key),
     ) ||
     !('strategy' in input) ||
     (input.strategy !== 'browser' && input.strategy !== 'profile') ||
@@ -41,6 +62,7 @@ export function validatedPolicy(input: unknown) {
   return {
     ...(profileLookup !== undefined ? { profileLookup } : {}),
     ...(profileWriter !== undefined ? { profileWriter } : {}),
+    ...featureSettings('features' in input ? input.features : undefined),
     strategy: input.strategy,
     locales,
     defaultLocale: input.defaultLocale,

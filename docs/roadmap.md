@@ -82,6 +82,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Add starter presets and simulate tenant preferences, custom sources and explicit priority.
 - [x] Plan optional per-route language switchers and simulate persistence conflicts across sign-in and organization changes.
 - [x] Integrate per-route language policies into generated projects and verify production behavior.
+- [x] Generate and edit feature-local JSON catalogs with exclusive namespace ownership.
 
 ## Later exploration
 

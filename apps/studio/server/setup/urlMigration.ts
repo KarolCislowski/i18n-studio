@@ -1,18 +1,19 @@
+import { catalogFiles } from '../../src/features/setup-wizard/catalogPlan'
 import { usesProfile } from '../../src/features/setup-wizard/routeRules'
 import { validatedRules, type MixedPolicy } from './mixedPolicy'
 import { mixedFiles } from './mixedFiles'
 import { safePage } from './migrationPaths'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
-import { join, posix } from 'node:path'
+import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { routePlan } from '../../src/features/setup-wizard/routePlan'
 import { canApply, integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
 import { urlPlan } from '../../src/features/setup-wizard/urlDraft'
-import { validatedPolicy } from './policy'
+import { validatedPolicy, featureSettings } from './policy'
 import { scanRoutes } from './routes'
 import type { ProjectReport } from './analyze'
 import type { Change } from './recovery'
-import { projectFile, verify } from './fileChanges'
+import { projectFile, verifyDestinations } from './fileChanges'
 import {
   urlConfig,
   urlRequest,
@@ -59,6 +60,7 @@ export function prefixPolicy(raw: unknown): PrefixSetup {
   )
   const policy = {
     strategy: 'url',
+    ...featureSettings(input.features),
     locales,
     defaultLocale,
     prefix: input.prefix,
@@ -208,10 +210,7 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
     { path: directory + '/routing.ts', content: routingSource(policy) },
     { path: directory + '/navigation.ts', content: navigationSource(policy) },
     { path: directory + '/request.ts', content: urlRequest(policy) },
-    ...policy.locales.map((locale) => ({
-      path: directory + '/' + locale + '.json',
-      content: '{}\n',
-    })),
+    ...catalogFiles(directory, policy).map(({ path, content }) => ({ path, content })),
     { path: localized + '/layout.tsx', content: localeLayout },
   ]
   const changes: Change[] = files.map((f) => ({ path: f.path, from: f.before, to: f.content }))
@@ -242,16 +241,10 @@ function finalize(
   moves: MigrationReview['moves'],
   policy: PrefixSetup | MixedPolicy,
 ) {
-  const dirs = new Set<string>()
-  for (const change of changes) {
-    verify(root, change)
-    for (let dir = posix.dirname(change.path); dir !== '.'; dir = posix.dirname(dir)) {
-      if (!lstatSync(join(root, dir), { throwIfNoEntry: false })) dirs.add(dir)
-    }
-  }
-  if (Buffer.byteLength(JSON.stringify({ changes, dirs: [...dirs] })) > 950000)
+  const dirs = verifyDestinations(root, changes)
+  if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
     manual('The migration exceeds the recovery size limit. Move these pages manually.')
-  return { changes, dirs: [...dirs].sort(), inventory, files, moves, policy }
+  return { changes, dirs, inventory, files, moves, policy }
 }
 
 export function migrationReason(error: unknown) {

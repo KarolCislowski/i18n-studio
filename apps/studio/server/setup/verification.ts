@@ -100,7 +100,9 @@ export function verifyIntegration(root: string, changes: Change[]) {
     reader ? (reader.path.startsWith('src/') ? 'src/app' : 'app') : undefined,
   )
   const locales = changes.flatMap(({ path }) =>
-    path.endsWith('.json') ? [path.slice(path.lastIndexOf('/') + 1, -5)] : [],
+    path.includes('shared/i18n/') && path.endsWith('.json')
+      ? [path.slice(path.lastIndexOf('/') + 1, -5)]
+      : [],
   )
 
   return {

@@ -94,6 +94,22 @@ Both downloads include the selected `prefix` policy and any active `siteDomain`,
 
 The route scan is a read-only estimate based on default App Router file conventions. It does not evaluate Next.js configuration, move files, generate redirects or check every possible route overlap. Review layouts, existing links, custom extensions, base paths and proxy rules before migrating. Pages Router routes are outside the scan.
 
+### Keep translations with each feature
+
+In **Languages**, enter comma-separated names such as `cart, checkout` in **Feature namespaces**. Leave the field empty to keep a single shared catalog per language. Choose up to 32 names, each starting with an ASCII letter and containing up to 64 letters, digits, hyphens or underscores. The wizard rejects reserved file names and duplicates even if their case differs.
+
+Review the generated paths before applying. For an application with `src/app`, English and Polish, the wizard creates the following files for each language.
+
+| Studio key     | Polish catalog                       | Example file content           |
+| -------------- | ------------------------------------ | ------------------------------ |
+| `cart.title`   | `src/features/cart/i18n/pl.json`     | `{"title":"Koszyk"}`           |
+| `checkout.pay` | `src/features/checkout/i18n/pl.json` | `{"pay":"Zapłać"}`             |
+| `common.save`  | `src/shared/i18n/pl.json`            | `{"common":{"save":"Zapisz"}}` |
+
+For a root `app` directory, omit `src/`. Files start empty. The wizard leaves existing catalogs untouched and stops if a destination is occupied. Keep the setup changes before editing the catalogs. In **Open in Studio**, create messages with their full key. The generated next-intl request module loads all catalogs for the selected language in parallel. Use `const t = await getTranslations('cart')` and `t('title')` in a server component.
+
+A feature owns its entire top-level namespace across languages. Keep that namespace out of the shared files, even as an empty object. The exported plan includes the optional `features` list. To connect a live preview, [configure the same feature directories](#configure-feature-catalogs).
+
 ### Apply route rules
 
 Start with a version control checkpoint. Use a Next.js 16 TypeScript App Router project with next-intl 4 in dependencies, a plain root layout and an empty or absent `next.config.ts`. Existing proxies, middleware, language domains, translated segments, custom layouts and route conflicts require manual integration.
@@ -302,6 +318,22 @@ Add the following script to package.json and run `pnpm dev:i18n`. The app hostna
   }
 }
 ```
+
+### Configure feature catalogs
+
+For a project with separate feature catalogs, set these fields in the Studio configuration above.
+
+```ts
+messages: 'src/shared/i18n',
+featureCatalogs: {
+  cart: 'src/features/cart/i18n',
+  checkout: 'src/features/checkout/i18n',
+},
+```
+
+Use distinct project-relative directories without symbolic links. Provide a separate regular `<locale>.json` file for each language in every directory. Use `{}` when there are no messages yet. Move any existing `cart` and `checkout` objects out of the shared files and store their contents directly in the corresponding feature files. Back up your catalogs before reorganizing them.
+
+Studio uses the first key segment to select the directory. All other keys use `messages`. The `groups` setting controls display only. In an existing app, load feature files under their respective top-level names alongside shared messages in your application and preview bridge. The wizard already generates this merge for new installations.
 
 ## Enable automatic inspection for next-intl
 

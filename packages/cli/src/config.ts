@@ -8,7 +8,11 @@ export type ClientConfig = {
   groups: Record<string, string[]>
   richTextTags?: Record<string, string[]>
 }
-export type StudioConfig = ClientConfig & { messages: string; studioPort?: number }
+export type StudioConfig = ClientConfig & {
+  messages: string
+  featureCatalogs?: Record<string, string>
+  studioPort?: number
+}
 export function defineConfig(config: StudioConfig): StudioConfig {
   return config
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { once } from 'node:events'
@@ -91,12 +91,15 @@ test(
     const appPort = await getPort()
     const origin = 'http://localhost:' + port
     const appOrigin = 'http://localhost:' + appPort
+    const cart = join(dir, 'features/cart/i18n')
+    mkdirSync(cart, { recursive: true })
+    writeFileSync(join(cart, 'en.json'), '{"title":"Cart"}')
     mkdirSync(join(dir, 'translations'))
     writeFileSync(join(dir, 'translations/en.json'), '{"Test":{"hello":"Hello!"}}')
     writeFileSync(
       join(dir, 'i18n-studio.config.ts'),
       `import {defineConfig} from 'i18n-studio'
- export default defineConfig({appOrigin:'${appOrigin}',studioPort:${port},messages:'translations',languages:{en:'English'},views:[{name:'Custom',path:'/demo'}],groups:{Copy:['Test']}})`,
+ export default defineConfig({appOrigin:'${appOrigin}',studioPort:${port},messages:'translations',featureCatalogs:{cart:'features/cart/i18n'},languages:{en:'English'},views:[{name:'Custom',path:'/demo'}],groups:{Copy:['Test']}})`,
     )
     writeFileSync(
       join(dir, 'demo.mjs'),
@@ -136,6 +139,23 @@ test(
       body: JSON.stringify({ locale: 'en', key: 'Test.hello' }),
     })
     assert.equal((await response.json()).value, 'Hello!')
+    assert.doesNotMatch(html, /features\/cart/)
+    const edit = async (data = {}) =>
+      (
+        await fetch(origin + '/api/catalog', {
+          method: 'POST',
+          headers: { Origin: origin, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ locale: 'en', key: 'cart.title', ...data }),
+        })
+      ).json()
+    const entry = await edit()
+    assert.equal(entry.value, 'Cart')
+    assert.equal((await edit({ ...entry, value: 'Basket' })).value, 'Basket')
+    assert.equal(readFileSync(join(cart, 'en.json'), 'utf8'), '{"title":"Basket"}')
+    assert.equal(
+      readFileSync(join(dir, 'translations/en.json'), 'utf8'),
+      '{"Test":{"hello":"Hello!"}}',
+    )
     cli.kill('SIGTERM')
     await exit
     await assert.rejects(fetch(appOrigin))

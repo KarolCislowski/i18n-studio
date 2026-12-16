@@ -50,6 +50,12 @@ export function setupStudio(
         locales,
         root,
         {},
+        Object.fromEntries(
+          Object.entries(project.featureCatalogs ?? {}).map(([name, path]) => [
+            name,
+            join(root, path),
+          ]),
+        ),
         {
           isCurrent: () => id === JSON.stringify([session.revision, session.configured]),
         },

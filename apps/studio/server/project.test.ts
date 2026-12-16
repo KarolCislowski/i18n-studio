@@ -65,3 +65,20 @@ it('passes only valid rich text tag lists through the project configuration', ()
     resolveProject('/tmp/demo', { ...input, richTextTags: { bad: ['a href='] } }),
   ).toThrow(/tag/i)
 })
+
+it('resolves feature catalogs privately and validates their ownership', () => {
+  const project = (featureCatalogs: unknown) =>
+    resolveProject('/tmp/demo', { ...input, featureCatalogs })
+  const configured = project({ cart: 'src/features/cart/i18n' })
+  expect(configured.featureCatalogs).toEqual({ cart: '/tmp/demo/src/features/cart/i18n' })
+  expect(configured.client).not.toHaveProperty('featureCatalogs')
+  for (const invalid of [
+    { cart: '../outside' },
+    { 'cart.title': 'cart' },
+    { cart: 'messages' },
+    { cart: 'cart', shop: './cart' },
+    { constructor: 'cart' },
+    [],
+  ])
+    expect(() => project(invalid)).toThrow()
+})

@@ -46,6 +46,7 @@ export default function UrlMigration({
                 profileWriter: policy.profileWriter,
               }
             : {}),
+          features: policy.features,
           strategy,
           locales,
           defaultLocale,

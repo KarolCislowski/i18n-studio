@@ -1,3 +1,4 @@
+import { catalogLoaders } from '../../src/features/setup-wizard/catalogPlan'
 import type { FileProposal } from '../../src/features/setup-wizard/integrationPlan'
 import languageSwitch from '../../src/features/setup-wizard/languageSwitch.ts?raw'
 import routeRules from '../../src/features/setup-wizard/routeRules.ts?raw'
@@ -12,9 +13,9 @@ import type { MigrationReview } from './urlMigration'
 export function mixedRequest(policy: MixedPolicy) {
   return `import { currentVisit } from './routeVisit'
 import { getRequestConfig } from 'next-intl/server'
-
+${policy.features ? "import { policy } from './routePolicy'\n" : ''}
 const catalogs = {
-${policy.locales.map((code) => "  '" + code + "': () => import('./" + code + ".json'),").join('\n')}
+${catalogLoaders(policy)}
 }
 
 export default getRequestConfig(async () => {
@@ -29,7 +30,7 @@ export function policySource(policy: MixedPolicy) {
   return `import type { LanguagePolicy } from './resolveLanguage'
 import type { RouteRule } from './routeRules'
 
-export const policy: LanguagePolicy & {routeRules: RouteRule[]; basePath?: string; siteDomain?: string; profileLookup?: string; profileWriter?: string} = ${JSON.stringify(policy, null, 2)}
+export const policy: LanguagePolicy & {routeRules: RouteRule[];${policy.features ? ' features: string[];' : ''} basePath?: string; siteDomain?: string; profileLookup?: string; profileWriter?: string} = ${JSON.stringify(policy, null, 2)}
 `
 }
 

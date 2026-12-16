@@ -1,3 +1,4 @@
+import { catalogLoaders } from '../../src/features/setup-wizard/catalogPlan'
 import { pluginSource } from '../../src/features/setup-wizard/integrationPlan'
 import type { PrefixPolicy } from '../../src/features/setup-wizard/resolveLanguage'
 
@@ -7,6 +8,7 @@ export type PrefixSetup = {
   defaultLocale: string
   prefix: Exclude<PrefixPolicy, 'domain'>
   basePath?: string
+  features?: readonly string[]
   siteDomain?: string
 }
 
@@ -29,7 +31,7 @@ export function urlRequest(policy: PrefixSetup) {
 const policy = ${JSON.stringify(policy, null, 2)} as const
 
 const catalogs = {
-${policy.locales.map((locale) => "  '" + locale + "': () => import('./" + locale + ".json'),").join('\n')}
+${catalogLoaders(policy)}
 }
 
 export default getRequestConfig(async ({requestLocale}) => {

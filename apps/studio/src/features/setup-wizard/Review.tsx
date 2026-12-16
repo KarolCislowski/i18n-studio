@@ -56,6 +56,11 @@ export default function Review({
           <dd>{strategy?.title}</dd>
         </div>
       </dl>
+      {plan.features && (
+        <p>
+          Feature namespaces: {plan.features.join(', ')}. All other keys use the shared catalog.
+        </p>
+      )}
       <LanguageSimulator policy={plan} />
       <p>{strategy?.detail}</p>
       {plan.routeRules || plan.strategy === 'url' ? (

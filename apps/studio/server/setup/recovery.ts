@@ -59,6 +59,10 @@ function validMigrationChange(change: Change, changes: Change[]) {
 
 function validChange(change: Change) {
   if (typeof change?.path !== 'string' || typeof change.from !== 'string') return false
+  if (
+    /^(?:src\/)?features\/[A-Za-z][A-Za-z0-9_-]{0,63}\/i18n\/[a-zA-Z0-9-]+\.json$/.test(change.path)
+  )
+    return change.to === undefined && change.from === '{}\n'
   if (change.path === 'next.config.ts')
     return change.to === undefined || (typeof change.to === 'string' && isEmptyConfig(change.to))
   if (/^(?:src\/)?app\/layout\.tsx$/.test(change.path))
@@ -105,7 +109,8 @@ export function recoveryStore(
         (dir) =>
           typeof dir === 'string' &&
           (/^(?:src\/)?shared(?:\/i18n)?$/.test(dir) ||
-            (/^(?:src\/)?app\/\[locale\](?:\/|$)/.test(dir) &&
+            ((/^(?:src\/)?app\/\[locale\](?:\/|$)/.test(dir) ||
+              /^(?:src\/)?features(?:\/[A-Za-z][A-Za-z0-9_-]{0,63}(?:\/i18n)?)?$/.test(dir)) &&
               record.changes.some((change) => change.path.startsWith(dir + '/')))),
       )
     )
