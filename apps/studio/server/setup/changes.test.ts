@@ -498,3 +498,30 @@ it('rejects new routes added after reviewing the URL migration', () => {
   expect(() => session.apply({ migration: id })).toThrow()
   expect(readdirSync(root)).not.toContain('proxy.ts')
 })
+
+it('offers page metadata helpers only with an explicit public site domain', () => {
+  const session = setupChanges(routeFixture())
+  const navigation = (siteDomain?: string) =>
+    session
+      .migration({ ...routing, basePath: '/store', ...(siteDomain ? { siteDomain } : {}) })
+      .files.find((file) => file.path === 'shared/i18n/navigation.ts')?.content
+  expect(navigation()).not.toContain('getAlternates')
+  const source = navigation('shop.example')
+  expect(source).toContain('export function getAlternates')
+  expect(source).toContain('https://shop.example/store')
+})
+
+it('recognizes the original prefix configuration after an upgrade', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration({ ...routing, basePath: '/store' }).id })
+  const config = join(root, 'next.config.ts')
+  writeFileSync(
+    config,
+    readFileSync(config, 'utf8').replace(
+      /export default withNextIntl[^]*$/,
+      'export default withNextIntl({"basePath":"/store"})\n',
+    ),
+  )
+  expect(setupChanges(root).configured).toEqual({ directory: 'shared/i18n', locales: ['en', 'pl'] })
+})

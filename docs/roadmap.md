@@ -77,7 +77,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Preview and export base paths, translated static segments and one domain per language with collision checks.
 - [x] Preview legacy redirects, canonical URLs, hreflang and existing proxy decisions with route exclusions.
 - [x] Apply reviewed prefix routing and proxy changes with recovery for simple App Router projects.
-- [ ] Verify production navigation, language switching, static generation and metadata.
+- [x] Verify production navigation, language switching, static generation and metadata for both prefix policies.
 - [ ] Support per-route language policies.
 
 ## Later exploration

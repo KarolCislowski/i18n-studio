@@ -10,8 +10,12 @@ export type PrefixSetup = {
   siteDomain?: string
 }
 
-export function urlConfig(directory: string, policy: PrefixSetup) {
-  const options = policy.basePath ? JSON.stringify({ basePath: policy.basePath }) : '{}'
+export function urlConfig(directory: string, policy: PrefixSetup, legacy = false) {
+  const options = legacy
+    ? JSON.stringify({ basePath: policy.basePath })
+    : `{
+  ${policy.basePath ? 'basePath: ' + JSON.stringify(policy.basePath) + ',\n  ' : ''}skipProxyUrlNormalize: process.env.I18N_LOCAL_IPV4 === '1',
+}`
   return pluginSource(directory) + '\n\nexport default withNextIntl(' + options + ')\n'
 }
 
@@ -41,6 +45,7 @@ export const routing = defineRouting(${JSON.stringify(
       locales: policy.locales,
       defaultLocale: policy.defaultLocale,
       localePrefix: policy.prefix,
+      ...(policy.siteDomain ? { alternateLinks: false } : {}),
       localeDetection: policy.prefix === 'always',
       localeCookie: policy.prefix === 'always',
     },
@@ -70,11 +75,32 @@ export default async function RootLayout({children, params}: {
 }
 `
 
-export const navigationSource = `import { createNavigation } from 'next-intl/navigation'
+export function navigationSource(policy: PrefixSetup) {
+  const navigation = `import { createNavigation } from 'next-intl/navigation'
 import { routing } from './routing'
 
 export const { Link, redirect, usePathname, useRouter, getPathname } = createNavigation(routing)
 `
+
+  if (!policy.siteDomain) return navigation
+  return (
+    navigation +
+    `
+export function getAlternates(locale: string, href: string) {
+  const base = ${JSON.stringify('https://' + policy.siteDomain + (policy.basePath ?? ''))}
+  function address(language: string) {
+    const path = getPathname({ locale: language, href })
+    return ${policy.basePath ? "path === '/' ? base : " : ''}base + path
+  }
+  const languages = Object.fromEntries(routing.locales.map(code => [code, address(code)]))
+  return {
+    canonical: address(locale),
+    languages: { ...languages, 'x-default': address(routing.defaultLocale) },
+  }
+}
+`
+  )
+}
 
 export function proxySource(pages: string[], assets: string[], policy: PrefixSetup) {
   return `import createMiddleware from 'next-intl/middleware'
@@ -107,8 +133,8 @@ export default function proxy(request: NextRequest) {
 ${
   policy.prefix === 'as-needed'
     ? `  if (locale === routing.defaultLocale) {
-    const target = request.nextUrl.clone()
-    target.pathname = '/' + route.join('/')
+    const target = new URL(request.url)
+    target.pathname = request.nextUrl.basePath + (route.length ? '/' + route.join('/') : '')
     return NextResponse.redirect(target, 308)
   }
 `

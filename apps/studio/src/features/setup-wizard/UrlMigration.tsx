@@ -88,9 +88,17 @@ export default function UrlMigration({
           ))}
           <p>
             Keep a version control checkpoint. Local undo history includes the full source of moved
-            pages. Add SEO metadata manually. Review existing links and use the generated navigation
-            helpers when switching languages. Save translation edits after keeping the migration.
-            Editing a migrated file blocks undo.
+            pages.{' '}
+            {policy.siteDomain ? (
+              <>
+                Use <code>getAlternates</code> in each page’s <code>generateMetadata</code> to
+                publish canonical and language links.
+              </>
+            ) : (
+              'Add a site domain to generate a metadata helper.'
+            )}{' '}
+            Review existing links and use the generated navigation helpers when switching languages.
+            Save translation edits after keeping the migration. Editing a migrated file blocks undo.
           </p>
           <label>
             <input

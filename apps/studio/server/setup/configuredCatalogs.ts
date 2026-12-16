@@ -29,7 +29,9 @@ export function configuredCatalogs(root: string, report: ProjectReport) {
     const policy = prefixPolicy(raw)
     if (
       request !== urlRequest(policy) ||
-      source('next.config.ts') !== urlConfig(directory, policy) ||
+      ![urlConfig(directory, policy), urlConfig(directory, policy, true)].includes(
+        source('next.config.ts'),
+      ) ||
       source(app + '/[locale]/layout.tsx') !== localeLayout
     )
       return null

@@ -157,7 +157,7 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
       ),
     },
     { path: directory + '/routing.ts', content: routingSource(policy) },
-    { path: directory + '/navigation.ts', content: navigationSource },
+    { path: directory + '/navigation.ts', content: navigationSource(policy) },
     { path: directory + '/request.ts', content: urlRequest(policy) },
     ...policy.locales.map((locale) => ({
       path: directory + '/' + locale + '.json',

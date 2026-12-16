@@ -48,11 +48,51 @@ Start with a version control checkpoint. Use **Review file migration** for a Nex
 
 The wizard moves supported `page.tsx` files under `[locale]`, replaces the root layout, configures the optional base path and creates a proxy, routing, navigation helpers, request configuration and empty catalogs. API and webhook handlers stay in place. With required prefixes a bare page redirects temporarily to the negotiated language. With optional default prefixes a bare page always uses the default language and a redundant default prefix redirects permanently.
 
-Use the downloaded plan for language domains, translated segments, existing proxy rules, custom layouts and conflicting routes. Relative imports, metadata exports, unusual permissions and large files can also require manual migration. File checks cannot resolve every dependency. Review existing links, adopt the generated navigation helpers and add canonical and alternate metadata yourself. Update the proxy’s page and public asset lists as the app grows.
+Use the downloaded plan for language domains, translated segments, existing proxy rules, custom layouts and conflicting routes. Relative imports, metadata exports, unusual permissions and large files can also require manual migration. File checks cannot resolve every dependency. After keeping changes, [connect navigation and metadata](#connect-navigation-and-metadata) in your pages. Update the proxy’s page and public asset lists as the app grows.
 
-Run a production build and test with `next start`. On Next.js 16.5.1, explicitly binding the server with `-H 127.0.0.1` can cause repeated rewrites with a base path. Use the default binding or localhost for this check.
+Run a production build and test with `next start`. On Next.js 16.5.1, explicitly binding the server with `-H 127.0.0.1` can cause repeated rewrites with a base path. Use the default binding or `next start -H localhost`. For a local IPv4-only test with the new generated configuration, set `I18N_LOCAL_IPV4=1` for both `next build` and `next start -H 127.0.0.1`. This opts out of proxy URL normalization. Leave it unset for deployments.
 
 Local recovery history includes complete copies of moved pages under `~/.i18n-studio/recovery/`. Reopen `init` in the same project to undo or keep changes. Editing any affected file blocks undo. Keep the migration before editing catalogs in Studio.
+
+### Connect navigation and metadata
+
+Use the generated `Link` with an application path such as `/products/42`. It keeps the active language. Pass `locale="pl"` to switch to Polish. Next.js and the routing helpers supply the base path and language prefix.
+
+If you entered **Site domain**, the generated navigation module also exports `getAlternates`. Call it in each page’s `generateMetadata` with a concrete path without a query string or fragment. It returns an HTTPS canonical URL, one alternate per language and the default language’s public address for `x-default`. The proxy disables automatic alternate headers in this mode. Pages publish these links only after you connect the helper.
+
+For example, after keeping a migration with English and Polish, add a `title` message to both catalogs. In `src/app/[locale]/products/[id]/page.tsx`, use the following pattern.
+
+```tsx
+import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { Link, getAlternates } from '../../../../shared/i18n/navigation'
+
+type Props = { params: Promise<{ locale: string; id: string }> }
+
+export function generateStaticParams() {
+  return [{ id: '42' }]
+}
+
+export async function generateMetadata({ params }: Props) {
+  const { locale, id } = await params
+  return { alternates: getAlternates(locale, '/products/' + encodeURIComponent(id)) }
+}
+
+export default async function Page({ params }: Props) {
+  const { locale, id } = await params
+  setRequestLocale(locale)
+  const t = await getTranslations()
+  return (
+    <main>
+      <h1>{t('title')}</h1>
+      <Link href={'/products/' + encodeURIComponent(id)} locale={locale === 'en' ? 'pl' : 'en'}>
+        {locale === 'en' ? 'Polski' : 'English'}
+      </Link>
+    </main>
+  )
+}
+```
+
+The generated layout supplies language parameters. Supply your own product IDs and call `setRequestLocale` before reading translations in each page you want to prerender. Reading request-specific data can still make a page dynamic. Verify the build output and reload a translated product URL.
 
 ### Review redirects and search engine links
 
