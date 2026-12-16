@@ -16,6 +16,22 @@ Review the router, declared dependencies, package manager and existing integrati
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. With **Skip the default language**, a bare address selects the default. For other visits without a match, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
 
+### Plan language selection by route
+
+In **Languages**, choose a main strategy, then open **Route rules** and choose **Add rule**. Enter the application path before localization. Leave out the base path, language prefix, query string and fragment. Paths are case-sensitive. Use `/` for the home page and omit trailing slashes elsewhere.
+
+For example, choose **Browser preference** as the main strategy and add these rules.
+
+| Path         | Scope             | Strategy                 |
+| ------------ | ----------------- | ------------------------ |
+| `/products`  | Page and subpages | URL prefix or domain     |
+| `/app`       | Page and subpages | User profile             |
+| `/app/admin` | This page only    | Fixed language (English) |
+
+A page-only match wins. Otherwise the most specific matching section wins, regardless of row order. A section includes its own page and descendants. Here `/app/admin/users` uses the profile rule, while `/application` uses the main strategy. A fixed language ignores visitor preferences. URL rules inherit the main URL settings when present and otherwise prefix every language.
+
+On **Review**, choose a rule or enter a concrete **Visit path** such as `/products/42`. The simulator shows the matched rule, language and resulting address. **Download plan** includes the rules in `routeRules` and omits the simulated visitor. Plans with rules require manual integration. The wizard hides file changes and URL migration until you remove all rules.
+
 ### Preview localized addresses
 
 Choose **URL prefix or domain** and select a **Prefix policy**. With Polish as the default and English also enabled, the same page has these public addresses.

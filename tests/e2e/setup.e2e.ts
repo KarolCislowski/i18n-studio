@@ -613,3 +613,98 @@ test('reviews, applies and undoes a prefix migration without sending page bodies
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('simulates route rules, exports only settings and prevents partial writes', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-rules-'))
+  mkdirSync(join(cwd, 'app'))
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ name: 'sample', dependencies: { next: '^16', 'next-intl': '^4' } }),
+  )
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  writeFileSync(
+    join(cwd, 'app/layout.tsx'),
+    'export default function Layout({children}:{children:React.ReactNode}) {return <html><body>{children}</body></html>}',
+  )
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(child, 'exit')
+  try {
+    await page.setViewportSize({ width: 375, height: 812 })
+    const [data] = await once(child.stdout, 'data')
+    await page.goto(String(data).trim().split(' ').at(-1) ?? '')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Continue').click()
+    await page.getByLabel('Additional languages').fill('pl, sv')
+    await page.getByText('Route rules', { exact: true }).click()
+    await button('Add rule').click()
+    await button('Review plan').click()
+    await expect(page.getByRole('alert')).toContainText('path')
+    await page.getByLabel('Path 1').fill('/app')
+    await page.getByLabel('Strategy 1').selectOption('profile')
+    await button('Add rule').click()
+    await page.getByLabel('Path 2').fill('/app/admin')
+    await page.getByLabel('Strategy 2').selectOption('fixed')
+    await page.getByLabel('Fixed language 2').selectOption('sv')
+    await button('Add rule').click()
+    await page.getByLabel('Path 3').fill('/products')
+    await page.getByLabel('Strategy 3').selectOption('url')
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(375)
+    await button('Review plan').click()
+    await expect(button('Apply changes')).toHaveCount(0)
+    const path = page.getByLabel('Visit path')
+    const result = page.getByLabel('Selected language')
+    await path.fill('/app/42')
+    await page.getByLabel('Remembered language').selectOption('pl')
+    await page.getByLabel('Signed in').check()
+    await page.getByLabel('Profile language').selectOption('en')
+    await expect(result).toContainText('English')
+    await path.fill('/app/admin/users')
+    await expect(result).toContainText('Swedish')
+    await path.fill('/application')
+    await expect(result).toContainText('Polish')
+    await path.fill('/products/132')
+    await page.getByLabel('URL prefix').selectOption('sv')
+    await expect(result).toContainText('/sv/products/132')
+    const download = page.waitForEvent('download')
+    await button('Download plan').click()
+    const plan = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+    expect(plan.routeRules).toEqual([
+      { path: '/app', scope: 'section', strategy: 'profile' },
+      { path: '/app/admin', scope: 'section', strategy: 'fixed', locale: 'sv' },
+      { path: '/products', scope: 'section', strategy: 'url' },
+    ])
+    expect(JSON.stringify(plan)).not.toContain('132')
+    await button('Back').click()
+    await expect(page.getByLabel('Path 1')).toHaveValue('/app')
+    await page.getByRole('radio', { name: /URL prefix/ }).check()
+    await page.getByLabel('Base path').fill('/store')
+    await page.getByLabel('Scope 2').selectOption('exact')
+    await button('Review plan').click()
+    await expect(button('Review file migration')).toHaveCount(0)
+    await path.fill('/app/admin')
+    await expect(result).toContainText('/store/app/admin')
+    await expect(result).toContainText('Swedish')
+    await path.fill('/app/admin/users')
+    await expect(result).toContainText('English')
+    await path.fill('/products/132')
+    await expect(result).toContainText('/store/en/products/132')
+    await button('Back').click()
+    await page.getByRole('radio', { name: /Browser preference/ }).check()
+    for (const n of [3, 2, 1]) await button('Remove rule ' + n).click()
+    await button('Review plan').click()
+    await expect(button('Apply changes')).toBeVisible()
+    expect(readdirSync(join(cwd, 'app'))).toEqual(['layout.tsx'])
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

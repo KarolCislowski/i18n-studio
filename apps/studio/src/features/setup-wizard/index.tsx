@@ -1,3 +1,5 @@
+import RouteRuleEditor from './RouteRuleEditor'
+import { ruleError, type RouteRule } from './routeRules'
 import type { Verification } from '../../../server/setup/verification'
 import { useState, useEffect, useRef } from 'react'
 import { Languages, ArrowRight, ArrowLeft, Check, ShieldCheck } from 'lucide-react'
@@ -58,6 +60,7 @@ export default function SetupWizard({
   const [extra, setExtra] = useState('')
   const [preferred, setPreferred] = useState('')
   const [strategy, setStrategy] = useState<Strategy>('browser')
+  const [rules, setRules] = useState<RouteRule[]>([])
   const [url, setUrl] = useState<UrlDraft>({
     prefix: 'always',
     basePath: initial.integration.basePath ?? '',
@@ -74,7 +77,9 @@ export default function SetupWizard({
   const { locales, invalid } = parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
   const { options, error: urlError } = urlPlan(url, locales)
+  const error = ruleError(rules, locales)
   const plan = {
+    ...(rules.length ? { routeRules: rules } : {}),
     sourceLocale: locales[0] ?? '',
     defaultLocale,
     locales,
@@ -185,7 +190,7 @@ export default function SetupWizard({
   function next() {
     if (busy || applied) return
     setMessage('')
-    if (step === 1 && (invalid.length || (strategy === 'url' && urlError))) {
+    if (step === 1 && (invalid.length || error || (strategy === 'url' && urlError))) {
       setSubmitted(true)
       return
     }
@@ -294,6 +299,10 @@ export default function SetupWizard({
                   detected={report.integration.basePath}
                 />
               )}
+              {step === 1 && (
+                <RouteRuleEditor rules={rules} locales={locales} onChange={setRules} />
+              )}
+              {submitted && error && <p role="alert">{error}</p>}
               {submitted && strategy === 'url' && urlError && <p role="alert">{urlError}</p>}
               {step === 2 && (
                 <Review
@@ -333,16 +342,18 @@ export default function SetupWizard({
                     <ArrowRight />
                   </button>
                 )}
-                {step === 2 && canApply(report, integrationPlan(report, plan).files) && (
-                  <button
-                    className="primary"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => change('apply')}
-                  >
-                    Apply changes
-                  </button>
-                )}
+                {step === 2 &&
+                  !rules.length &&
+                  canApply(report, integrationPlan(report, plan).files) && (
+                    <button
+                      className="primary"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => change('apply')}
+                    >
+                      Apply changes
+                    </button>
+                  )}
               </footer>
             </>
           )}

@@ -1,3 +1,4 @@
+import type { RouteRule } from './routeRules'
 import { dependencyPlan } from './dependencyPlan'
 import DependencyReview from './DependencyReview'
 import RoutePreview from './RoutePreview'
@@ -9,7 +10,7 @@ import type { SetupPolicy } from './integrationPlan'
 import { strategies } from './strategies'
 import { Download } from 'lucide-react'
 
-type Plan = SetupPolicy & { sourceLocale: string }
+type Plan = SetupPolicy & { sourceLocale: string; routeRules?: RouteRule[] }
 export default function Review({
   plan,
   onMigration,
@@ -50,13 +51,18 @@ export default function Review({
           <dd>{plan.locales.join(', ')}</dd>
         </div>
         <div>
-          <dt>Language selection</dt>
+          <dt>{plan.routeRules ? 'Main strategy' : 'Language selection'}</dt>
           <dd>{strategy?.title}</dd>
         </div>
       </dl>
       <LanguageSimulator policy={plan} />
       <p>{strategy?.detail}</p>
-      {plan.strategy === 'url' ? (
+      {plan.routeRules ? (
+        <p className="warning">
+          This plan includes route rules. Download it for manual integration. Automatic setup would
+          apply only the main strategy.
+        </p>
+      ) : plan.strategy === 'url' ? (
         <>
           <RoutePreview
             policy={plan}

@@ -1,10 +1,13 @@
+import { matchRoute, validRoutePath, type RouteRule } from './routeRules'
+import { ruleLabel } from './RouteRuleEditor'
 import { useState } from 'react'
 import { languageName } from './languages'
 import { resolveLanguage, type LanguagePolicy } from './resolveLanguage'
 import { examplePath } from './strategies'
-import { publicPath, type UrlOptions } from './urlPath'
+import { mount, publicPath, type UrlOptions } from './urlPath'
 
 const reasons = {
+  fixed: 'This route always uses the selected language.',
   domain: 'The domain determines the language.',
   unprefixed: 'An address without a prefix selects the default language.',
   prefix: 'The address specifies a supported language.',
@@ -14,22 +17,38 @@ const reasons = {
   default: 'No preference matched. The app uses its default language.',
 }
 
-export default function LanguageSimulator({ policy }: { policy: LanguagePolicy & UrlOptions }) {
+export default function LanguageSimulator({
+  policy,
+}: {
+  policy: LanguagePolicy & UrlOptions & { routeRules?: RouteRule[] }
+}) {
+  const rules = policy.routeRules
+  const [path, setPath] = useState(rules?.[0]?.path ?? examplePath)
+  const rule = rules && matchRoute(rules, path)
+  const strategy = rule?.strategy ?? policy.strategy
+  const valid = validRoutePath(path)
   const [signedIn, setSignedIn] = useState(false)
   const [profile, setProfile] = useState('')
   const [cookie, setCookie] = useState('')
   const [prefix, setPrefix] = useState('')
   const [browser, setBrowser] = useState('')
   const [domain, setDomain] = useState(policy.domains?.[policy.defaultLocale] ?? '')
-  const { locale, source } = resolveLanguage(policy, {
-    signedIn,
-    profile,
-    cookie,
-    prefix,
-    browser,
-    domain,
-  })
-  const address = policy.strategy === 'url' ? publicPath(examplePath, locale, policy) : examplePath
+  const { locale, source } =
+    rule?.strategy === 'fixed'
+      ? { locale: rule.locale, source: 'fixed' as const }
+      : resolveLanguage(
+          { ...policy, strategy: rule?.strategy ?? policy.strategy },
+          {
+            signedIn,
+            profile,
+            cookie,
+            prefix,
+            browser,
+            domain,
+          },
+        )
+  const address =
+    strategy === 'url' ? publicPath(path, locale, policy) : mount(path, policy.basePath)
   const redundant =
     source === 'prefix' && policy.prefix === 'as-needed' && locale === policy.defaultLocale
   const options = policy.locales.map((code) => (
@@ -45,8 +64,29 @@ export default function LanguageSimulator({ policy }: { policy: LanguagePolicy &
         Change the sample preferences to see which language wins. These choices stay out of your
         plan.
       </p>
+      {rules && (
+        <div className="rule-list">
+          <h3>Try a rule</h3>
+          {rules.map((item) => (
+            <button type="button" key={item.scope + item.path} onClick={() => setPath(item.path)}>
+              {ruleLabel(item)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="fields">
-        {policy.strategy === 'profile' && (
+        {rules && (
+          <label>
+            Visit path
+            <input
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+          </label>
+        )}
+        {strategy === 'profile' && (
           <>
             <label className="session">
               <input
@@ -69,7 +109,7 @@ export default function LanguageSimulator({ policy }: { policy: LanguagePolicy &
             </label>
           </>
         )}
-        {policy.prefix === 'domain' && (
+        {strategy === 'url' && policy.prefix === 'domain' && (
           <label>
             Visit domain
             <select value={domain} onChange={(event) => setDomain(event.target.value)}>
@@ -79,7 +119,7 @@ export default function LanguageSimulator({ policy }: { policy: LanguagePolicy &
             </select>
           </label>
         )}
-        {policy.strategy === 'url' && policy.prefix !== 'domain' && (
+        {strategy === 'url' && policy.prefix !== 'domain' && (
           <label>
             URL prefix
             <select value={prefix} onChange={(event) => setPrefix(event.target.value)}>
@@ -92,36 +132,47 @@ export default function LanguageSimulator({ policy }: { policy: LanguagePolicy &
             </select>
           </label>
         )}
-        <label>
-          Remembered language
-          <select value={cookie} onChange={(event) => setCookie(event.target.value)}>
-            <option value="">No cookie</option>
-            {options}
-          </select>
-        </label>
-        <label>
-          Browser languages
-          <input
-            value={browser}
-            onChange={(event) => setBrowser(event.target.value)}
-            placeholder="e.g. sv-SE, en"
-            list="sample-languages"
-            spellCheck={false}
-          />
-          <datalist id="sample-languages">{options}</datalist>
-        </label>
+        {strategy !== 'fixed' && (
+          <>
+            <label>
+              Remembered language
+              <select value={cookie} onChange={(event) => setCookie(event.target.value)}>
+                <option value="">No cookie</option>
+                {options}
+              </select>
+            </label>
+            <label>
+              Browser languages
+              <input
+                value={browser}
+                onChange={(event) => setBrowser(event.target.value)}
+                placeholder="e.g. sv-SE, en"
+                list="sample-languages"
+                spellCheck={false}
+              />
+              <datalist id="sample-languages">{options}</datalist>
+            </label>
+          </>
+        )}
       </div>
-      <output aria-label="Selected language">
-        <strong>
-          {languageName(locale)} ({locale})
-        </strong>
-        <code>{address}</code>
-        <span>
-          {redundant
-            ? 'The default language prefix is redundant. Redirect to the address shown.'
-            : reasons[source]}
-        </span>
-      </output>
+      {!valid ? (
+        <p role="alert">
+          Enter an application path such as /projects/42 without a query or fragment.
+        </p>
+      ) : (
+        <output aria-label="Selected language">
+          {rules && <span>{rule ? 'Matched ' + ruleLabel(rule) : 'Using the main strategy.'}</span>}
+          <strong>
+            {languageName(locale)} ({locale})
+          </strong>
+          <code>{address}</code>
+          <span>
+            {redundant
+              ? 'The default language prefix is redundant. Redirect to the address shown.'
+              : reasons[source]}
+          </span>
+        </output>
+      )}
     </section>
   )
 }

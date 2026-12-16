@@ -644,3 +644,33 @@ button:disabled {
 .url-settings button {
   margin: 10px 12px 0 0;
 }
+
+.route-rules {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.route-rules summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--purple);
+}
+.route-rules fieldset {
+  margin: 18px 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.route-rules fieldset button {
+  margin-top: 0;
+}
+.rule-list,
+.simulator output {
+  overflow-wrap: anywhere;
+}
+.rule-list button {
+  text-align: left;
+  margin-bottom: 6px;
+  max-width: 100%;
+}
