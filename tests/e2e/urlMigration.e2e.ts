@@ -288,6 +288,20 @@ test('applies mixed rules and persists only explicit choices in production', asy
       await button('Keep changes').click()
       await button('Forget undo history').click()
       await expect(page.getByText('Already configured')).toBeVisible()
+      const lost = join(cwd, 'src/features/cart/i18n/sv.json')
+      rmSync(lost)
+      await page.reload()
+      await button('Check existing setup').click()
+      await expect(page.getByText('src/features/cart/i18n/sv.json', { exact: true })).toBeVisible()
+      await page.getByLabel('New default language').selectOption('pl')
+      await button('Review setup updates').click()
+      await expect(button('Apply setup updates')).toBeDisabled()
+      await page.getByLabel('I reviewed the setup updates').check()
+      await button('Apply setup updates').click()
+      await expect(button('Keep changes')).toBeVisible()
+      expect(readFileSync(lost, 'utf8')).toBe('{}\n')
+      await button('Keep changes').click()
+      await button('Forget undo history').click()
       await page.getByRole('link', { name: 'Open in Studio' }).click()
       await button('Add key').click()
       const dialog = page.getByRole('dialog')
@@ -397,6 +411,10 @@ export async function writeProfile(locale:string){
       }
       const cookie = (name: string, value: string) =>
         page.context().addCookies([{ url: origin, name, value }])
+      const fallback = await page.request.get(origin + '/', {
+        headers: { 'accept-language': 'ja' },
+      })
+      expect(await fallback.text()).toContain('<html lang="pl"')
       await page.goto(origin + '/app')
       await lang('en')
       await choose('pl')

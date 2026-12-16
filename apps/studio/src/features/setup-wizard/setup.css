@@ -782,3 +782,19 @@ button:disabled {
 .candidate pre {
   margin: 0;
 }
+
+.existing-setup {
+  overflow-wrap: anywhere;
+}
+.existing-setup .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+.existing-setup fieldset > label {
+  display: block;
+  margin-top: 16px;
+}
+.existing-setup fieldset > button {
+  margin-top: 6px;
+}

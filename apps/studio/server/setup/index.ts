@@ -58,6 +58,9 @@ export async function setupWizard(root: string, args: string[]) {
       "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     )
     if (
+      req.url === '/api/setup/existing' ||
+      req.url === '/api/setup/connect' ||
+      req.url === '/api/setup/maintenance' ||
       req.url === '/api/setup/scan' ||
       req.url === '/api/setup/review-copy' ||
       req.url === '/api/setup/apply-copy' ||

@@ -12,7 +12,7 @@ export function setupStudio(
 ): RequestListener {
   const handlers = new Map<string, { id: string; api: RequestListener; page: RequestListener }>()
   return (req, res) => {
-    const project = session.configured
+    const project = session.editor
     if (!project) {
       res.writeHead(404).end()
       return
@@ -46,7 +46,7 @@ export function setupStudio(
         '/studio',
       )
       const api = catalogApi(paths.shared, origin, locales, root, {}, paths.features, {
-        isCurrent: () => id === JSON.stringify([session.revision, session.configured]),
+        isCurrent: () => id === JSON.stringify([session.revision, session.editor]),
       })
       handler = { id, page, api }
       handlers.set(origin, handler)

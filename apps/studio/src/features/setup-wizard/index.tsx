@@ -1,3 +1,4 @@
+import ExistingSetup from './ExistingSetup'
 import ProjectScan from './ProjectScan'
 import { namespaceError } from './catalogPlan'
 import RouteRuleEditor from './RouteRuleEditor'
@@ -99,7 +100,7 @@ export default function SetupWizard({
   }
   async function change(
     action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
-    migration?: string,
+    reviewed?: { migration: string } | { maintenance: string },
   ) {
     setBusy(true)
     setMessage('')
@@ -113,9 +114,7 @@ export default function SetupWizard({
         },
         body: JSON.stringify(
           action === 'apply'
-            ? migration
-              ? { migration }
-              : { locales, defaultLocale, strategy, ...selection, ...catalogs }
+            ? (reviewed ?? { locales, defaultLocale, strategy, ...selection, ...catalogs })
             : { confirm: action === 'keep' || action === 'install' },
         ),
       })
@@ -280,6 +279,13 @@ export default function SetupWizard({
               {step === 0 && (
                 <>
                   <ProjectSummary report={report} configured={configured} />
+                  <ExistingSetup
+                    key={'existing-' + revision}
+                    busy={busy}
+                    token={initial.token}
+                    revision={revision}
+                    onApply={(maintenance) => change('apply', { maintenance })}
+                  />
                   <ProjectScan key={revision} token={initial.token} revision={revision} />
                 </>
               )}
@@ -353,7 +359,7 @@ export default function SetupWizard({
                   revision={revision}
                   report={report}
                   plan={plan}
-                  onMigration={(id) => change('apply', id)}
+                  onMigration={(id) => change('apply', { migration: id })}
                   busy={busy}
                   onRefresh={() => change('refresh')}
                   onInstall={() => change('install')}

@@ -34,29 +34,20 @@ export async function setupApi(
       res.writeHead(412).end()
       return
     }
-    if (
-      req.url === '/api/setup/scan' ||
-      req.url === '/api/setup/review-copy' ||
-      req.url === '/api/setup/apply-copy'
-    ) {
-      const input = JSON.parse(body)
-      const result =
-        req.url === '/api/setup/scan'
-          ? await session.scan()
-          : req.url === '/api/setup/review-copy'
-            ? session.reviewCopy(input)
-            : session.applyCopy(input)
+    const operations = new Map<string, () => unknown>([
+      ['/api/setup/existing', () => session.existing()],
+      ['/api/setup/connect', () => session.connect(JSON.parse(body))],
+      ['/api/setup/maintenance', () => session.maintenance(JSON.parse(body))],
+      ['/api/setup/scan', () => session.scan()],
+      ['/api/setup/review-copy', () => session.reviewCopy(JSON.parse(body))],
+      ['/api/setup/apply-copy', () => session.applyCopy(JSON.parse(body))],
+      ['/api/setup/migration', () => session.migration(JSON.parse(body))],
+      ['/api/setup/routes', () => session.routes()],
+    ])
+    const handle = operations.get(req.url ?? '')
+    if (handle) {
+      const result = await handle()
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result ?? {}))
-      return
-    }
-    if (req.url === '/api/setup/migration') {
-      const preview = session.migration(JSON.parse(body))
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(preview))
-      return
-    }
-    if (req.url === '/api/setup/routes') {
-      const inventory = session.routes()
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(inventory))
       return
     }
     if (req.url === '/api/setup/verify') {

@@ -1,3 +1,4 @@
+import { validTemplateUpdate } from './maintenance'
 import { safePage } from './migrationPaths'
 import { localeLayout } from './urlTemplates'
 import { ownerRunning, validatePackageRecord, type PackageRecovery } from './packageRecovery'
@@ -102,7 +103,10 @@ export function recoveryStore(
       !Array.isArray(record.changes) ||
       !record.changes.length ||
       !record.changes.every(
-        (change) => validChange(change) || validMigrationChange(change, record.changes),
+        (change) =>
+          validChange(change) ||
+          validMigrationChange(change, record.changes) ||
+          validTemplateUpdate(change, record.changes),
       ) ||
       !Array.isArray(record.dirs) ||
       !record.dirs.every(

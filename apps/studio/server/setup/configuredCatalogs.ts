@@ -10,7 +10,18 @@ import type { ProjectReport } from './analyze'
 import { projectFile } from './fileChanges'
 import { validatedPolicy } from './policy'
 
-export function configuredCatalogs(root: string, report: ProjectReport) {
+export function generatedInstallation(root: string, report: ProjectReport) {
+  const missing: string[] = []
+  function required(path: string) {
+    if (
+      !lstatSync(projectFile(root, path), { throwIfNoEntry: false }) &&
+      /\.json$|\/(?:resolveLanguage|routing)\.ts$/.test(path)
+    ) {
+      missing.push(path)
+      return
+    }
+    regular(path)
+  }
   const app = report.directories[0]
   if (app !== 'app' && app !== 'src/app') return null
   const directory = app === 'app' ? 'shared/i18n' : 'src/shared/i18n'
@@ -20,11 +31,16 @@ export function configuredCatalogs(root: string, report: ProjectReport) {
     if (!stat.isFile() || stat.nlink !== 1) throw Error('Unexpected setup file')
     return { file, stat }
   }
-  function catalogs({ locales, features }: CatalogPlan) {
+  function catalogs<P extends CatalogPlan>(policy: P) {
+    const { locales, features } = policy
     const featureCatalogs = featureDirectories(directory, features)
     for (const dir of [directory, ...Object.values(featureCatalogs)])
-      for (const locale of locales) regular(dir + '/' + locale + '.json')
-    return { directory, locales: [...locales], ...(features ? { featureCatalogs } : {}) }
+      for (const locale of locales) required(dir + '/' + locale + '.json')
+    return {
+      policy,
+      missing,
+      project: { directory, locales: [...locales], ...(features ? { featureCatalogs } : {}) },
+    }
   }
   function source(path: string) {
     const { file, stat } = regular(path)
@@ -56,7 +72,7 @@ export function configuredCatalogs(root: string, report: ProjectReport) {
       'urlPath.ts',
       'routeRules.ts',
     ])
-      regular(directory + '/' + name)
+      required(directory + '/' + name)
     if (policy.strategy === 'profile' || usesProfile(policy.routeRules))
       regular(directory + '/getProfileLocale.ts')
     if (policy.profileWriter) regular(directory + '/saveProfileLocale.ts')
@@ -76,7 +92,7 @@ export function configuredCatalogs(root: string, report: ProjectReport) {
     )
       return null
     regular(app === 'app' ? 'proxy.ts' : 'src/proxy.ts')
-    regular(directory + '/routing.ts')
+    required(directory + '/routing.ts')
     regular(directory + '/navigation.ts')
     return catalogs(policy)
   }
@@ -90,9 +106,14 @@ export function configuredCatalogs(root: string, report: ProjectReport) {
     )
   )
     return null
-  regular(directory + '/resolveLanguage.ts')
+  required(directory + '/resolveLanguage.ts')
   if (policy.strategy === 'profile') regular(directory + '/getProfileLocale.ts')
   return catalogs(policy)
+}
+
+export function configuredCatalogs(root: string, report: ProjectReport) {
+  const generated = generatedInstallation(root, report)
+  return generated && !generated.missing.length ? generated.project : null
 }
 
 export function catalogPaths(

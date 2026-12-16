@@ -84,8 +84,8 @@ test(
       assert.ok(script)
       assert.equal((await fetch(url + script)).status, 200)
       const { token, revision } = JSON.parse(html.match(/id="project-report">([^<]+)</)[1])
-      const scan = (session) =>
-        fetch(url + '/api/setup/scan', {
+      const setup = (action, session, data = {}) =>
+        fetch(url + '/api/setup/' + action, {
           method: 'POST',
           headers: {
             Origin: url,
@@ -93,9 +93,16 @@ test(
             'X-Studio-Session': session,
             'X-Studio-Revision': revision,
           },
-          body: '{}',
+          body: JSON.stringify(data),
         })
-      assert.equal((await scan('invalid')).status, 403)
+      assert.equal((await setup('scan', 'invalid')).status, 403)
+      mkdirSync(join(dir, 'messages'))
+      writeFileSync(join(dir, 'messages/en.json'), '{"title":"Project title"}')
+      const selection = { directory: 'messages', locales: ['en'] }
+      assert.equal((await setup('connect', 'invalid', selection)).status, 403)
+      assert.deepEqual((await (await setup('existing', token)).json()).catalogs, [selection])
+      assert.equal((await setup('connect', token, selection)).status, 200)
+      assert.equal((await fetch(url + '/studio')).status, 200)
       symlinkSync(
         resolve('node_modules/typescript'),
         join(dir, 'node_modules/typescript'),
@@ -105,7 +112,7 @@ test(
         join(dir, 'Panel.tsx'),
         "throw Error('never execute'); const panel=<p>Review order</p>",
       )
-      const report = await (await scan(token)).json()
+      const report = await (await setup('scan', token)).json()
       assert.deepEqual(
         report.items.map((item) => item.text),
         ['Review order'],

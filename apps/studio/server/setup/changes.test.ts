@@ -815,3 +815,175 @@ it('filters exact matches by translator scope before limiting suggestions', asyn
   }
   expect((await session.scan()).items[0]?.matches.en).toEqual(['shop.pay'])
 })
+
+it.each(['app', 'pages', 'mixed'])(
+  'connects existing JSON explicitly without running or changing a %s project',
+  (router) => {
+    const root = fixture()
+    if (router === 'pages') renameSync(join(root, 'app'), join(root, 'pages'))
+    if (router === 'mixed') mkdirSync(join(root, 'pages'))
+    writeFileSync(join(root, 'i18n-studio.config.ts'), "throw Error('Do not execute')")
+    const dir = join(root, 'messages')
+    mkdirSync(dir)
+    writeFileSync(join(dir, 'en.json'), '{"title":"Title"}')
+    writeFileSync(join(dir, 'pl.json'), '{"title":"Tytuł"}')
+    const before = readdirSync(root, { recursive: true })
+    const session = setupChanges(root)
+    expect(session.editor).toBeNull()
+    const result = session.existing()
+    expect(result.catalogs).toEqual([{ directory: 'messages', locales: ['en', 'pl'] }])
+    expect(() => session.connect({ directory: '../messages', locales: ['en'] })).toThrow()
+    session.connect(result.catalogs[0])
+    expect(session.editor).toEqual(result.catalogs[0])
+    expect(session.configured).toBeNull()
+    expect(setupChanges(root).editor).toBeNull()
+    expect(readdirSync(root, { recursive: true })).toEqual(before)
+    writeFileSync(join(dir, 'sv.json'), '{}')
+    expect(session.editor).toBeNull()
+    expect(() => session.connect(result.catalogs[0])).toThrow()
+  },
+)
+it('skips linked and incompatible existing catalogs', () => {
+  const root = fixture()
+  mkdirSync(join(root, 'messages'))
+  writeFileSync(join(root, 'messages/en.json'), '{"title":5}')
+  symlinkSync(join(root, 'messages'), join(root, 'locales'))
+  mkdirSync(join(root, 'translations'))
+  symlinkSync(join(root, 'package.json'), join(root, 'translations/pl.json'))
+  const session = setupChanges(root)
+  expect(session.existing().catalogs).toEqual([])
+  expect(() => session.connect({ directory: 'messages', locales: ['en'] })).toThrow()
+})
+
+it.each([policy, { ...policy, strategy: 'profile' }, routing, mixed])(
+  'reconfigures a kept default locale and restores the original installation for %j',
+  (base) => {
+    const root = routeFixture()
+    const session = setupChanges(root)
+    if ('routeRules' in base || base.strategy === 'url')
+      session.apply({ migration: session.migration(base).id })
+    else session.apply(base)
+    session.keep()
+    const en = join(root, 'shared/i18n/en.json')
+    writeFileSync(en, '{"title":"Leave alone"}')
+    const files = [
+      'request.ts',
+      ...('routeRules' in base
+        ? ['routePolicy.ts']
+        : base.strategy === 'url'
+          ? ['routing.ts']
+          : []),
+    ]
+    const snapshot = () =>
+      files.map((name) => readFileSync(join(root, 'shared/i18n', name), 'utf8'))
+    const before = snapshot()
+    expect(session.existing().installation?.defaultLocale).toBe('pl')
+    const result = session.maintenance({ defaultLocale: 'en', add: [] })
+    expect(result.files.length).toBeGreaterThan(0)
+    expect(JSON.stringify(result)).not.toContain('Leave alone')
+    expect(snapshot()).toEqual(before)
+    expect(() => session.apply({ maintenance: 'forged' })).toThrow()
+    session.apply({ maintenance: result.id })
+    expect(snapshot()).not.toEqual(before)
+    const restart = setupChanges(root)
+    expect(restart.configured?.locales).toEqual(['en', 'pl'])
+    restart.undo()
+    expect(snapshot()).toEqual(before)
+    expect(readFileSync(en, 'utf8')).toBe('{"title":"Leave alone"}')
+  },
+)
+
+it('repairs missing feature catalogs and the resolver, adds a language and protects later edits', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, features: ['cart'] })
+  session.keep()
+  const missing = ['features/cart/i18n/pl.json', 'shared/i18n/resolveLanguage.ts']
+  for (const name of missing) rmSync(join(root, name))
+  expect(session.existing().installation?.missing.sort()).toEqual(missing)
+  const input = { defaultLocale: 'sv', add: ['sv'] }
+  const plan = session.maintenance(input)
+  expect(plan.files.map((file) => file.path)).toEqual(
+    expect.arrayContaining([...missing, 'shared/i18n/sv.json', 'features/cart/i18n/sv.json']),
+  )
+  const file = join(root, missing[0]!)
+  writeFileSync(file, '{"edited":"Zmieniono"}')
+  expect(() => session.apply({ maintenance: plan.id })).toThrow()
+  expect(readdirSync(join(root, 'shared/i18n'))).not.toContain('sv.json')
+  const next = session.maintenance(input)
+  session.apply({ maintenance: next.id })
+  expect(setupChanges(root).configured?.locales).toEqual(['en', 'pl', 'sv'])
+  expect(readFileSync(file, 'utf8')).toContain('Zmieniono')
+  writeFileSync(join(root, 'features/cart/i18n/sv.json'), '{"title":"Korg"}')
+  expect(() => setupChanges(root).undo()).toThrow()
+  expect(readFileSync(join(root, 'shared/i18n/request.ts'), 'utf8')).toContain('sv.json')
+})
+
+it('refuses arbitrary paths, duplicate languages, occupied files, edited templates and pending changes', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  const input = { defaultLocale: 'en', add: ['sv'] }
+  expect(() => session.maintenance(input)).toThrow()
+  session.keep()
+  for (const add of [['../sv'], ['en'], ['sv', 'sv']])
+    expect(() => session.maintenance({ ...input, add })).toThrow()
+  expect(() => session.maintenance({ ...input, path: 'x' })).toThrow()
+  writeFileSync(join(root, 'shared/i18n/sv.json'), '{}')
+  expect(() => session.maintenance(input)).toThrow()
+  const request = join(root, 'shared/i18n/request.ts')
+  writeFileSync(request, readFileSync(request, 'utf8') + '// custom')
+  expect(session.existing().installation).toBeNull()
+  expect(() => session.maintenance({ defaultLocale: 'en', add: [] })).toThrow()
+})
+
+it('rejects directories with metadata masquerading as language files and incompatible message formats', () => {
+  const root = fixture()
+  for (const [directory, file, data] of [
+    ['messages', 'metadata.json', '{"title":"Project"}'],
+    ['locales', 'en.json', '{"title":"Hello {{name}}"}'],
+    ['translations', 'de.json', '{"cart.title":"Titel"}'],
+  ] as const) {
+    mkdirSync(join(root, directory))
+    writeFileSync(join(root, directory, file), data)
+  }
+  expect(setupChanges(root).existing().catalogs).toEqual([])
+})
+
+it('repairs missing prefix routing, rejects new URL languages and refuses modified routing modules', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration(routing).id })
+  session.keep()
+  const file = join(root, 'shared/i18n/routing.ts')
+  const source = readFileSync(file, 'utf8')
+  rmSync(file)
+  const input = { defaultLocale: 'pl', add: [] }
+  expect(() => session.maintenance({ ...input, add: ['sv'] })).toThrow()
+  session.apply({ maintenance: session.maintenance(input).id })
+  expect(readFileSync(file, 'utf8')).toBe(source)
+  setupChanges(root).undo()
+  writeFileSync(file, source + '// customized')
+  expect(() => setupChanges(root).maintenance({ ...input, defaultLocale: 'en' })).toThrow()
+})
+
+it('refuses tampered maintenance recovery code and stale settings', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const input = { defaultLocale: 'en', add: [] }
+  const request = join(root, 'shared/i18n/request.ts')
+  const original = readFileSync(request, 'utf8')
+  const preview = session.maintenance(input)
+  writeFileSync(request, original + '// edited')
+  expect(() => session.apply({ maintenance: preview.id })).toThrow()
+  writeFileSync(request, original)
+  session.apply({ maintenance: session.maintenance(input).id })
+  const dir = stateDirectory(root)
+  const path = join(dir, readdirSync(dir)[0]!)
+  const journal = JSON.parse(readFileSync(path, 'utf8'))
+  journal.changes[0].to += '// injected'
+  writeFileSync(path, JSON.stringify(journal))
+  expect(() => setupChanges(root)).toThrow(/recovery/)
+})

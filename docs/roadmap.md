@@ -84,6 +84,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Integrate per-route language policies into generated projects and verify production behavior.
 - [x] Generate and edit feature-local JSON catalogs with exclusive namespace ownership.
 - [x] Scan local project text on demand and review individual JSX replacements with exact translation reuse.
+- [x] Connect existing ICU JSON catalogs and review repairs and language changes for generated App Router installations.
 
 ## Later exploration
 

@@ -1,32 +1,8 @@
+import { request, type Session } from './setupRequest'
 import { useState } from 'react'
 import type { CopyPreview, CopyReport } from '../../../server/setup/copyReview'
 
 type Item = CopyReport['items'][number]
-type Action = 'scan' | 'review-copy' | 'apply-copy'
-type Session = { token: string; revision: string }
-async function request(session: Session, action: Action, data: object) {
-  const response = await fetch('/api/setup/' + action, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Studio-Session': session.token,
-      'X-Studio-Revision': session.revision,
-    },
-    body: JSON.stringify(data),
-  })
-  if (response.status === 412) throw Error('Setup changed. Reload this page.')
-  if (response.status === 413) throw Error('The review exceeds 16 KiB. Shorten the translations.')
-  const result = await response.json()
-  if (!response.ok)
-    throw Error(
-      result.error ??
-        (action === 'scan'
-          ? 'Cannot scan this project. Check that TypeScript is installed and catalogs are readable.'
-          : 'The change is unavailable. Scan again and review the current files.'),
-    )
-  return result
-}
-
 export default function ProjectScan(session: Session) {
   const [report, setReport] = useState<CopyReport>()
   const [busy, setBusy] = useState(false)

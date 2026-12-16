@@ -16,6 +16,26 @@ Review the router, declared dependencies, package manager and existing integrati
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. With **Skip the default language**, a bare address selects the default. For other visits without a match, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
 
+### Connect existing translations
+
+Run `i18n-studio init` in the application directory. On the first screen choose **Check existing setup**. The check reads local files without importing the application or its Studio configuration. Finish or undo pending setup changes first.
+
+If the wizard finds a supported catalog directory, review the path and language list and choose **Connect** for that directory. The choice lasts for the current CLI session. Opening the editor leaves files unchanged. Saving a translation updates the original JSON directly. Keep a version control checkpoint. Catalog edits are outside setup undo.
+
+The wizard checks `messages`, `locales`, `translations`, `i18n`, `i18n/messages`, `i18n/locales` and `shared/i18n` at the project root and under `src`. It also checks `public/locales`. Each directory must have one regular JSON file per locale, such as `en.json` or `pt-BR.json`. Use canonical tags with a two- or three-letter language code, nested objects and ICU-compatible string values. A directory can contain up to 100 language files totaling 16 MiB. Linked files, dotted property names, ambiguous keys, unsupported JSON contents and incompatible message syntax prevent connection. Check again if files are added or removed.
+
+This catalog-only connection works with App Router, Pages Router and mixed projects. It leaves application routing, dependencies, hooks and source files alone. Check message semantics before editing catalogs from another library. There is no automatic conversion of i18next interpolation, locale subdirectories, YAML or remote storage. For other JSON paths or feature mappings, use [Studio configuration](#configure-feature-catalogs) with `dev`.
+
+### Repair or update a generated installation
+
+After **Keep changes**, choose **Check existing setup** to manage a recognized App Router installation. The wizard shows the languages, default and any missing files it can recreate.
+
+- Change the default language for browser, profile, prefix or mixed-rule setups. For URL-based policies, review redirects and previously published addresses.
+- Add language codes to browser or profile setups without a profile writer. Each new language starts with empty shared and feature catalogs. Add translations before publishing. Adding languages to routed projects or projects with a writer requires reviewing route conflicts or storage constraints manually.
+- Restore missing catalog files, `resolveLanguage.ts` or prefix `routing.ts` when their templates can be determined. **Empty JSON files cannot recover lost translations.** Restore a backup before reviewing changes if one is available.
+
+Choose **Review setup updates**, inspect the file diffs, confirm and choose **Apply setup updates**. Existing translation values are preserved. Reopening `init` lets you undo this update or keep it. Undo stops if a file in the update has since changed. Removing languages, changing strategy, repairing custom templates and reconstructing session code remain manual. If recognition fails, check your saved configuration and backups before proceeding.
+
 ### Scan and migrate project text
 
 Run `i18n-studio init` from the application directory with TypeScript installed. On the first screen choose **Scan project text**. Scanning is optional and read-only. You can scan before configuring i18n. Filter by text, file path or category. Repeated phrases show a count across the scanned results. Review each occurrence in context.

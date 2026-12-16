@@ -895,3 +895,41 @@ test('switches product addresses without writing preferences and flags incompati
     await expect(page.getByLabel('Visit path')).toBeVisible()
   })
 })
+
+test('opens existing catalogs on Pages Router without installing a runtime', async ({ page }) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-existing-'))
+  mkdirSync(join(cwd, 'pages'))
+  mkdirSync(join(cwd, 'messages'))
+  writeFileSync(join(cwd, 'messages/en.json'), '{"title":"Welcome"}')
+  writeFileSync(join(cwd, 'package.json'), '{"name":"old","dependencies":{"next":"^15"}}')
+  const before = readdirSync(cwd, { recursive: true })
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(child, 'exit')
+  try {
+    const [data] = await once(child.stdout, 'data')
+    const url = String(data).trim().split(' ').at(-1)!
+    await page.goto(url)
+    await page.getByRole('button', { name: 'Check existing setup' }).click({ timeout: 4000 })
+    await page.getByRole('button', { name: 'Connect messages' }).click()
+    await expect(page.getByRole('button', { name: 'title', exact: true })).toBeVisible()
+    expect(readdirSync(cwd, { recursive: true })).toEqual(before)
+    await page.getByRole('button', { name: 'Add key' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Key').fill('cart.title')
+    await dialog.getByLabel('English translation').fill('Basket')
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    expect(JSON.parse(readFileSync(join(cwd, 'messages/en.json'), 'utf8'))).toEqual({
+      title: 'Welcome',
+      cart: { title: 'Basket' },
+    })
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
