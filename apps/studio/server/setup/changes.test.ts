@@ -678,3 +678,140 @@ it('rejects invalid names, path collisions and existing feature files before wri
   }
   expect(readdirSync(root)).not.toContain('shared')
 })
+
+it('scans visible copy on demand without executing modules or following links', async () => {
+  const root = fixture()
+  const source = `throw Error('should not execute')
+ const status='Approved'
+ toast.success("Order saved")
+ z.string().min(2,"Too short")
+ const view=<><h1>Order saved</h1><p>Hello {name}</p><p>{count} items</p>
+ <p>Read <b>terms</b></p><img alt="Your order" src="/avatar" />
+ <pre><span>Private text</span></pre><a href="/page">https://example.com</a>
+ <div translate="no"><input placeholder="Skip me"/></div><span>USD 123</span>
+ <Box id="raw" className="red">SKU_234</Box><p>{t('title')}</p></>`
+  writeFileSync(join(root, 'app/page.tsx'), source)
+  for (const dir of ['.cache', 'node_modules', 'dist', 'coverage']) {
+    mkdirSync(join(root, dir))
+    writeFileSync(join(root, dir, 'ignored.jsx'), '<p>Ignored</p>')
+  }
+  symlinkSync(join(root, 'app/page.tsx'), join(root, 'link.tsx'))
+  writeFileSync(join(root, 'app/large.tsx'), ' '.repeat(300000))
+  const result = await setupChanges(root).scan()
+  expect(result.skipped).toBe(1)
+  expect(result.items.map((item) => [item.kind, item.text])).toEqual([
+    ['Notification', 'Order saved'],
+    ['Validation', 'Too short'],
+    ['JSX', 'Order saved'],
+    ['Interpolation', 'Hello {…}'],
+    ['Plural', '{…} items'],
+    ['Rich text', 'Read terms'],
+    ['Attribute', 'Your order'],
+  ])
+  expect(result.items[2]).toMatchObject({ path: 'app/page.tsx', line: 5 })
+  expect(JSON.stringify(result)).not.toContain('should not execute')
+  expect(readFileSync(join(root, 'app/page.tsx'), 'utf8')).toBe(source)
+})
+
+it('reviews one scanned occurrence, detects stale changes and reuses an exact feature translation', async () => {
+  const root = fixture()
+  const file = join(root, 'app/page.tsx')
+  const source =
+    "import { useTranslations } from 'next-intl'\nexport function Page(){const t=useTranslations('cart');return <><b>Pay</b><button>Pay</button><input placeholder='Email'/></>}"
+  writeFileSync(file, source)
+  const session = setupChanges(root)
+  session.apply({ ...policy, features: ['cart'] })
+  await expect(session.scan()).rejects.toThrow()
+  session.keep()
+  const result = await session.scan()
+  const input = {
+    id: result.items[0]!.id,
+    locale: 'en',
+    key: 'cart.pay',
+    values: { en: 'Pay', pl: 'Zapłać' },
+  }
+  expect(() => session.reviewCopy({ ...input, id: 'other' })).toThrow()
+  expect(() => session.reviewCopy({ ...input, id: result.items[2]!.id })).toThrow()
+  expect(() => session.reviewCopy({ ...input, key: 'checkout.pay' })).toThrow()
+  expect(() => session.reviewCopy({ ...input, values: { en: 'Wrong', pl: 'Zapłać' } })).toThrow()
+  expect(() => session.reviewCopy({ ...input, values: { en: 'Pay', pl: '{price}' } })).toThrow()
+  const first = session.reviewCopy(input)
+  expect(first.after).toBe("<b>{t('pay')}</b>")
+  expect(readFileSync(file, 'utf8')).toBe(source)
+  expect(() => session.applyCopy({ token: 'forged' })).toThrow()
+  const stale = session.reviewCopy(input)
+  writeFileSync(file, source + ' ')
+  expect(() => session.applyCopy({ token: stale.token })).toThrow()
+  const pl = join(root, 'features/cart/i18n/pl.json')
+  expect(readFileSync(pl, 'utf8')).toBe('{}\n')
+  writeFileSync(file, source)
+  const changed = session.reviewCopy(input)
+  writeFileSync(pl, '{"other":"Inne"}')
+  expect(() => session.applyCopy({ token: changed.token })).toThrow()
+  expect(readFileSync(file, 'utf8')).toBe(source)
+  const plan = session.reviewCopy(input)
+  session.applyCopy({ token: plan.token })
+  expect(() => session.applyCopy({ token: plan.token })).toThrow()
+  expect(readFileSync(file, 'utf8')).toContain('<button>Pay</button>')
+  const next = await session.scan()
+  expect(next.items[0]?.matches.en).toEqual(['cart.pay'])
+  const reuse = session.reviewCopy({
+    id: next.items[0]!.id,
+    locale: 'en',
+    key: 'cart.pay',
+    reuse: true,
+  })
+  expect(reuse.values).toEqual({ en: 'Pay', pl: 'Zapłać' })
+  session.applyCopy({ token: reuse.token })
+  expect(readFileSync(file, 'utf8')).toContain("<button>{t('pay')}</button>")
+  expect(JSON.parse(readFileSync(pl, 'utf8'))).toEqual({ other: 'Inne', pay: 'Zapłać' })
+})
+
+it('keeps templates and text without translators manual and suggests only local namespaces', async () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'app/page.tsx'),
+    [
+      "import {useTranslations as translate} from 'next-intl'",
+      "export function Panel(){const t=translate('cart');return <div><h1>Pay</h1><p>{`Hi ${user.name}`}</p><p>{`${count} messages`}</p></div>}",
+      'export function Banner(){return <b>News</b>}',
+    ].join('\n'),
+  )
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const { items } = await session.scan()
+  expect(items.map((i) => [i.text, i.kind, i.namespaces])).toEqual([
+    ['Pay', 'JSX', ['cart']],
+    ['Hi {…}', 'Interpolation', []],
+    ['{…} messages', 'Plural', []],
+    ['News', 'JSX', []],
+  ])
+})
+
+it('reports partial results when a file contains more than a thousand labels', async () => {
+  const root = fixture()
+  writeFileSync(join(root, 'app/many.tsx'), '<>' + '<p>Copy</p>'.repeat(1001) + '</>')
+  const result = await setupChanges(root).scan()
+  expect(result.limited).toBe(true)
+  expect(result.items).toHaveLength(1000)
+})
+
+it('filters exact matches by translator scope before limiting suggestions', async () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'app/page.tsx'),
+    "import {useTranslations} from 'next-intl'; export function Page(){const t=useTranslations('shop');return <b>Pay</b>}",
+  )
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  for (const locale of ['en', 'pl']) {
+    const value = locale === 'en' ? 'Pay' : 'Zapłać'
+    writeFileSync(
+      join(root, 'shared/i18n', locale + '.json'),
+      JSON.stringify({ a: value, b: value, c: value, d: value, e: value, shop: { pay: value } }),
+    )
+  }
+  expect((await session.scan()).items[0]?.matches.en).toEqual(['shop.pay'])
+})

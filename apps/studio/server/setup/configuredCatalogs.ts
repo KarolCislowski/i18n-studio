@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { featureDirectories, type CatalogPlan } from '../../src/features/setup-wizard/catalogPlan'
 import { usesProfile } from '../../src/features/setup-wizard/routeRules'
 import { mixedRequest, policySource } from './mixedFiles'
@@ -92,4 +93,16 @@ export function configuredCatalogs(root: string, report: ProjectReport) {
   regular(directory + '/resolveLanguage.ts')
   if (policy.strategy === 'profile') regular(directory + '/getProfileLocale.ts')
   return catalogs(policy)
+}
+
+export function catalogPaths(
+  root: string,
+  project: NonNullable<ReturnType<typeof configuredCatalogs>>,
+) {
+  return {
+    shared: join(root, project.directory),
+    features: Object.fromEntries(
+      Object.entries(project.featureCatalogs ?? {}).map(([name, path]) => [name, join(root, path)]),
+    ),
+  }
 }

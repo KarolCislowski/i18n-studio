@@ -1,3 +1,4 @@
+import ProjectScan from './ProjectScan'
 import { namespaceError } from './catalogPlan'
 import RouteRuleEditor from './RouteRuleEditor'
 import { usesProfile, ruleError, type RouteRule } from './routeRules'
@@ -276,7 +277,12 @@ export default function SetupWizard({
               <h1 ref={heading} tabIndex={-1}>
                 {[report.name, 'Choose your languages', 'Review your plan'][step]}
               </h1>
-              {step === 0 && <ProjectSummary report={report} configured={configured} />}
+              {step === 0 && (
+                <>
+                  <ProjectSummary report={report} configured={configured} />
+                  <ProjectScan key={revision} token={initial.token} revision={revision} />
+                </>
+              )}
               {step === 1 && (
                 <Preferences
                   source={source}

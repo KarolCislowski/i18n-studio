@@ -29,6 +29,19 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
     if (!current.isDirectory() || original.ino !== current.ino || original.dev !== current.dev)
       throw Error('Project directory changed')
   }
+  let scan: ReturnType<typeof import('./copyReview').scanCopy> | undefined
+  function activeScan() {
+    checkRoot()
+    store.check()
+    if (
+      installing ||
+      store.current ||
+      !scan?.project ||
+      !isDeepStrictEqual(scan.project, configuredCatalogs(root, report))
+    )
+      throw Error('Scan expired')
+    return scan
+  }
   let migration: { id: string; plan: ReturnType<typeof prepareMigration> } | undefined
   let reviewId = randomUUID()
   let installing = false
@@ -36,6 +49,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
   let snapshot = packageSnapshot(root, report)
   function recheck() {
     migration = undefined
+    scan = undefined
     const next = analyzeProject(root)
     snapshot = packageSnapshot(root, next)
     report = next
@@ -108,6 +122,22 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       } finally {
         installing = false
       }
+    },
+    async scan() {
+      scan = undefined
+      const { scanCopy } = await import('./copyReview')
+      checkRoot()
+      store.check()
+      if (installing || store.current) throw Error('Scan unavailable')
+      scan = scanCopy(root, this.configured)
+      return scan.report
+    },
+    reviewCopy(input: unknown) {
+      return activeScan().review(input)
+    },
+    applyCopy(input: unknown) {
+      activeScan().apply(input)
+      scan = undefined
     },
     routes() {
       checkRoot()

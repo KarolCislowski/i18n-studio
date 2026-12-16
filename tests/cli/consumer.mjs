@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, symlinkSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { once } from 'node:events'
@@ -83,6 +83,34 @@ test(
       const script = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
       assert.ok(script)
       assert.equal((await fetch(url + script)).status, 200)
+      const { token, revision } = JSON.parse(html.match(/id="project-report">([^<]+)</)[1])
+      const scan = (session) =>
+        fetch(url + '/api/setup/scan', {
+          method: 'POST',
+          headers: {
+            Origin: url,
+            'Content-Type': 'application/json',
+            'X-Studio-Session': session,
+            'X-Studio-Revision': revision,
+          },
+          body: '{}',
+        })
+      assert.equal((await scan('invalid')).status, 403)
+      symlinkSync(
+        resolve('node_modules/typescript'),
+        join(dir, 'node_modules/typescript'),
+        'junction',
+      )
+      writeFileSync(
+        join(dir, 'Panel.tsx'),
+        "throw Error('never execute'); const panel=<p>Review order</p>",
+      )
+      const report = await (await scan(token)).json()
+      assert.deepEqual(
+        report.items.map((item) => item.text),
+        ['Review order'],
+      )
+      assert.doesNotMatch(JSON.stringify(report), /never execute/)
     } finally {
       if (wizard.exitCode === null) wizard.kill('SIGTERM')
       await wizardExit

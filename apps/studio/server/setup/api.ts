@@ -1,3 +1,4 @@
+import { CatalogError } from '@i18n-studio/adapter-json'
 import { InstallationFailure } from './install'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { RecoveryConflict } from './fileChanges'
@@ -31,6 +32,21 @@ export async function setupApi(
     }
     if (req.headers['x-studio-revision'] !== session.revision) {
       res.writeHead(412).end()
+      return
+    }
+    if (
+      req.url === '/api/setup/scan' ||
+      req.url === '/api/setup/review-copy' ||
+      req.url === '/api/setup/apply-copy'
+    ) {
+      const input = JSON.parse(body)
+      const result =
+        req.url === '/api/setup/scan'
+          ? await session.scan()
+          : req.url === '/api/setup/review-copy'
+            ? session.reviewCopy(input)
+            : session.applyCopy(input)
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result ?? {}))
       return
     }
     if (req.url === '/api/setup/migration') {
@@ -71,6 +87,7 @@ export async function setupApi(
     res.writeHead(409, { 'Content-Type': 'application/json' }).end(
       JSON.stringify({
         conflict,
+        error: error instanceof CatalogError ? error.message : undefined,
         installation: error instanceof InstallationFailure ? error.reason : undefined,
       }),
     )

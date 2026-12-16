@@ -12,7 +12,10 @@ const excluded = new Set([
   'option',
 ])
 
-export function skipsStaticText({ tagName, attributes }: ts.JsxOpeningElement) {
+export function skipsStaticText({
+  tagName,
+  attributes,
+}: ts.JsxOpeningElement | ts.JsxSelfClosingElement) {
   return (
     excluded.has(tagName.getText()) ||
     attributes.properties.some((attr) => {

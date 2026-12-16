@@ -1,6 +1,6 @@
 import { languageName } from '../../src/features/setup-wizard/languages'
 import type { RequestListener } from 'node:http'
-import { join } from 'node:path'
+import { catalogPaths } from './configuredCatalogs'
 import type { ClientConfig } from 'i18n-studio'
 import { studioAssets } from '../assets'
 import { catalogApi } from '../catalog'
@@ -25,7 +25,8 @@ export function setupStudio(
         res.writeHead(404).end()
         return
       }
-      const { directory, locales } = project
+      const { locales } = project
+      const paths = catalogPaths(root, project)
       const config: ClientConfig = {
         appOrigin: origin,
         groups: {},
@@ -44,22 +45,9 @@ export function setupStudio(
           ),
         '/studio',
       )
-      const api = catalogApi(
-        join(root, directory),
-        origin,
-        locales,
-        root,
-        {},
-        Object.fromEntries(
-          Object.entries(project.featureCatalogs ?? {}).map(([name, path]) => [
-            name,
-            join(root, path),
-          ]),
-        ),
-        {
-          isCurrent: () => id === JSON.stringify([session.revision, session.configured]),
-        },
-      )
+      const api = catalogApi(paths.shared, origin, locales, root, {}, paths.features, {
+        isCurrent: () => id === JSON.stringify([session.revision, session.configured]),
+      })
       handler = { id, page, api }
       handlers.set(origin, handler)
     }

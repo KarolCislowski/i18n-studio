@@ -743,3 +743,42 @@ button:disabled {
   background: var(--purple);
   color: white;
 }
+
+.project-scan .fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.project-scan button {
+  margin: 0;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.candidate {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.candidate small {
+  color: var(--muted);
+}
+.candidate small span {
+  margin-left: 10px;
+  color: var(--purple);
+}
+.candidate code {
+  font-size: 12px;
+}
+.candidate fieldset {
+  background: #f6f7fb;
+  padding: 14px;
+  border-radius: 12px;
+}
+.candidate pre {
+  margin: 0;
+}

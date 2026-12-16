@@ -16,6 +16,30 @@ Review the router, declared dependencies, package manager and existing integrati
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. With **Skip the default language**, a bare address selects the default. For other visits without a match, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
 
+### Scan and migrate project text
+
+Run `i18n-studio init` from the application directory with TypeScript installed. On the first screen choose **Scan project text**. Scanning is optional and read-only. You can scan before configuring i18n. Filter by text, file path or category. Repeated phrases show a count across the scanned results. Review each occurrence in context.
+
+Studio parses local JS, JSX, TS and TSX files without executing them. It looks for JSX text, literal accessibility attributes and placeholders, rich text, interpolation, possible plurals, common toast and alert calls, and simple Zod validation messages. These are suggestions. For example, a count next to a label can indicate a plural. Dynamic expressions appear as `{…}`. Check the original file for their meaning.
+
+The scan skips hidden paths, linked files, dependencies, common build and test outputs, declarations and files over 256 KiB. It limits traversal to 15 levels, 30,000 directory entries, 16 MiB of source, 2,000 scanned or skipped entries and 1,000 candidates. A single candidate can contain up to 500 characters. The results show skipped entries and warn when the scan stops at a limit. A scan can miss text or flag text you intend to keep.
+
+#### Replace a single label
+
+First keep your generated setup and make a version control checkpoint. These replacements are separate from setup undo. Reopen `init` and scan again. For automatic replacement, the component needs a matching next-intl translator in scope. For example, a client component might already contain the following code.
+
+```tsx
+const t = useTranslations('cart')
+return <button>Pay</button>
+```
+
+1. Choose **Pay** and select the language of the original text.
+2. Choose **Reuse** for an exact match, or enter `cart.pay` and plain translations for all remaining languages. Studio suggests up to five complete matches compatible with the local translator. Check that the meaning fits this occurrence.
+3. Choose **Review replacement** for a new key. Reusing a key opens the review directly. Inspect the component change and every translation.
+4. Choose **Apply replacement**. The button now contains `{t('pay')}`. Studio rescans the project. Each change applies to one occurrence.
+
+If a source or catalog changed, scan again and review the current files. Only a single plain text child of a native JSX element in a JSX or TSX file is eligible. Add missing translator bindings yourself. Review mixed markup, attributes, dynamic expressions, validation and notifications manually. The wizard never adds hooks or imports and never changes all matching phrases at once.
+
 ### Plan language selection by route
 
 In **Languages**, choose a main strategy, then open **Route rules** and choose **Add rule**. Enter the application path before localization. Leave out the base path, language prefix, query string and fragment. Paths are case-sensitive. Use `/` for the home page and omit trailing slashes elsewhere.

@@ -252,6 +252,14 @@ test('applies mixed rules and persists only explicit choices in production', asy
       const [data] = await once(cli.stdout, 'data')
       await page.goto(String(data).trim().split(' ').at(-1) ?? '')
       const button = (name: string) => page.getByRole('button', { name, exact: true })
+      await page.setViewportSize({ width: 375, height: 812 })
+      await button('Scan project text').click()
+      await expect(page.getByText('src/app/app/page.tsx:1')).toBeVisible()
+      await expect(page.getByText('4 occurrences').first()).toBeVisible()
+      await expect(button('Review replacement')).toHaveCount(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
       await button('Continue').click()
       await page.getByLabel('Additional languages').fill('pl, sv')
       await page.getByLabel('Feature namespaces').fill('cart, Cart')
@@ -298,7 +306,30 @@ test('applies mixed rules and persists only explicit choices in production', asy
       writeFileSync(
         join(cwd, 'src/app/app/page.tsx'),
         `import { getTranslations } from 'next-intl/server'
-export default async function Page(){const t=await getTranslations('cart');return <h1>{t('title')}</h1>}`,
+export default async function Page(){const t=await getTranslations('cart');return <><h1>Cart</h1><p>Delivery</p></>}`,
+      )
+      await page.getByRole('link', { name: 'Back to setup' }).click()
+      await button('Scan project text').click()
+      await page.getByLabel('Filter by text, file or category').fill('Shop')
+      await button('Shop').first().click()
+      await expect(page.getByText(/No unique next-intl translator/)).toBeVisible()
+      await page.getByLabel('Filter by text, file or category').fill('')
+      await button('Cart').click()
+      await button('Reuse cart.title').click()
+      await expect(page.getByText("<h1>{t('title')}</h1>")).toBeVisible()
+      expect(readFileSync(join(cwd, 'src/app/app/page.tsx'), 'utf8')).toContain('<h1>Cart</h1>')
+      await button('Apply replacement').click()
+      await expect(button('Cart')).toHaveCount(0)
+      await button('Delivery').click()
+      await expect(page.getByLabel('Translation key')).toHaveValue('cart.')
+      await page.getByLabel('Translation key').fill('cart.delivery')
+      await page.getByLabel('Translation (pl)').fill('Dostawa')
+      await page.getByLabel('Translation (sv)').fill('Leverans')
+      await button('Review replacement').click()
+      await button('Apply replacement').click()
+      await expect(button('Delivery')).toHaveCount(0)
+      expect(readFileSync(join(cwd, 'src/app/app/page.tsx'), 'utf8')).toContain(
+        "<p>{t('delivery')}</p>",
       )
     } finally {
       cli.kill()
@@ -372,6 +403,7 @@ export async function writeProfile(locale:string){
       await page.reload()
       await lang('pl')
       await expect(page.getByRole('heading')).toHaveText('Koszyk')
+      await expect(page.getByText('Dostawa')).toBeVisible()
       await cookie('org', 'b')
       await page.reload()
       await lang('en')
