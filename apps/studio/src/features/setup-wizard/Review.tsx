@@ -70,7 +70,7 @@ export default function Review({
         <>
           {plan.routeRules ? (
             <UrlMigration
-              key={revision + JSON.stringify(plan.viewPaths)}
+              key={revision + JSON.stringify([plan.viewPaths, plan.launch])}
               policy={plan}
               token={token}
               revision={revision}

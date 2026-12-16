@@ -9,7 +9,7 @@ Each stage is done when every item below it meets its stated outcome, regression
 - [x] Offer reviewed live preview for both URL prefix policies. Respect the base path, override only the preview language, verify restart and undo, and preserve production prerendering.
 - [x] Support mixed route rules without changing profile, cookie or navigation behavior outside Studio.
 - [x] Discover static pages as Views. Collect example parameters for dynamic routes and show the resolved URLs before writing.
-- [ ] Let users choose ports and an optional `dev:i18n` script. Protect existing scripts and handle occupied ports.
+- [x] Let users choose ports and an optional `dev:i18n` script. Protect existing scripts and handle occupied ports.
 - [ ] Preserve settings and providers in supported existing Next.js configurations and custom layouts. Explain manual steps for unsafe edits.
 - [ ] Launch Studio from the final screen and show actionable startup errors.
 - [ ] Review and undo integration upgrades after package updates without overwriting local edits.

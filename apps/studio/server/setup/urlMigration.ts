@@ -48,10 +48,11 @@ export function prefixPolicy(raw: unknown): PrefixSetup {
       'Domain routing and translated segments require manual integration. Use the downloaded route plan.',
     )
   if (input.prefix !== 'always' && input.prefix !== 'as-needed') throw Error('Invalid prefix')
-  const { locales, defaultLocale, viewPaths } = validatedPolicy({
+  const { locales, defaultLocale, viewPaths, launch } = validatedPolicy({
     locales: input.locales,
     defaultLocale: input.defaultLocale,
     strategy: 'browser',
+    ...('launch' in input ? { launch: input.launch } : {}),
     ...('viewPaths' in input ? { viewPaths: input.viewPaths } : {}),
     ...('livePreview' in input ? { livePreview: input.livePreview } : {}),
   })
@@ -68,6 +69,7 @@ export function prefixPolicy(raw: unknown): PrefixSetup {
   const policy = {
     strategy: 'url',
     ...(input.livePreview === true ? { livePreview: true as const } : {}),
+    ...(launch ? { launch } : {}),
     ...(viewPaths ? { viewPaths } : {}),
     ...featureSettings(input.features),
     locales,

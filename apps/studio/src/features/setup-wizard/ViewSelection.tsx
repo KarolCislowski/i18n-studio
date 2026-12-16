@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { discoverPages, resolvePage } from './viewRoutes'
 import { setupBodyLimit } from './setupRequest'
-import { studioView, previewOrigin, type ViewPolicy } from './livePreview'
+import { appOrigin } from './launch'
+import { studioView, type ViewPolicy } from './livePreview'
 import type { RouteScan } from './useRouteInventory'
 
 type Draft = { included?: boolean; values?: string[] }
@@ -52,7 +53,7 @@ export function useViewSelection(inventory: RouteScan['inventory'], policy: View
       return 'The setup request is too large. Select fewer views or shorten your examples.'
     return ''
   }
-  return { rows, paths, error: validate(), selectReady }
+  return { rows, paths, error: validate(), selectReady, origin: appOrigin(policy.launch) }
 }
 
 export function ViewSelection({
@@ -137,7 +138,7 @@ export function ViewSelection({
                   <div className="view-address">
                     <strong>{view.name}</strong>{' '}
                     <code>
-                      {previewOrigin}
+                      {selection.origin}
                       {view.path}
                     </code>
                   </div>

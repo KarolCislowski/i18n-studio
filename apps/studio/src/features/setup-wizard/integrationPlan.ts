@@ -1,3 +1,4 @@
+import type { Launch } from './launch'
 import {
   supportsLivePreview,
   liveConfig,
@@ -34,6 +35,7 @@ export type SetupPolicy = LanguagePolicy &
     profileLookup?: string
     profileWriter?: string
     livePreview?: true
+    launch?: Launch
     viewPaths?: string[]
   }
 
@@ -43,6 +45,7 @@ export function requestSource({
   strategy,
   features,
   livePreview,
+  launch,
   viewPaths,
 }: SetupPolicy) {
   const profile = strategy === 'profile'
@@ -54,7 +57,7 @@ export function requestSource({
 import { getRequestConfig } from 'next-intl/server'
 ${profileImport}import { resolveLanguage } from './resolveLanguage'
 
-const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview, viewPaths }, null, 2)} as const
+const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview, launch, viewPaths }, null, 2)} as const
 
 const catalogs = {
 ${loaders}

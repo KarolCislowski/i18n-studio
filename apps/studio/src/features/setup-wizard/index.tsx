@@ -1,5 +1,7 @@
 import { useRouteInventory } from './useRouteInventory'
 import { ViewSelection, useViewSelection } from './ViewSelection'
+import LaunchSettings, { useLaunchSettings } from './LaunchSettings'
+import type { Launch } from './launch'
 import LivePreviewLaunch from './LivePreviewLaunch'
 import { supportsLivePreview } from './livePreview'
 import ExistingSetup from './ExistingSetup'
@@ -31,6 +33,8 @@ export default function SetupWizard({
     revision: string
     configured: boolean
     livePreview: boolean
+    scriptAvailable: boolean
+    launch?: Launch
     applied: boolean
     verification: Verification | null
     packageRecovery: boolean
@@ -38,8 +42,9 @@ export default function SetupWizard({
     paths: string[]
   }
 }) {
-  const [report, setReport] = useState<ProjectReport>(initial)
+  const [report, setReport] = useState<ProjectReport & { scriptAvailable: boolean }>(initial)
   const [enabled, setEnabled] = useState(false)
+  const [savedLaunch, setSavedLaunch] = useState(initial.launch)
   const [connected, setConnected] = useState(initial.livePreview)
   const [configured, setConfigured] = useState(initial.configured)
   const [verification, setVerification] = useState(initial.verification)
@@ -104,7 +109,9 @@ export default function SetupWizard({
     revision,
     step === 2 && !applied && (live || (strategy === 'url' && !rules.length)),
   )
+  const servers = useLaunchSettings(report.scriptAvailable)
   const settings = {
+    ...(live ? { launch: servers.launch } : {}),
     ...catalogs,
     ...(rules.length ? { routeRules: rules } : {}),
     defaultLocale,
@@ -114,8 +121,11 @@ export default function SetupWizard({
     ...(strategy === 'url' ? options : {}),
   }
   const views = useViewSelection(scan.inventory, settings)
-  const blocked = live && (!scan.inventory || !!views.error)
-  const preview = live && !blocked ? { livePreview: true as const, viewPaths: views.paths } : {}
+  const blocked = live && (!!servers.error || !scan.inventory || !!views.error)
+  const preview =
+    live && !blocked
+      ? { livePreview: true as const, launch: servers.launch, viewPaths: views.paths }
+      : {}
   const plan = { ...settings, ...preview, sourceLocale: locales[0] ?? '' }
   async function change(
     action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
@@ -196,6 +206,7 @@ export default function SetupWizard({
       setVerification(result.verification)
       setConfigured(result.configured)
       setConnected(result.livePreview)
+      setSavedLaunch(result.launch)
       if (action === 'verify') return
       if (applied) {
         setStep(0)
@@ -266,7 +277,7 @@ export default function SetupWizard({
         >
           {message && <p role="status">{message}</p>}
           {configured && connected && (applied || step === 0) && (
-            <LivePreviewLaunch manager={report.manager} />
+            <LivePreviewLaunch launch={savedLaunch} manager={report.manager} />
           )}
           {configured && (applied || step === 0) && (
             <div className="catalog-link">
@@ -394,11 +405,17 @@ export default function SetupWizard({
                     />
                     Set up live preview
                   </label>
-                  <p>
-                    Inspect text and preview languages on selected pages during development. Studio
-                    will use port 4400 and Next.js will use port 3000.
-                  </p>
-                  {enabled && <ViewSelection scan={scan} selection={views} busy={busy} />}
+                  <p>Inspect text and preview languages on selected pages during development.</p>
+                  {enabled && (
+                    <LaunchSettings
+                      settings={servers}
+                      session={{ token: initial.token, revision }}
+                      busy={busy}
+                    />
+                  )}
+                  {enabled && !servers.error && (
+                    <ViewSelection scan={scan} selection={views} busy={busy} />
+                  )}
                 </section>
               )}
               {step === 2 && !blocked && (

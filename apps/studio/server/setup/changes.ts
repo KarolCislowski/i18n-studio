@@ -1,3 +1,5 @@
+import { scriptChange, scriptSource } from './devScript'
+import type { Launch } from '../../src/features/setup-wizard/launch'
 import { installationInfo, maintenancePlan } from './maintenance'
 import { existingCatalogs, currentSelection, type CatalogSelection } from './existing'
 import { prepareMigration, migrationReason, type MigrationReview } from './urlMigration'
@@ -51,6 +53,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
   let reviewId = randomUUID()
   let installing = false
   let report = analyzeProject(root)
+  let manifest = scriptSource(root)
   let snapshot = packageSnapshot(root, report)
   function recheck() {
     maintenance = undefined
@@ -58,12 +61,18 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
     migration = undefined
     scan = undefined
     const next = analyzeProject(root)
+    manifest = scriptSource(root)
     snapshot = packageSnapshot(root, next)
     report = next
     reviewId = randomUUID()
   }
   const store = recoveryStore(root, stateDirectory)
-  function applyFiles(changes: Change[], dirs: string[]) {
+  function applyFiles(changes: Change[], dirs: string[], launch?: Launch) {
+    if (launch?.script) {
+      const update = scriptChange(manifest, launch.appPort)
+      if (!matches(root, update)) throw Error('Package changed during review')
+      changes = [...changes, update]
+    }
     store.begin(reverse(changes), dirs)
     commit(root, changes)
     store.phase('applied')
@@ -85,7 +94,11 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
     },
     get connectionStatus() {
       const project = this.configured
-      return { configured: !!project, livePreview: !!project?.livePreview }
+      return {
+        ...(project?.launch ? { launch: project.launch } : {}),
+        configured: !!project,
+        livePreview: !!project?.livePreview,
+      }
     },
     existing() {
       checkRoot()
@@ -136,7 +149,11 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       return verifyIntegration(root, record.changes)
     },
     get report() {
-      return report
+      return {
+        ...report,
+        scriptAvailable:
+          !!manifest && matches(root, { path: 'package.json', from: manifest, to: undefined }),
+      }
     },
     get applied() {
       return !installing && !!store.current
@@ -248,7 +265,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         const plan = prepareMigration(root, report, reviewed.plan.policy)
         if (!isDeepStrictEqual(plan, reviewed.plan)) throw Error('Migration changed')
         migration = undefined
-        return applyFiles(plan.changes, plan.dirs)
+        return applyFiles(plan.changes, plan.dirs, plan.policy.launch)
       }
       const policy = validatedPolicy(input)
       if (policy.viewPaths) verifyViewPages(scanRoutes(root), policy.viewPaths)
@@ -262,7 +279,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       const dirs = verifyDestinations(root, changes)
       if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
         throw Error('Setup exceeds recovery size limit.')
-      applyFiles(changes, dirs)
+      applyFiles(changes, dirs, policy.launch)
     },
     undo() {
       if (installing) throw Error('Installation in progress')

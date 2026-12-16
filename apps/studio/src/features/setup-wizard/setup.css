@@ -882,3 +882,24 @@ button:disabled {
   margin: 0;
   font-size: 13px;
 }
+.launch-settings .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+}
+.launch-settings .fields label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.launch-settings .fields input {
+  min-width: 0;
+  width: 100%;
+}
+.launch-settings > label {
+  margin-top: 16px;
+}
+.launch-settings > code {
+  display: block;
+  background: var(--tint);
+  border-radius: 8px;
+  padding: 10px;
+}

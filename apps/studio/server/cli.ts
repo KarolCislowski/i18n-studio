@@ -1,3 +1,4 @@
+import { portIssue } from './previewPorts'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
@@ -12,6 +13,14 @@ async function run() {
   const [command, ...args] = parseCommand(input)
   const project = await loadProject(process.cwd())
   const { origin, directory, client, studioPort } = project
+  const host = new URL(origin).hostname
+  if (command === 'next' && args[0] === 'dev' && args.includes('--port')) {
+    const port = Number(new URL(client.appOrigin).port)
+    if (args[args.indexOf('--port') + 1] === String(port)) {
+      const issue = await portIssue('Next.js', port, host)
+      if (issue) throw Error(issue)
+    }
+  }
   const catalog = catalogApi(
     directory,
     origin,
@@ -28,8 +37,18 @@ async function run() {
     }
     assets(req, res)
   })
-  server.listen(studioPort, new URL(origin).hostname)
-  await once(server, 'listening')
+  server.listen(studioPort, host)
+  try {
+    await once(server, 'listening')
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'EADDRINUSE')
+      throw Error(
+        'Studio port ' +
+          studioPort +
+          ' is in use. Free the port or change studioPort in i18n-studio.config.ts.',
+      )
+    throw error
+  }
   console.log('i18n Studio running at ' + origin)
   const child = spawn(command, args, {
     stdio: 'inherit',

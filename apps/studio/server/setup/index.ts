@@ -65,6 +65,7 @@ export async function setupWizard(root: string, args: string[]) {
       req.url === '/api/setup/scan' ||
       req.url === '/api/setup/review-copy' ||
       req.url === '/api/setup/apply-copy' ||
+      req.url === '/api/setup/check-ports' ||
       req.url === '/api/setup/routes' ||
       req.url === '/api/setup/migration' ||
       req.url === '/api/setup/verify' ||

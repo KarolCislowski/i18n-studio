@@ -1,3 +1,4 @@
+import { appOrigin, type Launch } from './launch'
 import { matchRoute, type RouteRule } from './routeRules'
 import { mount, publicPath, type UrlPolicy } from './urlPath'
 import { featureDirectories, type CatalogPlan } from './catalogPlan'
@@ -12,8 +13,11 @@ export function supportsLivePreview(project: ProjectReport) {
   )
 }
 
-export const previewOrigin = 'http://localhost:3000'
-export type ViewPolicy = UrlPolicy & { routeRules?: RouteRule[]; viewPaths?: string[] }
+export type ViewPolicy = UrlPolicy & {
+  launch?: Launch
+  routeRules?: RouteRule[]
+  viewPaths?: string[]
+}
 
 export function studioView(source: string, policy: ViewPolicy) {
   const rule = policy.routeRules && matchRoute(policy.routeRules, source)
@@ -41,7 +45,8 @@ export function studioConfig(directory: string, policy: CatalogPlan & ViewPolicy
     'export default ' +
     JSON.stringify(
       {
-        appOrigin: previewOrigin,
+        appOrigin: appOrigin(policy.launch),
+        ...(policy.launch ? { studioPort: policy.launch.studioPort } : {}),
         messages: directory,
         ...(features ? { featureCatalogs: featureDirectories(directory, features) } : {}),
         languages: Object.fromEntries(locales.map((code) => [code, code])),

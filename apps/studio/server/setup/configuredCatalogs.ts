@@ -3,6 +3,7 @@ import {
   previewClient,
   previewElement,
 } from '../../src/features/setup-wizard/livePreview'
+import { verifiedLaunch } from './devScript'
 import { join } from 'node:path'
 import { featureDirectories } from '../../src/features/setup-wizard/catalogPlan'
 import { usesProfile } from '../../src/features/setup-wizard/routeRules'
@@ -51,6 +52,7 @@ export function generatedInstallation(root: string, report: ProjectReport) {
       project: {
         ...(policy.livePreview
           ? {
+              ...(policy.launch ? { launch: verifiedLaunch(root, policy.launch) } : {}),
               livePreview:
                 source('i18n-studio.config.ts') === studioConfig(directory, policy) &&
                 source(directory + '/StudioPreview.tsx') === previewClient &&

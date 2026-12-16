@@ -1,3 +1,4 @@
+import { validScriptUndo } from './devScript'
 import { validTemplateUpdate } from './maintenance'
 import { safePage } from './migrationPaths'
 import { localeLayout } from './urlTemplates'
@@ -70,6 +71,7 @@ function validChange(change: Change) {
     /^(?:src\/)?shared\/i18n\/StudioPreview\.tsx$/.test(change.path)
   )
     return change.to === undefined
+  if (change.path === 'package.json') return validScriptUndo(change)
   if (change.path === 'next.config.ts')
     return change.to === undefined || (typeof change.to === 'string' && isEmptyConfig(change.to))
   if (/^(?:src\/)?app\/layout\.tsx$/.test(change.path))

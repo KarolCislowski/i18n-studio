@@ -1,3 +1,4 @@
+import { checkPorts } from '../previewPorts'
 import { setupBodyLimit } from '../../src/features/setup-wizard/setupRequest'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import { InstallationFailure } from './install'
@@ -44,6 +45,7 @@ export async function setupApi(
       ['/api/setup/review-copy', () => session.reviewCopy(JSON.parse(body))],
       ['/api/setup/apply-copy', () => session.applyCopy(JSON.parse(body))],
       ['/api/setup/migration', () => session.migration(JSON.parse(body))],
+      ['/api/setup/check-ports', () => checkPorts(JSON.parse(body))],
       ['/api/setup/routes', () => session.routes()],
     ])
     const handle = operations.get(req.url ?? '')

@@ -1384,3 +1384,124 @@ it('localizes each reviewed view using its own route rule and tracks a changed d
   setupChanges(root).undo()
   expect(config()).toContain('"path": "/pl/projects/42"')
 })
+
+const launch = { appPort: 3101, studioPort: 4501, script: true } as const
+it.each(['browser', 'url', 'mixed'])(
+  'keeps custom ports and an optional script recoverable for %s setup',
+  (strategy) => {
+    const root = liveFixture()
+    const path = join(root, 'package.json')
+    const pkg = JSON.parse(readFileSync(path, 'utf8'))
+    const original =
+      JSON.stringify(
+        { ...pkg, scripts: { dev: 'next dev', unrelated: 'private command' } },
+        null,
+        '\t',
+      ).replaceAll('\n', '\r\n') + '\r\n'
+    writeFileSync(path, original)
+    writeFileSync(join(root, 'app/page.tsx'), pageSource)
+    const session = setupChanges(root)
+    const input = {
+      ...(strategy === 'url' ? routing : strategy === 'mixed' ? mixed : policy),
+      livePreview: true,
+      launch,
+      viewPaths: ['/'],
+    }
+    if (strategy === 'browser') session.apply(input)
+    else {
+      const review = session.migration(input)
+      expect(review.id).toBeTruthy()
+      expect(JSON.stringify(review)).not.toContain('private command')
+      session.apply({ migration: review.id })
+    }
+    const config = readFileSync(join(root, 'i18n-studio.config.ts'), 'utf8')
+    expect(config).toContain('http://localhost:3101')
+    expect(config).toContain('"studioPort": 4501')
+    const written = readFileSync(path, 'utf8')
+    expect(written).toContain('\r\n\t\t"dev": "next dev"')
+    expect(JSON.parse(written).scripts).toEqual({
+      dev: 'next dev',
+      unrelated: 'private command',
+      'dev:i18n': 'dev-i18n-studio dev -- next dev --hostname localhost --port 3101',
+    })
+    const reopened = setupChanges(root)
+    expect(reopened.connectionStatus).toMatchObject({ livePreview: true, launch })
+    expect(reopened.verification?.files.every((row) => row.status === 'matched')).toBe(true)
+    writeFileSync(path, written + ' ')
+    expect(() => reopened.undo()).toThrow()
+    writeFileSync(path, written)
+    reopened.undo()
+    expect(readFileSync(path, 'utf8')).toBe(original)
+  },
+)
+it('keeps custom ports when adding languages without modifying package scripts', () => {
+  const root = liveFixture()
+  const original = readFileSync(join(root, 'package.json'), 'utf8')
+  const session = setupChanges(root)
+  const ports = { appPort: 3200, studioPort: 4800 }
+  session.apply({ ...policy, livePreview: true, launch: ports })
+  session.keep()
+  const active = setupChanges(root)
+  active.apply({ maintenance: active.maintenance({ add: ['sv'], defaultLocale: 'en' }).id })
+  expect(setupChanges(root).connectionStatus).toMatchObject({ livePreview: true, launch: ports })
+  expect(readFileSync(join(root, 'package.json'), 'utf8')).toBe(original)
+})
+it('refuses invalid ports and script flags before setup', () => {
+  const session = setupChanges(liveFixture())
+  for (const change of [
+    { appPort: 0 },
+    { studioPort: 80 },
+    { appPort: 4501 },
+    { appPort: 65536 },
+    { studioPort: 4200.5 },
+    { appPort: '3100;exit' },
+    { script: 'test' },
+    { other: 0 },
+  ]) {
+    expect(() =>
+      session.apply({ ...policy, livePreview: true, launch: { ...launch, ...change } }),
+    ).toThrow()
+  }
+  expect(() => session.apply({ ...policy, launch })).toThrow()
+})
+it('protects pre-existing scripts and detects changes since review', () => {
+  const root = liveFixture()
+  const path = join(root, 'package.json')
+  const original = JSON.parse(readFileSync(path, 'utf8'))
+  const input = { ...policy, livePreview: true, launch }
+  const stale = setupChanges(root)
+  writeFileSync(path, JSON.stringify({ ...original, extra: 1 }))
+  expect(() => stale.apply(input)).toThrow()
+  for (const key of ['dev:i18n', 'predev:i18n', 'postdev:i18n']) {
+    const content = JSON.stringify({ ...original, scripts: { [key]: 'private command' } })
+    writeFileSync(path, content)
+    const session = setupChanges(root)
+    expect(JSON.stringify(session.report)).not.toContain('private command')
+    expect(() => session.apply(input)).toThrow()
+    expect(readFileSync(path, 'utf8')).toBe(content)
+  }
+  expect(readdirSync(root)).not.toContain('i18n-studio.config.ts')
+})
+
+it('stops recommending a replacement command after an external package edit', () => {
+  const root = liveFixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, livePreview: true, launch })
+  session.keep()
+  const path = join(root, 'package.json')
+  const pkg = JSON.parse(readFileSync(path, 'utf8'))
+  pkg.scripts['dev:i18n'] = 'custom command'
+  writeFileSync(path, JSON.stringify(pkg))
+  expect(setupChanges(root).connectionStatus.launch).toEqual({ appPort: 3101, studioPort: 4501 })
+})
+it('refuses to recover an unrelated manifest edit through a script record', () => {
+  const root = liveFixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, livePreview: true, launch })
+  const file = join(stateDirectory(root), readdirSync(stateDirectory(root))[0]!)
+  const record = JSON.parse(readFileSync(file, 'utf8'))
+  const change = record.changes.find((row: { path: string }) => row.path === 'package.json')
+  change.to = JSON.stringify({ ...JSON.parse(change.to), scripts: { unrelated: 'unexpected' } })
+  writeFileSync(file, JSON.stringify(record))
+  expect(() => setupChanges(root)).toThrow('Invalid recovery data')
+})

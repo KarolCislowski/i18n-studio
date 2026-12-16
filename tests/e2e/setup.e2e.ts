@@ -1098,3 +1098,139 @@ test('links repeated plain labels from the wizard after keeping setup', async ({
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('reviews ports and a Yarn shortcut, protects custom commands and detects port conflicts', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-ports-'))
+  const cli = resolve('packages/cli/bin/dev-i18n-studio.mjs')
+  mkdirSync(join(cwd, 'app'))
+  writeFileSync(
+    join(cwd, 'app/layout.tsx'),
+    'export default function Layout({children}:{children:React.ReactNode}){return <html><body>{children}</body></html>}',
+  )
+  writeFileSync(join(cwd, 'app/page.tsx'), 'export default function Page(){return null}')
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  const pkg = join(cwd, 'package.json')
+  const original = JSON.stringify({
+    name: 'demo',
+    packageManager: 'yarn@4.9.4',
+    dependencies: { next: '^16', 'next-intl': '^4' },
+    devDependencies: { 'dev-i18n-studio': '^0.1.0-beta.1' },
+  })
+  writeFileSync(pkg, original)
+  const child = spawn(process.execPath, [cli, 'init', '--no-open'], {
+    cwd,
+    env: { ...process.env, HOME: cwd, USERPROFILE: cwd },
+  })
+  const exit = once(child, 'exit')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const review = async () => {
+    await click('Continue')
+    await click('Review plan')
+    await page.getByLabel('Set up live preview').check()
+  }
+  try {
+    const [data] = await once(child.stdout, 'data')
+    const url = String(data).trim().split(' ').at(-1)!
+    await page.goto(url)
+    await review()
+    const app = page.getByLabel('Next.js port')
+    const studio = page.getByLabel('Studio port')
+    const script = page.getByLabel('Add dev:i18n to package.json')
+    await expect(app).toHaveValue('3000')
+    await expect(studio).toHaveValue('4400')
+    await expect(script).not.toBeChecked()
+    await app.fill('4400')
+    await expect(page.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
+    await app.fill('3011')
+    await click('Check ports')
+    await expect(page.getByText(/Next.js port 3011 is in use/)).toBeVisible()
+    await app.fill('3210')
+    await studio.fill('4510')
+    await script.check()
+    await expect(
+      page.getByText('dev-i18n-studio dev -- next dev --hostname localhost --port 3210', {
+        exact: true,
+      }),
+    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Studio views' })).toContainText(
+      'http://localhost:3210/',
+    )
+    await click('Apply changes')
+    await expect(page.getByText('yarn dev:i18n', { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('link', { name: 'Open live preview' })).toHaveAttribute(
+      'href',
+      'http://localhost:4510',
+    )
+    await click('Undo changes')
+    await expect(page.getByText('Changes undone.')).toBeVisible()
+    expect(readFileSync(pkg, 'utf8')).toBe(original)
+    writeFileSync(
+      pkg,
+      JSON.stringify({ ...JSON.parse(original), scripts: { 'dev:i18n': 'private command' } }),
+    )
+    await page.reload()
+    await review()
+    await expect(script).toBeDisabled()
+    await expect(page.locator('body')).not.toContainText('private command')
+    await app.fill('3211')
+    await click('Apply changes')
+    await expect(
+      page.getByText('yarn dev-i18n-studio dev -- next dev --hostname localhost --port 3211', {
+        exact: true,
+      }),
+    ).toBeVisible()
+    expect(JSON.parse(readFileSync(pkg, 'utf8')).scripts['dev:i18n']).toBe('private command')
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('reports the occupied preview port before spawning Next.js', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-port-check-'))
+  try {
+    for (const [appPort, studioPort, expected] of [
+      [3011, 4502, 'Next.js port 3011'],
+      [3102, 4411, 'Studio port 4411'],
+    ] as const) {
+      const config = {
+        appOrigin: 'http://localhost:' + appPort,
+        studioPort,
+        messages: 'messages',
+        languages: { en: 'English' },
+        views: [{ name: 'Home', path: '/' }],
+        groups: {},
+      }
+      mkdirSync(join(cwd, 'messages'), { recursive: true })
+      writeFileSync(join(cwd, 'i18n-studio.config.ts'), 'export default ' + JSON.stringify(config))
+      const child = spawn(
+        process.execPath,
+        [
+          resolve('packages/cli/bin/dev-i18n-studio.mjs'),
+          'dev',
+          '--',
+          'next',
+          'dev',
+          '--hostname',
+          'localhost',
+          '--port',
+          String(appPort),
+        ],
+        { cwd, env: { ...process.env, PATH: cwd }, timeout: 5000 },
+      )
+      let error = ''
+      child.stderr.on('data', (data) => {
+        error += data
+      })
+      const [code] = await once(child, 'exit')
+      expect(code).toBe(1)
+      expect(error).toContain(expected + ' is in use')
+    }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

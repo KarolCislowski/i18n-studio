@@ -1,3 +1,4 @@
+import { validLaunch } from '../../src/features/setup-wizard/launch'
 import { validRoutePath } from '../../src/features/setup-wizard/routeRules'
 import { namespaceError } from '../../src/features/setup-wizard/catalogPlan'
 
@@ -28,6 +29,7 @@ export function validatedPolicy(input: unknown) {
           'features',
           'livePreview',
           'viewPaths',
+          'launch',
         ].includes(key),
     ) ||
     ('livePreview' in input && input.livePreview !== true) ||
@@ -39,6 +41,9 @@ export function validatedPolicy(input: unknown) {
     !Array.isArray(input.locales)
   )
     throw Error('Invalid policy')
+  const launch = 'launch' in input ? input.launch : undefined
+  if (launch !== undefined && (!('livePreview' in input) || !validLaunch(launch)))
+    throw Error('Invalid preview launch settings')
   const viewPaths = 'viewPaths' in input ? input.viewPaths : undefined
   if (
     viewPaths !== undefined &&
@@ -78,6 +83,7 @@ export function validatedPolicy(input: unknown) {
     ...(profileLookup !== undefined ? { profileLookup } : {}),
     ...(profileWriter !== undefined ? { profileWriter } : {}),
     ...('livePreview' in input ? { livePreview: true as const } : {}),
+    ...(launch ? { launch } : {}),
     ...(viewPaths ? { viewPaths: viewPaths as string[] } : {}),
     ...featureSettings('features' in input ? input.features : undefined),
     strategy: input.strategy,

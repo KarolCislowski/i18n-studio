@@ -1,3 +1,4 @@
+import type { Launch } from '../../src/features/setup-wizard/launch'
 import {
   liveConfig,
   previewElement,
@@ -12,6 +13,7 @@ import type { PrefixPolicy } from '../../src/features/setup-wizard/resolveLangua
 export type PrefixSetup = {
   strategy: 'url'
   livePreview?: true
+  launch?: Launch
   viewPaths?: string[]
   locales: string[]
   defaultLocale: string

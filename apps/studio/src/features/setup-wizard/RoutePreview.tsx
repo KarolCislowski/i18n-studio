@@ -53,7 +53,7 @@ export default function RoutePreview({
       )}
       {inventory?.app && (
         <UrlMigration
-          key={revision + JSON.stringify(policy.viewPaths)}
+          key={revision + JSON.stringify([policy.viewPaths, policy.launch])}
           policy={policy}
           token={token}
           revision={revision}

@@ -74,6 +74,10 @@ Direct replacement requests a signed plan and applies it in one interaction. Opt
 
 ### Preview connection
 
+The optional launch settings carry the app port, Studio port and script choice through review, migration and maintenance. Older integrations use ports 3000 and 4400. The wizard probes availability by briefly binding local listeners on request. The CLI checks the app port again for the generated Next.js command and binds Studio before spawning the child.
+
+The server retains the original package manifest for script insertion. The browser receives the availability flag and a fixed command derived from the validated app port. The server verifies that the proposed JSON changes only the new script and checks the original bytes before writing. The integration recovery journal includes both versions of the manifest. Undo only accepts an exact reversal of the generated insertion. The separate dependency installation journal remains independent.
+
 The wizard shares one App Router inventory between the migration review and Studio view selection. It resolves parameter examples into logical paths before applying each page’s language rule and base path. The server validates the selected paths against the current inventory before writing. Generated policies retain the logical paths in `viewPaths` so maintenance can rebuild localized URLs without scanning the migrated directory tree. Older policies without this field retain their original Home view.
 
 Generated integrations enable inspection only in development when the CLI supplies the Studio origin. A prefixed layout validates the route locale before applying the preview override. Its request module resolves the same override for Server Components. Mixed integrations resolve the current visit first and use its language as the preview fallback. The route proxy, switcher and persistence logic continue to use the original visit. Changing the preview invalidates the wizard file review. Recovery checks the generated layout and configuration against the appropriate templates.
