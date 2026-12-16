@@ -291,13 +291,15 @@ For a Next.js 16 App Router app with TypeScript, choose **Browser preference** o
 
 ### Set up live preview
 
-In a fresh Next.js 16 TypeScript App Router app, declare `dev-i18n-studio` locally and choose **Browser preference** or **User profile**. With a supported simple root layout, an empty or absent Next.js configuration and no existing Studio configuration, select **Set up live preview** on the review screen. Leave it unchecked for the standard translation setup. URL migrations, route rules and custom integrations still use the manual instructions below.
+In a fresh Next.js 16 TypeScript App Router app, declare `dev-i18n-studio` locally and choose **Browser preference**, **User profile** or **URL prefix**. Supported page and section rules can also use live preview. With a supported simple root layout, an empty or absent Next.js configuration and no existing Studio configuration, select **Set up live preview** on the review screen. Leave it unchecked for the standard translation setup. Domain routing, translated path segments and custom integrations still require manual setup.
 
 Review the generated `i18n-studio.config.ts`, Turbopack rules, request module, layout and `StudioPreview.tsx` before applying. Studio reads the shared and feature catalogs and uses the selected language codes as labels. Only the development preview loads all languages for inspection. The preview override leaves the saved profile preference unchanged.
 
-1. Choose **Apply changes**. Copy the launch command shown for your package manager and run it from the app directory in a second terminal. With Yarn, run `yarn dev-i18n-studio dev -- next dev --hostname localhost --port 3000`.
-2. Once both servers are ready, choose **Open live preview** at http://localhost:4400. Select **Home** to inspect `/`. **Open in Studio** still opens the catalog editor without a running app.
+1. Choose **Apply changes** for a simple setup. For prefix migrations or route rules, review the generated files and confirm the migration first. Copy the launch command shown for your package manager and run it from the app directory in a second terminal. With Yarn, run `yarn dev-i18n-studio dev -- next dev --hostname localhost --port 3000`.
+2. Once both servers are ready, choose **Open live preview** at http://localhost:4400. Select **Home** to inspect the root page. Studio respects the base path and the language rule for that page. For example, with `/store` and English as the default, Home opens `/store/en` with mandatory prefixes or `/store` with optional default prefixes. **Open in Studio** still opens the catalog editor without a running app.
 3. Choose **Keep changes** before saving translations or customizing files. Add other views with concrete example URLs in `i18n-studio.config.ts`. Restart the development command after editing the config. If you change ports, keep the app origin and Next.js command in sync.
+
+Changing the Studio preview language keeps the current URL and the saved language. Return to the app language to see the result of the route rules. Changing the default language in setup also updates Home if its generated URL changes.
 
 The wizard leaves package scripts unchanged. Adding a language through setup maintenance also updates an unchanged generated Studio configuration. If you customize the configuration, manage new languages manually. Keep Studio installed during builds because the Next.js config imports its rules.
 

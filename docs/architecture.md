@@ -74,6 +74,8 @@ Direct replacement requests a signed plan and applies it in one interaction. Opt
 
 ### Preview connection
 
+Generated integrations enable inspection only in development when the CLI supplies the Studio origin. A prefixed layout validates the route locale before applying the preview override. Its request module resolves the same override for Server Components. Mixed integrations resolve the current visit first and use its language as the preview fallback. The route proxy, switcher and persistence logic continue to use the original visit. Changing the preview invalidates the wizard file review. Recovery checks the generated layout and configuration against the appropriate templates.
+
 Studio embeds the application in an iframe by default. The bridge reports marked keys on mount, DOM updates and resize. Choosing a key in Studio scrolls its first visible match into view and activates inspection. Both directions check the expected origin and window reference.
 
 Studio checks the sending origin, the window reference and the message shape. The inspector groups keys using the core resolver. The example uses one JSON file per locale and derives the filename from the active locale. Only the Studio development server accesses the catalog files for editing.

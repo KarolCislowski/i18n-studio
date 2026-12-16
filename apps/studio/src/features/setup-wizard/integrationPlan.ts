@@ -82,6 +82,14 @@ export function nextConfigSource(base: string, livePreview = false) {
   )
 }
 
+export function previewFiles(base: string, policy: SetupPolicy): FileProposal[] {
+  if (!policy.livePreview) return []
+  return [
+    { path: 'i18n-studio.config.ts', action: 'Create', content: studioConfig(base, policy) },
+    { path: base + '/StudioPreview.tsx', action: 'Create', content: previewClient },
+  ]
+}
+
 function proposals(
   project: ProjectReport,
   policy: SetupPolicy,
@@ -128,18 +136,14 @@ function proposals(
       content: profileWriterAdapter(writer, policy.locales),
     })
   files.push(...catalogFiles(base, policy))
-  if (policy.livePreview)
-    files.push(
-      { path: 'i18n-studio.config.ts', action: 'Create', content: studioConfig(base, policy) },
-      { path: base + '/StudioPreview.tsx', action: 'Create', content: previewClient },
-    )
+  files.push(...previewFiles(base, policy))
   if (layout && layoutSource) {
     const content = layoutSource
       .replace(/export default (?:async )?function/, 'export default async function')
       .replace(
         'return',
         'const locale = await getLocale()\n  ' +
-          (policy.livePreview ? previewLayout : '') +
+          (policy.livePreview ? previewLayout() : '') +
           'return',
       )
       .replace(/<html[^>]*>/, '<html lang={locale}>')

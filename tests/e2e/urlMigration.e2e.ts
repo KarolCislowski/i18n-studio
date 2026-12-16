@@ -1,15 +1,29 @@
 import { test, expect, type Page } from '@playwright/test'
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 const next = resolve('apps/playground-next/node_modules/next/dist/bin/next')
 
-function createShop(cwd: string) {
+function createShop(cwd: string, live = false) {
   mkdirSync(join(cwd, 'node_modules'))
+  if (live) {
+    for (const entry of ['package.json', 'dist'])
+      cpSync(resolve('packages/cli', entry), join(cwd, 'node_modules/dev-i18n-studio', entry), {
+        recursive: true,
+      })
+  }
   for (const name of ['next', 'next-intl', 'react', 'react-dom', 'typescript', '@types']) {
     const root = ['typescript', '@types'].includes(name) ? '.' : 'apps/playground-next'
     symlinkSync(resolve(root, 'node_modules', name), join(cwd, 'node_modules', name), 'junction')
@@ -18,6 +32,7 @@ function createShop(cwd: string) {
     join(cwd, 'package.json'),
     JSON.stringify({
       name: 'shop',
+      ...(live ? { devDependencies: { 'dev-i18n-studio': '^0.1.0-beta.1' } } : {}),
       dependencies: { next: '^16', 'next-intl': '^4', react: '^19', 'react-dom': '^19' },
     }),
   )
@@ -52,7 +67,7 @@ function createShop(cwd: string) {
     )
 }
 
-async function migrate(cwd: string, page: Page, prefix: string) {
+async function migrate(cwd: string, page: Page, prefix: string, live: boolean) {
   const child = spawn(
     process.execPath,
     [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
@@ -68,12 +83,19 @@ async function migrate(cwd: string, page: Page, prefix: string) {
     await page.getByLabel('Prefix policy').selectOption(prefix)
     await page.getByLabel('Base path').fill('/store')
     await page.getByLabel('Site domain').fill('shop.example')
-    for (const name of ['Review plan', 'Review file migration'])
-      await page.getByRole('button', { name, exact: true }).click()
+    await page.getByRole('button', { name: 'Review plan', exact: true }).click()
+    if (live) {
+      await page.getByRole('button', { name: 'Review file migration', exact: true }).click()
+      await page.getByLabel('I reviewed the file moves').check()
+      await page.getByLabel('Set up live preview').check()
+      await expect(page.getByRole('button', { name: 'Apply URL migration' })).toHaveCount(0)
+    }
+    await page.getByRole('button', { name: 'Review file migration', exact: true }).click()
     await page.getByLabel('I reviewed the file moves').check()
     for (const name of ['Apply URL migration', 'Keep changes', 'Forget undo history'])
       await page.getByRole('button', { name, exact: true }).click()
     await expect(page.getByText('Already configured')).toBeVisible()
+    if (live) await expect(page.getByRole('link', { name: 'Open live preview' })).toBeVisible()
   } finally {
     child.kill()
     await exit
@@ -121,6 +143,50 @@ export default async function Page({params}:Props){
   }
 }
 
+async function verifyPreview(cwd: string, page: Page, prefix: string, env: NodeJS.ProcessEnv) {
+  const server = spawn(process.execPath, [next, 'dev', '--webpack', '-H', '127.0.0.1', '-p', '0'], {
+    cwd,
+    env: { ...env, I18N_STUDIO_ORIGIN: 'http://localhost:4400' },
+  })
+  const exit = once(server, 'exit')
+  try {
+    let output = ''
+    server.stdout.on('data', (chunk) => {
+      output += String(chunk)
+    })
+    await expect.poll(() => output).toMatch(/http:\/\/127\.0\.0\.1:\d+/)
+    const origin = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+    if (!origin) throw Error('Missing development origin ' + output)
+    const mixed = prefix === 'mixed'
+    if (mixed)
+      await page
+        .context()
+        .addCookies(
+          ['session', 'profile', 'NEXT_LOCALE'].map((name) => ({ name, value: 'en', url: origin })),
+        )
+    const url = origin + (mixed ? '/app' : prefix === 'always' ? '/store/en' : '/store')
+    const setMode = async (value: string) =>
+      page.context().addCookies([{ name: 'i18n-studio-locale', value, url: origin }])
+    await setMode('pl')
+    await page.goto(url)
+    await expect(page).toHaveURL(url)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
+    await expect(page.locator('h1')).toHaveText(mixed ? 'Koszyk' : 'Sklep')
+    await setMode('profile')
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('h1')).toHaveText(mixed ? 'Cart' : 'Shop')
+    if (mixed) {
+      const cookies = await page.context().cookies(origin)
+      for (const name of ['profile', 'NEXT_LOCALE'])
+        expect(cookies.find((c) => c.name === name)?.value).toBe('en')
+    }
+  } finally {
+    server.kill()
+    await exit
+  }
+}
+
 async function submitProductAction(page: Page, locale: string) {
   await page.getByRole('button', { name: 'Remember' }).click()
   await expect
@@ -165,14 +231,15 @@ for (const ipv4 of [false, true])
         test.setTimeout(120000)
         const cwd = mkdtempSync(join(tmpdir(), 'studio-routing-'))
         try {
-          createShop(cwd)
-          await migrate(cwd, page, prefix)
+          createShop(cwd, ipv4)
+          await migrate(cwd, page, prefix, ipv4)
           connectPages(cwd)
           const env = {
             ...process.env,
             NEXT_TELEMETRY_DISABLED: '1',
             I18N_LOCAL_IPV4: ipv4 ? '1' : '0',
           }
+          if (ipv4) await verifyPreview(cwd, page, prefix, env)
           await promisify(execFile)(process.execPath, [next, 'build', '--webpack'], {
             cwd,
             env,
@@ -258,7 +325,7 @@ test('applies mixed rules and persists only explicit choices in production', asy
   page.setDefaultTimeout(6000)
   const cwd = mkdtempSync(join(tmpdir(), 'studio-mixed-'))
   try {
-    createShop(cwd)
+    createShop(cwd, true)
     for (const dir of ['app', 'admin']) {
       mkdirSync(join(cwd, 'src/app', dir))
       writeFileSync(
@@ -279,7 +346,7 @@ test('applies mixed rules and persists only explicit choices in production', asy
       await page.setViewportSize({ width: 375, height: 812 })
       await button('Scan project text').click()
       await expect(page.getByText('src/app/app/page.tsx:1')).toBeVisible()
-      await expect(page.getByText('4 occurrences').first()).toBeVisible()
+      await expect(page.getByText('4 occurrences').filter({ visible: true })).toHaveCount(4)
       await expect(button('Review replacement')).toHaveCount(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
@@ -303,6 +370,7 @@ test('applies mixed rules and persists only explicit choices in production', asy
       await page.getByLabel('Strategy 4').selectOption('fixed')
       await page.getByLabel('Fixed language 4').selectOption('sv')
       await button('Review plan').click()
+      await page.getByLabel('Set up live preview').check()
       await expect(button('Review route integration')).toBeVisible()
       await button('Review route integration').click()
       await expect(button('Apply route rules')).toBeDisabled()
@@ -350,7 +418,7 @@ export default async function Page(){const t=await getTranslations('cart');retur
       await button('Scan project text').click()
       await page.getByLabel('Filter by text, file or category').fill('Shop')
       await button('Shop').first().click()
-      await expect(page.getByText(/No unique next-intl translator/)).toBeVisible()
+      await expect(page.getByText(/The review will include a new translator/)).toBeVisible()
       await page.getByLabel('Filter by text, file or category').fill('')
       await button('Cart').click()
       await button('Reuse cart.title').click()
@@ -401,6 +469,9 @@ export async function writeProfile(locale:string){
 `,
     )
     const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }
+    page.setDefaultTimeout(30000)
+    await verifyPreview(cwd, page, 'mixed', env)
+    page.setDefaultTimeout(6000)
     await promisify(execFile)(process.execPath, [next, 'build', '--webpack'], {
       cwd,
       env,

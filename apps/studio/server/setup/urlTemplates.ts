@@ -1,9 +1,17 @@
+import {
+  liveConfig,
+  previewElement,
+  previewLayout,
+  previewLoader,
+  routePreviewOverride,
+} from '../../src/features/setup-wizard/livePreview'
 import { catalogLoaders } from '../../src/features/setup-wizard/catalogPlan'
 import { pluginSource } from '../../src/features/setup-wizard/integrationPlan'
 import type { PrefixPolicy } from '../../src/features/setup-wizard/resolveLanguage'
 
 export type PrefixSetup = {
   strategy: 'url'
+  livePreview?: true
   locales: string[]
   defaultLocale: string
   prefix: Exclude<PrefixPolicy, 'domain'>
@@ -14,19 +22,26 @@ export type PrefixSetup = {
 
 export function urlConfig(
   directory: string,
-  policy: Pick<PrefixSetup, 'basePath'>,
+  policy: Pick<PrefixSetup, 'basePath' | 'livePreview'>,
   legacy = false,
 ) {
-  const options = legacy
-    ? JSON.stringify({ basePath: policy.basePath })
-    : `{
-  ${policy.basePath ? 'basePath: ' + JSON.stringify(policy.basePath) + ',\n  ' : ''}skipProxyUrlNormalize: process.env.I18N_LOCAL_IPV4 === '1',
+  const options =
+    legacy && !policy.livePreview
+      ? JSON.stringify({ basePath: policy.basePath })
+      : `{
+  ${policy.livePreview ? 'turbopack: { rules: studioRules() },\n  ' : ''}${policy.basePath ? 'basePath: ' + JSON.stringify(policy.basePath) + ',\n  ' : ''}skipProxyUrlNormalize: process.env.I18N_LOCAL_IPV4 === '1',
 }`
-  return pluginSource(directory) + '\n\nexport default withNextIntl(' + options + ')\n'
+  return (
+    (policy.livePreview ? liveConfig : '') +
+    pluginSource(directory) +
+    '\n\nexport default withNextIntl(' +
+    options +
+    ')\n'
+  )
 }
 
 export function urlRequest(policy: PrefixSetup) {
-  return `import { getRequestConfig } from 'next-intl/server'
+  return `${policy.livePreview ? "import { cache } from 'react'\n" : ''}import { getRequestConfig } from 'next-intl/server'
 
 const policy = ${JSON.stringify(policy, null, 2)} as const
 
@@ -34,10 +49,10 @@ const catalogs = {
 ${catalogLoaders(policy)}
 }
 
-export default getRequestConfig(async ({requestLocale}) => {
+${policy.livePreview ? previewLoader(true) + '\n' : ''}export default getRequestConfig(async ({requestLocale}) => {
   const requested = await requestLocale
   const locale = requested && Object.hasOwn(catalogs, requested) ? requested : policy.defaultLocale
-  const load = catalogs[locale as keyof typeof catalogs]
+${policy.livePreview ? routePreviewOverride(true) : ''}  const load = catalogs[locale as keyof typeof catalogs]
   return {locale, messages: (await load()).default}
 })
 `
@@ -61,7 +76,9 @@ export const routing = defineRouting(${JSON.stringify(
 `
 }
 
-export const localeLayout = `import { hasLocale, NextIntlClientProvider } from 'next-intl'
+export function localeLayout(live = false) {
+  const language = live ? 'effective' : 'locale'
+  return `import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { routing } from '../../shared/i18n/routing'
@@ -76,10 +93,11 @@ export default async function RootLayout({children, params}: {
 }) {
   const {locale} = await params
   if (!hasLocale(routing.locales, locale)) notFound()
-  setRequestLocale(locale)
-  return <html lang={locale}><body><NextIntlClientProvider>{children}</NextIntlClientProvider></body></html>
+  ${live ? previewLayout(true) + 'const effective = inspection?.locale ?? locale\n  ' : ''}setRequestLocale(${language})
+  return <html lang={${language}}><body><NextIntlClientProvider>{children}</NextIntlClientProvider>${live ? previewElement : ''}</body></html>
 }
 `
+}
 
 export function navigationSource(policy: PrefixSetup) {
   const navigation = `import { createNavigation } from 'next-intl/navigation'

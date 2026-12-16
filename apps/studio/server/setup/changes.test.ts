@@ -1232,3 +1232,85 @@ it('matches formatted JSX across screens without collapsing meaningful spaces or
   session.applyCopy({ token: plan.token })
   expect(readFileSync(file, 'utf8')).toBe(source.replaceAll('Read more', "{t('read')}"))
 })
+
+it.each(['always', 'as-needed'])(
+  'keeps live %s URL previews recoverable across default language changes',
+  (prefix) => {
+    const root = liveFixture()
+    writeFileSync(join(root, 'app/page.tsx'), pageSource)
+    const session = setupChanges(root)
+    const input = {
+      ...routing,
+      defaultLocale: 'en',
+      prefix,
+      livePreview: true,
+      basePath: '/store',
+      features: ['cart'],
+    }
+    const review = session.migration(input)
+    expect(review.id).toEqual(expect.any(String))
+    const config = () => readFileSync(join(root, 'i18n-studio.config.ts'), 'utf8')
+    const home = (code: string) => (prefix === 'always' ? '/store/' + code : '/store')
+    expect(review.files.find((file) => file.path === 'i18n-studio.config.ts')?.content).toContain(
+      '"path": "' + home('en') + '"',
+    )
+    session.apply({ migration: review.id })
+    expect(config()).toContain('features/cart/i18n')
+    expect(setupChanges(root).configured?.livePreview).toBe(true)
+    setupChanges(root).undo()
+    expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+    expect(readdirSync(root)).not.toContain('i18n-studio.config.ts')
+    const fresh = setupChanges(root)
+    fresh.apply({ migration: fresh.migration(input).id })
+    fresh.keep()
+    const current = setupChanges(root)
+    current.apply({ maintenance: current.maintenance({ add: [], defaultLocale: 'pl' }).id })
+    expect(config()).toContain('"path": "' + home('pl') + '"')
+    expect(setupChanges(root).configured?.livePreview).toBe(true)
+    setupChanges(root).undo()
+    expect(config()).toContain('"path": "' + home('en') + '"')
+  },
+)
+
+it('rejects unsupported URL preview requests before moving pages', () => {
+  const input = { ...routing, livePreview: true }
+  expect(setupChanges(routeFixture()).migration(input).id).toBeUndefined()
+  const root = liveFixture()
+  writeFileSync(join(root, 'app/page.tsx'), pageSource)
+  expect(setupChanges(root).migration({ ...input, livePreview: 'true' }).id).toBeUndefined()
+  writeFileSync(join(root, 'i18n-studio.config.ts'), 'custom')
+  expect(setupChanges(root).migration(input).id).toBeUndefined()
+})
+
+it.each([
+  { strategy: 'browser', root: 'url', path: '/pl' },
+  { strategy: 'url', prefix: 'always', root: 'browser', path: '/' },
+])(
+  'respects the home rule over the $strategy default in live mixed previews',
+  ({ root: strategy, path, ...base }) => {
+    const root = liveFixture()
+    writeFileSync(join(root, 'app/page.tsx'), pageSource)
+    const session = setupChanges(root)
+    const review = session.migration({
+      ...mixed,
+      ...base,
+      livePreview: true,
+      routeRules: [{ path: '/', scope: 'exact', strategy }],
+    })
+    expect(review.id).toBeTruthy()
+    session.apply({ migration: review.id })
+    expect(readFileSync(join(root, 'i18n-studio.config.ts'), 'utf8')).toContain(
+      '"path": "' + path + '"',
+    )
+    expect(setupChanges(root).configured?.livePreview).toBe(true)
+    session.keep()
+    const current = setupChanges(root)
+    current.apply({ maintenance: current.maintenance({ add: [], defaultLocale: 'en' }).id })
+    expect(setupChanges(root).configured?.livePreview).toBe(true)
+    setupChanges(root).undo()
+    expect(readFileSync(join(root, 'i18n-studio.config.ts'), 'utf8')).toContain(
+      '"path": "' + path + '"',
+    )
+    expect(setupChanges(root).configured?.livePreview).toBe(true)
+  },
+)

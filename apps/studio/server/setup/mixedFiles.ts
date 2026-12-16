@@ -1,3 +1,4 @@
+import { previewLoader, routePreviewOverride } from '../../src/features/setup-wizard/livePreview'
 import { catalogLoaders } from '../../src/features/setup-wizard/catalogPlan'
 import type { FileProposal } from '../../src/features/setup-wizard/integrationPlan'
 import languageSwitch from '../../src/features/setup-wizard/languageSwitch.ts?raw'
@@ -11,16 +12,22 @@ import { urlConfig } from './urlTemplates'
 import type { MigrationReview } from './urlMigration'
 
 export function mixedRequest(policy: MixedPolicy) {
+  const preview = `async function preference() {
+  return (await currentVisit()).locale
+}
+
+${previewLoader()}
+`
   return `import { currentVisit } from './routeVisit'
 import { getRequestConfig } from 'next-intl/server'
-${policy.features ? "import { policy } from './routePolicy'\n" : ''}
+${policy.livePreview ? "import { cache } from 'react'\n" : ''}${policy.features || policy.livePreview ? "import { policy } from './routePolicy'\n" : ''}
 const catalogs = {
 ${catalogLoaders(policy)}
 }
 
-export default getRequestConfig(async () => {
+${policy.livePreview ? preview : ''}export default getRequestConfig(async () => {
   const { locale } = await currentVisit()
-  const load = catalogs[locale as keyof typeof catalogs]
+${policy.livePreview ? routePreviewOverride() : ''}  const load = catalogs[locale as keyof typeof catalogs]
   return { locale, messages: (await load()).default }
 })
 `
@@ -30,7 +37,7 @@ export function policySource(policy: MixedPolicy) {
   return `import type { LanguagePolicy } from './resolveLanguage'
 import type { RouteRule } from './routeRules'
 
-export const policy: LanguagePolicy & {routeRules: RouteRule[];${policy.features ? ' features: string[];' : ''} basePath?: string; siteDomain?: string; profileLookup?: string; profileWriter?: string} = ${JSON.stringify(policy, null, 2)}
+export const policy: LanguagePolicy & {routeRules: RouteRule[];${policy.livePreview ? ' livePreview: true;' : ''}${policy.features ? ' features: string[];' : ''} basePath?: string; siteDomain?: string; profileLookup?: string; profileWriter?: string} = ${JSON.stringify(policy, null, 2)}
 `
 }
 

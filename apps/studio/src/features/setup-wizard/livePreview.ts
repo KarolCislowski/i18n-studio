@@ -1,3 +1,5 @@
+import { matchRoute, type RouteRule } from './routeRules'
+import { mount, publicPath, type UrlPolicy } from './urlPath'
 import { featureDirectories, type CatalogPlan } from './catalogPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 
@@ -10,7 +12,15 @@ export function supportsLivePreview(project: ProjectReport) {
   )
 }
 
-export function studioConfig(directory: string, policy: CatalogPlan) {
+export function studioConfig(
+  directory: string,
+  policy: CatalogPlan & UrlPolicy & { routeRules?: RouteRule[] },
+) {
+  const rule = policy.routeRules && matchRoute(policy.routeRules, '/')
+  const localized = rule ? rule.strategy === 'url' : !!policy.prefix
+  const path = localized
+    ? publicPath('/', policy.defaultLocale, policy)
+    : mount('/', policy.basePath)
   const { locales, features } = policy
   return (
     'export default ' +
@@ -20,7 +30,7 @@ export function studioConfig(directory: string, policy: CatalogPlan) {
         messages: directory,
         ...(features ? { featureCatalogs: featureDirectories(directory, features) } : {}),
         languages: Object.fromEntries(locales.map((code) => [code, code])),
-        views: [{ name: 'Home', path: '/' }],
+        views: [{ name: 'Home', path }],
         groups: {},
       },
       null,
@@ -38,26 +48,33 @@ import 'dev-i18n-studio/inspection.css'
 export { Inspection } from 'dev-i18n-studio/client'
 `
 
-export const previewLayout = `const inspection = process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN
-    ? await (await import('../shared/i18n/request')).preview()
+export function previewLayout(localized = false) {
+  const directory = localized ? '../../shared/i18n' : '../shared/i18n'
+  return `const inspection = process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN
+    ? await (await import('${directory}/request')).preview(${localized ? 'locale' : ''})
     : null
   const Inspection = process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN
-    ? (await import('../shared/i18n/StudioPreview')).Inspection
+    ? (await import('${directory}/StudioPreview')).Inspection
     : null
   `
+}
 export const previewElement =
   '{Inspection && inspection?.origin ? <Inspection {...inspection} origin={inspection.origin} /> : null}'
 
-export const previewRequest = `export const preview = cache(async () => {
-  const profileLocale = await preference()
-  const { getStudioLanguage } = await import('dev-i18n-studio/next')
+export function previewLoader(localized = false) {
+  const parameter = localized ? 'profileLocale: string' : ''
+  return `export const preview = cache(async (${parameter}) => {
+${localized ? '' : '  const profileLocale = await preference()\n'}  const { getStudioLanguage } = await import('dev-i18n-studio/next')
   const state = await getStudioLanguage(profileLocale, policy.locales)
   const entries = await Promise.all(Object.entries(catalogs).map(async ([code, load]) =>
     [code, (await load()).default] as const
   ))
   return { ...state, profileLocale, catalogs: Object.fromEntries(entries) }
 })
+`
+}
 
+export const previewRequest = `${previewLoader()}
 export default getRequestConfig(async () => {
   if (process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN) {
     const {locale, catalogs} = await preview()
@@ -65,3 +82,13 @@ export default getRequestConfig(async () => {
   }
   const locale = await preference()
 `
+
+export function routePreviewOverride(localized = false) {
+  return `  if (process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN) {
+    const state = await preview(${localized ? 'locale' : ''})
+    const messages = state.catalogs[state.locale]
+    if (!messages) throw Error('Missing Studio preview catalog for ' + state.locale)
+    return {locale: state.locale, messages}
+  }
+`
+}

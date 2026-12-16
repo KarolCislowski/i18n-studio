@@ -101,7 +101,7 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
         content: original.includes('\r\n') ? content.replaceAll('\n', '\r\n') : content,
       })
   }
-  if (add.length && 'livePreview' in policy && policy.livePreview) {
+  if (policy.livePreview && studioConfig(directory, policy) !== studioConfig(directory, next)) {
     const path = 'i18n-studio.config.ts'
     const original = studioConfig(directory, policy)
     if (readFileSync(projectFile(root, path), 'utf8') !== original)
@@ -125,16 +125,28 @@ export function validTemplateUpdate(change: Change, changes: Change[]) {
   )
     return false
   if (change.path === 'i18n-studio.config.ts') {
-    const request = changes.find((row) => /^(?:src\/)?shared\/i18n\/request\.ts$/.test(row?.path))
+    const request = changes.find((row) =>
+      /^(?:src\/)?shared\/i18n\/(request|routePolicy)\.ts$/.test(row?.path),
+    )
     if (!request) return false
     try {
       return (['from', 'to'] as const).every((side) => {
-        const data = /const policy = (\{[\s\S]*?\n\}) as const/.exec(request[side] ?? '')?.[1]
+        const text = request[side] ?? ''
+        const mixed = request.path.endsWith('/routePolicy.ts')
+        const data = mixed
+          ? text.slice(text.indexOf(' = ') + 3)
+          : /const policy = (\{[\s\S]*?\n\}) as const/.exec(text)?.[1]
         if (!data) return false
-        const policy = validatedPolicy(JSON.parse(data))
+        const raw = JSON.parse(data)
+        const policy = mixed
+          ? mixedPolicy(raw)
+          : raw.prefix
+            ? prefixPolicy(raw)
+            : validatedPolicy(raw)
         return (
           policy.livePreview &&
-          change[side] === studioConfig(request.path.slice(0, -'/request.ts'.length), policy)
+          change[side] ===
+            studioConfig(request.path.slice(0, request.path.lastIndexOf('/')), policy)
         )
       })
     } catch {

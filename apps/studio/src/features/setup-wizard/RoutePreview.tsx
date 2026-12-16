@@ -2,7 +2,7 @@ import UrlMigration from './UrlMigration'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, FileDown, RefreshCw } from 'lucide-react'
 import type { RouteInventory } from '../../../server/setup/routes'
-import type { LanguagePolicy } from './resolveLanguage'
+import type { SetupPolicy } from './integrationPlan'
 import { languageName } from './languages'
 import type { UrlOptions } from './urlPath'
 import { routePlan } from './routePlan'
@@ -21,7 +21,7 @@ export default function RoutePreview({
   busy,
   onMigration,
 }: {
-  policy: LanguagePolicy & UrlOptions
+  policy: SetupPolicy & UrlOptions
   token: string
   revision: string
   busy: boolean
@@ -79,7 +79,7 @@ export default function RoutePreview({
       )}
       {inventory?.app && (
         <UrlMigration
-          key={revision}
+          key={revision + String(policy.livePreview)}
           policy={policy}
           token={token}
           revision={revision}
@@ -96,7 +96,7 @@ function RouteList({
   policy,
 }: {
   inventory: RouteInventory
-  policy: LanguagePolicy & UrlOptions
+  policy: SetupPolicy & UrlOptions
 }) {
   const { defaultLocale, locales } = policy
   const routes = useMemo(() => routePlan(inventory, policy), [inventory, policy])

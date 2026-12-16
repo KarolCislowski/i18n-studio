@@ -250,7 +250,7 @@ Choose **Empty cart** in the sidebar to preview `/checkout?cart=empty`. With the
 
 ## Development
 
-See [Contributing](CONTRIBUTING.md) for the development workflow, [Architecture](docs/architecture.md) for the runtime design and [Roadmap](docs/roadmap.md) for the first milestones.
+See [Contributing](CONTRIBUTING.md) for the development workflow, [Architecture](docs/architecture.md) for the runtime design and [Roadmap](docs/roadmap.md) for the first milestones. See the [1.0 delivery order](docs/release-1.0.md) for planned work.
 
 ## License
 

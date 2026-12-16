@@ -4,13 +4,17 @@ import {
   previewElement,
 } from '../../src/features/setup-wizard/livePreview'
 import { join } from 'node:path'
-import { featureDirectories, type CatalogPlan } from '../../src/features/setup-wizard/catalogPlan'
+import { featureDirectories } from '../../src/features/setup-wizard/catalogPlan'
 import { usesProfile } from '../../src/features/setup-wizard/routeRules'
 import { mixedRequest, policySource } from './mixedFiles'
 import { urlConfig, urlRequest, localeLayout } from './urlTemplates'
 import { prefixPolicy, mixedPolicy } from './urlMigration'
 import { lstatSync, readFileSync } from 'node:fs'
-import { nextConfigSource, requestSource } from '../../src/features/setup-wizard/integrationPlan'
+import {
+  nextConfigSource,
+  requestSource,
+  type SetupPolicy,
+} from '../../src/features/setup-wizard/integrationPlan'
 import type { ProjectReport } from './analyze'
 import { projectFile } from './fileChanges'
 import { validatedPolicy } from './policy'
@@ -36,7 +40,7 @@ export function generatedInstallation(root: string, report: ProjectReport) {
     if (!stat.isFile() || stat.nlink !== 1) throw Error('Unexpected setup file')
     return { file, stat }
   }
-  function catalogs<P extends CatalogPlan>(policy: P) {
+  function catalogs<P extends SetupPolicy>(policy: P) {
     const { locales, features } = policy
     const featureCatalogs = featureDirectories(directory, features)
     for (const dir of [directory, ...Object.values(featureCatalogs)])
@@ -45,12 +49,16 @@ export function generatedInstallation(root: string, report: ProjectReport) {
       policy,
       missing,
       project: {
-        ...('livePreview' in policy && policy.livePreview
+        ...(policy.livePreview
           ? {
               livePreview:
                 source('i18n-studio.config.ts') === studioConfig(directory, policy) &&
                 source(directory + '/StudioPreview.tsx') === previewClient &&
-                source(app + '/layout.tsx').includes(previewElement),
+                source(
+                  app +
+                    (policy.strategy === 'url' && !('routeRules' in policy) ? '/[locale]' : '') +
+                    '/layout.tsx',
+                ).includes(previewElement),
             }
           : {}),
         directory,
@@ -105,7 +113,7 @@ export function generatedInstallation(root: string, report: ProjectReport) {
       ![urlConfig(directory, policy), urlConfig(directory, policy, true)].includes(
         source('next.config.ts'),
       ) ||
-      source(app + '/[locale]/layout.tsx') !== localeLayout
+      source(app + '/[locale]/layout.tsx') !== localeLayout(policy.livePreview)
     )
       return null
     regular(app === 'app' ? 'proxy.ts' : 'src/proxy.ts')

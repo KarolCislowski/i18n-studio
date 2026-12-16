@@ -67,6 +67,7 @@ export default function Review({
         <>
           {plan.routeRules ? (
             <UrlMigration
+              key={String(plan.livePreview)}
               policy={plan}
               token={token}
               revision={revision}

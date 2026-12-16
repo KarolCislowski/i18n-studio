@@ -1,0 +1,66 @@
+# Road to 1.0
+
+These are targets for the local Next.js App Router and next-intl workflow. Complete each stage in order. A target version does not authorize publication.
+
+Each stage is done when every item below it meets its stated outcome, regression tests cover success and failure, the [completion checklist](../CONTRIBUTING.md#completion-checklist) passes and the team records commands, results and remaining limitations. Include browser evidence for UI changes and an external consumer build for generated integrations.
+
+## 1. Installation wizard · 0.2.0-beta.0
+
+- [x] Offer reviewed live preview for both URL prefix policies. Respect the base path, override only the preview language, verify restart and undo, and preserve production prerendering.
+- [x] Support mixed route rules without changing profile, cookie or navigation behavior outside Studio.
+- [ ] Discover static pages as Views. Collect example parameters for dynamic routes and show the resolved URLs before writing.
+- [ ] Let users choose ports and an optional `dev:i18n` script. Protect existing scripts and handle occupied ports.
+- [ ] Preserve settings and providers in supported existing Next.js configurations and custom layouts. Explain manual steps for unsafe edits.
+- [ ] Launch Studio from the final screen and show actionable startup errors.
+- [ ] Review and undo integration upgrades after package updates without overwriting local edits.
+
+## 2. Project scale · 0.3.0-beta.0
+
+- [ ] Incrementally index changes, removals and configurable directory exclusions.
+- [ ] Page through all results, show progress and cancel cleanly.
+- [ ] Benchmark thousands of components and keys. Verify large batches avoid omissions and partial writes.
+
+## 3. Key lifecycle · 0.4.0-beta.0
+
+- [ ] Show file and component usages, missing and unused keys and uncertain dynamic references.
+- [ ] Rename and move across catalogs and usages. Guard deletion against unresolved or active references.
+
+## 4. Shared translations · 0.5.0-beta.0
+
+- [ ] Merge existing keys after reviewing per-language conflicts.
+- [ ] Split selected usages into a separate key while preserving every other usage.
+
+## 5. Safe refactoring · 0.6.0-beta.0
+
+- [ ] Review full diffs and history for source and catalog edits. Preserve local formatting and offer TypeScript checks.
+- [ ] Undo and redo a whole batch. Recover interrupted writes and protect subsequent user edits.
+
+## 6. Project health · 0.7.0-beta.0
+
+- [ ] Drill down from per-language coverage to hardcoded, repeated, missing, unused and excluded text.
+- [ ] Locate ICU errors and inconsistent variables directly from issue counts.
+
+## 7. CLI and CI · 0.8.0-beta.0
+
+- [ ] Verify `check`, `scan`, `doctor` and `report --format json` in a consumer project.
+- [ ] Capture a legacy baseline and fail CI only for new issues.
+
+## 8. Editing and rendering · 0.9.0-beta.0
+
+- [ ] Opt into request-scoped sample arguments without leaking between requests.
+- [ ] Extend typed editors and verify dates, currencies, time zones and plural boundaries.
+
+## 9. Release candidate · 1.0.0-rc.1
+
+- [ ] Freeze the public API. Run GitHub Actions for the supported Next.js, React, Node.js and next-intl matrix and npm, Yarn and pnpm installs.
+- [ ] Audit dependencies, security and accessibility. Complete documentation, changelog and upgrade instructions.
+- [ ] Verify a real migration from Yarn installation through wizard, live inspection, full scan, duplicate selection, incremental progress, CI baseline, upgrades and clean production output. Lovorda requires separate approval before access or changes.
+
+## 10. Stable · 1.0.0
+
+- [ ] Obtain publication approval, publish the verified archive and compare registry integrity.
+- [ ] Repeat external installation and app smoke checks against the published artifact.
+
+## Outside 1.0
+
+AI translation, DeepL and Google integrations, real-time collaboration, Figma, database storage, cloud hosting, Angular, Vue, React Native and replacing next-intl remain outside this release.

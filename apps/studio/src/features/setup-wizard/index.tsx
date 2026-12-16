@@ -93,7 +93,9 @@ export default function SetupWizard({
     .filter(Boolean)
   const catalogs = features.length ? { features } : {}
   const error = namespaceError(features) || ruleError(rules, locales)
-  const offerPreview = !rules.length && strategy !== 'url' && supportsLivePreview(report)
+  const offerPreview =
+    (strategy !== 'url' || (url.prefix !== 'domain' && !url.segments.length)) &&
+    supportsLivePreview(report)
   const preview = offerPreview && enabled ? { livePreview: true as const } : {}
   const plan = {
     ...preview,

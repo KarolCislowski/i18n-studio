@@ -47,6 +47,7 @@ export default function UrlMigration({
               }
             : {}),
           features: policy.features,
+          livePreview: policy.livePreview,
           strategy,
           locales,
           defaultLocale,

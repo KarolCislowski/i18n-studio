@@ -7,7 +7,11 @@ import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { routePlan } from '../../src/features/setup-wizard/routePlan'
-import { canApply, integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
+import {
+  canApply,
+  integrationPlan,
+  previewFiles,
+} from '../../src/features/setup-wizard/integrationPlan'
 import { urlPlan } from '../../src/features/setup-wizard/urlDraft'
 import { validatedPolicy, featureSettings } from './policy'
 import { scanRoutes } from './routes'
@@ -47,6 +51,7 @@ export function prefixPolicy(raw: unknown): PrefixSetup {
     locales: input.locales,
     defaultLocale: input.defaultLocale,
     strategy: 'browser',
+    ...('livePreview' in input ? { livePreview: input.livePreview } : {}),
   })
   const { options, error } = urlPlan(
     {
@@ -60,6 +65,7 @@ export function prefixPolicy(raw: unknown): PrefixSetup {
   )
   const policy = {
     strategy: 'url',
+    ...(input.livePreview === true ? { livePreview: true as const } : {}),
     ...featureSettings(input.features),
     locales,
     defaultLocale,
@@ -211,7 +217,8 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
     { path: directory + '/navigation.ts', content: navigationSource(policy) },
     { path: directory + '/request.ts', content: urlRequest(policy) },
     ...catalogFiles(directory, policy).map(({ path, content }) => ({ path, content })),
-    { path: localized + '/layout.tsx', content: localeLayout },
+    ...previewFiles(directory, policy),
+    { path: localized + '/layout.tsx', content: localeLayout(policy.livePreview) },
   ]
   const changes: Change[] = files.map((f) => ({ path: f.path, from: f.before, to: f.content }))
   const removals: Change[] = [

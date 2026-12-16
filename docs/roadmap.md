@@ -1,5 +1,7 @@
 # Roadmap
 
+Follow the [1.0 delivery order](release-1.0.md) for active milestones.
+
 The workspace includes a React view catalog, a Next.js checkout fixture and a core package. Inspection, language preview and creating and editing JSON messages work inside the Studio workspace or with an external preview tab.
 
 ## 1. Development baseline (complete)
@@ -85,6 +87,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Integrate per-route language policies into generated projects and verify production behavior.
 - [x] Generate and edit feature-local JSON catalogs with exclusive namespace ownership.
 - [x] Scan local project text on demand and review individual JSX replacements with exact translation reuse.
+- [x] Review roles and link selected repeated JSX literals to one key.
+- [x] Generate optional live preview for browser preferences, profiles, URL prefixes and mixed route rules.
 - [x] Connect existing ICU JSON catalogs and review repairs and language changes for generated App Router installations.
 
 ## npm distribution
@@ -94,6 +98,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Check the public registry name and include the MIT license and bundled dependency notices.
 - [x] Verify the beta archive with npm and Yarn and simulate publication under the beta tag.
 - [x] Publish `dev-i18n-studio@0.1.0-beta.0` and verify the registry installation with Yarn.
+- [x] Publish the beta.1 package under the beta tag.
 
 ## Later exploration
 

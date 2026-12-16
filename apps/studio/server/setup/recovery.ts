@@ -53,7 +53,8 @@ function validMigrationChange(change: Change, changes: Change[]) {
     added.to === undefined &&
     typeof removed.to === 'string' &&
     (original === 'layout.tsx'
-      ? isSimpleLayout(removed.to) && added.from === localeLayout
+      ? isSimpleLayout(removed.to) &&
+        (added.from === localeLayout() || added.from === localeLayout(true))
       : removed.to === added.from)
   )
 }
