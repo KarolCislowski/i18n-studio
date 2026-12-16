@@ -121,6 +121,13 @@ export const pageMatcher = `function matches(pattern: string, parts: string[]) {
 
 `
 
+const barePageAction = `  // Server Actions post to the visible page URL, including bare default-language paths.
+  if (!locale && request.method === 'POST' && (
+    request.headers.has('next-action') ||
+    request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() === 'multipart/form-data'
+  )) return localize(request)
+`
+
 export function proxySource(pages: string[], assets: string[], policy: PrefixSetup) {
   return `import createMiddleware from 'next-intl/middleware'
 import { NextResponse, type NextRequest } from 'next/server'
@@ -132,12 +139,13 @@ const assets = new Set<string>(${JSON.stringify(assets)})
 
 ${pageMatcher}export default function proxy(request: NextRequest) {
   const {pathname} = request.nextUrl
-  if (!['GET','HEAD'].includes(request.method) || assets.has(pathname) || /\\.[^/]+$/.test(pathname)) return NextResponse.next()
+  if (assets.has(pathname) || /\\.[^/]+$/.test(pathname)) return NextResponse.next()
   const parts = pathname.split('/').filter(Boolean)
   if (['api', 'webhook', 'webhooks', '_next', 'assets', '.well-known'].includes(parts[0] ?? '')) return NextResponse.next()
   const locale = routing.locales.find(code => code === parts[0])
   const route = locale ? parts.slice(1) : parts
   if (!pages.some(pattern => matches(pattern, route))) return NextResponse.next()
+${policy.prefix === 'as-needed' ? barePageAction : ''}  if (!['GET','HEAD'].includes(request.method)) return NextResponse.next()
 ${
   policy.prefix === 'as-needed'
     ? `  if (locale === routing.defaultLocale) {

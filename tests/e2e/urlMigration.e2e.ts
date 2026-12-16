@@ -94,6 +94,7 @@ function connectPages(cwd: string) {
       join(cwd, 'src/app/[locale]', path),
       `
 import {setRequestLocale,getTranslations} from 'next-intl/server'
+import {cookies} from 'next/headers'
 import {Link,getAlternates} from '${product ? '../../../../' : '../../'}shared/i18n/navigation'
 type Props = {params:Promise<{locale:string,id?:string}>}
 ${product ? "export function generateStaticParams(){return [{id:'42'}]}" : ''}
@@ -106,13 +107,27 @@ export default async function Page({params}:Props){
   const {locale,id}=await params
   setRequestLocale(locale)
   const t=await getTranslations()
-  return <main><h1>{t('title')} {id}</h1>
+  async function remember(){
+    'use server'
+    const jar=await cookies()
+    jar.set('saved', locale+'-'+(id??'home'))
+  }
+  return <main><form action={remember}><button>Remember</button></form><h1>{t('title')} {id}</h1>
     <Link href="/products/42">Product</Link>
     <Link href={href(id)} locale={locale==='en'?'pl':'en'}>Switch</Link>
   </main>
 }`,
     )
   }
+}
+
+async function submitProductAction(page: Page, locale: string) {
+  await page.getByRole('button', { name: 'Remember' }).click()
+  await expect
+    .poll(
+      async () => (await page.context().cookies()).find((cookie) => cookie.name === 'saved')?.value,
+    )
+    .toBe(locale + '-42')
 }
 
 async function checkPage(
@@ -146,7 +161,7 @@ for (const ipv4 of [false, true])
         prefix +
         ' prefixes on ' +
         (ipv4 ? 'IPv4' : 'localhost'),
-      async ({ page }) => {
+      async ({ page, browser }) => {
         test.setTimeout(120000)
         const cwd = mkdtempSync(join(tmpdir(), 'studio-routing-'))
         try {
@@ -203,6 +218,14 @@ for (const ipv4 of [false, true])
             expect(new URL(redirect.headers().location ?? '', origin).href).toBe(
               origin + en + '/products/42?q=a',
             )
+            const plain = await browser.newContext({ javaScriptEnabled: false })
+            try {
+              const form = await plain.newPage()
+              await form.goto(origin + en + '/products/42')
+              await submitProductAction(form, 'en')
+            } finally {
+              await plain.close()
+            }
             const home = await page.goto(origin + en)
             expect(home?.headers().link ?? '').not.toContain('hreflang=')
             await checkPage(page, origin, en, pl, 'en')
@@ -215,6 +238,7 @@ for (const ipv4 of [false, true])
             for (const locale of ['en', 'pl']) {
               await page.getByText('Switch', { exact: true }).click()
               await product(locale)
+              await submitProductAction(page, locale)
               await page.reload()
               await product(locale)
             }
