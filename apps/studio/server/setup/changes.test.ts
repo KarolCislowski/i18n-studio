@@ -1101,3 +1101,134 @@ it('prevents a maintenance update from shadowing the profile preview mode', () =
   session.keep()
   expect(() => session.maintenance({ defaultLocale: 'pl', add: ['profile'] })).toThrow()
 })
+
+it('links only selected exact copies across files and previews UI roles', async () => {
+  const root = fixture()
+  const a = join(root, 'app/a.tsx'),
+    b = join(root, 'app/b.tsx')
+  const button =
+    'export function SendForm(){return <><button>Send</button><button>Send</button><label>Send</label><p>send</p></>}'
+  const link =
+    "import { useTranslations } from 'next-intl';export function Footer(){const t=useTranslations('actions');return <a href='/'>Send</a>}"
+  writeFileSync(a, button)
+  writeFileSync(b, link)
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const { items } = await session.scan()
+  const copies = items.filter((row) => row.text === 'Send')
+  expect(copies.map((row) => row.role)).toEqual(['Button', 'Button', 'Label', 'Link'])
+  expect(copies[0]?.component).toBe('SendForm')
+  const ids = [copies[0]!.id, copies[1]!.id, copies[3]!.id]
+  const input = { ids, locale: 'en', key: 'actions.send', values: { en: 'Send', pl: 'Wyślij' } }
+  expect(() => session.reviewCopy({ ...input, ids: [...ids, ids[0]] })).toThrow()
+  expect(() =>
+    session.reviewCopy({ ...input, ids: [...ids, items.find((i) => i.text === 'send')!.id] }),
+  ).toThrow()
+  const first = session.reviewCopy(input)
+  expect(first.changes).toHaveLength(3)
+  expect(readFileSync(a, 'utf8')).toBe(button)
+  writeFileSync(b, link + ' ')
+  expect(() => session.applyCopy({ token: first.token })).toThrow()
+  expect(readFileSync(a, 'utf8')).toBe(button)
+  writeFileSync(b, link)
+  const pl = join(root, 'shared/i18n/pl.json')
+  const stale = session.reviewCopy(input)
+  writeFileSync(pl, '{"other":"Inne"}')
+  expect(() => session.applyCopy({ token: stale.token })).toThrow()
+  expect(readFileSync(a, 'utf8')).toBe(button)
+  expect(readFileSync(b, 'utf8')).toBe(link)
+  const review = session.reviewCopy(input)
+  session.applyCopy({ token: review.token })
+  expect(readFileSync(a, 'utf8')).toContain(
+    "<button>{t('actions.send')}</button><button>{t('actions.send')}</button><label>Send</label><p>send</p>",
+  )
+  expect(readFileSync(b, 'utf8')).toContain("{t('send')}")
+  expect(JSON.parse(readFileSync(pl, 'utf8'))).toEqual({
+    other: 'Inne',
+    actions: { send: 'Wyślij' },
+  })
+})
+
+it('reuses one existing key for 15 occurrences and skips exclusions', async () => {
+  const root = fixture()
+  const file = join(root, 'app/page.tsx')
+  writeFileSync(
+    file,
+    "import {useTranslations} from 'next-intl'; export function Page(){const t=useTranslations();return <>" +
+      '<button>Read more</button>'.repeat(16) +
+      '</>}',
+  )
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  writeFileSync(join(root, 'shared/i18n/en.json'), '{"read":"Read more"}')
+  writeFileSync(join(root, 'shared/i18n/pl.json'), '{"read":"Czytaj dalej"}')
+  const scan = await session.scan()
+  session.excludeCopy({ id: scan.items[3]!.id, excluded: true })
+  const { items } = await session.scan()
+  const input = { key: 'read', locale: 'en', reuse: true }
+  expect(() => session.reviewCopy({ ...input, ids: items.map((i) => i.id) })).toThrow()
+  const plan = session.reviewCopy({
+    ...input,
+    ids: items.filter((i) => !i.excluded).map((i) => i.id),
+  })
+  session.applyCopy({ token: plan.token })
+  expect(readFileSync(file, 'utf8').split("{t('read')}")).toHaveLength(16)
+  expect(readFileSync(file, 'utf8')).toContain('<button>Read more</button>')
+})
+
+it('distinguishes identical labels by column and recognizes wrapped and custom controls', async () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'app/card.tsx'),
+    'export function Card(){return <><button><span>Send</span></button><label>Send</label><Button>Send</Button><div role="button">Send</div><button translate="no">Send</button></>}',
+  )
+  const { items } = await setupChanges(root).scan()
+  expect(items.map((row) => row.role)).toEqual(['Button', 'Label', 'Button', 'Button'])
+  expect(new Set(items.map((item) => item.column)).size).toBe(4)
+  expect(items[2]?.plain).toBe(false)
+})
+
+it('rejects a selected source replaced with a link after scanning', async () => {
+  const root = fixture()
+  const file = join(root, 'app/page.tsx')
+  const original = 'export function Page(){return <button>Send</button>}'
+  writeFileSync(file, original)
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const { items } = await session.scan()
+  renameSync(file, file + '.bak')
+  symlinkSync(file + '.bak', file)
+  expect(() =>
+    session.reviewCopy({
+      ids: [items[0]!.id],
+      locale: 'en',
+      key: 'send',
+      values: { en: 'Send', pl: 'Wyślij' },
+    }),
+  ).toThrow()
+})
+
+it('matches formatted JSX across screens without collapsing meaningful spaces or changing indentation', async () => {
+  const root = fixture()
+  const file = join(root, 'app/read.tsx')
+  const source =
+    "import { useTranslations } from 'next-intl'\nexport function Read(){const t=useTranslations();return <>\n  <button>\n    Read more\n  </button><a>Read more</a><p>Read  more</p></>}"
+  writeFileSync(file, source)
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const { items } = await session.scan()
+  const ids = items.filter((item) => item.role && item.text === 'Read more').map((item) => item.id)
+  expect(ids).toHaveLength(2)
+  const plan = session.reviewCopy({
+    ids,
+    locale: 'en',
+    key: 'read',
+    values: { en: 'Read more', pl: 'Czytaj dalej' },
+  })
+  session.applyCopy({ token: plan.token })
+  expect(readFileSync(file, 'utf8')).toBe(source.replaceAll('Read more', "{t('read')}"))
+})

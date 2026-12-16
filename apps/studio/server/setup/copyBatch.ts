@@ -1,0 +1,98 @@
+import { createHash } from 'node:crypto'
+import { readFileSync, lstatSync } from 'node:fs'
+import { CatalogError } from '@i18n-studio/adapter-json'
+import {
+  labelEnd,
+  visitLabels,
+  translatorFor,
+  translatorCall,
+} from '../../../../packages/cli/src/jsx'
+import { translatorInsertion } from '../firstTranslator'
+import { commit, projectFile, reverse } from './fileChanges'
+import type { SourceLocation } from '../../../../packages/cli/src/location'
+
+type Target = SourceLocation & { id: string }
+type Edit = { start: number; end: number; text: string }
+export function prepareBatch(root: string, targets: Target[], key: string) {
+  const previews: { id: string; before: string; after: string }[] = []
+  const groups = new Map<string, Target[]>()
+  for (const target of targets) {
+    if (!groups.has(target.path)) groups.set(target.path, [])
+    groups.get(target.path)!.push(target)
+  }
+  const files = Array.from(groups, ([path, group]) => {
+    const file = projectFile(root, path)
+    const stat = lstatSync(file, { throwIfNoEntry: false })
+    if (!stat?.isFile() || stat.nlink !== 1 || stat.size > 256 * 1024)
+      throw new CatalogError('Source changed. Scan again.')
+    const from = readFileSync(file, 'utf8')
+    const revision = createHash('sha256').update(from).digest('hex')
+    if (group.some((t) => t.revision !== revision))
+      throw new CatalogError('Source changed. Scan again.')
+    const offsets = new Map(group.map((t) => [t.offset, t]))
+    const edits: Edit[] = []
+    const imports = new Set<string>()
+    const bindings = new Set<number>()
+    visitLabels(from, (element, child, checker) => {
+      const start = child.getStart()
+      const target = offsets.get(start)
+      if (!target) return
+      offsets.delete(start)
+      let call = translatorFor(child, checker(), key)
+      const additions: string[] = []
+      if (!call) {
+        const insert = translatorInsertion(child, from)
+        if (!insert)
+          throw new CatalogError(
+            'No matching translator in ' +
+              path +
+              ' at line ' +
+              target.line +
+              '. Check the namespace or deselect this occurrence.',
+          )
+        if (!imports.has(insert.importLine)) {
+          additions.push(insert.importLine)
+          edits.push({ start: insert.importAt, end: insert.importAt, text: insert.imports })
+          imports.add(insert.importLine)
+        }
+        if (!bindings.has(insert.start)) {
+          additions.push(insert.translator)
+          edits.push({ start: insert.start, end: insert.start, text: insert.binding })
+          bindings.add(insert.start)
+        }
+        call = translatorCall('t', key)
+      }
+      const end = labelEnd(child)
+      edits.push({ start, end, text: call })
+      additions.push(from.slice(element.getStart(), start) + call + from.slice(end, element.end))
+      previews.push({ id: target.id, before: element.getText(), after: additions.join('\n') })
+    })
+    if (offsets.size) throw new CatalogError('Source changed. Scan again.')
+    let to = from
+    for (const edit of edits.sort((a, b) => b.start - a.start))
+      to = to.slice(0, edit.start) + edit.text + to.slice(edit.end)
+    return { path, from, to }
+  })
+  return {
+    previews,
+    apply(save: () => void) {
+      try {
+        commit(root, files)
+      } catch {
+        throw new CatalogError(
+          'Could not update the selected files. Check for edits and scan again.',
+        )
+      }
+      try {
+        save()
+      } catch (error) {
+        try {
+          commit(root, reverse(files))
+        } catch {
+          throw new CatalogError('Catalog save failed. Check the selected files before retrying.')
+        }
+        throw error
+      }
+    },
+  }
+}

@@ -55,6 +55,7 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     host === window.parent && new URL(location.href).searchParams.has('__i18nLanguage')
       ? scrollSync(host, origin)
       : null
+  let located: HTMLElement | undefined
   let selected: HTMLElement | undefined
   const elements = () =>
     Array.from(document.querySelectorAll<HTMLElement>(inspectable)).filter(
@@ -114,6 +115,21 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
       for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-static]')) {
         const id = staticCopy(node)?.location?.occurrence
         node.toggleAttribute('data-studio-excluded', !!id && excluded.has(id))
+      }
+    }
+    if (data.type === 'i18n:locate' && 'occurrence' in data) {
+      located?.removeAttribute('data-studio-located')
+      located = undefined
+      if (isOccurrence(data.occurrence)) {
+        for (const node of document.querySelectorAll<HTMLElement>(
+          '[data-i18n-static]:not([data-studio-excluded])',
+        )) {
+          if (staticCopy(node)?.location?.occurrence !== data.occurrence) continue
+          located = node
+          node.setAttribute('data-studio-located', '')
+          node.scrollIntoView({ block: 'center', inline: 'nearest' })
+          break
+        }
       }
     }
     if (data.type === 'i18n:scroll' && 'ratio' in data) scroll?.apply(data.ratio)
@@ -194,6 +210,7 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     scroll?.dispose()
     observer.disconnect()
     samples?.dispose()
+    located?.removeAttribute('data-studio-located')
     selected?.removeAttribute('data-studio-selected')
     window.removeEventListener('message', receive)
     window.removeEventListener('resize', publish)

@@ -74,7 +74,7 @@ The scan skips hidden paths, linked files, dependencies, common build and test o
 
 #### Replace a single label
 
-First keep your generated setup and make a version control checkpoint. These replacements are separate from setup undo. Reopen `init` and scan again. For automatic replacement, the component needs a matching next-intl translator in scope. For example, a client component might already contain the following code.
+First keep your generated setup and make a version control checkpoint. These replacements are separate from setup undo. Reopen `init` and scan again. Studio reuses a matching next-intl translator or offers a first translator for supported exported function components. For example, a client component might already contain the following code.
 
 ```tsx
 const t = useTranslations('cart')
@@ -86,7 +86,18 @@ return <button>Pay</button>
 3. Choose **Review replacement** for a new key. Reusing a key opens the review directly. Inspect the component change and every translation.
 4. Choose **Apply replacement**. The button now contains `{t('pay')}`. Studio rescans the project. Each change applies to one occurrence.
 
-If a source or catalog changed, scan again and review the current files. Only a single plain text child of a native JSX element in a JSX or TSX file is eligible. Add missing translator bindings yourself. Review mixed markup, attributes, dynamic expressions, validation and notifications manually. The wizard never adds hooks or imports and never changes all matching phrases at once.
+If a source or catalog changed, scan again and review the current files. Only a single plain text child of a native JSX element in a JSX or TSX file is eligible. Review mixed markup, attributes, dynamic expressions, validation and notifications manually.
+
+#### Link repeated text to one key
+
+In live Studio choose **Find repeated text** in the sidebar, or click a literal and choose **Find other occurrences**. In the wizard choose **Scan project text**, then **Review repeated text**. The project scan counts source occurrences, so rendering one button in a loop still counts as one use.
+
+1. Choose an exact, case-sensitive JSX phrase. Each row shows the inferred role, component when available, file, line and column. The small samples illustrate the role. **Show in current view** highlights a rendered occurrence in the connected preview. **Back to selection** keeps your choices.
+2. Select individual occurrences or add a role group, such as all eligible buttons. Nothing is selected initially. Leave unrelated uses unchecked. Exclusions stay hidden. Custom controls can appear for context but require manual integration.
+3. Choose the original language. Reuse an exact catalog suggestion compatible with every selected occurrence, or enter a shared key and the other translations once. Plain messages must be available in every configured language. Check local translator namespaces.
+4. Review the JSX changes, including any proposed imports and bindings, before applying. Later edits to the shared key affect every component using it. Other occurrences keep their original text.
+
+The scan limits above apply. A newer scan replaces the previous review session. A changed source, excluded occurrence or catalog conflict can invalidate a review. Scan again before retrying. Studio checks the selected files before writing and attempts to restore them if the catalog save fails. Keep a version control checkpoint because these edits are outside setup undo.
 
 ### Plan language selection by route
 
@@ -696,7 +707,7 @@ Studio saves exclusion IDs in `i18n-studio.metadata.json`. Share this file with 
 
 Live inspection reuses one matching translator in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use plain messages without ICU arguments.
 
-For a first translation in a file without next-intl, Studio can propose a new translator in a named, exported, top-level function component. It adds `useTranslations()` for a synchronous component or `await getTranslations()` for an async server component. Review the import, local binding and JSX replacement, then choose **Apply changes**. The first insertion always requires review. This works independently of the setup wizard and requires a working next-intl configuration. The project text scan still requires an existing translator.
+For a first translation in a file without next-intl, Studio can propose a new translator in a named, exported, top-level function component. It adds `useTranslations()` for a synchronous component or `await getTranslations()` for an async server component. Review the import, local binding and JSX replacement, then choose **Apply changes**. The first insertion always requires review. This works independently of the setup wizard and requires a working next-intl configuration. The project text scan also previews eligible first bindings.
 
 For dynamic namespaces, ambiguous bindings, nested callbacks or name conflicts, clear **Replace text in component**, choose **Create** and wire the key manually.
 

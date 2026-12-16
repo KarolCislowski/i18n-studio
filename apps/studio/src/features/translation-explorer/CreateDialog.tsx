@@ -22,10 +22,12 @@ export function CreateDialog({
   onCancel,
   onCreated,
   onExclude,
+  onFindRepeated,
 }: {
   initial: CreateDraft
   rows: CatalogRow[]
   onCancel: () => void
+  onFindRepeated: (text: string) => void
   onExclude: (id: string) => Promise<void>
   onCreated: (entry: CatalogRow) => void
 }) {
@@ -159,6 +161,15 @@ export function CreateDialog({
           <p className="source-path">
             {location.path}:{location.line}
           </p>
+        )}
+        {location && !review && initial.candidate && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onFindRepeated(initial.candidate!.text)}
+          >
+            Find other occurrences
+          </button>
         )}
         {location?.occurrence && !review && (
           <button

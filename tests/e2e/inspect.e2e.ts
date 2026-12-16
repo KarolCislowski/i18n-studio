@@ -2103,3 +2103,72 @@ test('excludes hardcoded text from inspection across reloads and restores it', a
     else if (existsSync(path)) unlinkSync(path)
   }
 })
+
+test('reviews repeated project text and links only the chosen components', async ({ page }) => {
+  const root = 'apps/playground-next/.next-e2e/site/src/'
+  const files = ['Form', 'Footer'].map((name) => root + name + '.tsx')
+  const catalogs = ['sv', 'pl'].map((code) => root + 'shared/i18n/' + code + '.json')
+  const original = catalogs.map((path) => readFileSync(path, 'utf8'))
+  try {
+    writeFileSync(
+      files[0]!,
+      'export function Form(){return <><button>Skicka</button><label>Skicka</label></>}',
+    )
+    writeFileSync(files[1]!, 'export function Footer(){return <a href="/">Skicka</a>}')
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Find repeated text' }).click({ timeout: 4000 })
+    const dialog = page.getByRole('dialog', { name: 'Repeated project text' })
+    await dialog.getByRole('button', { name: /Skicka.*3 occurrences/ }).click()
+    await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Select Button (1)' }).click({ timeout: 3000 })
+    await expect(dialog.getByRole('checkbox', { name: /Button.*Form/ })).toBeChecked()
+    await expect(dialog.getByRole('checkbox', { name: /Label.*Form/ })).not.toBeChecked()
+
+    await dialog.getByRole('checkbox', { name: /Link.*Footer/ }).check()
+    await dialog.getByLabel('Shared key').fill('actions.send')
+    await dialog.getByLabel('Translation (pl)').fill('Wyślij')
+    await dialog.getByRole('button', { name: 'Review 2 occurrences' }).click()
+    await expect(dialog.getByText(/const t = useTranslations/)).toHaveCount(2)
+    expect(readFileSync(files[0]!, 'utf8')).not.toContain('actions.send')
+    await dialog.getByRole('button', { name: 'Apply 2 replacements' }).click()
+    await expect(dialog.getByRole('status')).toContainText('actions.send')
+    expect(readFileSync(files[0]!, 'utf8')).toContain(
+      "<button>{t('actions.send')}</button><label>Skicka</label>",
+    )
+    expect(readFileSync(files[1]!, 'utf8')).toContain("{t('actions.send')}")
+    expect(JSON.parse(readFileSync(catalogs[1]!, 'utf8')).actions.send).toBe('Wyślij')
+  } finally {
+    files.forEach((file) => {
+      if (existsSync(file)) unlinkSync(file)
+    })
+    catalogs.forEach((file, index) => writeFileSync(file, original[index]!))
+  }
+})
+
+test('locates the rendered source occurrence and returns to a preserved selection', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/ShippingHint.tsx'
+  writeFileSync(file, 'export function ShippingHint(){return <button>Free shipping</button>}')
+  try {
+    const frame = await openCheckout(page)
+    await page
+      .getByRole('region', { name: 'Hardcoded text' })
+      .getByRole('button', { name: /Free shipping/ })
+      .click()
+    await page.getByRole('button', { name: 'Find other occurrences' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Repeated project text' })
+    const box = dialog.getByRole('checkbox', { name: /ShippingHint/ })
+    await box.check()
+    await dialog.getByRole('button', { name: 'Show in current view' }).click({ timeout: 3000 })
+    const shipping = frame.getByText('Free shipping', { exact: true })
+    await expect(shipping).toHaveAttribute('data-studio-located', '')
+    await dialog.getByRole('button', { name: 'Back to selection' }).click()
+    await expect(shipping).not.toHaveAttribute('data-studio-located', '')
+    await expect(box).toBeChecked()
+    await dialog.getByRole('button', { name: 'Close repeated text' }).click()
+    await expect(page.getByRole('dialog', { name: 'Add key' })).toBeVisible()
+  } finally {
+    unlinkSync(file)
+  }
+})

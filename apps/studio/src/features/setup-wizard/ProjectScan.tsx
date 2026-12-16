@@ -1,3 +1,4 @@
+import { RepeatedCopy } from '../repeated-copy'
 import { request, type Session } from './setupRequest'
 import { useState } from 'react'
 import type { CopyPreview, CopyReport } from '../../../server/setup/copyReview'
@@ -79,6 +80,17 @@ export default function ProjectScan(session: Session) {
               integration.
             </p>
           )}
+          {!viewingExcluded && [...counts.values()].some((count) => count > 1) && (
+            <details>
+              <summary>Review repeated text</summary>
+              <RepeatedCopy
+                report={report}
+                review={(input) => request(session, 'review-copy', input)}
+                apply={(token) => request(session, 'apply-copy', { token })}
+                saved={scan}
+              />
+            </details>
+          )}
           {hidden.length > 0 && (
             <button
               type="button"
@@ -134,7 +146,7 @@ export default function ProjectScan(session: Session) {
                 </button>
               )}
               {selected === item &&
-                (item.namespaces.length && report.locales.length ? (
+                ((item.canIntroduce || item.namespaces.length) && report.locales.length ? (
                   <Replacement
                     session={session}
                     item={item}
@@ -246,8 +258,12 @@ function Replacement({
       ) : (
         <>
           <p>
-            Available namespaces: {item.namespaces.map((name) => name || 'root').join(', ')}. Review
-            the meaning before reusing a key.
+            {item.canIntroduce
+              ? 'The review will include a new translator.'
+              : 'Available namespaces: ' +
+                item.namespaces.map((name) => name || 'root').join(', ') +
+                '.'}{' '}
+            Review the meaning before reusing a key.
           </p>
           <label>
             Original language

@@ -77,7 +77,7 @@ export function scanProject(root: string) {
             continue
           }
           const id = randomUUID()
-          if (candidate.namespaces.length)
+          if (candidate.namespaces.length || candidate.canIntroduce)
             locations.set(id, { path, offset, revision, line: candidate.line })
           items.push({ ...candidate, id, path })
         }

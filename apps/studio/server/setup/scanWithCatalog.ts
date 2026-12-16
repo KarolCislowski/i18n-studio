@@ -1,0 +1,141 @@
+import { metadataStore } from '../metadata'
+import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
+import { parse } from '@formatjs/icu-messageformat-parser'
+import { CatalogError, jsonCatalogs } from '@i18n-studio/adapter-json'
+import { prepareBatch } from './copyBatch'
+import { scanProject } from './scan'
+
+type Values = Record<string, string>
+function plain(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false
+  try {
+    const parts = parse(value)
+    return parts.length === 1 && parts[0]?.type === 0 && parts[0].value === value
+  } catch {
+    return false
+  }
+}
+
+export function scanWithCatalog(
+  root: string,
+  locales: string[],
+  storage: ReturnType<typeof jsonCatalogs> | null,
+) {
+  const { report, locations } = scanProject(root)
+  const memory = new Map<string, string[]>()
+  for (const { key, values } of storage?.list() ?? []) {
+    if (!locales.every((locale) => plain(values[locale]))) continue
+    for (const locale of locales) {
+      const id = JSON.stringify([locale, values[locale]])
+      const matches = memory.get(id) ?? []
+      matches.push(key)
+      memory.set(id, matches)
+    }
+  }
+  const metadata = metadataStore(root)
+  const excluded = new Set(metadata.exclusions())
+  const items = report.items.map((item) => ({
+    ...item,
+    excluded: excluded.has(item.occurrence),
+    matches: Object.fromEntries(
+      locales.map((locale) => [
+        locale,
+        (memory.get(JSON.stringify([locale, item.text])) ?? [])
+          .filter(
+            (key) =>
+              item.canIntroduce ||
+              item.namespaces.filter((prefix) => !prefix || key.startsWith(prefix + '.')).length ===
+                1,
+          )
+          .slice(0, 5),
+      ]),
+    ),
+  }))
+  let pending: { token: string; apply: () => void } | undefined
+  function review(input: unknown) {
+    pending = undefined
+    if (!storage || !input || typeof input !== 'object') throw Error('Missing project')
+    const { id, ids, key, locale, reuse, values } = input as Record<string, unknown>
+    const selected = ids === undefined ? [id] : ids
+    if (
+      !Array.isArray(selected) ||
+      !selected.length ||
+      selected.length > items.length ||
+      (ids !== undefined && id !== undefined) ||
+      new Set(selected).size !== selected.length ||
+      typeof key !== 'string' ||
+      typeof locale !== 'string' ||
+      !locales.includes(locale)
+    )
+      throw Error('Invalid review')
+    const rows = selected.map((value) => {
+      const row = items.find((item) => item.id === value)
+      const location = locations.get(value)
+      if (!row || !location || row.excluded || !row.plain) throw Error('Unknown source')
+      if (reuse === true && !row.matches[locale]?.includes(key)) throw Error('Unknown match')
+      return { row, target: { ...location, id: row.id } }
+    })
+    const item = rows[0]!.row
+    if (rows.some(({ row }) => row.text !== item.text)) throw Error('Select identical text only')
+    function checkExclusions() {
+      const ignored = new Set(metadata.exclusions())
+      if (rows.some(({ row }) => ignored.has(row.occurrence)))
+        throw new CatalogError('An occurrence was excluded. Scan again.')
+    }
+    checkExclusions()
+    const messages: Values = {}
+    for (const code of locales) {
+      const value =
+        reuse === true
+          ? storage.read(code, key).value
+          : values && typeof values === 'object'
+            ? (values as Record<string, unknown>)[code]
+            : undefined
+      if (!plain(value)) throw new CatalogError('Enter plain text for every language.')
+      messages[code] = value
+    }
+    if (messages[locale] !== item.text)
+      throw new CatalogError('The source text must match the scanned text.')
+    const source = prepareBatch(
+      root,
+      rows.map((r) => r.target),
+      key,
+    )
+    const catalog =
+      reuse === true ? storage.prepareMany(key, {}, messages) : storage.prepareMany(key, messages)
+    const token = randomUUID()
+    pending = {
+      token,
+      apply: () => {
+        checkExclusions()
+        source.apply(catalog.apply)
+      },
+    }
+    return {
+      token,
+      changes: source.previews,
+      before: source.previews[0]!.before,
+      after: source.previews[0]!.after,
+      values: messages,
+      key,
+      reuse: reuse === true,
+    }
+  }
+  function apply(input: unknown) {
+    const plan = pending
+    pending = undefined
+    if (!plan || !isDeepStrictEqual(input, { token: plan.token }))
+      throw Error('Review this change again')
+    plan.apply()
+  }
+  function exclude(input: unknown) {
+    if (!input || typeof input !== 'object' || !('id' in input) || !('excluded' in input))
+      throw Error('Invalid exclusion')
+    const item = items.find((row) => row.id === input.id)
+    if (!item) throw Error('Unknown occurrence')
+    pending = undefined
+    metadata.setExcluded(item.occurrence, input.excluded)
+  }
+  return { exclude, report: { ...report, items, locales }, review, apply }
+}

@@ -26,6 +26,10 @@ async function request(payload: unknown): Promise<unknown> {
   return data
 }
 
+export function projectText(action: 'scan' | 'review' | 'apply', input: object = {}) {
+  return request({ operation: 'projectText', action, input })
+}
+
 export async function textExclusions(update?: { occurrence: string; excluded: boolean }) {
   const result = await request({ operation: 'exclusions', ...update })
   if (!Array.isArray(result) || !result.every(isOccurrence))

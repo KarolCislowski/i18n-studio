@@ -24,7 +24,7 @@ function componentOf(node: ts.Node) {
   }
 }
 
-function insertion(child: ts.JsxChild, source: string, key: string) {
+export function translatorInsertion(child: ts.JsxChild, source: string) {
   const component = componentOf(child)
   const body = component?.body
   if (
@@ -67,6 +67,14 @@ function insertion(child: ts.JsxChild, source: string, key: string) {
     indent +
     translator +
     (source[start] === '\n' || source[start] === '\r' ? '' : newline + indent)
+  return { importAt, imports, start, binding, importLine, translator, newline }
+}
+
+function insertion(child: ts.JsxChild, source: string, key: string) {
+  const insert = translatorInsertion(child, source)
+  if (!insert) return
+  const { importAt, imports, start, binding, importLine, translator, newline } = insert
+  const file = child.getSourceFile()
   const prepared =
     source.slice(0, importAt) +
     imports +

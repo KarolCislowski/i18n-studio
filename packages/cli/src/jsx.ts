@@ -176,15 +176,23 @@ export function localTranslators(child: ts.JsxChild, checker: ts.TypeChecker) {
   return matches
 }
 
-function translatorFor(child: ts.JsxChild, checker: ts.TypeChecker, key: string) {
+export function translatorFor(child: ts.JsxChild, checker: ts.TypeChecker, key: string) {
   const matches = []
   for (const { namespace, name } of localTranslators(child, checker)) {
     if (namespace && !key.startsWith(namespace + '.')) continue
     const localKey = namespace ? key.slice(namespace.length + 1) : key
-    const escaped = JSON.stringify(localKey).slice(1, -1).replaceAll("'", "\\'")
-    matches.push('{' + name + "('" + escaped + "')}")
+    matches.push(translatorCall(name, localKey))
   }
   return matches.length === 1 ? matches[0] : undefined
+}
+
+export function translatorCall(name: string, key: string) {
+  const escaped = JSON.stringify(key).slice(1, -1).replaceAll("'", "\\'")
+  return '{' + name + "('" + escaped + "')}"
+}
+
+export function labelEnd(child: ts.JsxChild) {
+  return ts.isJsxText(child) ? child.getStart() + child.getText().trimEnd().length : child.end
 }
 
 export function replacement(source: string, offset: number, key: string) {
@@ -193,7 +201,7 @@ export function replacement(source: string, offset: number, key: string) {
     if (child.getStart() === offset) {
       const call = translatorFor(child, checker(), key)
       if (call) {
-        const end = ts.isJsxText(child) ? offset + child.getText().trimEnd().length : child.end
+        const end = labelEnd(child)
         const updated = source.slice(0, offset) + call + source.slice(end)
         const before = element.getText()
         const after =

@@ -1020,3 +1020,55 @@ test('offers opt-in live inspection, shows the launch command and preserves undo
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('links repeated plain labels from the wizard after keeping setup', async ({ page }) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-repeat-'))
+  mkdirSync(join(cwd, 'app'))
+  writeFileSync(
+    join(cwd, 'app/layout.tsx'),
+    'export default function Layout({children}:{children:React.ReactNode}){return <html><body>{children}</body></html>}',
+  )
+  writeFileSync(
+    join(cwd, 'app/page.tsx'),
+    'export default function Page(){return <><button>Send</button><button>Send</button><label>Send</label></>}',
+  )
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ name: 'demo', dependencies: { next: '^16', 'next-intl': '^4' } }),
+  )
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(child, 'exit')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  try {
+    const [data] = await once(child.stdout, 'data')
+    await page.goto(String(data).trim().split(' ').at(-1)!)
+    for (const name of [
+      'Continue',
+      'Review plan',
+      'Apply changes',
+      'Keep changes',
+      'Forget undo history',
+      'Scan project text',
+    ])
+      await click(name)
+    await page.getByText('Review repeated text', { exact: true }).click()
+    await page.getByRole('button', { name: /Send.*3 occurrences/ }).click()
+    await click('Select Button (2)')
+    await page.getByLabel('Shared key').fill('actions.send')
+    await click('Review 2 occurrences')
+    await click('Apply 2 replacements')
+    await expect(page.getByText('Linked 2 occurrences to actions.send.')).toBeVisible()
+    expect(readFileSync(join(cwd, 'app/page.tsx'), 'utf8')).toContain(
+      "<button>{t('actions.send')}</button><button>{t('actions.send')}</button><label>Send</label>",
+    )
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

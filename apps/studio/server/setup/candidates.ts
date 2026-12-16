@@ -1,3 +1,5 @@
+import { copyContext } from './copyContext'
+import { translatorInsertion } from '../firstTranslator'
 import { occurrenceIds } from '../../../../packages/cli/src/occurrence'
 import { visitLabels, localTranslators } from '../../../../packages/cli/src/jsx'
 import ts from 'typescript'
@@ -11,9 +13,14 @@ export type Candidate = {
   kind: Kind
   text: string
   line: number
+  column: number
   offset: number
   plain: boolean
   namespaces: string[]
+  role?: string
+  component?: string | undefined
+  tag?: string | undefined
+  canIntroduce?: boolean
 }
 
 function visible(text: string) {
@@ -74,14 +81,23 @@ export function candidates(path: string, source: string) {
     const text = value.trim().replace(/\s+/gu, ' ')
     if (!visible(text)) return
     const offset = node.getStart(file)
+    const formatted =
+      ts.isJsxText(node) &&
+      /^[ \t]*\r?\n/.test(value) &&
+      /\n[ \t]*$/.test(value) &&
+      value.trim() === text
+    const exact = (value === text || formatted) && !/[&{}<>]/.test(text)
+    const { line, character } = file.getLineAndCharacterOfPosition(offset)
     result.push({
       kind,
+      ...(kind === 'JSX' && exact ? copyContext(node) : {}),
       occurrence: identify(identity),
       namespaces: [],
       text,
-      line: file.getLineAndCharacterOfPosition(offset).line + 1,
+      line: line + 1,
+      column: character + 1,
       offset,
-      plain: plain && value === text && !/[&{}<>]/.test(text),
+      plain: plain && exact,
     })
   }
   function visit(node: ts.Node, nested = false) {
@@ -138,12 +154,16 @@ export function candidates(path: string, source: string) {
     ts.forEachChild(node, (child) => visit(child, nested))
   }
   visit(file)
-  if (source.includes('next-intl') && /\.[jt]sx$/.test(path)) {
+  if (/\.[jt]sx$/.test(path)) {
     const labels = new Map(result.filter((item) => item.plain).map((item) => [item.offset, item]))
     if (labels.size)
       visitLabels(source, (_, child, checker) => {
         const label = labels.get(child.getStart())
         if (!label) return
+        if (!source.includes('next-intl')) {
+          label.canIntroduce = !!translatorInsertion(child, source)
+          return
+        }
         const names = localTranslators(child, checker()).map((binding) => binding.namespace)
         label.namespaces = names.filter(
           (name) =>

@@ -31,6 +31,7 @@ export function catalogApi(
   setup?: { isCurrent: () => boolean },
 ) {
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
+  let scan: ReturnType<(typeof import('./setup/scanWithCatalog'))['scanWithCatalog']> | undefined
   const secret = randomBytes(32)
   const metadata = metadataStore(root)
   function sign(locale: string, key: string, revision: string, create = false) {
@@ -76,6 +77,28 @@ export function catalogApi(
           200,
           metadata.setExcluded(body.occurrence, 'excluded' in body ? body.excluded : undefined),
         )
+      }
+      if (
+        !setup &&
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'projectText'
+      ) {
+        const { action, input } = body as Record<string, unknown>
+        if (action === 'scan') {
+          const { scanWithCatalog } = await import('./setup/scanWithCatalog.ts')
+          scan = scanWithCatalog(root, locales, storage)
+          return reply(200, scan.report)
+        }
+        if (!scan) throw new CatalogError('Scan the project again.')
+        if (action === 'review') return reply(200, scan.review(input))
+        if (action === 'apply') {
+          scan.apply(input)
+          scan = undefined
+          return reply(200, {})
+        }
+        throw new CatalogError('Unknown project text action.')
       }
       if (body && typeof body === 'object' && 'operation' in body && body.operation === 'list') {
         return reply(200, storage.list())

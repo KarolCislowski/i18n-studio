@@ -1,3 +1,4 @@
+import { RepeatedDialog } from '../features/repeated-copy'
 import FormatPlayground from '../features/format-playground'
 import { project, catalogOnly } from '../shared/project'
 import { locales } from '../shared/languages'
@@ -20,6 +21,7 @@ export default function Workspace() {
     preview.language?.mode === 'profile'
       ? preview.language.profileLocale
       : (preview.language?.mode ?? locales[0] ?? '')
+  const [repeated, findRepeated] = useState<string>()
   const [left, setLeft] = useState(true)
   const [right, setRight] = useState(true)
   return (
@@ -65,6 +67,11 @@ export default function Workspace() {
             views={catalogOnly ? [] : project.views}
             onOpen={(path) => preview.open(false, path)}
           >
+            {!catalogOnly && (
+              <button className="view" type="button" onClick={() => findRepeated('')}>
+                Find repeated text
+              </button>
+            )}
             {!catalogOnly && (
               <HardcodedText
                 texts={preview.texts}
@@ -120,6 +127,7 @@ export default function Workspace() {
       {explorer.dialog && (
         <CreateDialog
           initial={explorer.dialog}
+          onFindRepeated={findRepeated}
           onExclude={(id) => explorer.exclude(id, true)}
           rows={explorer.rows}
           onCancel={() => explorer.setDialog(null)}
@@ -129,6 +137,24 @@ export default function Workspace() {
             explorer.setDialog(null)
             setRight(true)
             preview.selectKey(entry.key, { ...row?.values, ...entry.values })
+          }}
+        />
+      )}
+      {repeated !== undefined && (
+        <RepeatedDialog
+          initial={repeated}
+          visible={
+            new Set(
+              preview.texts.flatMap((item) =>
+                item.location?.occurrence ? [item.location.occurrence] : [],
+              ),
+            )
+          }
+          locate={(occurrence) => preview.send({ type: 'i18n:locate', occurrence })}
+          onClose={() => findRepeated(undefined)}
+          onSaved={() => {
+            explorer.setDialog(null)
+            explorer.refresh()
           }}
         />
       )}
