@@ -26,7 +26,15 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the 
 
 Use `pnpm pack:cli` or its alias `pnpm test:cli`. The build stages the CLI, browser integration, server, Studio and README in a temporary directory. It removes development dependencies and build scripts from the distribution manifest. The test installs that exact archive offline with npm, checks exports and declarations, exercises setup and catalog editing, then builds a separate Next.js App Router application with webpack. The fixture links workspace copies of the framework and TypeScript peers. It installs Studio from the archive.
 
-A successful run copies the verified file into `dist/` and prints its path and integrity. An older archive can remain after a failed run. Use the output from a successful run. This command never publishes. Before a registry release, confirm availability of `dev-i18n-studio` and agree on licensing.
+A successful run copies the verified file into `dist/` and prints its path and integrity. An older archive can remain after a failed run. Use the output from a successful run. This command never publishes. The archive includes the repository's MIT license. Vite generates separate dependency notices for the browser, server and pseudolocalization bundles.
+
+Before a registry release, check the package name and version again. A missing registry entry does not reserve the name. To simulate a development release, replace the example filename with the archive printed by the successful build.
+
+```sh
+npm publish --dry-run --offline --ignore-scripts --access public --tag dev --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-0.1.0-dev.0.tgz
+```
+
+This offline check cannot verify account permissions. Obtain explicit approval before publishing any archive.
 
 ## Browser tests
 

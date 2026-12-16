@@ -20,7 +20,7 @@
     "check": "pnpm test && pnpm typecheck && pnpm lint && pnpm format:check && pnpm build",
     "test:e2e": "pnpm build:studio && playwright test",
     "dev:workspace": "pnpm --filter dev-i18n-studio build:integration && I18N_STUDIO_ORIGIN=http://localhost:4400 pnpm --parallel --filter './apps/*' run dev",
-    "build:studio": "pnpm --filter i18n-studio... run build",
+    "build:studio": "pnpm --fail-if-no-match --filter dev-i18n-studio... run build",
     "pack:cli": "pnpm build:studio && node scripts/pack-cli.mjs",
     "test:cli": "pnpm pack:cli"
   },

@@ -13,6 +13,7 @@ try {
   for (const path of [...manifest.files, 'README.md']) {
     cpSync(join(source, path), join(stage, path), { recursive: true })
   }
+  cpSync('LICENSE', join(stage, 'LICENSE'))
   writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
   const [{ filename, integrity }] = JSON.parse(
     execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temporary], {

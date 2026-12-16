@@ -1,6 +1,7 @@
 {
   "name": "dev-i18n-studio",
   "version": "0.1.0-dev.0",
+  "license": "MIT",
   "type": "module",
   "description": "Local translation inspector for Next.js development",
   "repository": {

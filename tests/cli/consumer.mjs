@@ -53,6 +53,10 @@ test(
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
     assert.equal(manifest.name, 'dev-i18n-studio')
     assert.equal(manifest.version, source.version)
+    assert.equal(manifest.license, 'MIT')
+    const license = readFileSync(join(installed, 'LICENSE'), 'utf8')
+    assert.equal(license, readFileSync('LICENSE', 'utf8'))
+    assert.match(license, /Copyright \(c\) 2026 Karol Cisłowski/)
     assert.equal(manifest.devDependencies, undefined)
     assert.equal(manifest.scripts, undefined)
     assert.doesNotMatch(JSON.stringify(manifest), /workspace:/)
@@ -67,6 +71,17 @@ test(
       './next',
       './pseudo',
     ])
+    for (const [bundle, dependency] of [
+      ['studio', 'lucide-react'],
+      ['server', '@formatjs/icu-messageformat-parser'],
+      ['', '@formatjs/icu-messageformat-parser'],
+    ]) {
+      const file = join(installed, 'dist', bundle, 'THIRD-PARTY-NOTICES.md')
+      assert.ok(existsSync(file), file)
+      const notices = readFileSync(file, 'utf8')
+      assert.ok(notices.includes(dependency), dependency)
+      assert.match(notices, /Permission is hereby granted/i)
+    }
     const files = readdirSync(installed, { recursive: true })
     for (const file of files) {
       assert.doesNotMatch(file, /(?:\.test\.|\.map$|\.tsbuildinfo$|\.env$)/)

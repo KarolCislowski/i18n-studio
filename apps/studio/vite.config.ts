@@ -8,6 +8,7 @@ const root = resolve(import.meta.dirname, '../playground-next')
 const project = resolveProject(root, playground)
 export default defineConfig({
   build: {
+    license: { fileName: 'THIRD-PARTY-NOTICES.md' },
     rolldownOptions: {
       input: {
         index: resolve(import.meta.dirname, 'index.html'),

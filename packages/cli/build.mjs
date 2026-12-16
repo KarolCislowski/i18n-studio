@@ -15,5 +15,11 @@ cpSync('src/inspection.css', 'dist/inspection.css')
 await build({
   configFile: false,
   ssr: { noExternal: true },
-  build: { ssr: 'src/pseudo.ts', outDir: 'dist', emptyOutDir: false, target: 'es2023' },
+  build: {
+    license: { fileName: 'THIRD-PARTY-NOTICES.md' },
+    ssr: 'src/pseudo.ts',
+    outDir: 'dist',
+    emptyOutDir: false,
+    target: 'es2023',
+  },
 })

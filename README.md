@@ -251,3 +251,7 @@ Choose **Empty cart** in the sidebar to preview `/checkout?cart=empty`. With the
 ## Development
 
 See [Contributing](CONTRIBUTING.md) for the development workflow, [Architecture](docs/architecture.md) for the runtime design and [Roadmap](docs/roadmap.md) for the first milestones.
+
+## License
+
+i18n Studio is available under the [MIT License](LICENSE). The npm archive includes separate notices for bundled dependencies.

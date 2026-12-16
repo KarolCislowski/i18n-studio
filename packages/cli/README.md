@@ -705,3 +705,7 @@ export default async function Checkout() {
 For highlighting, import `'dev-i18n-studio/inspection.css'` in a development-only wrapper around the inspection component. Mount one inspector per page. Only pass messages suitable for the browser. The lower-level `connectStudio` export from `dev-i18n-studio/bridge` handles DOM selection and returns a cleanup function. The Next.js client adds language switching and route refresh.
 
 Open [Studio](http://localhost:4400), turn on **Inspect** and select the heading. Saving updates the JSON file on disk. Review changes in Git. The single preview cookie is shared across tabs on the same hostname. Running plain `next dev` without `I18N_STUDIO_ORIGIN` or building for production skips preview overrides.
+
+## License
+
+i18n Studio is licensed under MIT. See `LICENSE` in the installed package. The bundled dependencies retain their own licenses. See `THIRD-PARTY-NOTICES.md` in `dist/`, `dist/server/` and `dist/studio/`.
