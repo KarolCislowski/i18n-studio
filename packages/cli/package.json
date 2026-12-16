@@ -3,6 +3,20 @@
   "version": "0.1.0-dev.0",
   "type": "module",
   "description": "Local translation inspector for Next.js development",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KarolCislowski/i18n-studio.git",
+    "directory": "packages/cli"
+  },
+  "bugs": "https://github.com/KarolCislowski/i18n-studio/issues",
+  "keywords": [
+    "i18n",
+    "nextjs",
+    "next-intl",
+    "localization",
+    "translations"
+  ],
+  "types": "./dist/config.d.ts",
   "engines": {
     "node": ">=24"
   },

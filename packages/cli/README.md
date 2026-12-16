@@ -4,13 +4,22 @@ Inspect and edit nested JSON messages in a local Next.js App Router application.
 
 ## Install a local build
 
-From the Studio repository root, run `pnpm build:studio` and then `npm pack ./packages/cli`. In your Next.js project, run `pnpm add -D /absolute/path/to/i18n-studio-0.1.0-dev.0.tgz`. Install development dependencies in the build stage as well.
+Run `pnpm pack:cli` from the Studio repository root. The command prints the verified archive path and SHA-512 integrity value. The unscoped name `i18n-studio` on the public npm registry belongs to another project. Install this build from its file path.
+
+In your Next.js application, replace the example path with the path printed by the build.
+
+```sh
+npm install --save-dev /absolute/path/to/i18n-studio-0.1.0-dev.0.tgz
+npm exec --no -- i18n-studio init
+```
+
+You can also install the archive with `pnpm add -D /absolute/path/to/i18n-studio-0.1.0-dev.0.tgz` or `yarn add -D file:/absolute/path/to/i18n-studio-0.1.0-dev.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ## Plan an integration
 
-With the CLI installed, run `npm exec -- i18n-studio init`, `pnpm exec i18n-studio init` or `yarn i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
+With the CLI installed, run `npm exec --no -- i18n-studio init`, `pnpm exec i18n-studio init` or `yarn i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.
 
-For VS Code Remote SSH, run `npm exec -- i18n-studio init --port 4401 --no-open`, `yarn i18n-studio init --port 4401 --no-open` or `pnpm exec i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
+For VS Code Remote SSH, run `npm exec --no -- i18n-studio init --port 4401 --no-open`, `yarn i18n-studio init --port 4401 --no-open` or `pnpm exec i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
 
 Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile, URL prefix or language domain and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. The wizard does not start Next.js. Installation requires a separate confirmation. Continue below for manual configuration.
 

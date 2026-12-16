@@ -1,7 +1,17 @@
+import { buildNextConsumer } from './next-consumer.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, symlinkSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import {
+  mkdtempSync,
+  existsSync,
+  readdirSync,
+  mkdirSync,
+  symlinkSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { once } from 'node:events'
@@ -18,15 +28,11 @@ async function getPort() {
 
 test(
   'runs a packed CLI and a separate consumer from its own directory',
-  { timeout: 25000 },
+  { timeout: 90000 },
   async (t) => {
     const dir = mkdtempSync(join(tmpdir(), 'studio-consumer-'))
     t.after(() => rmSync(dir, { recursive: true, force: true }))
-    const filename = execFileSync(
-      'npm',
-      ['pack', '--silent', '--ignore-scripts', '--pack-destination', dir],
-      { cwd: resolve('packages/cli'), encoding: 'utf8' },
-    ).trim()
+    const archive = resolve(process.argv[2])
     writeFileSync(join(dir, 'package.json'), '{"type":"module","private":true}')
     execFileSync(
       'npm',
@@ -37,10 +43,44 @@ test(
         '--legacy-peer-deps',
         '--no-audit',
         '--no-fund',
-        join(dir, filename),
+        archive,
       ],
       { cwd: dir },
     )
+    const source = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
+    const installed = join(dir, 'node_modules', source.name)
+    const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
+    assert.equal(manifest.version, source.version)
+    assert.equal(manifest.devDependencies, undefined)
+    assert.equal(manifest.scripts, undefined)
+    assert.doesNotMatch(JSON.stringify(manifest), /workspace:/)
+    assert.equal(manifest.repository.directory, 'packages/cli')
+    assert.equal(manifest.types, './dist/config.d.ts')
+    assert.deepEqual(Object.keys(manifest.exports).sort(), [
+      '.',
+      './bridge',
+      './client',
+      './inspection.css',
+      './loader',
+      './next',
+      './pseudo',
+    ])
+    const files = readdirSync(installed, { recursive: true })
+    for (const file of files) {
+      assert.doesNotMatch(file, /(?:\.test\.|\.map$|\.tsbuildinfo$|\.env$)/)
+    }
+    const required = [
+      'README.md',
+      'dist/studio/index.html',
+      'dist/studio/setup.html',
+      'dist/server/cli.js',
+      manifest.bin['i18n-studio'],
+    ]
+    for (const entry of Object.values(manifest.exports)) {
+      required.push(entry)
+      if (entry.endsWith('.js')) required.push(entry.replace(/\.js$/, '.d.ts'))
+    }
+    for (const file of required) assert.ok(existsSync(join(installed, file)), file)
     execFileSync(
       process.execPath,
       [
@@ -195,5 +235,6 @@ test(
     await exit
     await assert.rejects(fetch(appOrigin))
     await assert.rejects(fetch(origin))
+    buildNextConsumer(dir, manifest.name)
   },
 )

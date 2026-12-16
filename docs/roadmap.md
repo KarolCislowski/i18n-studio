@@ -87,6 +87,12 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Scan local project text on demand and review individual JSX replacements with exact translation reuse.
 - [x] Connect existing ICU JSON catalogs and review repairs and language changes for generated App Router installations.
 
+## npm distribution
+
+- [x] Build a local archive and verify the installed CLI, wizard and Next.js production build outside the workspace.
+- [ ] Select an owned package name and license, then update imports and generated integration code.
+- [ ] Verify a release candidate and publish with explicit approval.
+
 ## Later exploration
 
 Evaluate additional JSX patterns and storage adapters against real integration needs.

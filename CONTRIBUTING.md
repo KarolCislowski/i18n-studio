@@ -11,6 +11,7 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the 
 | `pnpm dev:i18n`      | Build and run the CLI with the Next.js playground              |
 | `pnpm dev:workspace` | Run both development servers with Vite hot reload for Studio   |
 | `pnpm build:studio`  | Build the CLI, browser integration and editor                  |
+| `pnpm pack:cli`      | Build and verify an npm archive in `dist/`                     |
 | `pnpm test:cli`      | Install the packed CLI offline and exercise a separate project |
 | `pnpm test:watch`    | Run Vitest in watch mode                                       |
 | `pnpm test`          | Run all tests once                                             |
@@ -20,6 +21,12 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the 
 | `pnpm format:check`  | Verify formatting without editing files                        |
 | `pnpm build`         | Build both apps and the core package                           |
 | `pnpm check`         | Run tests, type checks, lint, formatting checks and builds     |
+
+## Verify an npm archive
+
+Use `pnpm pack:cli` or its alias `pnpm test:cli`. The build stages the CLI, browser integration, server, Studio and README in a temporary directory. It removes development dependencies and build scripts from the distribution manifest. The test installs that exact archive offline with npm, checks exports and declarations, exercises setup and catalog editing, then builds a separate Next.js App Router application with webpack. The fixture links workspace copies of the framework and TypeScript peers. It installs Studio from the archive.
+
+A successful run copies the verified file into `dist/` and prints its path and integrity. An older archive can remain after a failed run. Use the output from a successful run. This command never publishes. Before a registry release, choose an npm name you control, update package imports and generated integrations together, and agree on licensing.
 
 ## Browser tests
 
