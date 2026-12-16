@@ -277,7 +277,12 @@ export default function SetupWizard({
         >
           {message && <p role="status">{message}</p>}
           {configured && connected && (applied || step === 0) && (
-            <LivePreviewLaunch launch={savedLaunch} manager={report.manager} />
+            <LivePreviewLaunch
+              session={{ token: initial.token, revision }}
+              busy={busy}
+              launch={savedLaunch}
+              manager={report.manager}
+            />
           )}
           {configured && (applied || step === 0) && (
             <div className="catalog-link">

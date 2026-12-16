@@ -1685,3 +1685,18 @@ it('requires manual relocation for a layout that loads a local font', () => {
   expect(review.id).toBeUndefined()
   expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(source)
 })
+
+it('only prepares the current generated preview with the exact reviewed ports', () => {
+  const root = liveFixture()
+  const session = setupChanges(root)
+  const ports = { appPort: 3001, studioPort: 4401 }
+  expect(() => session.preview(ports)).toThrow()
+  session.apply({ ...policy, livePreview: true, launch: ports })
+  expect(session.preview(ports).origin).toBe('http://localhost:4401')
+  expect(() => session.preview({ ...ports, appPort: 3002 })).toThrow()
+  expect(() => session.preview({ ...ports, command: 'other' })).toThrow()
+  session.keep()
+  expect(session.preview(ports).client.appOrigin).toBe('http://localhost:3001')
+  writeFileSync(join(root, 'i18n-studio.config.ts'), 'throw Error("private")')
+  expect(() => session.preview(ports)).toThrow('Review')
+})

@@ -1,3 +1,4 @@
+import { previewLauncher } from './launchPreview'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
@@ -23,6 +24,7 @@ function launchBrowser(url: string) {
 export async function setupWizard(root: string, args: string[]) {
   const { port, open } = setupOptions(args)
   const session = setupChanges(root)
+  const preview = previewLauncher(root)
   const studio = setupStudio(root, session)
   const token = randomUUID()
   const assets = studioAssets('setup.html', (html) =>
@@ -58,6 +60,7 @@ export async function setupWizard(root: string, args: string[]) {
       "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     )
     if (
+      req.url === '/api/setup/launch' ||
       req.url === '/api/setup/existing' ||
       req.url === '/api/setup/connect' ||
       req.url === '/api/setup/maintenance' ||
@@ -75,7 +78,7 @@ export async function setupWizard(root: string, args: string[]) {
       req.url === '/api/setup/undo' ||
       req.url === '/api/setup/keep'
     ) {
-      void setupApi(req, res, session, token)
+      void setupApi(req, res, session, token, preview)
       return
     }
     if (req.url === '/studio' || req.url === '/api/catalog') {
@@ -91,7 +94,10 @@ export async function setupWizard(root: string, args: string[]) {
   const url = 'http://127.0.0.1:' + address.port
   console.log('i18n Studio setup running at ' + url)
   if (open && process.stdout.isTTY) launchBrowser(url)
-  const stop = () => server.close()
+  const stop = () => {
+    server.close()
+    void preview.stop()
+  }
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)
 }

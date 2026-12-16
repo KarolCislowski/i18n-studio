@@ -1,3 +1,4 @@
+import { createServer } from 'node:net'
 import { test, expect, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -1231,6 +1232,112 @@ test('reports the occupied preview port before spawning Next.js', async () => {
       expect(error).toContain(expected + ' is in use')
     }
   } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('launches a reviewed preview, retries startup errors and stops both servers on undo', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-launch-'))
+  const cli = resolve('packages/cli/bin/dev-i18n-studio.mjs')
+  mkdirSync(join(cwd, 'app'))
+  writeFileSync(
+    join(cwd, 'app/layout.tsx'),
+    'export default function Layout({children}:{children:React.ReactNode}){return <html><body>{children}</body></html>}',
+  )
+  writeFileSync(join(cwd, 'app/page.tsx'), 'export default function Page(){return null}')
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({
+      name: 'demo',
+      dependencies: { next: '^16', 'next-intl': '^4' },
+      devDependencies: { 'dev-i18n-studio': '^0.1.0-beta.1' },
+    }),
+  )
+  const child = spawn(process.execPath, [cli, 'init', '--no-open'], {
+    cwd,
+    env: { ...process.env, HOME: cwd, USERPROFILE: cwd },
+  })
+  const exit = once(child, 'exit')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  try {
+    const [data] = await once(child.stdout, 'data')
+    const url = String(data).trim().split(' ').at(-1)!
+    await page.goto(url)
+    await click('Continue')
+    await click('Review plan')
+    await page.getByLabel('Set up live preview').check()
+    await page.getByLabel('Next.js port').fill('3267')
+    await page.getByLabel('Studio port').fill('4567')
+    await click('Apply changes')
+    await expect(page.getByRole('button', { name: 'Launch Studio' })).toBeVisible()
+    await click('Launch Studio')
+    await expect(page.getByRole('alert')).toContainText('Install project dependencies')
+    const bin = join(cwd, 'node_modules/next/dist/bin')
+    mkdirSync(bin, { recursive: true })
+    const next = join(bin, 'next')
+    writeFileSync(next, 'process.exit(1)')
+    await click('Launch Studio')
+    await expect(page.getByRole('alert')).toContainText('typescript')
+    for (const name of [
+      'typescript',
+      '@types/react',
+      '@types/node',
+      'dev-i18n-studio',
+      'next-intl',
+      'react',
+      'react-dom',
+    ]) {
+      const dir = join(cwd, 'node_modules', name)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name }))
+    }
+    await click('Launch Studio')
+    await expect(page.getByRole('alert')).toContainText('terminal')
+    const occupied = createServer()
+    occupied.listen(3267, 'localhost')
+    await once(occupied, 'listening')
+    try {
+      await click('Launch Studio')
+      await expect(page.getByRole('alert')).toContainText('Next.js port 3267 is in use')
+    } finally {
+      occupied.close()
+    }
+    writeFileSync(
+      next,
+      `process.on('SIGTERM',()=>{});require('node:http').createServer((req,res)=>res.writeHead(500).end()).listen(+process.argv.at(-1),'localhost')`,
+    )
+    await click('Launch Studio')
+    await expect(page.getByRole('alert')).toContainText('HTTP 500')
+    writeFileSync(
+      next,
+      `const http=require('node:http')
+      http.createServer((req,res)=>res.end(process.env.I18N_STUDIO_ORIGIN)).listen(+process.argv.at(-1),'localhost')`,
+    )
+    await click('Launch Studio')
+    await expect(page).toHaveURL('http://localhost:4567/')
+    await expect(page.getByText('Home', { exact: true }).first()).toBeVisible()
+    expect(await (await fetch('http://localhost:3267')).text()).toBe('http://localhost:4567')
+    await page.goto(url)
+    await click('Launch Studio')
+    await expect(page).toHaveURL('http://localhost:4567/')
+    await page.goto(url)
+    await click('Undo changes')
+    await expect(page.getByText('Changes undone.')).toBeVisible()
+    for (const port of [3267, 4567])
+      await expect
+        .poll(() =>
+          fetch('http://localhost:' + port).then(
+            () => true,
+            () => false,
+          ),
+        )
+        .toBe(false)
+  } finally {
+    child.kill()
+    await exit
     rmSync(cwd, { recursive: true, force: true })
   }
 })

@@ -37,28 +37,24 @@ export function studioView(source: string, policy: ViewPolicy) {
   return { name, path }
 }
 
-export function studioConfig(directory: string, policy: CatalogPlan & ViewPolicy) {
+export function studioSettings(directory: string, policy: CatalogPlan & ViewPolicy) {
   const views = (policy.viewPaths ?? ['/']).map((source) => studioView(source, policy))
   if (new Set(views.map((view) => view.path)).size !== views.length)
     throw Error('Duplicate Studio URLs')
   const { locales, features } = policy
-  return (
-    'export default ' +
-    JSON.stringify(
-      {
-        appOrigin: appOrigin(policy.launch),
-        ...(policy.launch ? { studioPort: policy.launch.studioPort } : {}),
-        messages: directory,
-        ...(features ? { featureCatalogs: featureDirectories(directory, features) } : {}),
-        languages: Object.fromEntries(locales.map((code) => [code, code])),
-        views,
-        groups: {},
-      },
-      null,
-      2,
-    ) +
-    '\n'
-  )
+  return {
+    appOrigin: appOrigin(policy.launch),
+    ...(policy.launch ? { studioPort: policy.launch.studioPort } : {}),
+    messages: directory,
+    ...(features ? { featureCatalogs: featureDirectories(directory, features) } : {}),
+    languages: Object.fromEntries(locales.map((code) => [code, code])),
+    views,
+    groups: {},
+  }
+}
+
+export function studioConfig(directory: string, policy: CatalogPlan & ViewPolicy) {
+  return 'export default ' + JSON.stringify(studioSettings(directory, policy), null, 2) + '\n'
 }
 
 export const liveConfig = "import { studioRules } from 'dev-i18n-studio'\n"

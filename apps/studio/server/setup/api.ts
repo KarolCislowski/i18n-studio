@@ -1,3 +1,5 @@
+import type { previewLauncher } from './launchPreview'
+import { LaunchError } from './readiness'
 import { checkPorts } from '../previewPorts'
 import { setupBodyLimit } from '../../src/features/setup-wizard/setupRequest'
 import { CatalogError } from '@i18n-studio/adapter-json'
@@ -11,6 +13,7 @@ export async function setupApi(
   res: ServerResponse,
   session: ReturnType<typeof setupChanges>,
   token: string,
+  preview: ReturnType<typeof previewLauncher>,
 ) {
   res.setHeader('Cache-Control', 'no-store')
   if (
@@ -34,6 +37,21 @@ export async function setupApi(
     }
     if (req.headers['x-studio-revision'] !== session.revision) {
       res.writeHead(412).end()
+      return
+    }
+    if (req.url === '/api/setup/launch') {
+      try {
+        const result = await preview.launch(session.preview(JSON.parse(body)))
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result))
+      } catch (error) {
+        const message =
+          error instanceof LaunchError
+            ? error.message
+            : 'Cannot launch Studio. Reload setup, review the live preview files and check both ports.'
+        res
+          .writeHead(409, { 'Content-Type': 'application/json' })
+          .end(JSON.stringify({ error: message }))
+      }
       return
     }
     const operations = new Map<string, () => unknown>([
@@ -69,8 +87,11 @@ export async function setupApi(
     else if (req.url === '/api/setup/apply') session.apply(JSON.parse(body))
     else if (req.url === '/api/setup/refresh') session.refresh()
     else if (req.url === '/api/setup/keep' && JSON.parse(body)?.confirm === true) session.keep()
-    else if (req.url === '/api/setup/undo') session.undo()
-    else throw Error('Invalid request')
+    else if (req.url === '/api/setup/undo') {
+      await preview.stop()
+      if (req.headers['x-studio-revision'] !== session.revision) throw Error('Setup changed')
+      session.undo()
+    } else throw Error('Invalid request')
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(
       JSON.stringify({
         report: session.report,

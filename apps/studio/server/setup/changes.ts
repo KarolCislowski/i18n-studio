@@ -1,5 +1,7 @@
+import { resolveProject } from '../project'
+import { studioSettings } from '../../src/features/setup-wizard/livePreview'
+import { defaultLaunch, type Launch } from '../../src/features/setup-wizard/launch'
 import { scriptChange, scriptSource } from './devScript'
-import type { Launch } from '../../src/features/setup-wizard/launch'
 import { applyCustomFiles } from './customFiles'
 import { installationInfo, maintenancePlan } from './maintenance'
 import { existingCatalogs, currentSelection, type CatalogSelection } from './existing'
@@ -25,7 +27,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { analyzeProject } from './analyze'
 import { canApply, integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
 import { validatedPolicy } from './policy'
-import { configuredCatalogs } from './configuredCatalogs'
+import { configuredCatalogs, generatedInstallation } from './configuredCatalogs'
 
 export function setupChanges(directory: string, stateDirectory?: string, run = runPackageTool) {
   const root = resolve(directory)
@@ -92,6 +94,22 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       } catch {
         return null
       }
+    },
+    preview(input: unknown) {
+      checkRoot()
+      store.check()
+      const generated =
+        !installing &&
+        (!store.current || store.current.phase === 'applied') &&
+        generatedInstallation(root, report)
+      if (
+        !generated ||
+        generated.missing.length ||
+        !generated.project.livePreview ||
+        !isDeepStrictEqual(input, generated.project.launch ?? defaultLaunch)
+      )
+        throw Error('Review live preview settings')
+      return resolveProject(root, studioSettings(generated.project.directory, generated.policy))
     },
     get connectionStatus() {
       const project = this.configured
