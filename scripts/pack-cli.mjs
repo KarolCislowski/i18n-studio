@@ -23,6 +23,11 @@ try {
   )
   const archive = join(temporary, filename)
   execFileSync(process.execPath, ['tests/cli/consumer.mjs', archive], { stdio: 'inherit' })
+  if (process.argv.includes('--beta')) {
+    execFileSync(process.execPath, ['tests/cli/consumer.mjs', archive, '--yarn'], {
+      stdio: 'inherit',
+    })
+  }
   mkdirSync('dist', { recursive: true })
   const output = resolve('dist', filename)
   cpSync(archive, output)

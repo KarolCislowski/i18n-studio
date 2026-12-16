@@ -2,6 +2,17 @@
 
 Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+, Next.js 16 and React 19.
 
+## Install the beta
+
+Once the beta is available on npm, install it in your Next.js application and start the setup wizard.
+
+```sh
+yarn add -D dev-i18n-studio@beta
+yarn dev-i18n-studio init
+```
+
+With npm, run `npm install -D dev-i18n-studio@beta` followed by `npm exec --no -- dev-i18n-studio init`. With pnpm, use `pnpm add -D dev-i18n-studio@beta` and `pnpm exec dev-i18n-studio init`. Keep a version control checkpoint before applying setup changes.
+
 ## Install a local build
 
 Run `pnpm pack:cli` from the Studio repository root. The command prints the verified archive path and SHA-512 integrity value. Install `dev-i18n-studio` from the local archive until the first registry release.
@@ -9,11 +20,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-0.1.0-dev.0.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-0.1.0-beta.0.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-0.1.0-dev.0.tgz` or `yarn add -D file:/absolute/path/to/dev-i18n-studio-0.1.0-dev.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-0.1.0-beta.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-0.1.0-beta.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 

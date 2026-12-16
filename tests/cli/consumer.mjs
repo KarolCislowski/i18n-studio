@@ -26,33 +26,64 @@ async function getPort() {
   return port
 }
 
+const yarn = process.argv.includes('--yarn')
+
+function install(dir, archive) {
+  if (yarn) {
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({
+        private: true,
+        type: 'module',
+        packageManager: 'yarn@4.18.0',
+      }),
+    )
+    execFileSync('corepack', ['yarn', 'add', '-D', 'dev-i18n-studio@file:' + archive], {
+      stdio: 'inherit',
+      cwd: dir,
+      env: {
+        ...process.env,
+        COREPACK_ENABLE_NETWORK: '0',
+        YARN_ENABLE_NETWORK: '0',
+        YARN_ENABLE_GLOBAL_CACHE: '0',
+        YARN_ENABLE_SCRIPTS: '0',
+        YARN_NODE_LINKER: 'node-modules',
+      },
+    })
+    return
+  }
+  writeFileSync(join(dir, 'package.json'), '{"type":"module","private":true}')
+  execFileSync(
+    'npm',
+    [
+      'install',
+      '--offline',
+      '--ignore-scripts',
+      '--legacy-peer-deps',
+      '--no-audit',
+      '--no-fund',
+      archive,
+    ],
+    { cwd: dir },
+  )
+}
+
 test(
-  'runs a packed CLI and a separate consumer from its own directory',
+  `runs the packed CLI and builds a separate Next.js app with ${yarn ? 'Yarn' : 'npm'}`,
   { timeout: 90000 },
   async (t) => {
     const dir = mkdtempSync(join(tmpdir(), 'studio-consumer-'))
     t.after(() => rmSync(dir, { recursive: true, force: true }))
     const archive = resolve(process.argv[2])
     assert.match(archive, /dev-i18n-studio-.*\.tgz$/)
-    writeFileSync(join(dir, 'package.json'), '{"type":"module","private":true}')
-    execFileSync(
-      'npm',
-      [
-        'install',
-        '--offline',
-        '--ignore-scripts',
-        '--legacy-peer-deps',
-        '--no-audit',
-        '--no-fund',
-        archive,
-      ],
-      { cwd: dir },
-    )
+    install(dir, archive)
     const source = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
     const installed = join(dir, 'node_modules', source.name)
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
     assert.equal(manifest.name, 'dev-i18n-studio')
     assert.equal(manifest.version, source.version)
+    if (yarn) assert.match(manifest.version, /^\d+\.\d+\.\d+-beta\.\d+$/)
+    if (yarn) assert.deepEqual(manifest.publishConfig, { access: 'public', tag: 'beta' })
     assert.equal(manifest.license, 'MIT')
     const license = readFileSync(join(installed, 'LICENSE'), 'utf8')
     assert.equal(license, readFileSync('LICENSE', 'utf8'))

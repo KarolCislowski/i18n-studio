@@ -92,7 +92,8 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Build a local archive and verify the installed CLI, wizard and Next.js production build outside the workspace.
 - [x] Use `dev-i18n-studio` for the npm package, imports and CLI.
 - [x] Check the public registry name and include the MIT license and bundled dependency notices.
-- [ ] Verify a release candidate and publish with explicit approval.
+- [x] Verify the beta archive with npm and Yarn and simulate publication under the beta tag.
+- [ ] Publish with explicit approval and verify the registry installation with Yarn.
 
 ## Later exploration
 

@@ -22,7 +22,8 @@
     "dev:workspace": "pnpm --filter dev-i18n-studio build:integration && I18N_STUDIO_ORIGIN=http://localhost:4400 pnpm --parallel --filter './apps/*' run dev",
     "build:studio": "pnpm --fail-if-no-match --filter dev-i18n-studio... run build",
     "pack:cli": "pnpm build:studio && node scripts/pack-cli.mjs",
-    "test:cli": "pnpm pack:cli"
+    "test:cli": "pnpm pack:cli",
+    "test:beta": "pnpm build:studio && node scripts/pack-cli.mjs --beta"
   },
   "devDependencies": {
     "@playwright/test": "1.64.0",
