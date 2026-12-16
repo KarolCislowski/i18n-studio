@@ -11,6 +11,7 @@ type Props = {
   extra: string
   locales: string[]
   fallback: string
+  showProfile: boolean
   strategy: Strategy
   url: UrlPolicy
   writers: ProfileFunction[]
@@ -29,6 +30,7 @@ export default function Preferences({
   extra,
   locales,
   fallback,
+  showProfile,
   strategy,
   url,
   writers,
@@ -135,7 +137,7 @@ export default function Preferences({
           </label>
         ))}
       </fieldset>
-      {strategy === 'profile' && (
+      {showProfile && (
         <section className="dependency-review profile-lookup">
           <ProfileSelect
             label="Profile language function"

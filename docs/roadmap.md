@@ -81,7 +81,7 @@ See the [internationalization plan](internationalization-plan.md) for the sequen
 - [x] Edit, simulate and export page and section language rules.
 - [x] Add starter presets and simulate tenant preferences, custom sources and explicit priority.
 - [x] Plan optional per-route language switchers and simulate persistence conflicts across sign-in and organization changes.
-- [ ] Integrate per-route language policies into generated projects and verify production behavior.
+- [x] Integrate per-route language policies into generated projects and verify production behavior.
 
 ## Later exploration
 

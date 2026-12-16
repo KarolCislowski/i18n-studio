@@ -1,5 +1,5 @@
 import RouteRuleEditor from './RouteRuleEditor'
-import { ruleError, type RouteRule } from './routeRules'
+import { usesProfile, ruleError, type RouteRule } from './routeRules'
 import type { Verification } from '../../../server/setup/verification'
 import { useState, useEffect, useRef } from 'react'
 import { Languages, ArrowRight, ArrowLeft, Check, ShieldCheck } from 'lucide-react'
@@ -69,8 +69,9 @@ export default function SetupWizard({
   })
   const [profileLookup, setProfileLookup] = useState('')
   const [profileWriter, setProfileWriter] = useState('')
+  const showProfile = strategy === 'profile' || usesProfile(rules)
   const selection =
-    strategy === 'profile' && profileLookup
+    showProfile && profileLookup
       ? { profileLookup, ...(profileWriter ? { profileWriter } : {}) }
       : {}
   const [submitted, setSubmitted] = useState(false)
@@ -275,6 +276,7 @@ export default function SetupWizard({
                   locales={locales}
                   fallback={defaultLocale}
                   strategy={strategy}
+                  showProfile={showProfile}
                   url={{ ...options, defaultLocale }}
                   onSource={setSource}
                   onExtra={setExtra}

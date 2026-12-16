@@ -40,8 +40,8 @@ export default function RouteRuleEditor({
       </p>
       <p>
         Use paths like /dashboard without a language prefix or base path. URL rules use the main URL
-        settings or require a prefix by default. Plans with rules are available for simulation and
-        download only.
+        settings or require a prefix by default. Review generated files before applying rules to a
+        supported project.
       </p>
       <div className="starter-rules">
         <label>

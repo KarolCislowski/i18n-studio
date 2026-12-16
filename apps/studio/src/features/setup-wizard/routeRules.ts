@@ -68,3 +68,11 @@ export function ruleError(rules: readonly RouteRule[], locales: readonly string[
   }
   return ''
 }
+
+export function usesProfile(rules: readonly RouteRule[]) {
+  return rules.some(
+    (rule) =>
+      rule.strategy === 'profile' ||
+      (rule.strategy === 'priority' && rule.sources.includes('profile')),
+  )
+}

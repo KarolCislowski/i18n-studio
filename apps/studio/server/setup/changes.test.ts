@@ -525,3 +525,109 @@ it('recognizes the original prefix configuration after an upgrade', () => {
   )
   expect(setupChanges(root).configured).toEqual({ directory: 'shared/i18n', locales: ['en', 'pl'] })
 })
+
+const mixed = {
+  ...policy,
+  routeRules: [
+    { path: '/projects', scope: 'section', strategy: 'url', switcher: 'url' },
+    { path: '/', scope: 'exact', strategy: 'browser', switcher: 'device' },
+  ],
+}
+it('reviews and recovers mixed routes without moving original pages', () => {
+  const root = routeFixture()
+  const before = readdirSync(root, { recursive: true }).sort()
+  const session = setupChanges(root)
+  const review = session.migration(mixed)
+  expect(review.id).toBeTruthy()
+  expect(review.moves).toEqual([])
+  expect(review.files.map((file) => file.path)).toEqual(
+    expect.arrayContaining([
+      'proxy.ts',
+      'shared/i18n/LanguageSwitcher.tsx',
+      'shared/i18n/request.ts',
+      'app/layout.tsx',
+    ]),
+  )
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+  expect(() => session.apply(mixed)).toThrow()
+  session.apply({ migration: review.id })
+  const restart = setupChanges(root)
+  expect(restart.configured).toEqual({ directory: 'shared/i18n', locales: ['en', 'pl'] })
+  expect(readFileSync(join(root, 'app/page.tsx'), 'utf8')).toBe(pageSource)
+  expect(restart.migration(mixed).id).toBeUndefined()
+  const proxy = join(root, 'proxy.ts')
+  const original = readFileSync(proxy)
+  writeFileSync(proxy, 'edited')
+  expect(() => restart.undo()).toThrow()
+  writeFileSync(proxy, original)
+  restart.undo()
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(readdirSync(root, { recursive: true }).sort()).toEqual(before)
+})
+it('rechecks mixed route inventory and reserved destinations after preview', () => {
+  const root = routeFixture()
+  const session = setupChanges(root)
+  const { id } = session.migration(mixed)
+  expect(id).toBeTruthy()
+  mkdirSync(join(root, 'app/about'))
+  writeFileSync(join(root, 'app/about/page.tsx'), pageSource)
+  expect(() => session.apply({ migration: id })).toThrow()
+  writeFileSync(join(root, 'proxy.ts'), 'keep')
+  expect(session.migration(mixed).id).toBeUndefined()
+  expect(readFileSync(join(root, 'proxy.ts'), 'utf8')).toBe('keep')
+})
+it('rejects invalid mixed policies before creating files', () => {
+  const session = setupChanges(routeFixture())
+  const rule = { path: '/admin', scope: 'section', strategy: 'fixed', locale: 'pl' }
+  for (const routeRules of [
+    [],
+    [rule, rule],
+    [{ ...rule, path: '/../a' }],
+    [{ ...rule, locale: 'fr' }],
+    [{ ...rule, switcher: 'device' }],
+    [{ ...rule, source: 'fake' }],
+    [{ ...rule, strategy: 'other' }],
+    [{ path: '/', scope: 'exact', strategy: 'priority', sources: ['user'] }],
+  ]) {
+    expect(session.migration({ ...mixed, routeRules }).id).toBeUndefined()
+  }
+  expect(session.migration({ ...mixed, extra: true }).id).toBeUndefined()
+  expect(session.migration({ ...mixed, strategy: 'url', prefix: 'domain' }).id).toBeUndefined()
+})
+
+it('binds selected profile functions for a profile section with a browser default', () => {
+  const root = routeFixture()
+  writeFileSync(
+    join(root, 'auth.ts'),
+    "export function getLocale(): string | null { return null }\nexport async function saveLocale(locale:string):Promise<boolean>{throw Error('not during setup')}",
+  )
+  const session = setupChanges(root)
+  const settings = {
+    ...policy,
+    routeRules: [
+      { path: '/projects', scope: 'section', strategy: 'profile', switcher: 'adaptive' },
+    ],
+    profileLookup: session.report.profileLookups[0]?.id,
+    profileWriter: session.report.profileWriters[0]?.id,
+  }
+  expect(settings.profileWriter).toBeTruthy()
+  const review = session.migration(settings)
+  expect(review.id).toBeTruthy()
+  expect(review.files.find((file) => file.path.endsWith('/routeContext.ts'))?.content).toContain(
+    'saveProfileLocale(locale)',
+  )
+  expect(session.migration({ ...settings, profileWriter: 'unknown' }).id).toBeUndefined()
+})
+
+it('connects the profile adapter for route rules and disables unavailable writes', () => {
+  const review = setupChanges(routeFixture()).migration({
+    ...policy,
+    routeRules: [{ path: '/', scope: 'exact', strategy: 'profile', switcher: 'adaptive' }],
+  })
+  const context = review.files.find((file) => file.path.endsWith('/routeContext.ts'))?.content
+  expect(context).toContain('await getProfileLocale()')
+  expect(context).toContain('= undefined')
+  expect(
+    review.files.find((file) => file.path.endsWith('/LanguageSwitcher.tsx'))?.content,
+  ).toContain('Profile updates are unavailable.')
+})

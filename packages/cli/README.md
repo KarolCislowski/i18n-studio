@@ -30,7 +30,7 @@ For example, choose **Browser preference** as the main strategy and add these ru
 
 A page-only match wins. Otherwise the most specific matching section wins, regardless of row order. A section includes its own page and descendants. Here `/app/admin/users` uses the profile rule, while `/application` uses the main strategy. A fixed language ignores visitor preferences. URL rules inherit the main URL settings when present and otherwise prefix every language.
 
-On **Review**, choose a rule or enter a concrete **Visit path** such as `/products/42`. The simulator shows the matched rule, language and resulting address. **Download plan** includes the rules in `routeRules` and omits the simulated visitor. Plans with rules require manual integration. The wizard hides file changes and URL migration until you remove all rules.
+On **Review**, choose a rule or enter a concrete **Visit path** such as `/products/42`. The simulator shows the matched rule, language and resulting address. **Download plan** includes the rules in `routeRules` and omits the simulated visitor. Use **Review route integration** to check whether the wizard can apply these rules.
 
 ### Start with a preset
 
@@ -66,7 +66,7 @@ On **Review**, enter a matching **Visit path**, choose a language and click **Si
 
 Try the SaaS preset with the first mode on `/app`. Leave **Organization language** empty and choose Polish as a guest. Sign in, choose Swedish, then sign out. The guest still sees Polish. Set an organization language to see it take priority. Use **Sample organization** to compare two independent sets of preferences.
 
-This preview changes only sample values on the review screen. The download includes enabled switcher modes. It contains no sample choices. Plans with route rules still need manual integration. No cookies, accounts or application files are updated by the simulator.
+This preview changes only sample values on the review screen. The download includes enabled switcher modes. It contains no sample choices. No cookies, accounts or application files are updated by the simulator.
 
 ### Preview localized addresses
 
@@ -93,6 +93,24 @@ Open **Review**. The wizard scans the active App Router directory for page and r
 Both downloads include the selected `prefix` policy and any active `siteDomain`, `basePath`, `domains` and `slugs` settings. Domain mode uses `prefix: "domain"`. **Localized URL** rows use a `targets` map keyed by language instead of a single template. Their `target` is `null`. **Needs review** rows have no proposed destination. In the route plan, localizable pages use `action: "prefix"`. For simple prefixes, `target` is the prefixed template. The field `defaultTarget` is the public default address and `defaultRedirect` contains a proposed redirect or `null`. If a legacy page or handler could capture a prefixed address, review the conflict before moving files. For example, `/en/shop/sale` overlaps the proposed `/en/shop/[id]`.
 
 The route scan is a read-only estimate based on default App Router file conventions. It does not evaluate Next.js configuration, move files, generate redirects or check every possible route overlap. Review layouts, existing links, custom extensions, base paths and proxy rules before migrating. Pages Router routes are outside the scan.
+
+### Apply route rules
+
+Start with a version control checkpoint. Use a Next.js 16 TypeScript App Router project with next-intl 4 in dependencies, a plain root layout and an empty or absent `next.config.ts`. Existing proxies, middleware, language domains, translated segments, custom layouts and route conflicts require manual integration.
+
+1. Choose **Review route integration** on **Review**. Expand the files and check any linked profile functions. Confirm the review and choose **Apply route rules**. Changes to the route inventory or affected files require a fresh review.
+2. Check the result and keep or undo the changes before editing generated files. The wizard protects subsequent edits during undo.
+3. Connect application data in `shared/i18n/routeContext.ts` (under `src` for `src/app`). Run a production build and test each section, including sign-in, sign-out, organization changes and page reloads.
+
+Pages stay in place. The proxy matches the scanned pages, handles language prefixes through redirects and internal rewrites, and skips API and webhook routes. Update its page and asset lists when adding routes or public files. Requests resolve language dynamically. Use full document navigation between sections with different rules so the root layout and switcher refresh. Add your own page links and SEO metadata, including alternate URLs if you supplied a site domain.
+
+#### Connect application data
+
+Implement `readRouteContext()` using the current server session. It returns `signedIn` and optional `profile`, `tenant`, `tenantKey` and `custom` values. A selected profile lookup supplies the saved language. The initial adapter treats a null result as a guest. Read authentication status separately if signed-in users can have no saved language. Provide custom values by name, for example `custom: { region: 'pl' }`.
+
+For rules with an organization source, supply a stable, opaque `tenantKey` of 1–64 ASCII letters, digits, underscores or hyphens. Scope profile reads and writes to the authenticated user and authorized organization. Missing or invalid keys disable changes and skip organization-specific data. Device choices use an HTTP-only cookie named `NEXT_LOCALE_<tenantKey>` for these rules and `NEXT_LOCALE` elsewhere.
+
+Profile changes require a selected writer or an implementation of `writeProfile(locale)` that authorizes the current session and returns a promise resolving to true on success. Without a writer the profile control is disabled. A higher-priority source can also prevent changes. URL switches preserve query parameters and change only the address. Automatic language selection never saves a preference.
 
 ### Apply a prefix migration
 

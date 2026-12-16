@@ -1,5 +1,7 @@
+import { usesProfile } from '../../src/features/setup-wizard/routeRules'
+import { mixedRequest, policySource } from './mixedFiles'
 import { urlConfig, urlRequest, localeLayout } from './urlTemplates'
-import { prefixPolicy } from './urlMigration'
+import { prefixPolicy, mixedPolicy } from './urlMigration'
 import { lstatSync, readFileSync } from 'node:fs'
 import { pluginSource, requestSource } from '../../src/features/setup-wizard/integrationPlan'
 import type { ProjectReport } from './analyze'
@@ -22,6 +24,37 @@ export function configuredCatalogs(root: string, report: ProjectReport) {
     return readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
   }
   const request = source(directory + '/request.ts')
+  if (request.startsWith("import { currentVisit } from './routeVisit'")) {
+    const config = source(directory + '/routePolicy.ts')
+    const data = config.slice(config.indexOf(' = ') + 3)
+    const raw: unknown = JSON.parse(data)
+    if (!raw || typeof raw !== 'object' || !('routeRules' in raw)) return null
+    const policy = mixedPolicy(raw)
+    if (
+      config !== policySource(policy) ||
+      request !== mixedRequest(policy) ||
+      source('next.config.ts') !== urlConfig(directory, policy) ||
+      !source(app + '/layout.tsx').includes('<LanguageSwitcher />')
+    )
+      return null
+    regular(app === 'app' ? 'proxy.ts' : 'src/proxy.ts')
+    for (const name of [
+      'resolveLanguage.ts',
+      'routeContext.ts',
+      'routeVisit.ts',
+      'LanguageSwitcher.tsx',
+      'routePreferences.ts',
+      'languageSwitch.ts',
+      'urlPath.ts',
+      'routeRules.ts',
+    ])
+      regular(directory + '/' + name)
+    if (policy.strategy === 'profile' || usesProfile(policy.routeRules))
+      regular(directory + '/getProfileLocale.ts')
+    if (policy.profileWriter) regular(directory + '/saveProfileLocale.ts')
+    for (const locale of policy.locales) regular(directory + '/' + locale + '.json')
+    return { directory, locales: [...policy.locales] }
+  }
   const match = /const policy = (\{[\s\S]*?\n\}) as const/.exec(request)
   if (!match?.[1]) return null
   const raw = JSON.parse(match[1])

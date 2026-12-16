@@ -1,3 +1,6 @@
+import { usesProfile } from '../../src/features/setup-wizard/routeRules'
+import { validatedRules, type MixedPolicy } from './mixedPolicy'
+import { mixedFiles } from './mixedFiles'
 import { safePage } from './migrationPaths'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join, posix } from 'node:path'
@@ -66,6 +69,29 @@ export function prefixPolicy(raw: unknown): PrefixSetup {
   return policy
 }
 
+export function mixedPolicy(raw: object & { routeRules: unknown }): MixedPolicy {
+  const { routeRules, profileLookup, profileWriter, ...base } = raw as Record<string, unknown>
+  const policy = base.strategy === 'url' ? prefixPolicy(base) : validatedPolicy(base)
+  const rules = validatedRules(routeRules, policy.locales)
+  if (profileLookup === undefined && profileWriter === undefined)
+    return { ...policy, routeRules: rules }
+  if (policy.strategy !== 'profile' && !usesProfile(rules)) throw Error('Unused profile binding')
+  const bindings = validatedPolicy({
+    locales: policy.locales,
+    defaultLocale: policy.defaultLocale,
+    strategy: 'profile',
+    profileLookup,
+    profileWriter,
+  })
+  if (!bindings.profileLookup) throw Error('Invalid profile binding')
+  return {
+    ...policy,
+    routeRules: rules,
+    profileLookup: bindings.profileLookup,
+    ...(bindings.profileWriter ? { profileWriter: bindings.profileWriter } : {}),
+  }
+}
+
 function checkApp(root: string, app: string) {
   const queue = [app]
   let budget = 10000
@@ -111,8 +137,15 @@ function pageContent(root: string, path: string) {
 }
 
 export function prepareMigration(root: string, report: ProjectReport, raw: unknown) {
-  const policy = prefixPolicy(raw)
-  const integration = integrationPlan(report, { ...policy, strategy: 'browser' })
+  const policy =
+    raw && typeof raw === 'object' && 'routeRules' in raw ? mixedPolicy(raw) : prefixPolicy(raw)
+  const integration = integrationPlan(report, {
+    ...policy,
+    strategy:
+      policy.strategy === 'profile' || ('routeRules' in policy && usesProfile(policy.routeRules))
+        ? 'profile'
+        : 'browser',
+  })
   if (!canApply(report, integration.files))
     manual(
       'Automatic migration requires Next.js 16 App Router, next-intl 4 in dependencies, a plain TypeScript layout and an empty or absent next.config.ts.',
@@ -140,6 +173,22 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
   const prefix = app === 'src/app' ? 'src/' : ''
   const directory = prefix + 'shared/i18n'
   const layout = app + '/layout.tsx'
+  if ('routeRules' in policy) {
+    const files = mixedFiles(
+      policy,
+      integration.files,
+      directory,
+      prefix,
+      pages.map((page) => page.current.slice(policy.basePath?.length ?? 0) || '/'),
+      inventory.publicAssets ?? [],
+    )
+    const changes: Change[] = files.map((file) => ({
+      path: file.path,
+      from: file.before,
+      to: file.content,
+    }))
+    return finalize(root, changes, inventory, files, [], policy)
+  }
   movableFile(root, layout)
   const localized = app + '/[locale]'
   const files: MigrationReview['files'] = [
@@ -182,6 +231,17 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
     moves.push({ from: page.file, to: page.destination })
   }
   changes.push(...removals)
+  return finalize(root, changes, inventory, files, moves, policy)
+}
+
+function finalize(
+  root: string,
+  changes: Change[],
+  inventory: ReturnType<typeof scanRoutes>,
+  files: MigrationReview['files'],
+  moves: MigrationReview['moves'],
+  policy: PrefixSetup | MixedPolicy,
+) {
   const dirs = new Set<string>()
   for (const change of changes) {
     verify(root, change)

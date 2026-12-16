@@ -1,3 +1,4 @@
+import UrlMigration from './UrlMigration'
 import type { RouteRule } from './routeRules'
 import { dependencyPlan } from './dependencyPlan'
 import DependencyReview from './DependencyReview'
@@ -57,20 +58,25 @@ export default function Review({
       </dl>
       <LanguageSimulator policy={plan} />
       <p>{strategy?.detail}</p>
-      {plan.routeRules ? (
-        <p className="warning">
-          This plan includes route rules. Download it for manual integration. Automatic setup would
-          apply only the main strategy.
-        </p>
-      ) : plan.strategy === 'url' ? (
+      {plan.routeRules || plan.strategy === 'url' ? (
         <>
-          <RoutePreview
-            policy={plan}
-            token={token}
-            revision={revision}
-            busy={busy}
-            onMigration={onMigration}
-          />
+          {plan.routeRules ? (
+            <UrlMigration
+              policy={plan}
+              token={token}
+              revision={revision}
+              busy={busy}
+              onApply={onMigration}
+            />
+          ) : (
+            <RoutePreview
+              policy={plan}
+              token={token}
+              revision={revision}
+              busy={busy}
+              onMigration={onMigration}
+            />
+          )}
           {!report.runtimeIntl && (
             <DependencyReview
               {...dependencyPlan(report)}

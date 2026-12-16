@@ -228,3 +228,168 @@ for (const ipv4 of [false, true])
       },
     )
   }
+
+test('applies mixed rules and persists only explicit choices in production', async ({ page }) => {
+  test.setTimeout(120000)
+  page.setDefaultTimeout(6000)
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-mixed-'))
+  try {
+    createShop(cwd)
+    for (const dir of ['app', 'admin']) {
+      mkdirSync(join(cwd, 'src/app', dir))
+      writeFileSync(
+        join(cwd, 'src/app', dir, 'page.tsx'),
+        'export default function Page(){return <h1>Shop</h1>}',
+      )
+    }
+    const cli = spawn(
+      process.execPath,
+      [resolve('packages/cli/bin/i18n-studio.mjs'), 'init', '--no-open'],
+      { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+    )
+    const closed = once(cli, 'exit')
+    try {
+      const [data] = await once(cli.stdout, 'data')
+      await page.goto(String(data).trim().split(' ').at(-1) ?? '')
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      await button('Continue').click()
+      await page.getByLabel('Additional languages').fill('pl, sv')
+      await page.getByText('Route rules', { exact: true }).click()
+      await page.getByLabel('Starter preset').selectOption('SaaS')
+      await button('Add suggested rules').click()
+      await page.getByLabel('Language switcher 2').selectOption('adaptive')
+      await button('Add rule').click()
+      await page.getByLabel('Path 3').fill('/products')
+      await page.getByLabel('Strategy 3').selectOption('url')
+      await page.getByLabel('Language switcher 3').selectOption('url')
+      await button('Add rule').click()
+      await page.getByLabel('Path 4').fill('/admin')
+      await page.getByLabel('Strategy 4').selectOption('fixed')
+      await page.getByLabel('Fixed language 4').selectOption('sv')
+      await button('Review plan').click()
+      await expect(button('Review route integration')).toBeVisible()
+      await button('Review route integration').click()
+      await expect(button('Apply route rules')).toBeDisabled()
+      await page.getByLabel('I reviewed the generated route files').check()
+      await button('Apply route rules').click()
+      await expect(page.getByRole('link', { name: 'Open in Studio' })).toBeVisible()
+      await button('Keep changes').click()
+      await button('Forget undo history').click()
+      await expect(page.getByText('Already configured')).toBeVisible()
+    } finally {
+      cli.kill()
+      await closed
+    }
+    await promisify(execFile)(
+      process.execPath,
+      [
+        resolve('node_modules/typescript/bin/tsc'),
+        '--noEmit',
+        '--noUncheckedIndexedAccess',
+        '--exactOptionalPropertyTypes',
+      ],
+      { cwd },
+    ).catch(reportBuildError)
+    // This fixture owns its session and tenant data. Studio never imports it.
+    writeFileSync(
+      join(cwd, 'src/shared/i18n/routeContext.ts'),
+      `
+import {cookies} from 'next/headers'
+export async function readRouteContext(){
+  const jar=await cookies()
+  return {signedIn:jar.has('session'),profile:jar.get('profile')?.value??'',tenantKey:jar.get('org')?.value??'a',tenant:jar.get('forced')?.value??'',custom:{}}
+}
+export async function writeProfile(locale:string){
+  const jar=await cookies()
+  if(!jar.has('session'))return false
+  jar.set('profile',locale)
+  return true
+}
+`,
+    )
+    const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }
+    await promisify(execFile)(process.execPath, [next, 'build', '--webpack'], {
+      cwd,
+      env,
+      timeout: 85000,
+    }).catch(reportBuildError)
+    const server = spawn(process.execPath, [next, 'start', '-H', 'localhost', '-p', '0'], {
+      cwd,
+      env,
+    })
+    const exit = once(server, 'exit')
+    try {
+      let output = ''
+      server.stdout.on('data', (data) => {
+        output += String(data)
+      })
+      await expect.poll(() => output).toMatch(/http:\/\/localhost:\d+/)
+      const origin = output.match(/http:\/\/localhost:\d+/)?.[0]
+      if (!origin) throw Error(output)
+      await expect
+        .poll(() =>
+          page.request
+            .get(origin + '/api')
+            .then((res) => res.text())
+            .catch(() => ''),
+        )
+        .toBe('OK')
+      const lang = (code: string) => expect(page.locator('html')).toHaveAttribute('lang', code)
+      const choose = async (code: string) => {
+        await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption(code)
+        await page.getByRole('button', { name: 'Change language' }).click()
+        await lang(code)
+      }
+      const cookie = (name: string, value: string) =>
+        page.context().addCookies([{ url: origin, name, value }])
+      await page.goto(origin + '/app')
+      await lang('en')
+      await choose('pl')
+      await page.reload()
+      await lang('pl')
+      await cookie('org', 'b')
+      await page.reload()
+      await lang('en')
+      await cookie('org', 'a')
+      await cookie('session', 'yes')
+      await page.reload()
+      await lang('pl')
+      await choose('sv')
+      await page.reload()
+      await lang('sv')
+      await cookie('org', 'invalid.key')
+      await page.reload()
+      await lang('en')
+      await expect(page.getByText('Organization unavailable.')).toBeVisible()
+      await cookie('org', 'a')
+      await cookie('forced', 'en')
+      await page.reload()
+      await lang('en')
+      await expect(page.getByRole('button', { name: 'Change language' })).toBeDisabled()
+      await page.context().clearCookies({ name: /^(session|forced)$/ })
+      await page.reload()
+      await lang('pl')
+      await page.goto(origin + '/admin')
+      await lang('sv')
+      await expect(page.getByRole('button', { name: 'Change language' })).toHaveCount(0)
+      await page.goto(origin + '/products/42?q=a')
+      await expect(page).toHaveURL(origin + '/en/products/42?q=a')
+      await page.getByRole('link', { name: 'pl', exact: true }).click()
+      await expect(page).toHaveURL(origin + '/pl/products/42?q=a')
+      await lang('pl')
+      await page.goto(origin + '/')
+      await lang('en')
+    } finally {
+      server.kill()
+      await exit
+    }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+function reportBuildError(error: unknown): never {
+  if (error instanceof Error && 'stdout' in error)
+    throw Error(error.message + '\n' + String(error.stdout))
+  throw error
+}

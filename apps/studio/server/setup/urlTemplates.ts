@@ -10,7 +10,11 @@ export type PrefixSetup = {
   siteDomain?: string
 }
 
-export function urlConfig(directory: string, policy: PrefixSetup, legacy = false) {
+export function urlConfig(
+  directory: string,
+  policy: Pick<PrefixSetup, 'basePath'>,
+  legacy = false,
+) {
   const options = legacy
     ? JSON.stringify({ basePath: policy.basePath })
     : `{
@@ -102,16 +106,7 @@ export function getAlternates(locale: string, href: string) {
   )
 }
 
-export function proxySource(pages: string[], assets: string[], policy: PrefixSetup) {
-  return `import createMiddleware from 'next-intl/middleware'
-import { NextResponse, type NextRequest } from 'next/server'
-import { routing } from './shared/i18n/routing'
-
-const localize = createMiddleware(routing)
-const pages: string[] = ${JSON.stringify(pages)}
-const assets = new Set<string>(${JSON.stringify(assets)})
-
-function matches(pattern: string, parts: string[]) {
+export const pageMatcher = `function matches(pattern: string, parts: string[]) {
   const tokens = pattern.split('/').filter(Boolean)
   for (const [i, token] of tokens.entries()) {
     if (token.startsWith('[[...')) return true
@@ -122,7 +117,18 @@ function matches(pattern: string, parts: string[]) {
   return parts.length === tokens.length
 }
 
-export default function proxy(request: NextRequest) {
+`
+
+export function proxySource(pages: string[], assets: string[], policy: PrefixSetup) {
+  return `import createMiddleware from 'next-intl/middleware'
+import { NextResponse, type NextRequest } from 'next/server'
+import { routing } from './shared/i18n/routing'
+
+const localize = createMiddleware(routing)
+const pages: string[] = ${JSON.stringify(pages)}
+const assets = new Set<string>(${JSON.stringify(assets)})
+
+${pageMatcher}export default function proxy(request: NextRequest) {
   const {pathname} = request.nextUrl
   if (!['GET','HEAD'].includes(request.method) || assets.has(pathname) || /\\.[^/]+$/.test(pathname)) return NextResponse.next()
   const parts = pathname.split('/').filter(Boolean)

@@ -65,7 +65,7 @@ function validChange(change: Change) {
     return typeof change.to === 'string' && isSimpleLayout(change.to)
   return (
     change.to === undefined &&
-    /^(?:src\/)?shared\/i18n\/(?:request\.ts|resolveLanguage\.ts|getProfileLocale\.ts|saveProfileLocale\.ts|[a-zA-Z0-9-]+\.json)$/.test(
+    /^(?:src\/)?shared\/i18n\/(?:(?:request|resolveLanguage|routePolicy|routeContext|routeVisit|routePreferences|routeRules|languageSwitch|urlPath)\.ts|LanguageSwitcher\.tsx|getProfileLocale\.ts|saveProfileLocale\.ts|[a-zA-Z0-9-]+\.json)$/.test(
       change.path,
     )
   )
