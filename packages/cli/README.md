@@ -32,6 +32,52 @@ You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-st
 
 If your project used the previous local archive, remove the old `i18n-studio` dependency and install the new archive. Update imports, including subpaths such as `dev-i18n-studio/next`, and change the executable in package scripts to `dev-i18n-studio`. Keep `i18n-studio.config.ts` and `i18n-studio.metadata.json` in place. Restart the development server.
 
+## Run project checks
+
+Use the local build containing these commands and install TypeScript in the project. Run the executable in the application directory. No browser, Next.js development server or SSH port forwarding is required.
+
+```sh
+yarn dev-i18n-studio scan
+yarn dev-i18n-studio doctor
+yarn dev-i18n-studio check
+yarn dev-i18n-studio report --format json > health.json
+```
+
+With npm, replace `yarn dev-i18n-studio` with `npm exec --no -- dev-i18n-studio`. With pnpm, use `pnpm exec dev-i18n-studio`.
+
+| Command                | Behavior                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scan`                 | Lists hardcoded candidates with project-relative locations, even before setup. Shows counts of active occurrences, repeated phrases, exclusions and skipped entries.                 |
+| `doctor`               | Checks Studio configuration, catalog structure and ownership, TypeScript availability, exclusions, metadata and pending batch recovery. This checks Studio prerequisites only.       |
+| `check`                | Lists hardcoded occurrences, missing or blank translations, invalid ICU and differences in variables, options or tags. Direct references can expose keys missing from every catalog. |
+| `report --format json` | Writes one versioned JSON object to stdout. Includes language coverage, issue details, repeated phrases, possibly unused keys, dynamic reference counts and scan statistics.         |
+
+All commands except `scan` import the project's `i18n-studio.config.ts`. Use a trusted configuration. Keep it free of side effects and direct writes to stdout. In JSON mode console logs go to stderr. Reports can include source text, message keys and paths. Review them before sharing.
+
+Exit code **0** means the command succeeded. **1** means `check` found issues. **2** indicates an invalid invocation, configuration or operational failure. Skipped entries cause `check` to exit with **2**. A partial report remains available with `complete: false`. Use `check` for the CI gate. Reporting and scanning succeed even when they find issues.
+
+The report uses `version: 1`. Its `languages` entries count affected messages, while `issues` contains one entry per difference. For instance, a message missing two variables produces two `mismatch` findings. Repeated phrases are already represented by their individual occurrences. Possible unused keys and dynamic references require human review and do not fail the check. The same [project health](#check-project-health) scan limits and exclusions apply.
+
+### Adopt a CI baseline
+
+In a project with existing issues, review the output of `check` and capture the accepted findings once.
+
+```sh
+yarn dev-i18n-studio check --write-baseline i18n-baseline.json
+```
+
+Commit the reviewed file alongside the project. After installing development dependencies in CI, run the following command on each change.
+
+```sh
+yarn dev-i18n-studio check --baseline i18n-baseline.json
+```
+
+The check prints new findings and counts known ones. It exits with **1** for new findings even if the total falls. An unreadable or invalid baseline and an incomplete scan still fail with **2**. Capture requires a complete scan and refuses to overwrite an existing file.
+
+Version 1 stores sorted SHA-256 fingerprints, one per finding. A catalog finding matches by category, locale and key. Mismatches also include the reference locale and difference. A hardcoded occurrence matches by file, component, kind, role and text. Line shifts are harmless. Moving to a different file counts as new. Identical occurrences within the same context are counted together, so only extra copies fail.
+
+After fixing issues, capture to a fresh path, review the changes and replace the old baseline. Until then, a resolved finding can return unnoticed. Avoid automatically refreshing the baseline in CI.
+
 ## Plan an integration
 
 With the CLI installed, run `npm exec --no -- dev-i18n-studio init`, `pnpm exec dev-i18n-studio init` or `yarn dev-i18n-studio init` beside the application's package.json. No Studio configuration is required. The CLI prints a local URL with a dynamically assigned port and tries to open it in an interactive terminal. Use `--no-open` to skip launching the browser. Stop the wizard with Ctrl+C.

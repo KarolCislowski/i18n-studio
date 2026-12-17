@@ -1,3 +1,4 @@
+import { verifyHealth } from './health.mjs'
 import { buildNextConsumer } from './next-consumer.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -219,6 +220,7 @@ test(
     writeFileSync(join(cart, 'en.json'), '{"title":"Cart"}')
     mkdirSync(join(dir, 'translations'))
     writeFileSync(join(dir, 'translations/en.json'), '{"Test":{"hello":"Hello!"}}')
+    verifyHealth(dir)
     writeFileSync(
       join(dir, 'i18n-studio.config.ts'),
       `import {defineConfig} from 'dev-i18n-studio'

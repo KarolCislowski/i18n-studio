@@ -1,3 +1,4 @@
+import { Console } from 'node:console'
 import { serveStudio } from './serveStudio'
 import { portIssue } from './previewPorts'
 import { spawn } from 'node:child_process'
@@ -8,6 +9,14 @@ import { loadProject, parseCommand } from './project.ts'
 async function run() {
   const input = process.argv.slice(2)
   if (input[0] === 'init') return setupWizard(process.cwd(), input.slice(1))
+  if (['check', 'scan', 'doctor', 'report'].includes(input[0] ?? '')) {
+    // Keep logs from the trusted configuration off the report stream.
+    if (input[0] === 'report') globalThis.console = new Console(process.stderr)
+    process.exitCode = 2
+    const { healthCommand } = await import('./health/commands')
+    process.exitCode = await healthCommand(process.cwd(), input)
+    return
+  }
   const [command, ...args] = parseCommand(input)
   const project = await loadProject(process.cwd())
   const { origin, client } = project
@@ -43,5 +52,5 @@ async function run() {
 
 run().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : 'Could not start Studio.')
-  process.exitCode = 1
+  process.exitCode ??= 1
 })

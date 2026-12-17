@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { coverage, sourceGroups } from './report'
+import { coverage, sourceGroups } from '../../shared/health'
 
 it('includes direct references, distinguishes blank values and never guesses unused keys', () => {
   const rows = [

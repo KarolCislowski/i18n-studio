@@ -60,8 +60,10 @@ Stage 6 passed `pnpm check` (589 tests, types, lint, formatting and builds), `no
 
 ## 7. CLI and CI · 0.8.0-beta.0
 
-- [ ] Verify `check`, `scan`, `doctor` and `report --format json` in a consumer project.
-- [ ] Capture a legacy baseline and fail CI only for new issues.
+- [x] Verify `check`, `scan`, `doctor` and `report --format json` in a consumer project.
+- [x] Capture a legacy baseline and fail CI only for new issues.
+
+Stage 7 passed `pnpm check` (592 tests, types, lint, formatting and builds), `node scripts/pack-cli.mjs --beta` (offline npm and Yarn installs with locally linked peers and production Next.js builds) and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/inspect.e2e.ts --workers=2` (88 Chromium tests). The [CLI checks](../packages/cli/README.md#run-project-checks) cover pre-setup scanning, clean JSON output, malformed catalogs, invalid baselines and partial scans. The playground reported four known occurrences and zero new ones after capture. Matching ignores line shifts and counts duplicate fingerprints. Review and refresh the baseline after fixes to catch reintroduced findings.
 
 ## 8. Editing and rendering · 0.9.0-beta.0
 

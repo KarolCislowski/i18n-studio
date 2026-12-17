@@ -1,6 +1,6 @@
 import { diagnose, type Diagnostic } from '@i18n-studio/core'
-import type { CatalogRow } from '../../shared/catalog'
-import { repeatedPhrases } from '../../shared/phrases'
+import type { CatalogRow } from './catalog'
+import { repeatedPhrases } from './phrases'
 type Usage = { key: string; status: string }
 export function coverage(rows: CatalogRow[], locales: string[], usage: Usage[] = []) {
   const entries = new Map(rows.map((row) => [row.key, row]))

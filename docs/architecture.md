@@ -116,6 +116,12 @@ Studio builds an in-memory index from the loaded catalog rows. Core shares ICU s
 
 Copying populates empty draft fields. Reuse selects a plain key for component extraction when the saved row covers the filled languages. Both actions use the existing signed review and apply flow on confirmation. The index requires no external service or additional storage.
 
+## Command line checks
+
+[Project checks](../packages/cli/README.md#run-project-checks) dispatch before the development server starts. The CLI shares coverage and grouping with the dashboard, reads saved catalogs and runs the static text and key usage scanners. The configuration-free scan only needs source analysis and exclusions. JSON reporting directs console logs to stderr before importing the configuration.
+
+The CI comparison consumes a matching fingerprint for each known finding. Keeping duplicate counts preserves regressions when a new copy appears. Source positions remain available for navigation but do not participate in matching. Only an explicit capture creates a file, and both capture and comparison require complete scans.
+
 ## Project health
 
 [Project health](../packages/cli/README.md#check-project-health) reads the saved catalog list, key usage report and streamed text scan concurrently when opened. Catalog-only sessions skip both source requests. The dialog owns the abort signal and discards results after cancellation. The reports are independent reads and may reflect different revisions if files change during a scan.

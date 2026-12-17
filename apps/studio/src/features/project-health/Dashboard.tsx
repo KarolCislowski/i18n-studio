@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { languageName, locales } from '../../shared/languages'
 import { scannedCandidate } from '../../shared/catalog'
 import { Results, type Item } from './Results'
-import { coverage, sourceGroups } from './report'
+import { coverage, sourceGroups } from '../../shared/health'
 import type { Snapshot } from './useHealth'
 import type { Actions } from './index'
 

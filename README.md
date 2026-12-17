@@ -45,6 +45,8 @@ If Studio reports that the catalog API is unavailable, restart the development s
 
 ### Check project health
 
+The local CLI build supports [project checks and CI baselines](packages/cli/README.md#run-project-checks). Run `yarn dev-i18n-studio scan` before setup or `yarn dev-i18n-studio check` in a configured application. Both run without starting a server.
+
 Open [Project health](packages/cli/README.md#check-project-health) in the sidebar. Choose a language’s missing translations, ICU errors or variable and tag differences to open the affected editor. Use the project counts to inspect hardcoded text, repeated phrases, possibly unused keys and excluded occurrences.
 
 ### Undo a translation save

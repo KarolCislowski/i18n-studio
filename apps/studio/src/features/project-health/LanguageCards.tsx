@@ -1,5 +1,5 @@
 import { languageName } from '../../shared/languages'
-import type { coverage } from './report'
+import type { coverage } from '../../shared/health'
 
 export type LanguageGroup = 'missing' | 'icu' | 'mismatches'
 type Props = {
