@@ -5,7 +5,7 @@ import { keyUsage } from '../../shared/catalog'
 import { Results } from './Results'
 import { Manage } from './Manage'
 import './usage.css'
-type Props = { saved: (key: string) => void }
+type Props = { saved: (key: string, mergedInto?: string) => void }
 
 export default function KeyUsage({ saved }: Props) {
   const [open, setOpen] = useState(false)
@@ -69,12 +69,12 @@ function UsageDialog({ close, saved }: Props & { close: () => void }) {
           back={() => select(undefined)}
           saving={saving}
           setSaving={setSaving}
-          done={(text) => {
+          done={(text, mergedInto) => {
             setMessage(text)
             select(undefined)
             setReport(undefined)
             retry(attempt + 1)
-            saved(selected)
+            saved(selected, mergedInto)
           }}
         />
       ) : busy ? (

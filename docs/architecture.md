@@ -172,6 +172,12 @@ Live Studio accepts `keyChange` reviews with an existing key and a new full key,
 
 A single-use random token identifies the latest plan on this server. Apply rebuilds the plan and compares it with the reviewed bytes before committing. The client never supplies file paths or replacement content. The shared file writer verifies originals before each replacement and attempts reverse writes on failure. There is no filesystem-wide lock, process crash recovery or user-facing undo for this operation. Inspect affected files if a concurrent edit prevents rollback.
 
+### Merging translations
+
+A [merge](../packages/cli/README.md#merge-two-existing-keys) requires an explicit comparison of two existing keys. The server checks ICU compatibility and fingerprints the ordered key pair, locale values and message contexts. It accepts a source or destination choice for each conflict and resolves the remaining languages from disk. A regular move still rejects an occupied destination.
+
+The reviewed plan includes existing destination references alongside the proposed source rewrites. The JSON adapter removes the old property before locating its sibling in the same file. It inserts missing values or replaces selected destination literals and skips unchanged files. The metadata edit preserves the chosen context and per-language reviews. Apply repeats conflict resolution and the usage scan, then uses the same single-use token and rollback path as a move.
+
 ## Editing JSON messages
 
 The inspector derives a select, cardinal or ordinal model from a single ICU expression with simple branches. Select options match a string or fall back to `other`. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules with the corresponding cardinal or ordinal rules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample inputs stay in the inspector. The opt-in embedded preview receives the formatted text only.

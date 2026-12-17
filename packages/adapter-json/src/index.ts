@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { createHash, randomUUID } from 'node:crypto'
 import {
   realpathSync,
@@ -330,12 +331,29 @@ export function catalogKeyEdits(
   features: Record<string, string>,
   key: string,
   target: string | null,
+  merge?: {
+    source: Record<string, string>
+    destination: Record<string, string>
+    values: Record<string, string>
+  },
 ) {
   const storage = jsonCatalogs(directory, locales, features)
   const rows = storage.list()
   const row = rows.find((item) => item.key === key)
   if (!row) throw new CatalogError('The source key is missing. Scan again.')
-  if (target !== null) {
+  if (merge) {
+    if (
+      !target ||
+      target === key ||
+      !isDeepStrictEqual(row.values, merge.source) ||
+      !isDeepStrictEqual(rows.find((item) => item.key === target)?.values, merge.destination)
+    )
+      throw new RevisionConflict()
+    const additions = Object.fromEntries(
+      Object.entries(row.values).filter(([code]) => !Object.hasOwn(merge.destination, code)),
+    )
+    storage.prepareMany(target, additions, merge.destination)
+  } else if (target !== null) {
     if (rows.some((item) => item.key === target))
       throw new CatalogError('The destination already exists.')
     storage.prepareMany(target, row.values)
@@ -364,10 +382,22 @@ export function catalogKeyEdits(
         output = { file: path, from: text, to: text }
         edits.push(output)
       }
-      const { namespaces } = parseCatalog(output.to)
-      output.to = insertMessage(output.to, namespaces, destination.local.split('.'), value)
+      const { namespaces, messages } = parseCatalog(output.to)
+      const current = messages.get(destination.local)
+      if (current?.value !== merge?.destination[locale]) throw new RevisionConflict()
+      const chosen = merge?.values[locale] ?? value
+      if (!current)
+        output.to = insertMessage(output.to, namespaces, destination.local.split('.'), chosen)
+      else if (current.value !== chosen)
+        output.to =
+          output.to.slice(0, current.offset) +
+          JSON.stringify(chosen) +
+          output.to.slice(current.offset + current.length)
     }
   }
   for (const edit of edits) parseCatalog(edit.to)
-  return { edits, values: row.values }
+  return {
+    edits: edits.filter((edit) => edit.from !== edit.to),
+    values: merge?.values ?? row.values,
+  }
 }

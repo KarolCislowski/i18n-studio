@@ -140,11 +140,49 @@ export function metadataStore(root: string) {
   return { read, save, exclusions, setExcluded }
 }
 
-export function metadataKeyEdit(root: string, key: string, target: string | null) {
+export function keyContexts(root: string, key: string, target: string) {
+  const { messages } = parse(contents(join(root, 'i18n-studio.metadata.json')))
+  return { source: get(messages, key), target: get(messages, target) }
+}
+
+export function metadataKeyEdit(
+  root: string,
+  key: string,
+  target: string | null,
+  merge?: {
+    fromSource: Set<string>
+    context: MessageContext | undefined
+    values: Record<string, string>
+    source: Record<string, string>
+  },
+) {
   const path = 'i18n-studio.metadata.json'
   const from = contents(join(root, path))
   if (from === undefined) return
   const data = parse(from)
+  if (merge && target !== null) {
+    const source = get(data.messages, key)
+    const old = get(data.reviews, key)
+    const existing = get(data.reviews, target)
+    if (!source && !old && !existing) return
+    const original = JSON.stringify(data)
+    if (merge.context) data.messages = { ...data.messages, [target]: merge.context }
+    delete data.messages[key]
+    const reviews: Record<string, Review> = {}
+    for (const code of Object.keys(merge.values)) {
+      const previous = get(old ?? {}, code)
+      const entry = merge.fromSource.has(code)
+        ? previous
+        : (get(existing ?? {}, code) ??
+          (merge.source[code] === merge.values[code] ? previous : undefined))
+      if (entry) reviews[code] = entry
+    }
+    delete data.reviews[key]
+    if (Object.keys(reviews).length) data.reviews = { ...data.reviews, [target]: reviews }
+    else delete data.reviews[target]
+    if (JSON.stringify(data) === original) return
+    return { path, from, to: JSON.stringify(data, null, 2) + '\n' }
+  }
   let changed = false
   for (const section of [data.messages, data.reviews]) {
     if (target !== null && Object.hasOwn(section, target))

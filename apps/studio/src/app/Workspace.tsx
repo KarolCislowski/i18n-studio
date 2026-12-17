@@ -75,9 +75,9 @@ export default function Workspace() {
             )}
             {!catalogOnly && (
               <KeyUsage
-                saved={(key) => {
+                saved={(key, mergedInto) => {
                   explorer.refresh()
-                  preview.keyChanged(key)
+                  preview.keyChanged(key, mergedInto)
                 }}
               />
             )}

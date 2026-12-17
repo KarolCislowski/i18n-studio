@@ -150,6 +150,17 @@ To remove a key with no known or possible uses, select **Review deletion**, chec
 
 Studio checks the project again before writing. A missing source, a conflicting destination, a matching dynamic reference, skipped files, ignored directories or a configured rich text mapping can block the operation. Explicit inspection markers and unresolved translator bindings also require review. Resolve the cause and scan again. The scanner cannot follow arbitrary wrappers or evaluate custom message providers. Verify the affected screens and run the application's checks afterwards.
 
+#### Merge two existing keys
+
+Use a merge when two keys should share future edits. For example, merge `cart.send` into `actions.submit` to keep `actions.submit` everywhere. Save pending drafts and create a version control checkpoint first. Studio cannot undo a completed merge.
+
+1. In **Key usage**, select **Manage** on the key to remove, then **Merge into existing key**. Enter the full **Destination key** and choose **Compare keys**.
+2. Pick the wording to keep for each language where the values differ. Identical translations and values available on only one side are kept automatically. A language missing from both stays missing. Choose which message context to retain if both keys have different guidance.
+3. Choose **Review merge**. Check the surviving translations, existing destination references, affected files and source replacements. **Back to editing** retains your choices. **Cancel merge** discards them.
+4. Choose **Apply merge**. Studio redirects recognized source references, removes the original key and updates the destination. Existing destination calls will also display the chosen wording.
+
+Review status follows the selected translation. For identical text, Studio uses the destination review when available and otherwise keeps the source review. The glossary stays unchanged. Studio blocks incompatible ICU variables, selectors and tags, invalid or empty messages and unsafe references. If translations or context change during review, compare again. The same [scan limits and safeguards](#rename-move-or-delete-a-key) apply to both keys.
+
 #### Link repeated text to one key
 
 In live Studio choose **Find repeated text** in the sidebar, or click a literal and choose **Find other occurrences**. In the wizard choose **Scan project text**, then **Review repeated text**. The project scan counts source occurrences, so rendering one button in a loop still counts as one use.

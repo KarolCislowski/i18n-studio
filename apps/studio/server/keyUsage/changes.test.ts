@@ -27,7 +27,14 @@ function fixture() {
   write('shop/pl.json', '{}')
   write('Cart.tsx', source)
   const session = keyChanges(root, directory, ['en', 'pl'], features, { 'cart.other': ['link'] })
-  return { read, write, json, review: session.review, apply: session.apply }
+  return {
+    read,
+    write,
+    json,
+    compare: session.compare,
+    review: session.review,
+    apply: session.apply,
+  }
 }
 const move = { key: 'cart.pay', target: 'shop.buy' }
 const remove = { key: 'old', target: null }
@@ -189,4 +196,154 @@ it('keeps explicit accessibility markers and ignored directories safe', async ()
   write('Label.tsx', '')
   write('.i18n-studioignore', 'shop')
   await expect(review(remove)).rejects.toThrow(/ignored directories/)
+})
+
+const pair = { key: 'cart.pay', target: 'shop.title' }
+it('merges into a feature after independent locale decisions and preserves existing destination calls', async () => {
+  const { write, read, json, compare, review, apply } = fixture()
+  write('shop/pl.json', '{"title":"Opłać"}')
+  const other =
+    "import {useTranslations} from 'next-intl';function Shop(){return useTranslations('shop')('title')}"
+  write('Shop.ts', other)
+  const comparison = compare(pair)
+  expect(comparison.conflicts).toEqual(['en', 'pl'])
+  const merge = { revision: comparison.revision, choices: { en: 'source', pl: 'target' } }
+  const plan = await review({ ...pair, merge })
+  expect(plan.values).toEqual({ en: 'Pay', pl: 'Opłać' })
+  expect(plan.destinationUses).toHaveLength(1)
+  expect(read('Cart.tsx')).toBe(source)
+  expect(json('shop/en.json').title).toBe('Title')
+  await apply(plan.token)
+  expect(json('locales/en.json')).toEqual({ cart: { other: 'Other' }, old: 'Old' })
+  expect(json('shop/en.json').title).toBe('Pay')
+  expect(json('shop/pl.json').title).toBe('Opłać')
+  expect(read('Cart.tsx')).toContain("t('shop.title'),t.rich('shop.title'),t('cart.other')")
+  expect(read('Shop.ts')).toBe(other)
+  await expect(apply(plan.token)).rejects.toThrow()
+})
+it('combines complementary languages and equal values within one catalog without inventing translations', async () => {
+  const { write, json, compare, review, apply } = fixture()
+  write('locales/en.json', '{"cart":{"pay":"Pay","submit":"Pay","other":"Other"},"old":"Old"}')
+  const request = { key: 'cart.pay', target: 'cart.submit' }
+  const { revision, conflicts } = compare(request)
+  expect(conflicts).toEqual([])
+  await apply((await review({ ...request, merge: { revision, choices: {} } })).token)
+  expect(json('locales/en.json')).toEqual({ cart: { submit: 'Pay', other: 'Other' }, old: 'Old' })
+  expect(json('locales/pl.json')).toEqual({ cart: { submit: 'Zapłać' } })
+  const next = { key: 'old', target: 'cart.submit' }
+  const plan = await review({
+    ...next,
+    merge: { revision: compare(next).revision, choices: { en: 'source' } },
+  })
+  expect(plan.values).toEqual({ en: 'Old', pl: 'Zapłać' })
+  await apply(plan.token)
+  expect(json('locales/pl.json')).toEqual({ cart: { submit: 'Zapłać' } })
+})
+it('refuses silent overwrites, invalid merge targets, unresolved choices and stale comparisons', async () => {
+  const { write, compare, review, apply, json } = fixture()
+  await expect(review(pair)).rejects.toThrow()
+  expect(() => compare(move)).toThrow()
+  const { revision } = compare(pair)
+  for (const choices of [
+    {},
+    { en: 'unknown' },
+    { en: 'source', pl: 'target' },
+    { en: 'target', xx: 'source' },
+  ]) {
+    await expect(review({ ...pair, merge: { revision, choices } })).rejects.toThrow()
+  }
+  const request = { ...pair, merge: { revision, choices: { en: 'source' } } }
+  const plan = await review(request)
+  write('shop/en.json', '{"title":"Changed"}')
+  await expect(apply(plan.token)).rejects.toThrow()
+  await expect(review(request)).rejects.toThrow()
+  expect(json('locales/en.json').cart.pay).toBe('Pay')
+  write('shop/en.json', '{"title":"Pay {amount}"}')
+  expect(() => compare(pair)).toThrow(/ICU/)
+  write('shop/en.json', '{"title":"Title"}')
+  write('Other.ts', client.replace("'cart'", "'shop'") + 'return t(status)}')
+  await expect(review(request)).rejects.toThrow(/dynamic/i)
+})
+it('requires a decision for differing context and follows each selected review', async () => {
+  const { write, json, compare, review, apply } = fixture()
+  const file = 'i18n-studio.metadata.json'
+  const context = { description: 'Payment', tone: '', usage: '', limit: null }
+  const a = { status: 'Needs review', hash: 'abc' }
+  const b = { status: 'Approved', hash: 'def' }
+  write(
+    file,
+    JSON.stringify({
+      version: 1,
+      messages: { 'cart.pay': context, 'shop.title': { ...context, description: 'Shop' } },
+      reviews: { 'cart.pay': { en: a, pl: b }, 'shop.title': { en: b } },
+      glossary: {},
+    }),
+  )
+  const { revision } = compare(pair)
+  const merge = { revision, choices: { en: 'source' } }
+  await expect(review({ ...pair, merge })).rejects.toThrow(/context/i)
+  await apply((await review({ ...pair, merge: { ...merge, context: 'target' } })).token)
+  expect(json(file).messages).toEqual({ 'shop.title': { ...context, description: 'Shop' } })
+  expect(json(file).reviews).toEqual({ 'shop.title': { en: a, pl: b } })
+})
+
+it('keeps the only review on identical text, shows selected guidance and leaves mutual gaps empty', async () => {
+  const { write, json, compare, review, apply } = fixture()
+  const request = { key: 'old', target: 'shop.title' }
+  write('shop/en.json', '{"title":"Old"}')
+  const context = { description: 'Previously saved', tone: '', usage: '', limit: null }
+  const file = 'i18n-studio.metadata.json'
+  const entry = { status: 'Needs review', hash: 'abc' }
+  write(
+    file,
+    JSON.stringify({
+      version: 1,
+      messages: { old: context },
+      reviews: { old: { en: entry } },
+      glossary: {},
+    }),
+  )
+  const plan = await review({
+    ...request,
+    merge: { revision: compare(request).revision, choices: {} },
+  })
+  expect(plan.context).toEqual(context)
+  expect(plan.values).toEqual({ en: 'Old' })
+  await apply(plan.token)
+  expect(json(file).reviews).toEqual({ 'shop.title': { en: entry } })
+  expect(json('shop/pl.json')).toEqual({})
+})
+
+it('restores both sides of a merge when a late source write fails', async () => {
+  const { write, read, compare, review, apply } = fixture()
+  write('Z'.repeat(230) + '.tsx', source)
+  const plan = await review({
+    ...pair,
+    merge: { revision: compare(pair).revision, choices: { en: 'source' } },
+  })
+  const before = plan.files.map(read)
+  await expect(apply(plan.token)).rejects.toThrow(/could not apply/i)
+  expect(plan.files.map(read)).toEqual(before)
+})
+
+it('rejects new destination usages and context changes after preview', async () => {
+  const { write, compare, review, apply } = fixture()
+  const request = {
+    ...pair,
+    merge: { revision: compare(pair).revision, choices: { en: 'source' } },
+  }
+  const plan = await review(request)
+  write('New.ts', client.replace("'cart'", "'shop'") + "return t('title')}")
+  await expect(apply(plan.token)).rejects.toThrow(/changed/i)
+  const next = await review(request)
+  write(
+    'i18n-studio.metadata.json',
+    JSON.stringify({
+      version: 1,
+      messages: { 'shop.title': { description: 'Shop', tone: '', usage: '', limit: null } },
+      reviews: {},
+      glossary: {},
+    }),
+  )
+  await expect(apply(next.token)).rejects.toThrow(/changed/i)
 })

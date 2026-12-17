@@ -213,8 +213,8 @@ export function usePreview(
     error,
     send,
     open,
-    keyChanged(changed: string) {
-      if (selection?.key === changed) setSelection(null)
+    keyChanged(changed: string, mergedInto?: string) {
+      if (selection?.key === changed || selection?.key === mergedInto) setSelection(null)
       open()
     },
     selectKey(key: string, values: Record<string, string>, editing?: string) {

@@ -1,3 +1,4 @@
+import type { Comparison, MergeDecision } from '../../server/keyUsage/merge'
 import { isMetadata, record, type Metadata } from './metadata'
 import { isOccurrence, type SourceLocation } from './candidate'
 export type Entry = { value: string; revision: string; token: string }
@@ -34,11 +35,18 @@ export async function keyUsage(signal: AbortSignal) {
   )) as import('../../server/keyUsage/report').UsageReport
 }
 
-export async function reviewKey(key: string, target: string | null) {
+export async function compareKeys(key: string, target: string) {
+  return (await request({
+    operation: 'keyChange',
+    action: 'compare',
+    input: { key, target },
+  })) as Comparison
+}
+export async function reviewKey(key: string, target: string | null, merge?: MergeDecision) {
   return (await request({
     operation: 'keyChange',
     action: 'review',
-    input: { key, target },
+    input: { key, target, merge },
   })) as import('../../server/keyUsage/changes').KeyPreview
 }
 export function applyKey(token: string) {

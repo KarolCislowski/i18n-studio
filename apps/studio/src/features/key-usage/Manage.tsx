@@ -1,3 +1,5 @@
+import type { MergeDecision } from '../../../server/keyUsage/merge'
+import { Merge, contextText } from './Merge'
 import { useState } from 'react'
 import { reviewKey, applyKey } from '../../shared/catalog'
 import type { UsageReport } from '../../../server/keyUsage/report'
@@ -8,9 +10,10 @@ type Props = {
   back: () => void
   saving: boolean
   setSaving: (value: boolean) => void
-  done: (message: string) => void
+  done: (message: string, mergedInto?: string) => void
 }
 export function Manage({ name, report, back, saving, setSaving, done }: Props) {
+  const [merging, setMerging] = useState(false)
   const [target, setTarget] = useState(name)
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof reviewKey>>>()
   const [error, setError] = useState('')
@@ -21,17 +24,20 @@ export function Manage({ name, report, back, saving, setSaving, done }: Props) {
       : report.dynamic.some((ref) => name.startsWith(ref.prefix))
         ? 'Resolve dynamic references before changing this key.'
         : ''
-  async function submit(destination: string | null) {
+  async function submit(destination: string | null, merge?: MergeDecision) {
     setSaving(true)
     setError('')
     try {
-      if (!preview) setPreview(await reviewKey(name, destination))
+      if (!preview) setPreview(await reviewKey(name, destination, merge))
       else {
         await applyKey(preview.token)
         done(
-          preview.target
-            ? 'Moved ' + name + ' to ' + preview.target + '.'
-            : 'Deleted ' + name + '.',
+          preview.merging
+            ? 'Merged ' + name + ' into ' + preview.target + '.'
+            : preview.target
+              ? 'Moved ' + name + ' to ' + preview.target + '.'
+              : 'Deleted ' + name + '.',
+          preview.merging ? (preview.target ?? undefined) : undefined,
         )
       }
     } catch (e) {
@@ -44,14 +50,56 @@ export function Manage({ name, report, back, saving, setSaving, done }: Props) {
   return (
     <fieldset disabled={saving}>
       <h3>{name}</h3>
+      {merging && (
+        <div hidden={!!preview}>
+          <Merge
+            name={name}
+            report={report}
+            setSaving={setSaving}
+            cancel={() => {
+              setMerging(false)
+              setError('')
+            }}
+            review={submit}
+          />
+        </div>
+      )}
       {preview ? (
         <>
           <p>
             {preview.target
-              ? 'Move to ' + preview.target
+              ? (preview.merging ? 'Merge into ' : 'Move to ') + preview.target
               : 'Permanently delete this key and its metadata'}{' '}
             · {preview.uses.length} direct references
           </p>
+          {preview.merging && (
+            <>
+              <p>
+                The original key will be removed. The following translations will also serve{' '}
+                {preview.destinationUses.length} existing destination references.
+              </p>
+              {preview.context && (
+                <p className="merge-context">
+                  <strong>Message context</strong>
+                  {contextText(preview.context)}
+                </p>
+              )}
+              {preview.destinationUses.length > 0 && (
+                <details>
+                  <summary>Destination references</summary>
+                  <div className="repeat-list">
+                    <ResultPages rows={preview.destinationUses} label="references">
+                      {(use) => (
+                        <code key={use.path + ':' + use.line + ':' + use.column}>
+                          {use.component} · {use.path}:{use.line}:{use.column}
+                        </code>
+                      )}
+                    </ResultPages>
+                  </div>
+                </details>
+              )}
+            </>
+          )}
           {Object.entries(preview.values).map(([code, text]) => (
             <p key={code}>
               <strong>{code}</strong> · {text}
@@ -93,17 +141,26 @@ export function Manage({ name, report, back, saving, setSaving, done }: Props) {
               className={preview.target ? 'primary' : 'danger'}
               onClick={() => submit(preview.target)}
             >
-              {preview.target ? 'Apply move' : 'Delete key'}
+              {preview.merging ? 'Apply merge' : preview.target ? 'Apply move' : 'Delete key'}
             </button>
           </div>
         </>
-      ) : (
+      ) : merging ? null : (
         <>
           <p>
             {row.uses.length} direct references. Only keys without known or possible uses can be
             deleted.
           </p>
           {reason && <p role="alert">{reason}</p>}
+          <button
+            disabled={!!reason}
+            onClick={() => {
+              setError('')
+              setMerging(true)
+            }}
+          >
+            Merge into existing key
+          </button>
           <label>
             New key
             <input value={target} onChange={(event) => setTarget(event.target.value)} />

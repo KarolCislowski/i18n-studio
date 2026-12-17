@@ -100,6 +100,7 @@ export function catalogApi(
         const { action, input } = body as Record<string, unknown>
         const { keyChanges } = await import('./keyUsage/changes')
         changes ??= keyChanges(root, directory, locales, featureCatalogs, richTextTags)
+        if (action === 'compare') return reply(200, changes.compare(input))
         if (action === 'review') return reply(200, await changes.review(input))
         if (action === 'apply') {
           await changes.apply(input)

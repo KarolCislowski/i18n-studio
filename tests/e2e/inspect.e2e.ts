@@ -2343,3 +2343,56 @@ test('reviews a key move and a guarded deletion in live Studio', async ({ page }
     catalogs.forEach((path, i) => writeFileSync(path, original[i]!))
   }
 })
+
+test('merges two existing keys with a different choice for each language', async ({ page }) => {
+  const root = 'apps/playground-next/.next-e2e/site/src/'
+  const file = root + 'MergeProbe.tsx'
+  const paths = ['sv', 'pl'].map((code) => root + 'shared/i18n/' + code + '.json')
+  const original = paths.map((path) => readFileSync(path, 'utf8'))
+  const source =
+    "import {useTranslations} from 'next-intl';export function Form(){const t=useTranslations('probe');return [t('send'),t('submit')]}"
+  try {
+    writeFileSync(file, source)
+    paths.forEach((path, i) =>
+      writeFileSync(
+        path,
+        JSON.stringify({
+          ...JSON.parse(original[i]!),
+          probe: i ? { send: 'Wyślij', submit: 'Prześlij' } : { send: 'Skicka', submit: 'Sänd' },
+        }),
+      ),
+    )
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Key usage' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Key usage' })
+    await dialog.getByLabel('Filter keys or files').fill('probe.send')
+    await dialog.getByRole('button', { name: 'Manage probe.send' }).click()
+    await dialog.getByRole('button', { name: 'Merge into existing key' }).click({ timeout: 3000 })
+    await dialog.getByLabel('Destination key').fill('probe.submit')
+    await dialog.getByRole('button', { name: 'Compare keys' }).click()
+    await dialog.getByRole('button', { name: 'Cancel merge' }).click()
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    await dialog.getByRole('button', { name: 'Merge into existing key' }).click()
+    await dialog.getByLabel('Destination key').fill('probe.submit')
+    await dialog.getByRole('button', { name: 'Compare keys' }).click()
+    const review = dialog.getByRole('button', { name: 'Review merge' })
+    await expect(review).toBeDisabled()
+    await dialog.getByRole('radio', { name: /Skicka/ }).check()
+    await expect(review).toBeDisabled()
+    await dialog.getByRole('radio', { name: /Prześlij/ }).check()
+    await review.click()
+    await expect(dialog.getByText('src/MergeProbe.tsx', { exact: true })).toBeVisible()
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    await dialog.getByRole('button', { name: 'Back to editing' }).click()
+    await expect(dialog.getByRole('radio', { name: /Prześlij/ })).toBeChecked()
+    await review.click()
+    await dialog.getByRole('button', { name: 'Apply merge' }).click()
+    await expect(dialog.getByRole('status')).toContainText('Merged probe.send into probe.submit')
+    expect(readFileSync(file, 'utf8')).toContain("t('submit'),t('submit')")
+    expect(JSON.parse(readFileSync(paths[0]!, 'utf8')).probe).toEqual({ submit: 'Skicka' })
+    expect(JSON.parse(readFileSync(paths[1]!, 'utf8')).probe).toEqual({ submit: 'Prześlij' })
+  } finally {
+    if (existsSync(file)) unlinkSync(file)
+    paths.forEach((path, i) => writeFileSync(path, original[i]!))
+  }
+})

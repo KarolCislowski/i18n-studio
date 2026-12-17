@@ -5,9 +5,10 @@ import { CatalogError, catalogKeyEdits, jsonCatalogs } from '@i18n-studio/adapte
 import { metadataKeyEdit } from '../metadata'
 import { commit, verify } from '../setup/fileChanges'
 import { usageScanner } from './report'
+import { compareKeys, resolveMerge } from './merge'
 import { sourceEdit } from './sourceEdits'
 
-type Request = { key: string; target: string | null }
+type Request = { key: string; target: string | null; merge?: unknown }
 function parse(input: unknown): Request {
   if (
     !input ||
@@ -25,6 +26,11 @@ function parse(input: unknown): Request {
     throw new CatalogError(
       'Choose a different, valid destination key or explicitly request deletion.',
     )
+  if ('merge' in input) {
+    if (!input.target || !input.merge)
+      throw new CatalogError('Choose an existing destination before merging.')
+    return { key: input.key, target: input.target, merge: input.merge }
+  }
   return { key: input.key, target: input.target }
 }
 export function keyChanges(
@@ -36,7 +42,12 @@ export function keyChanges(
 ) {
   const storage = jsonCatalogs(directory, locales, features)
   const scan = usageScanner(root, locales, () => storage.list())
-  async function plan({ key, target }: Request) {
+  function compare(input: unknown) {
+    const { key, target } = parse(input)
+    if (!target) throw new CatalogError('Choose an existing destination.')
+    return compareKeys(root, storage.list(), key, target)
+  }
+  async function plan({ key, target, merge: decision }: Request) {
     if (Object.hasOwn(tags, key) || (target !== null && Object.hasOwn(tags, target)))
       throw new CatalogError('Update the configured rich text mapping manually.')
     const report = await scan(new AbortController().signal)
@@ -50,15 +61,17 @@ export function keyChanges(
     if (report.dynamic.some((ref) => key.startsWith(ref.prefix) || target?.startsWith(ref.prefix)))
       throw new CatalogError('A dynamic reference may use this key. Resolve it before continuing.')
     if (target === null && row.uses.length) throw new CatalogError('This key is still in use.')
-    if (target !== null && report.keys.some((item) => item.key === target))
+    const destination = report.keys.find((item) => item.key === target)
+    const merge = decision ? resolveMerge(compare({ key, target }), decision) : undefined
+    if (!merge && destination)
       throw new CatalogError('Destination key already exists or is referenced.')
-    const { edits, values } = catalogKeyEdits(directory, locales, features, key, target)
+    const { edits, values } = catalogKeyEdits(directory, locales, features, key, target, merge)
     const changes = edits.map(({ file, from, to }) => ({
       path: relative(root, file).split(sep).join('/'),
       from,
       to,
     }))
-    const metadata = metadataKeyEdit(root, key, target)
+    const metadata = metadataKeyEdit(root, key, target, merge)
     if (metadata) changes.push(metadata)
     const counts = new Map<string, number>()
     for (const use of row.uses) counts.set(use.path, (counts.get(use.path) ?? 0) + 1)
@@ -70,7 +83,14 @@ export function keyChanges(
         replacements.push(...edit.replacements)
       }
     for (const change of changes) verify(root, change)
-    return { changes, values, uses: row.uses, replacements }
+    return {
+      changes,
+      values,
+      uses: row.uses,
+      replacements,
+      destinationUses: destination?.uses ?? [],
+      context: merge?.context,
+    }
   }
   let pending:
     { token: string; request: Request; reviewed: Awaited<ReturnType<typeof plan>> } | undefined
@@ -81,7 +101,11 @@ export function keyChanges(
     const token = randomUUID()
     pending = { token, request, reviewed }
     return {
-      ...request,
+      key: request.key,
+      target: request.target,
+      merging: !!request.merge,
+      context: reviewed.context,
+      destinationUses: reviewed.destinationUses,
       token,
       files: reviewed.changes.map((change) => change.path),
       values: reviewed.values,
@@ -104,6 +128,6 @@ export function keyChanges(
       )
     }
   }
-  return { review, apply }
+  return { review, apply, compare }
 }
 export type KeyPreview = Awaited<ReturnType<ReturnType<typeof keyChanges>['review']>>

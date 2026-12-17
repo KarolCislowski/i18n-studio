@@ -32,3 +32,34 @@
   background: #a42620;
   color: white;
 }
+.usage fieldset.merge-pair {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.merge-pair legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.usage .merge-pair label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 400;
+}
+.usage .merge-pair input {
+  width: auto;
+  accent-color: var(--purple);
+}
+.merge-context strong,
+.merge-pair strong {
+  display: block;
+  color: var(--purple);
+  font-size: 13px;
+}
+.merge-context,
+.merge-pair span {
+  white-space: pre-wrap;
+}
