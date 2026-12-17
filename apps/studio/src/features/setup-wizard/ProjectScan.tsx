@@ -1,4 +1,4 @@
-import { RepeatedCopy } from '../repeated-copy'
+import { RepeatedCopy, ScanSummary } from '../repeated-copy'
 import { request, type Session } from './setupRequest'
 import { useState } from 'react'
 import type { CopyPreview, CopyReport } from '../../../server/setup/copyReview'
@@ -73,6 +73,7 @@ export default function ProjectScan(session: Session) {
             {all.length - hidden.length} candidates in {report.scanned} scanned files. Skipped files
             or entries: {report.skipped}.
           </p>
+          <ScanSummary report={report} />
           {report.limited && <p className="warning">Scan limit reached. Results are partial.</p>}
           {!report.locales.length && (
             <p>

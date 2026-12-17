@@ -1,3 +1,4 @@
+import type { SourceIndex } from './scan'
 import { resolveProject } from '../project'
 import { studioSettings } from '../../src/features/setup-wizard/livePreview'
 import { defaultLaunch, type Launch } from '../../src/features/setup-wizard/launch'
@@ -38,6 +39,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       throw Error('Project directory changed')
   }
   let connection: CatalogSelection | undefined
+  const sourceIndex: SourceIndex = new Map()
   let scan: ReturnType<typeof import('./copyReview').scanCopy> | undefined
   function activeScan() {
     checkRoot()
@@ -218,7 +220,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       checkRoot()
       store.check()
       if (installing || store.current) throw Error('Scan unavailable')
-      scan = scanCopy(root, this.configured)
+      scan = scanCopy(root, this.configured, sourceIndex)
       return scan.report
     },
     excludeCopy(input: unknown) {

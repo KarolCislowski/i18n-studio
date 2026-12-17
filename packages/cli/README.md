@@ -90,6 +90,22 @@ Studio parses local JS, JSX, TS and TSX files without executing them. It looks f
 
 The scan skips hidden paths, linked files, dependencies, common build and test outputs, declarations and files over 256 KiB. It limits traversal to 15 levels, 30,000 directory entries, 16 MiB of source, 2,000 scanned or skipped entries and 1,000 candidates. A single candidate can contain up to 500 characters. The results show skipped entries and warn when the scan stops at a limit. A scan can miss text or flag text you intend to keep.
 
+#### Rescan a project or skip directories
+
+Run **Scan project text** again or reopen **Find repeated text** in live Studio after changing files. Each server session reuses analysis for unchanged files and reports the number reused. Studio checks file contents on every scan and refreshes translation matches and individual exclusions. Removed and renamed files disappear from their old locations. Restarting the process clears the in-memory index.
+
+To skip entire directories during both scans, create `.i18n-studioignore` beside the application’s `package.json`. For example, to skip archived features and generated API clients, add these lines.
+
+```text
+# Archived features
+src/features/archive/
+src/shared/api/generated
+```
+
+Use one exact, case-sensitive directory path relative to the project root per line. A trailing slash is optional. Blank lines and lines starting with `#` are ignored. Use forward slashes and omit wildcards, absolute paths and `.` or `..` segments. Use a regular UTF-8 file up to 64 KiB. Invalid rules stop the scan. After editing the rules, rescan before applying any reviewed replacements.
+
+These rules affect project text scans only. They leave live inspection, route discovery and translation catalogs unchanged.
+
 #### Replace a single label
 
 First keep your generated setup and make a version control checkpoint. These replacements are separate from setup undo. Reopen `init` and scan again. Studio reuses a matching next-intl translator or offers a first translator for supported exported function components. For example, a client component might already contain the following code.

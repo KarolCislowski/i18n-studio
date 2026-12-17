@@ -1798,3 +1798,103 @@ it('keeps current custom Next.js settings out of the upgrade review', () => {
   session.keep()
   expect(session.existing().installation?.upgrade).toEqual({ paths: [], manual: [] })
 })
+
+it('reuses unchanged source analysis and replaces removed, moved and invalid entries', async () => {
+  const root = fixture()
+  const file = join(root, 'app/card.tsx')
+  const moved = join(root, 'app/new.tsx')
+  writeFileSync(file, '<p>First</p>')
+  const session = setupChanges(root)
+  const cold = await session.scan()
+  expect(cold).toMatchObject({ scanned: 2, reused: 0 })
+  const warm = await session.scan()
+  expect(warm.reused).toBe(2)
+  expect(warm.items[0]?.id).not.toBe(cold.items[0]?.id)
+  expect(warm.items[0]?.occurrence).toBe(cold.items[0]?.occurrence)
+  writeFileSync(file, '<p>Other</p>')
+  const edit = await session.scan()
+  expect(edit.reused).toBe(1)
+  expect(edit.items.map((item) => item.text)).toEqual(['Other'])
+  renameSync(file, moved)
+  const renamed = await session.scan()
+  expect(renamed.items.map((item) => item.path)).toEqual(['app/new.tsx'])
+  expect(renamed.items[0]?.occurrence).not.toBe(edit.items[0]?.occurrence)
+  writeFileSync(moved, '<p>')
+  expect(await session.scan()).toMatchObject({ items: [], skipped: 1 })
+  rmSync(moved)
+  expect(await session.scan()).toMatchObject({ items: [], scanned: 1, reused: 1 })
+  writeFileSync(file, '<p>Other</p>')
+  expect((await session.scan()).reused).toBe(1)
+  expect((await setupChanges(root).scan()).reused).toBe(0)
+})
+
+it('refreshes catalog matches and exclusions for cached candidates', async () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  writeFileSync(join(root, 'app/card.tsx'), 'export function Card(){return <button>Send</button>}')
+  const first = await session.scan()
+  const id = first.items.find((row) => row.text === 'Send')!.id
+  session.excludeCopy({ id, excluded: true })
+  writeFileSync(join(root, 'shared/i18n/en.json'), '{"send":"Send"}')
+  writeFileSync(join(root, 'shared/i18n/pl.json'), '{"send":"Wyślij"}')
+  const next = await session.scan()
+  expect(next.reused).toBe(first.scanned)
+  expect(next.items.find((row) => row.text === 'Send')).toMatchObject({
+    excluded: true,
+    matches: { en: ['send'] },
+  })
+  expect(() => session.excludeCopy({ id, excluded: false })).toThrow()
+})
+
+it('reloads project-relative directory exclusions before scanning and applying a review', async () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const ignore = join(root, '.i18n-studioignore')
+  const source = 'export function Card(){return <button>Send</button>}'
+  for (const path of ['old', 'oldest']) {
+    mkdirSync(join(root, 'app', path))
+    writeFileSync(join(root, 'app', path, 'card.tsx'), source)
+  }
+  const first = await session.scan()
+  const id = first.items.find((row) => row.path === 'app/old/card.tsx')!.id
+  const plan = session.reviewCopy({
+    id,
+    key: 'send',
+    locale: 'en',
+    values: { en: 'Send', pl: 'Wyślij' },
+  })
+  writeFileSync(ignore, '# Archived\r\napp/old/\r\n')
+  expect(() => session.applyCopy({ token: plan.token })).toThrow('Scan again')
+  expect(readFileSync(join(root, 'app/old/card.tsx'), 'utf8')).toBe(source)
+  expect(readFileSync(join(root, 'shared/i18n/en.json'), 'utf8')).toBe('{}\n')
+  const next = await session.scan()
+  expect(next.items.filter((row) => row.text === 'Send').map((row) => row.path)).toEqual([
+    'app/oldest/card.tsx',
+  ])
+  expect(next.ignoredDirectories).toBe(1)
+  rmSync(ignore)
+  const restored = await session.scan()
+  expect(restored.items.filter((row) => row.text === 'Send')).toHaveLength(2)
+  expect(restored.reused).toBe(restored.scanned - 1)
+})
+
+it('fails closed on invalid or linked scan exclusions and invalidates the last scan', async () => {
+  const root = fixture()
+  writeFileSync(join(root, 'app/card.tsx'), '<p>Send</p>')
+  const session = setupChanges(root)
+  const id = (await session.scan()).items[0]!.id
+  const ignore = join(root, '.i18n-studioignore')
+  for (const value of ['../app', '/app', 'app/**', 'app//folder', 'app/../other']) {
+    writeFileSync(ignore, value)
+    await expect(session.scan()).rejects.toThrow('.i18n-studioignore')
+  }
+  rmSync(ignore)
+  symlinkSync(join(root, 'package.json'), ignore)
+  await expect(session.scan()).rejects.toThrow('.i18n-studioignore')
+  rmSync(ignore)
+  expect(() => session.excludeCopy({ id, excluded: true })).toThrow()
+})

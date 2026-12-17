@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { parse } from '@formatjs/icu-messageformat-parser'
 import { CatalogError, jsonCatalogs } from '@i18n-studio/adapter-json'
 import { prepareBatch } from './copyBatch'
-import { scanProject } from './scan'
+import { scanProject, type SourceIndex } from './scan'
 
 type Values = Record<string, string>
 function plain(value: unknown): value is string {
@@ -21,8 +21,9 @@ export function scanWithCatalog(
   root: string,
   locales: string[],
   storage: ReturnType<typeof jsonCatalogs> | null,
+  index: SourceIndex,
 ) {
-  const { report, locations } = scanProject(root)
+  const { report, locations, checkExclusions: checkDirectories } = scanProject(root, index)
   const memory = new Map<string, string[]>()
   for (const { key, values } of storage?.list() ?? []) {
     if (!locales.every((locale) => plain(values[locale]))) continue
@@ -79,6 +80,7 @@ export function scanWithCatalog(
     const item = rows[0]!.row
     if (rows.some(({ row }) => row.text !== item.text)) throw Error('Select identical text only')
     function checkExclusions() {
+      checkDirectories()
       const ignored = new Set(metadata.exclusions())
       if (rows.some(({ row }) => ignored.has(row.occurrence)))
         throw new CatalogError('An occurrence was excluded. Scan again.')
@@ -135,6 +137,7 @@ export function scanWithCatalog(
     const item = items.find((row) => row.id === input.id)
     if (!item) throw Error('Unknown occurrence')
     pending = undefined
+    checkDirectories()
     metadata.setExcluded(item.occurrence, input.excluded)
   }
   return { exclude, report: { ...report, items, locales }, review, apply }

@@ -1,3 +1,4 @@
+import { ScanSummary } from './ScanSummary'
 import { useEffect, useRef, useState } from 'react'
 import { Copy, X } from 'lucide-react'
 import { projectText } from '../../shared/catalog'
@@ -70,20 +71,23 @@ export function RepeatedDialog({
       ) : message ? (
         <p role="status">{message}</p>
       ) : report ? (
-        <RepeatedCopy
-          initial={initial}
-          visible={visible}
-          show={show}
-          report={report}
-          review={(input) => projectText('review', input) as Promise<CopyPreview>}
-          apply={async (token) => {
-            await projectText('apply', { token })
-          }}
-          saved={(value) => {
-            setMessage(value)
-            onSaved()
-          }}
-        />
+        <>
+          <ScanSummary report={report} />
+          <RepeatedCopy
+            initial={initial}
+            visible={visible}
+            show={show}
+            report={report}
+            review={(input) => projectText('review', input) as Promise<CopyPreview>}
+            apply={async (token) => {
+              await projectText('apply', { token })
+            }}
+            saved={(value) => {
+              setMessage(value)
+              onSaved()
+            }}
+          />
+        </>
       ) : (
         <p>Scanning project files…</p>
       )}

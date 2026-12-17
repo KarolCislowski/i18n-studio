@@ -18,7 +18,7 @@ Stage 1 verification passed locally with `pnpm check` (527 tests, types, lint, f
 
 ## 2. Project scale · 0.3.0-beta.0
 
-- [ ] Incrementally index changes, removals and configurable directory exclusions.
+- [x] Incrementally index changes, removals and configurable directory exclusions.
 - [ ] Page through all results, show progress and cancel cleanly.
 - [ ] Benchmark thousands of components and keys. Verify large batches avoid omissions and partial writes.
 

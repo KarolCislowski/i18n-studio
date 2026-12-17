@@ -943,6 +943,9 @@ test('excludes scanned text before setup and restores it after another scan', as
   const cwd = mkdtempSync(join(tmpdir(), 'studio-exclude-'))
   writeFileSync(join(cwd, 'package.json'), '{"name":"sample"}')
   writeFileSync(join(cwd, 'card.tsx'), '<input placeholder="Brand name"/>')
+  mkdirSync(join(cwd, 'archive'))
+  writeFileSync(join(cwd, 'archive/old.tsx'), '<p>Old name</p>')
+  writeFileSync(join(cwd, '.i18n-studioignore'), 'archive/\n')
   const child = spawn(
     process.execPath,
     [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
@@ -954,14 +957,20 @@ test('excludes scanned text before setup and restores it after another scan', as
     await page.goto(String(data).trim().split(' ').at(-1)!)
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     await button('Scan project text').click()
+    await expect(button('Old name')).toHaveCount(0)
+    await expect(page.getByText(/Ignored directories: 1/)).toBeVisible()
     await button('Brand name').click()
     await button('Exclude from translation').click({ timeout: 4000 })
     await expect(button('Brand name')).toHaveCount(0)
     await page.reload()
     await button('Scan project text').click()
+    await expect(page.getByText(/Reused analysis for 1 file/)).toBeVisible()
     await button('Show excluded (1)').click()
     await button('Restore Brand name').click()
     await expect(button('Brand name')).toBeVisible()
+    rmSync(join(cwd, '.i18n-studioignore'))
+    await button('Scan project text').click()
+    await expect(button('Old name')).toBeVisible()
   } finally {
     child.kill()
     await exit
