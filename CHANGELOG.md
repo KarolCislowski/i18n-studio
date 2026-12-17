@@ -2,7 +2,7 @@
 
 This log covers the public betas of `dev-i18n-studio` and work since the last beta. Version numbers in the delivery plan are targets.
 
-## Unreleased
+## 1.0.0-rc.1 — Unreleased
 
 ### Added
 

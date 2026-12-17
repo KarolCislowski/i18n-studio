@@ -1,9 +1,9 @@
 {
   "name": "dev-i18n-studio",
-  "version": "0.1.0-beta.1",
+  "version": "1.0.0-rc.1",
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "tag": "rc"
   },
   "license": "MIT",
   "type": "module",

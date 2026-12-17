@@ -10,6 +10,18 @@ Open the exact Studio URL printed by the CLI. The live editor requires the confi
 
 Use fictional server samples. Review URLs, logs and JSON reports before sharing them. Setup and batch recovery files under `~/.i18n-studio/` can contain original source and catalog text. Keep this directory private on the machine running the CLI.
 
+## Install the release candidate
+
+This guide covers `1.0.0-rc.1`. For pre-publication testing, [install the local archive](#install-a-local-build). Once this version is available on npm, install it with one of the following commands in your Next.js application.
+
+```sh
+yarn add -D dev-i18n-studio@1.0.0-rc.1
+npm install -D dev-i18n-studio@1.0.0-rc.1
+pnpm add -D dev-i18n-studio@1.0.0-rc.1
+```
+
+For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
+
 ## Install the beta
 
 Install the [beta from npm](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application and start the setup wizard.
@@ -30,11 +42,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 
@@ -46,7 +58,7 @@ These steps cover projects using `0.1.0-beta.0` or `0.1.0-beta.1`. The project c
 
 1. Record the installed version with `yarn why dev-i18n-studio`, `npm ls dev-i18n-studio` or `pnpm list dev-i18n-studio`. Finish or undo pending wizard changes with the current CLI. Stop Studio and Next.js. Save the manifest, lockfile, source, configuration, catalogs and metadata together, including any untracked files.
 2. Check that the app uses Node.js 24+, Next.js 16 App Router, React 19 and next-intl 4. Install TypeScript for project checks. Keep the existing package imports, Studio configuration and catalogs.
-3. Build the archive with `pnpm pack:cli` in the Studio repository. Record the printed integrity value. A local build may share a version with a public beta. Copy the verified archive to a fresh path such as `./studio-candidate.tgz` in the application and install it with one package manager.
+3. For a registry install, use the [release candidate](#install-the-release-candidate) when available and continue at step 4. For a local install, build the archive with `pnpm pack:cli` in the Studio repository. Record the printed integrity value. Copy the verified archive to a fresh path such as `./studio-candidate.tgz` in the application and install it with one package manager.
 
    ```sh
    yarn add -D dev-i18n-studio@file:./studio-candidate.tgz
@@ -64,7 +76,7 @@ Undo any pending wizard changes with the new CLI before switching versions. Stop
 
 ## Run project checks
 
-Use the local build containing these commands and install TypeScript in the project. Run the executable in the application directory. No browser, Next.js development server or SSH port forwarding is required.
+Use the release candidate and install TypeScript in the project. Run the executable in the application directory. No browser, Next.js development server or SSH port forwarding is required.
 
 ```sh
 yarn dev-i18n-studio scan

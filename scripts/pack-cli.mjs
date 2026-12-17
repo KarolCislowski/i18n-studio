@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
 
+const { values } = parseArgs({ options: { yarn: { type: 'boolean' } } })
 const source = resolve('packages/cli')
 const temporary = mkdtempSync(join(tmpdir(), 'studio-package-'))
 try {
@@ -23,7 +25,7 @@ try {
   )
   const archive = join(temporary, filename)
   execFileSync(process.execPath, ['tests/cli/consumer.mjs', archive], { stdio: 'inherit' })
-  if (process.argv.includes('--beta')) {
+  if (values.yarn) {
     execFileSync(process.execPath, ['tests/cli/consumer.mjs', archive, '--yarn'], {
       stdio: 'inherit',
     })

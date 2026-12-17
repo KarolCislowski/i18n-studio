@@ -94,7 +94,9 @@ The standalone Yarn shop passed the migration rehearsal with the local archive o
 
 ### Release sequence
 
-After stage 9 verification, prepare `1.0.0-rc.1` with the `rc` tag and rerun package checks. Verify the proposed commit in GitHub Actions before merging the reviewed pull request. With approval, publish the verified candidate from the merged code and check registry integrity. Repeat installation and migration against that candidate before preparing stable.
+Local verification of `1.0.0-rc.1` passed `pnpm check` (598 tests), `pnpm test:rc` with npm and Yarn, the shop migration and an upgrade from the published beta.1 followed by an immutable rollback. The installed package checks rejected both the old beta and an RC with the beta tag. An offline npm dry run reported 70 files, public access and the `rc` tag.
+
+Verify the proposed commit in GitHub Actions before merging the reviewed pull request. With approval, publish the verified candidate from the merged code and check registry integrity. Repeat installation and migration against that candidate before preparing stable.
 
 ## 10. Stable · 1.0.0
 

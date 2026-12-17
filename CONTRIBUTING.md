@@ -13,7 +13,7 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 | `pnpm build:studio`    | Build the CLI, browser integration and editor                       |
 | `pnpm benchmark:scale` | Build and measure scans, review and rollback in a temporary project |
 | `pnpm pack:cli`        | Build and verify an npm archive in `dist/`                          |
-| `pnpm test:beta`       | Verify one beta archive with npm and Yarn 4                         |
+| `pnpm test:rc`         | Verify one RC archive with npm and Yarn 4                           |
 | `pnpm test:cli`        | Install the packed CLI offline and exercise a separate project      |
 | `pnpm test:watch`      | Run Vitest in watch mode                                            |
 | `pnpm test`            | Run all tests once                                                  |
@@ -32,12 +32,12 @@ Use `pnpm pack:cli` or its alias `pnpm test:cli`. The build stages the CLI, brow
 
 A successful run copies the verified file into `dist/` and prints its path and integrity. An older archive can remain after a failed run. Use the output from a successful run. This command never publishes. The archive includes the repository's MIT license. Vite generates separate dependency notices for the browser, server and pseudolocalization bundles.
 
-Run `pnpm test:beta` before releasing a beta. It repeats the consumer test with the same archive using Yarn 4.18.0, Corepack and the node-modules linker. Cache this Yarn version in Corepack beforehand. The test disables network access for Yarn and links the framework peers after installation, so Yarn can report missing peers during installation. It also checks the beta version and public beta tag in the installed manifest.
+Run `pnpm test:rc` before releasing a candidate. It repeats the consumer test with the same archive using Yarn 4.18.0, Corepack and the node-modules linker. Cache this Yarn version in Corepack beforehand. The test disables network access for Yarn and links the framework peers after installation, so Yarn can report missing peers during installation. Both consumers check the exact candidate version, public access and the `rc` tag in the installed manifest. Update the version assertion in `tests/cli/consumer.mjs` when preparing a new candidate. Repeat the [shop migration](docs/package-compatibility.md#rehearse-a-migration) with the same archive.
 
-Before a registry release, check the package name and version again. A missing registry entry does not reserve the name. To simulate a beta release, replace the example filename with the archive printed by the successful build.
+Before a registry release, check the package name and version again. A missing registry entry does not reserve the name. To simulate an RC release, replace the example filename with the archive printed by the successful build.
 
 ```sh
-npm publish --dry-run --offline --ignore-scripts --access public --tag beta --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-0.1.0-beta.1.tgz
+npm publish --dry-run --offline --ignore-scripts --access public --tag rc --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-1.0.0-rc.1.tgz
 ```
 
 This offline check cannot verify account permissions. Obtain explicit approval before publishing any archive.
