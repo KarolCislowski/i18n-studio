@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import type { ScannedUse } from './report'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { CatalogError } from '@i18n-studio/adapter-json'
@@ -36,13 +38,20 @@ export function sourceEdit(
   path: string,
   key: string,
   target: string,
-  expected: number,
+  expected: ScannedUse[],
 ) {
   const from = readFileSync(projectFile(root, path), 'utf8')
+  if (createHash('sha256').update(from).digest('hex') !== expected[0]?.fileRevision)
+    throw new CatalogError('Source changed. Scan again.')
+  const positions = new Set(expected.map((use) => use.line + ':' + use.column))
   const sites: CallSite[] = []
   const before = references(path, from, (site) => sites.push(site))
-  const selected = sites.filter((site) => site.key === key)
-  if (selected.length !== expected) throw new CatalogError('Source changed. Scan again.')
+  const selected = sites.filter(
+    ({ key: name, reference }) =>
+      name === key && positions.has(reference.line + ':' + reference.column),
+  )
+  const chosen = new Set(selected.map((site) => site.reference))
+  if (selected.length !== expected.length) throw new CatalogError('Source changed. Scan again.')
   const broaden = new Set(
     selected.filter((site) => !target.startsWith(site.base)).map((site) => site.factory),
   )
@@ -64,8 +73,8 @@ export function sourceEdit(
   }
   const edits: Edit[] = [...broaden].map(removeNamespace)
   for (const site of sites) {
-    if (site.key !== key && !broaden.has(site.factory)) continue
-    const full = site.key === key ? target : site.key
+    if (!chosen.has(site.reference) && !broaden.has(site.factory)) continue
+    const full = chosen.has(site.reference) ? target : site.key
     const local = broaden.has(site.factory) ? full : full.slice(site.base.length)
     const { arg } = site
     const literal = JSON.stringify(local)
@@ -86,7 +95,7 @@ export function sourceEdit(
       const next = after[i]!
       return 'prefix' in old
         ? !('prefix' in next) || old.prefix !== next.prefix
-        : !('key' in next) || next.key !== (old.key === key ? target : old.key)
+        : !('key' in next) || next.key !== (chosen.has(old) ? target : old.key)
     })
   )
     throw new CatalogError(

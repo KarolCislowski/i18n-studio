@@ -331,13 +331,18 @@ export function catalogKeyEdits(
   features: Record<string, string>,
   key: string,
   target: string | null,
-  merge?: {
-    source: Record<string, string>
-    destination: Record<string, string>
-    values: Record<string, string>
-  },
+  operation?:
+    | 'copy'
+    | {
+        source: Record<string, string>
+        destination: Record<string, string>
+        values: Record<string, string>
+      },
 ) {
   const storage = jsonCatalogs(directory, locales, features)
+  const copy = operation === 'copy'
+  const merge = operation === 'copy' ? undefined : operation
+  if (copy && !target) throw new CatalogError('Choose a destination key.')
   const rows = storage.list()
   const row = rows.find((item) => item.key === key)
   if (!row) throw new CatalogError('The source key is missing. Scan again.')
@@ -372,7 +377,7 @@ export function catalogKeyEdits(
     const from = readFileSync(file, 'utf8')
     const node = parseCatalog(from).messages.get(source.local)
     if (!node || node.value !== value) throw new RevisionConflict()
-    const edit = { file, from, to: removeMessage(from, node) }
+    const edit = { file, from, to: copy ? from : removeMessage(from, node) }
     edits.push(edit)
     if (destination) {
       const path = join(destination.directory, locale + '.json')

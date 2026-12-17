@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
 import type { CatalogRow } from '@i18n-studio/adapter-json'
 import { scanSources, type FileIndex } from '../setup/scanSources'
-import { references, type Reference } from './references'
+import { references, type Reference, type DirectUse } from './references'
 
+export type ScannedUse = DirectUse & { fileRevision: string }
 export function usageScanner(root: string, locales: string[], list: () => CatalogRow[]) {
   let index: FileIndex<Reference> = new Map()
   return async (signal: AbortSignal) => {
@@ -13,19 +15,19 @@ export function usageScanner(root: string, locales: string[], list: () => Catalo
       for (let end = key.indexOf('.'); end !== -1; end = key.indexOf('.', end + 1))
         groups.add(key.slice(0, end))
     }
-    const uses = new Map<string, Reference[]>()
+    const uses = new Map<string, ScannedUse[]>()
     const dynamic: Extract<Reference, { prefix: string }>[] = []
     const { checkExclusions, ...stats } = await scanSources(
       root,
       draft,
       signal,
       references,
-      (ref) => {
+      (ref, _path, fileRevision) => {
         if ('prefix' in ref) dynamic.push(ref)
         else if (ref.raw && groups.has(ref.key)) dynamic.push({ ...ref, prefix: ref.key + '.' })
         else {
           if (!uses.has(ref.key)) uses.set(ref.key, [])
-          uses.get(ref.key)!.push(ref)
+          uses.get(ref.key)!.push({ ...ref, fileRevision })
         }
         return true
       },
@@ -39,6 +41,9 @@ export function usageScanner(root: string, locales: string[], list: () => Catalo
       return {
         key,
         uses: locations,
+        revision: createHash('sha256')
+          .update(JSON.stringify([key, values, locations]))
+          .digest('hex'),
         missing,
         status: locations.length ? 'used' : uncertain ? 'uncertain' : 'unused',
       } as const

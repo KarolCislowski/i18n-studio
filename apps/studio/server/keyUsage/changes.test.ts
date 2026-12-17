@@ -1,3 +1,5 @@
+import { usageScanner } from './report'
+import { jsonCatalogs } from '@i18n-studio/adapter-json'
 import { afterEach, expect, it } from 'vitest'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -31,6 +33,15 @@ function fixture() {
     read,
     write,
     json,
+    async split(indices: number[]) {
+      const locales = ['en', 'pl']
+      const scan = usageScanner(root, locales, () =>
+        jsonCatalogs(directory, locales, features).list(),
+      )
+      const report = await scan(new AbortController().signal)
+      const row = report.keys.find((row) => row.key === 'cart.pay')!
+      return { key: row.key, target: 'cart.submit', split: { revision: row.revision, indices } }
+    },
     compare: session.compare,
     review: session.review,
     apply: session.apply,
@@ -346,4 +357,106 @@ it('rejects new destination usages and context changes after preview', async () 
     }),
   )
   await expect(apply(next.token)).rejects.toThrow(/changed/i)
+})
+
+it('splits the second call on a line and preserves sibling uses and original metadata', async () => {
+  const { write, read, json, split, review, apply } = fixture()
+  const file = 'i18n-studio.metadata.json'
+  const metadata = JSON.stringify({
+    version: 1,
+    messages: { 'cart.pay': { description: 'Payment', tone: '', usage: '', limit: null } },
+    reviews: { 'cart.pay': { pl: { hash: 'abc', status: 'Approved' } } },
+    glossary: {},
+  })
+  write(file, metadata)
+  const request = await split([1])
+  const preview = await review(request)
+  expect(preview.splitting).toBe(true)
+  expect(preview.uses).toHaveLength(1)
+  expect(preview.uses[0]?.call).toBe('t.rich')
+  expect(preview.remaining).toBe(1)
+  expect(preview.replacements).toHaveLength(1)
+  expect(read('Cart.tsx')).toBe(source)
+  expect(json('locales/en.json').cart.submit).toBeUndefined()
+  await apply(preview.token)
+  expect(read('Cart.tsx')).toBe(client + "return [t('pay'),t.rich('submit'),t('other'),'pay']}")
+  expect(json('locales/en.json').cart).toEqual({ pay: 'Pay', submit: 'Pay', other: 'Other' })
+  expect(json('locales/pl.json').cart).toEqual({ pay: 'Zapłać', submit: 'Zapłać' })
+  expect(read(file)).toEqual(metadata)
+  await expect(apply(preview.token)).rejects.toThrow()
+})
+
+it('copies only present locales across features and preserves unselected calls across files', async () => {
+  const { write, read, json, split, review, apply } = fixture()
+  write('locales/pl.json', '{}')
+  write('Other.ts', client + "return t('pay')}")
+  write('Z.ts', source)
+  const original = read('locales/en.json')
+  const plan = await review({ ...(await split([0, 4])), target: 'shop.buy' })
+  expect(plan.files.sort()).toEqual(['Cart.tsx', 'Z.ts', 'shop/en.json'])
+  await apply(plan.token)
+  expect(read('Cart.tsx')).toContain("t('shop.buy'),t.rich('cart.pay'),t('cart.other')")
+  expect(read('Z.ts')).toContain("t('cart.pay'),t.rich('shop.buy'),t('cart.other')")
+  expect(read('Other.ts')).toBe(client + "return t('pay')}")
+  expect(json('shop/en.json')).toEqual({ title: 'Title', buy: 'Pay' })
+  expect(json('shop/pl.json')).toEqual({})
+  expect(read('locales/en.json')).toBe(original)
+})
+it('refuses invalid split requests, collisions and stale selections before review', async () => {
+  const { split, review, write, read } = fixture()
+  const request = await split([0])
+  for (const indices of [[], [0, 1], [1, 1], [2], [-1], [0.2], ['0']])
+    await expect(review({ ...request, split: { ...request.split, indices } })).rejects.toThrow()
+  for (const extra of [
+    { target: null },
+    { target: 'shop.title' },
+    { target: 'cart.pay' },
+    { merge: {} },
+    { split: null },
+    { split: {} },
+  ])
+    await expect(review({ ...request, ...extra })).rejects.toThrow()
+  write('Cart.tsx', source.replace("'other'", "'order'"))
+  await expect(review(request)).rejects.toThrow(/scan again/i)
+  write('Cart.tsx', source)
+  write('locales/pl.json', '{"cart":{"pay":"Kup"}}')
+  await expect(review(request)).rejects.toThrow(/scan again/i)
+  expect(read('Cart.tsx')).toBe(source)
+})
+it('rejects new uses after review and restores the catalog if a selected source write fails', async () => {
+  const { split, review, write, read, apply } = fixture()
+  const first = await review(await split([0]))
+  const file = 'Z'.repeat(230) + '.tsx'
+  write(file, source)
+  await expect(apply(first.token)).rejects.toThrow()
+  const next = await review(await split([0, 2]))
+  const before = next.files.map(read)
+  await expect(apply(next.token)).rejects.toThrow(/could not apply/i)
+  expect(next.files.map(read)).toEqual(before)
+})
+
+it('distinguishes a label from a button using the same translator on the same line', async () => {
+  const { write, review, split, apply, read } = fixture()
+  const jsx = client + "return <><label>{t('pay')}</label><button>{t('pay')}</button></>}"
+  write('Cart.tsx', jsx)
+  const plan = await review(await split([1]))
+  expect(plan.uses[0]).toMatchObject({ role: 'Button', component: 'Cart', call: 't' })
+  await apply(plan.token)
+  expect(read('Cart.tsx')).toBe(jsx.replace("<button>{t('pay')}", "<button>{t('submit')}"))
+})
+it('blocks split metadata collisions and a dynamic reference to the proposed destination', async () => {
+  const { write, review, split } = fixture()
+  const request = await split([0])
+  write(
+    'i18n-studio.metadata.json',
+    JSON.stringify({
+      version: 1,
+      messages: { 'cart.submit': { description: 'Existing', tone: '', usage: '', limit: null } },
+      reviews: {},
+      glossary: {},
+    }),
+  )
+  await expect(review(request)).rejects.toThrow(/metadata/)
+  write('Dynamic.ts', client.replace("'cart'", "'shop'") + 'return t(status)}')
+  await expect(review({ ...request, target: 'shop.buy' })).rejects.toThrow(/dynamic/i)
 })

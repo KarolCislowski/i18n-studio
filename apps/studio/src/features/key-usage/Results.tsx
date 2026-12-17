@@ -1,10 +1,10 @@
+import type { UsageLocation } from '../../../server/keyUsage/references'
 import { useState } from 'react'
 import type { UsageReport } from '../../../server/keyUsage/report'
 import { ResultPages } from '../../shared/ResultPages'
 
-type Use = UsageReport['keys'][number]['uses'][number]
 const labels = { used: 'Used', unused: 'Possibly unused', uncertain: 'Needs review' }
-function location(use: Use) {
+function location(use: UsageLocation) {
   return [use.component, [use.path, use.line, use.column].join(':')].filter(Boolean).join(' · ')
 }
 

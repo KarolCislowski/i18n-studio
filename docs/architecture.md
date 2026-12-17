@@ -178,6 +178,12 @@ A [merge](../packages/cli/README.md#merge-two-existing-keys) requires an explici
 
 The reviewed plan includes existing destination references alongside the proposed source rewrites. The JSON adapter removes the old property before locating its sibling in the same file. It inserts missing values or replaces selected destination literals and skips unchanged files. The metadata edit preserves the chosen context and per-language reviews. Apply repeats conflict resolution and the usage scan, then uses the same single-use token and rollback path as a move.
 
+### Splitting usages
+
+A [split](../packages/cli/README.md#split-selected-usages-into-a-new-key) submits a proper subset of the ordered reference indices and a SHA-256 revision covering the key, locale values, locations and hashes of the files containing those references. The server rescans for review and apply. It rejects stale selections, duplicates, out-of-range indices and requests combining a merge and a split.
+
+The source planner checks each selected file revision, matches calls by line and column, then parses the edited source again to verify selected and unselected bindings. The catalog adapter copies present values without removing the source. Existing destination entries or metadata block the split. Source metadata stays untouched. The reviewed plan uses the same commit and rollback path as other key changes.
+
 ## Editing JSON messages
 
 The inspector derives a select, cardinal or ordinal model from a single ICU expression with simple branches. Select options match a string or fall back to `other`. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules with the corresponding cardinal or ordinal rules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample inputs stay in the inspector. The opt-in embedded preview receives the formatted text only.

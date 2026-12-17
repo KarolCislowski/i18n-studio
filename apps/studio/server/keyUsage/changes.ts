@@ -4,11 +4,12 @@ import { isDeepStrictEqual } from 'node:util'
 import { CatalogError, catalogKeyEdits, jsonCatalogs } from '@i18n-studio/adapter-json'
 import { metadataKeyEdit } from '../metadata'
 import { commit, verify } from '../setup/fileChanges'
+import { resolveSplit } from './split'
 import { usageScanner } from './report'
 import { compareKeys, resolveMerge } from './merge'
 import { sourceEdit } from './sourceEdits'
 
-type Request = { key: string; target: string | null; merge?: unknown }
+type Request = { key: string; target: string | null; merge?: unknown; split?: unknown }
 function parse(input: unknown): Request {
   if (
     !input ||
@@ -26,6 +27,11 @@ function parse(input: unknown): Request {
     throw new CatalogError(
       'Choose a different, valid destination key or explicitly request deletion.',
     )
+  if ('split' in input) {
+    if (!input.target || !input.split || 'merge' in input)
+      throw new CatalogError('Choose a new key and a subset of its usages.')
+    return { key: input.key, target: input.target, split: input.split }
+  }
   if ('merge' in input) {
     if (!input.target || !input.merge)
       throw new CatalogError('Choose an existing destination before merging.')
@@ -47,7 +53,7 @@ export function keyChanges(
     if (!target) throw new CatalogError('Choose an existing destination.')
     return compareKeys(root, storage.list(), key, target)
   }
-  async function plan({ key, target, merge: decision }: Request) {
+  async function plan({ key, target, merge: decision, split }: Request) {
     if (Object.hasOwn(tags, key) || (target !== null && Object.hasOwn(tags, target)))
       throw new CatalogError('Update the configured rich text mapping manually.')
     const report = await scan(new AbortController().signal)
@@ -61,24 +67,35 @@ export function keyChanges(
     if (report.dynamic.some((ref) => key.startsWith(ref.prefix) || target?.startsWith(ref.prefix)))
       throw new CatalogError('A dynamic reference may use this key. Resolve it before continuing.')
     if (target === null && row.uses.length) throw new CatalogError('This key is still in use.')
+    const uses = split ? resolveSplit(row, split) : row.uses
     const destination = report.keys.find((item) => item.key === target)
     const merge = decision ? resolveMerge(compare({ key, target }), decision) : undefined
     if (!merge && destination)
       throw new CatalogError('Destination key already exists or is referenced.')
-    const { edits, values } = catalogKeyEdits(directory, locales, features, key, target, merge)
+    const { edits, values } = catalogKeyEdits(
+      directory,
+      locales,
+      features,
+      key,
+      target,
+      split ? 'copy' : merge,
+    )
     const changes = edits.map(({ file, from, to }) => ({
       path: relative(root, file).split(sep).join('/'),
       from,
       to,
     }))
-    const metadata = metadataKeyEdit(root, key, target, merge)
+    const metadata = metadataKeyEdit(root, key, target, split ? 'copy' : merge)
     if (metadata) changes.push(metadata)
-    const counts = new Map<string, number>()
-    for (const use of row.uses) counts.set(use.path, (counts.get(use.path) ?? 0) + 1)
+    const byPath = new Map<string, typeof uses>()
+    for (const use of uses) {
+      if (!byPath.has(use.path)) byPath.set(use.path, [])
+      byPath.get(use.path)!.push(use)
+    }
     const replacements: ReturnType<typeof sourceEdit>['replacements'] = []
     if (target !== null)
-      for (const [path, count] of counts) {
-        const edit = sourceEdit(root, path, key, target, count)
+      for (const [path, selected] of byPath) {
+        const edit = sourceEdit(root, path, key, target, selected)
         changes.push(edit.change)
         replacements.push(...edit.replacements)
       }
@@ -86,7 +103,8 @@ export function keyChanges(
     return {
       changes,
       values,
-      uses: row.uses,
+      uses,
+      remaining: row.uses.length - uses.length,
       replacements,
       destinationUses: destination?.uses ?? [],
       context: merge?.context,
@@ -104,6 +122,8 @@ export function keyChanges(
       key: request.key,
       target: request.target,
       merging: !!request.merge,
+      splitting: !!request.split,
+      remaining: reviewed.remaining,
       context: reviewed.context,
       destinationUses: reviewed.destinationUses,
       token,

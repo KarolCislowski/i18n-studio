@@ -161,6 +161,17 @@ Use a merge when two keys should share future edits. For example, merge `cart.se
 
 Review status follows the selected translation. For identical text, Studio uses the destination review when available and otherwise keeps the source review. The glossary stays unchanged. Studio blocks incompatible ICU variables, selectors and tags, invalid or empty messages and unsafe references. If translations or context change during review, compare again. The same [scan limits and safeguards](#rename-move-or-delete-a-key) apply to both keys.
 
+#### Split selected usages into a new key
+
+Use **Key usage → Manage → Split key** when only some calls should share future edits. For example, three buttons can switch to `checkout.confirm` while twelve calls keep `actions.send`. Save pending drafts and create a version control checkpoint first.
+
+1. Choose a key with at least two direct references and enter a new full key. A split can cross shared and feature catalogs.
+2. Select individual calls by component, inferred UI role when available, translator method, file, line and column. Filtering and paging keep your selections, including hidden rows. Leave at least one usage on the original key. To change all usages, use [a move](#rename-move-or-delete-a-key).
+3. Choose **Review split**. Check the selected usages, remaining count, copied translations and proposed edits. **Back to editing** retains the selection. **Cancel split** discards it.
+4. Choose **Apply split**. Edit the new translation independently in Studio. The original key retains its translations, context and review status. The new key starts unreviewed without context. Languages missing from the original stay missing.
+
+When splitting across namespaces, Studio may qualify sibling calls to preserve their original keys. If relevant files, references or translations change, scan again and reselect the calls. The same safeguards as a move apply. Studio cannot undo an applied split.
+
 #### Link repeated text to one key
 
 In live Studio choose **Find repeated text** in the sidebar, or click a literal and choose **Find other occurrences**. In the wizard choose **Scan project text**, then **Review repeated text**. The project scan counts source occurrences, so rendering one button in a loop still counts as one use.

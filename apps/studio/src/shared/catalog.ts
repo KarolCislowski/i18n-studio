@@ -1,3 +1,4 @@
+import type { SplitSelection } from '../../server/keyUsage/split'
 import type { Comparison, MergeDecision } from '../../server/keyUsage/merge'
 import { isMetadata, record, type Metadata } from './metadata'
 import { isOccurrence, type SourceLocation } from './candidate'
@@ -42,11 +43,12 @@ export async function compareKeys(key: string, target: string) {
     input: { key, target },
   })) as Comparison
 }
-export async function reviewKey(key: string, target: string | null, merge?: MergeDecision) {
+export type KeyOptions = { merge: MergeDecision } | { split: SplitSelection }
+export async function reviewKey(key: string, target: string | null, options?: KeyOptions) {
   return (await request({
     operation: 'keyChange',
     action: 'review',
-    input: { key, target, merge },
+    input: { key, target, ...options },
   })) as import('../../server/keyUsage/changes').KeyPreview
 }
 export function applyKey(token: string) {

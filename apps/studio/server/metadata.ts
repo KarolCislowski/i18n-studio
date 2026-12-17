@@ -149,17 +149,24 @@ export function metadataKeyEdit(
   root: string,
   key: string,
   target: string | null,
-  merge?: {
-    fromSource: Set<string>
-    context: MessageContext | undefined
-    values: Record<string, string>
-    source: Record<string, string>
-  },
+  merge?:
+    | 'copy'
+    | {
+        fromSource: Set<string>
+        context: MessageContext | undefined
+        values: Record<string, string>
+        source: Record<string, string>
+      },
 ) {
   const path = 'i18n-studio.metadata.json'
   const from = contents(join(root, path))
   if (from === undefined) return
   const data = parse(from)
+  if (merge === 'copy') {
+    if (target && (get(data.messages, target) || get(data.reviews, target)))
+      throw new CatalogError('Destination metadata already exists.')
+    return
+  }
   if (merge && target !== null) {
     const source = get(data.messages, key)
     const old = get(data.reviews, key)

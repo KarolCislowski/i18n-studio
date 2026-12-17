@@ -2396,3 +2396,69 @@ test('merges two existing keys with a different choice for each language', async
     paths.forEach((path, i) => writeFileSync(path, original[i]!))
   }
 })
+
+test('splits three of fifteen usages across pages after explicit review', async ({ page }) => {
+  const root = 'apps/playground-next/.next-e2e/site/src/'
+  const file = root + 'SplitProbe.tsx'
+  const paths = ['sv', 'pl'].map((code) => root + 'shared/i18n/' + code + '.json')
+  const original = paths.map((path) => readFileSync(path, 'utf8'))
+  const calls = Array.from({ length: 15 }, () => "t('send')")
+  const component = (items: string[]) =>
+    "import {useTranslations} from 'next-intl';export function Form(){const t=useTranslations('probe');return [" +
+    items
+      .map((item, index) => (index === 14 ? '<button>{' + item + '}</button>' : item))
+      .join(',') +
+    ']}'
+  try {
+    writeFileSync(file, component(calls))
+    paths.forEach((path, i) =>
+      writeFileSync(
+        path,
+        JSON.stringify({ ...JSON.parse(original[i]!), probe: { send: i ? 'Wyślij' : 'Skicka' } }),
+      ),
+    )
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Key usage' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Key usage' })
+    await dialog.getByLabel('Filter keys or files').fill('probe.send')
+    await dialog.getByRole('button', { name: 'Manage probe.send' }).click()
+    await dialog.getByRole('button', { name: 'Split key' }).click({ timeout: 3000 })
+    await dialog.getByLabel('New key').fill('probe.confirm')
+    const review = dialog.getByRole('button', { name: 'Review split' })
+    await expect(review).toBeDisabled()
+    const boxes = dialog.getByRole('checkbox', { name: /Form.*SplitProbe.tsx/ })
+    await expect(boxes).toHaveCount(12)
+    await boxes.nth(1).check()
+    await boxes.nth(10).check()
+    await dialog.getByLabel('Filter usages').fill('Button')
+    await expect(boxes).toHaveCount(1)
+    await boxes.first().check()
+    await dialog.getByLabel('Filter usages').clear()
+    await dialog.getByRole('button', { name: 'Next usages' }).click()
+    await expect(boxes.last()).toBeChecked()
+    await expect(dialog.getByText('3 of 15 selected')).toBeVisible()
+    await review.click()
+    await expect(dialog.getByRole('button', { name: 'Apply split' })).toBeVisible()
+    await expect(dialog.locator('ins')).toHaveCount(3)
+    expect(readFileSync(file, 'utf8')).toBe(component(calls))
+    await dialog.getByRole('button', { name: 'Back to editing' }).click()
+    await expect(boxes.last()).toBeChecked()
+    await dialog.getByRole('button', { name: 'Previous usages' }).click()
+    await expect(boxes.nth(1)).toBeChecked()
+    await review.click()
+    await dialog.getByRole('button', { name: 'Apply split' }).click()
+    await expect(dialog.getByRole('status')).toContainText('probe.confirm')
+    expect(readFileSync(file, 'utf8')).toBe(
+      component(calls.map((call, i) => ([1, 10, 14].includes(i) ? "t('confirm')" : call))),
+    )
+    paths.forEach((path, i) =>
+      expect(JSON.parse(readFileSync(path, 'utf8')).probe).toEqual({
+        send: i ? 'Wyślij' : 'Skicka',
+        confirm: i ? 'Wyślij' : 'Skicka',
+      }),
+    )
+  } finally {
+    if (existsSync(file)) unlinkSync(file)
+    paths.forEach((path, i) => writeFileSync(path, original[i]!))
+  }
+})

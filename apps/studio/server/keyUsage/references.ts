@@ -8,10 +8,22 @@ const markers = new Set([
   'data-i18n-key',
   ...[...translatedAttributes.keys()].map((name) => 'data-i18n-' + name),
 ])
-type Location = { path: string; component: string | undefined; line: number; column: number }
-export type Reference = Location & ({ key: string; raw: boolean } | { prefix: string })
+export type UsageLocation = {
+  path: string
+  component: string | undefined
+  line: number
+  column: number
+}
+export type DirectUse = UsageLocation & {
+  role: string | undefined
+  key: string
+  raw: boolean
+  call: string
+}
+export type Reference = DirectUse | (UsageLocation & { prefix: string })
 
 export type CallSite = {
+  reference: DirectUse
   factory: ts.CallExpression
   arg: ts.StringLiteralLike
   base: string
@@ -26,11 +38,12 @@ export function references(path: string, source: string, collect?: (site: CallSi
   const checker = program.getTypeChecker()
   function record(node: ts.Expression, namespace: string | undefined, factory: ts.CallExpression) {
     const { line, character } = file.getLineAndCharacterOfPosition(node.getStart())
+    const context = copyContext(node)
     const location = {
       path,
       line: line + 1,
       column: character + 1,
-      component: copyContext(node).component,
+      component: context.component,
     }
     const parent = node.parent
     const target =
@@ -44,12 +57,17 @@ export function references(path: string, source: string, collect?: (site: CallSi
       ts.isCallExpression(call) && call.expression === target ? call.arguments[0] : undefined
     const base = namespace ? namespace + '.' : ''
     if (namespace !== undefined && arg && ts.isStringLiteralLike(arg)) {
-      collect?.({ factory, arg, base, key: base + arg.text })
-      found.push({
+      const reference = {
+        role: context.tag ? context.role : undefined,
+        call:
+          (ts.isIdentifier(node) ? node.text : 'translator') +
+          (ts.isPropertyAccessExpression(target) ? '.' + target.name.text : ''),
         ...location,
         key: base + arg.text,
         raw: ts.isPropertyAccessExpression(target) && target.name.text === 'raw',
-      })
+      }
+      found.push(reference)
+      collect?.({ factory, arg, base, key: reference.key, reference })
     } else {
       const head =
         namespace !== undefined && arg && ts.isTemplateExpression(arg) ? arg.head.text : ''

@@ -38,9 +38,9 @@ Stage 3 passed `pnpm check` (557 tests, types, lint, formatting and builds), `no
 ## 4. Shared translations · 0.5.0-beta.0
 
 - [x] Merge existing keys after reviewing per-language conflicts.
-- [ ] Split selected usages into a separate key while preserving every other usage.
+- [x] Split selected usages into a separate key while preserving every other usage.
 
-[Key merging](../packages/cli/README.md#merge-two-existing-keys) passed `pnpm check` (564 tests, types, lint, formatting and builds), `node scripts/benchmark-project-scale.mjs` and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/inspect.e2e.ts --workers=2` (85 Chromium tests). Coverage includes per-language choices, cancellation, metadata conflicts, changed inputs and rollback. The key management scan limits still apply.
+Stage 4 passed `pnpm check` (570 tests, types, lint, formatting and builds), `node scripts/benchmark-project-scale.mjs` and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/inspect.e2e.ts --workers=2` (86 Chromium tests). [Merging](../packages/cli/README.md#merge-two-existing-keys) covers per-language choices and metadata conflicts. [Splitting](../packages/cli/README.md#split-selected-usages-into-a-new-key) covers same-line calls, filtering, pagination and cross-catalog copies. Both workflows reject stale selections and test rollback. Key management scan limits still apply.
 
 ## 5. Safe refactoring · 0.6.0-beta.0
 
