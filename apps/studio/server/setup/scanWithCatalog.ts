@@ -77,6 +77,7 @@ export async function scanWithCatalog(
     items.push(enrich(item))
   }
   checkDirectories()
+  const byId = new Map(items.map((item) => [item.id, item]))
   let pending: { token: string; apply: () => void } | undefined
   function review(input: unknown) {
     pending = undefined
@@ -95,7 +96,7 @@ export async function scanWithCatalog(
     )
       throw Error('Invalid review')
     const rows = selected.map((value) => {
-      const row = items.find((item) => item.id === value)
+      const row = byId.get(value)
       const location = locations.get(value)
       if (!row || !location || row.excluded || !row.plain) throw Error('Unknown source')
       if (reuse === true && !row.matches[locale]?.includes(key)) throw Error('Unknown match')
@@ -158,7 +159,7 @@ export async function scanWithCatalog(
   function exclude(input: unknown) {
     if (!input || typeof input !== 'object' || !('id' in input) || !('excluded' in input))
       throw Error('Invalid exclusion')
-    const item = items.find((row) => row.id === input.id)
+    const item = typeof input.id === 'string' && byId.get(input.id)
     if (!item) throw Error('Unknown occurrence')
     pending = undefined
     checkDirectories()

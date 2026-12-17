@@ -1,3 +1,4 @@
+import { reviewBodyLimit, selectionSize } from '../reviewSize'
 import { scanResponse } from './scanResponse'
 import type { previewLauncher } from './launchPreview'
 import { LaunchError } from './readiness'
@@ -27,17 +28,30 @@ export async function setupApi(
     return
   }
   try {
+    const review = req.url === '/api/setup/review-copy'
     let body = ''
+    let bytes = 0
     req.setEncoding('utf8')
     for await (const chunk of req) {
       body += chunk
-      if (body.length > setupBodyLimit) {
+      bytes += Buffer.byteLength(chunk)
+      if (review ? bytes > reviewBodyLimit : body.length > setupBodyLimit) {
         res.writeHead(413).end()
         return
       }
     }
     if (req.headers['x-studio-revision'] !== session.revision) {
       res.writeHead(412).end()
+      return
+    }
+    if (review) {
+      const input = JSON.parse(body)
+      if (body.length - selectionSize(input) > setupBodyLimit) {
+        res.writeHead(413).end()
+        return
+      }
+      const result = session.reviewCopy(input)
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result))
       return
     }
     if (req.url === '/api/setup/launch') {
@@ -64,7 +78,6 @@ export async function setupApi(
       ['/api/setup/connect', () => session.connect(JSON.parse(body))],
       ['/api/setup/maintenance', () => session.maintenance(JSON.parse(body))],
       ['/api/setup/exclude-copy', () => session.excludeCopy(JSON.parse(body))],
-      ['/api/setup/review-copy', () => session.reviewCopy(JSON.parse(body))],
       ['/api/setup/apply-copy', () => session.applyCopy(JSON.parse(body))],
       ['/api/setup/migration', () => session.migration(JSON.parse(body))],
       ['/api/setup/check-ports', () => checkPorts(JSON.parse(body))],

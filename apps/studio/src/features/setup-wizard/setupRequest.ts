@@ -21,7 +21,8 @@ export async function request(session: Session, action: Action, data: object) {
     body: JSON.stringify(data),
   })
   if (response.status === 412) throw Error('Setup changed. Reload this page.')
-  if (response.status === 413) throw Error('The review exceeds 16 KiB. Shorten the translations.')
+  if (response.status === 413)
+    throw Error('Request too large. Select fewer occurrences or shorten the translations.')
   const result = await response.json()
   if (!response.ok && ['existing', 'connect', 'maintenance'].includes(action))
     throw Error(

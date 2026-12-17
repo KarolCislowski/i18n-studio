@@ -135,6 +135,8 @@ In live Studio choose **Find repeated text** in the sidebar, or click a literal 
 3. Choose the original language. Reuse an exact catalog suggestion compatible with every selected occurrence, or enter a shared key and the other translations once. Plain messages must be available in every configured language. Check local translator namespaces.
 4. Review the JSX changes, including any proposed imports and bindings, before applying. Later edits to the shared key affect every component using it. Other occurrences keep their original text.
 
+The wizard and Studio accept review requests up to 1 MiB including the selected IDs. If a selection is too large, the whole request fails before any files change. Select a smaller group, apply it, then scan again and reuse the same key for the remaining occurrences.
+
 The scan limits above apply. A newer scan replaces the previous review session. A changed source, excluded occurrence or catalog conflict can invalidate a review. Scan again before retrying. Studio checks the selected files before writing and attempts to restore them if the catalog save fails. Keep a version control checkpoint because these edits are outside setup undo.
 
 ### Plan language selection by route

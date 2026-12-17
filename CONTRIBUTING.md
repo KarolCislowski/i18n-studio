@@ -4,24 +4,25 @@
 
 Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the workspace root. See the [roadmap](docs/roadmap.md) for milestones.
 
-| Command              | Purpose                                                        |
-| -------------------- | -------------------------------------------------------------- |
-| `pnpm dev`           | Start the Next.js playground on localhost port 3000            |
-| `pnpm dev:studio`    | Start the React and Vite view catalog on localhost port 4400   |
-| `pnpm dev:i18n`      | Build and run the CLI with the Next.js playground              |
-| `pnpm dev:workspace` | Run both development servers with Vite hot reload for Studio   |
-| `pnpm build:studio`  | Build the CLI, browser integration and editor                  |
-| `pnpm pack:cli`      | Build and verify an npm archive in `dist/`                     |
-| `pnpm test:beta`     | Verify one beta archive with npm and Yarn 4                    |
-| `pnpm test:cli`      | Install the packed CLI offline and exercise a separate project |
-| `pnpm test:watch`    | Run Vitest in watch mode                                       |
-| `pnpm test`          | Run all tests once                                             |
-| `pnpm typecheck`     | Generate Next.js route types and check all workspaces          |
-| `pnpm lint`          | Check TypeScript and import boundaries with ESLint             |
-| `pnpm format`        | Apply Prettier                                                 |
-| `pnpm format:check`  | Verify formatting without editing files                        |
-| `pnpm build`         | Build both apps and the core package                           |
-| `pnpm check`         | Run tests, type checks, lint, formatting checks and builds     |
+| Command                | Purpose                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`             | Start the Next.js playground on localhost port 3000                 |
+| `pnpm dev:studio`      | Start the React and Vite view catalog on localhost port 4400        |
+| `pnpm dev:i18n`        | Build and run the CLI with the Next.js playground                   |
+| `pnpm dev:workspace`   | Run both development servers with Vite hot reload for Studio        |
+| `pnpm build:studio`    | Build the CLI, browser integration and editor                       |
+| `pnpm benchmark:scale` | Build and measure scans, review and rollback in a temporary project |
+| `pnpm pack:cli`        | Build and verify an npm archive in `dist/`                          |
+| `pnpm test:beta`       | Verify one beta archive with npm and Yarn 4                         |
+| `pnpm test:cli`        | Install the packed CLI offline and exercise a separate project      |
+| `pnpm test:watch`      | Run Vitest in watch mode                                            |
+| `pnpm test`            | Run all tests once                                                  |
+| `pnpm typecheck`       | Generate Next.js route types and check all workspaces               |
+| `pnpm lint`            | Check TypeScript and import boundaries with ESLint                  |
+| `pnpm format`          | Apply Prettier                                                      |
+| `pnpm format:check`    | Verify formatting without editing files                             |
+| `pnpm build`           | Build both apps and the core package                                |
+| `pnpm check`           | Run tests, type checks, lint, formatting checks and builds          |
 
 ## Verify an npm archive
 

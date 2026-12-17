@@ -1,3 +1,4 @@
+import { reviewBodyLimit, selectionSize } from './reviewSize'
 import { scanSession } from './setup/scanSession'
 import { scanResponse } from './setup/scanResponse'
 import { richTextIssue } from '@i18n-studio/core'
@@ -13,14 +14,26 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   let size = 0
   for await (const chunk of request) {
     size += chunk.length
-    if (size > 65536) throw new CatalogError('Request exceeds 64 KiB.')
+    if (size > reviewBodyLimit)
+      throw new CatalogError('Request exceeds 1 MiB. Select fewer occurrences.')
     chunks.push(chunk)
   }
+  let body: unknown
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
   } catch {
     throw new CatalogError('Invalid request body.')
   }
+  if (size > 65536) {
+    const review = body as Record<string, unknown> | null
+    if (
+      review?.operation !== 'projectText' ||
+      review.action !== 'review' ||
+      size - selectionSize(review.input) > 65536
+    )
+      throw new CatalogError('Request exceeds 64 KiB.')
+  }
+  return body
 }
 
 export function catalogApi(

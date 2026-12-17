@@ -2204,3 +2204,57 @@ test('preserves selected occurrences across pages in live Studio', async ({ page
     if (existsSync(file)) unlinkSync(file)
   }
 })
+
+test('reviews 2000 selected buttons in live Studio without writing the source', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/LargeBatch.tsx'
+  const source =
+    "import { useTranslations } from 'next-intl'\nexport function LargeBatch(){const t=useTranslations();return <>" +
+    '<button>Skicka nu</button>'.repeat(2000) +
+    '</>}'
+  try {
+    writeFileSync(file, source)
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Find repeated text' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Repeated project text' })
+    await dialog.getByRole('button', { name: /Skicka nu.*2000 occurrences/ }).click()
+    await dialog.getByRole('button', { name: 'Select Button (2000)' }).click()
+    await dialog.getByLabel('Shared key').fill('actions.sendMany')
+    await dialog.getByLabel('Translation (pl)').fill('Wyślij teraz')
+    await dialog.getByRole('button', { name: 'Review 2000 occurrences' }).click()
+    await expect(dialog.getByRole('button', { name: 'Apply 2000 replacements' })).toBeVisible()
+    expect(readFileSync(file, 'utf8')).toBe(source)
+  } finally {
+    if (existsSync(file)) unlinkSync(file)
+  }
+})
+
+test('keeps catalog writes and large selection previews bounded', async ({ page }) => {
+  await page.goto('/')
+  const statuses = await page.evaluate(async () => {
+    const send = async (payload: object) =>
+      (
+        await fetch('/api/catalog', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+      ).status
+    const ids = Array.from({ length: 2000 }, () => crypto.randomUUID())
+    return [
+      await send({ operation: 'projectText', action: 'apply', input: { ids } }),
+      await send({
+        operation: 'projectText',
+        action: 'review',
+        input: { ids, values: { pl: 'x'.repeat(65536) } },
+      }),
+      await send({
+        operation: 'projectText',
+        action: 'review',
+        input: { ids: Array(14).fill(ids).flat() },
+      }),
+    ]
+  })
+  expect(statuses).toEqual([400, 400, 400])
+})

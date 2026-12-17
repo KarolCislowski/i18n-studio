@@ -20,7 +20,13 @@ Stage 1 verification passed locally with `pnpm check` (527 tests, types, lint, f
 
 - [x] Incrementally index changes, removals and configurable directory exclusions.
 - [x] Page through all results, show progress and cancel cleanly.
-- [ ] Benchmark thousands of components and keys. Verify large batches avoid omissions and partial writes.
+- [x] Benchmark thousands of components and keys. Verify large batches avoid omissions and partial writes.
+
+Run `pnpm benchmark:scale` to build the CLI and exercise the wizard over local HTTP in a temporary project. The fixture has 3,000 small TSX components and 5,000 keys in each of two catalogs. It checks every path and review ID, changes the Polish catalog after review, expects a conflict and verifies all file contents before retrying. A successful retry updates exactly 2,000 files, preserves the concurrent edit and leaves 1,000 matches on rescan.
+
+One Linux run with Node 26.13.0 took 2,265 ms for the first scan, 147 ms for the unchanged scan, 1,047 ms for review, 354 ms for conflict handling and rollback, 167 ms for a successful apply after another review and 229 ms for the final scan. Peak CLI RSS was 424 MiB. These timings include local JSON transport. Browser memory, larger components and recovery after process termination are outside this measurement. Both the browser and server retain the complete scan in memory.
+
+Stage 2 verification passed with `pnpm check` (541 tests, types, lint, formatting and builds) and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/inspect.e2e.ts --workers=2` (82 Chromium tests).
 
 ## 3. Key lifecycle · 0.4.0-beta.0
 

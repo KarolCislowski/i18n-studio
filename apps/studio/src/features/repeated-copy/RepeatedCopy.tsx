@@ -96,7 +96,8 @@ function Selection({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const text = rows[0]!.text
-  const chosen = rows.filter((row) => ids.includes(row.id))
+  const selected = new Set(ids)
+  const chosen = rows.filter((row) => selected.has(row.id))
   const matches = (chosen[0]?.matches[locale] ?? []).filter((key) =>
     chosen.every((row) => row.matches[locale]?.includes(key)),
   )
@@ -197,7 +198,7 @@ function Selection({
                 <button
                   type="button"
                   key={role}
-                  disabled={group.every((id) => ids.includes(id))}
+                  disabled={group.every((id) => selected.has(id))}
                   onClick={() => select([...new Set([...ids, ...group])])}
                 >
                   Select {role} ({group.length})
@@ -216,7 +217,7 @@ function Selection({
                     <input
                       type="checkbox"
                       disabled={!locale || !eligible(row)}
-                      checked={ids.includes(row.id)}
+                      checked={selected.has(row.id)}
                       onChange={(e) =>
                         select(
                           e.target.checked ? [...ids, row.id] : ids.filter((id) => id !== row.id),
