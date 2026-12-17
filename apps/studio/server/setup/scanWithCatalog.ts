@@ -1,3 +1,5 @@
+import type { ScanProgress } from './scanSession'
+import { setImmediate as yieldTurn } from 'node:timers/promises'
 import { metadataStore } from '../metadata'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -17,15 +19,26 @@ function plain(value: unknown): value is string {
   }
 }
 
-export function scanWithCatalog(
+export async function scanWithCatalog(
   root: string,
   locales: string[],
   storage: ReturnType<typeof jsonCatalogs> | null,
   index: SourceIndex,
+  signal: AbortSignal,
+  progress?: (value: ScanProgress) => void,
 ) {
-  const { report, locations, checkExclusions: checkDirectories } = scanProject(root, index)
+  const {
+    report,
+    locations,
+    checkExclusions: checkDirectories,
+  } = await scanProject(root, index, signal, progress)
   const memory = new Map<string, string[]>()
+  let processed = 0
   for (const { key, values } of storage?.list() ?? []) {
+    if (++processed % 256 === 0) {
+      await yieldTurn()
+      signal.throwIfAborted()
+    }
     if (!locales.every((locale) => plain(values[locale]))) continue
     for (const locale of locales) {
       const id = JSON.stringify([locale, values[locale]])
@@ -36,23 +49,34 @@ export function scanWithCatalog(
   }
   const metadata = metadataStore(root)
   const excluded = new Set(metadata.exclusions())
-  const items = report.items.map((item) => ({
-    ...item,
-    excluded: excluded.has(item.occurrence),
-    matches: Object.fromEntries(
-      locales.map((locale) => [
-        locale,
-        (memory.get(JSON.stringify([locale, item.text])) ?? [])
-          .filter(
-            (key) =>
-              item.canIntroduce ||
-              item.namespaces.filter((prefix) => !prefix || key.startsWith(prefix + '.')).length ===
-                1,
-          )
-          .slice(0, 5),
-      ]),
-    ),
-  }))
+  function enrich(item: (typeof report.items)[number]) {
+    return {
+      ...item,
+      excluded: excluded.has(item.occurrence),
+      matches: Object.fromEntries(
+        locales.map((locale) => [
+          locale,
+          (memory.get(JSON.stringify([locale, item.text])) ?? [])
+            .filter(
+              (key) =>
+                item.canIntroduce ||
+                item.namespaces.filter((prefix) => !prefix || key.startsWith(prefix + '.'))
+                  .length === 1,
+            )
+            .slice(0, 5),
+        ]),
+      ),
+    }
+  }
+  const items: ReturnType<typeof enrich>[] = []
+  for (const item of report.items) {
+    if (++processed % 256 === 0) {
+      await yieldTurn()
+      signal.throwIfAborted()
+    }
+    items.push(enrich(item))
+  }
+  checkDirectories()
   let pending: { token: string; apply: () => void } | undefined
   function review(input: unknown) {
     pending = undefined
@@ -140,5 +164,5 @@ export function scanWithCatalog(
     checkDirectories()
     metadata.setExcluded(item.occurrence, input.excluded)
   }
-  return { exclude, report: { ...report, items, locales }, review, apply }
+  return { checkDirectories, exclude, report: { ...report, items, locales }, review, apply }
 }

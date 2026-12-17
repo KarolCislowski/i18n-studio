@@ -1,4 +1,4 @@
-import type { SourceIndex } from './scan'
+import { scanSession, type ScanOptions } from './scanSession'
 import { resolveProject } from '../project'
 import { studioSettings } from '../../src/features/setup-wizard/livePreview'
 import { defaultLaunch, type Launch } from '../../src/features/setup-wizard/launch'
@@ -39,8 +39,8 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       throw Error('Project directory changed')
   }
   let connection: CatalogSelection | undefined
-  const sourceIndex: SourceIndex = new Map()
-  let scan: ReturnType<typeof import('./copyReview').scanCopy> | undefined
+  const runScan = scanSession()
+  let scan: Awaited<ReturnType<typeof import('./copyReview').scanCopy>> | undefined
   function activeScan() {
     checkRoot()
     store.check()
@@ -214,13 +214,30 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         installing = false
       }
     },
-    async scan() {
+    async scan(options: ScanOptions = {}) {
       scan = undefined
-      const { scanCopy } = await import('./copyReview')
-      checkRoot()
-      store.check()
-      if (installing || store.current) throw Error('Scan unavailable')
-      scan = scanCopy(root, this.configured, sourceIndex)
+      const revision = this.revision
+      const project = this.configured
+      const check = () => {
+        checkRoot()
+        store.check()
+        if (
+          installing ||
+          store.current ||
+          this.revision !== revision ||
+          !isDeepStrictEqual(project, this.configured)
+        )
+          throw Error('Scan unavailable')
+      }
+      check()
+      scan = await runScan(
+        options,
+        async (index, signal) => {
+          const { scanCopy } = await import('./copyReview')
+          return scanCopy(root, project, index, signal, options.progress)
+        },
+        check,
+      )
       return scan.report
     },
     excludeCopy(input: unknown) {

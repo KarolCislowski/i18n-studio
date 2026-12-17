@@ -1,3 +1,5 @@
+import { setImmediate as yieldTurn } from 'node:timers/promises'
+import type { ScanProgress } from './scanSession'
 import { scanExclusions } from './scanExclusions'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
@@ -19,7 +21,12 @@ const excluded = new Set([
   'storybook-static',
 ])
 export type SourceIndex = Map<string, { revision: string; found: ReturnType<typeof candidates> }>
-export function scanProject(root: string, index: SourceIndex) {
+export async function scanProject(
+  root: string,
+  index: SourceIndex,
+  signal: AbortSignal,
+  progress?: (value: ScanProgress) => void,
+) {
   const { ignored, check } = scanExclusions(root)
   const visited = new Set<string>()
   let reused = 0,
@@ -33,16 +40,17 @@ export function scanProject(root: string, index: SourceIndex) {
   >()
   let scanned = 0,
     skipped = 0,
-    bytes = 0,
-    limited = false,
-    remaining = 30000
-  function walk(folder: string, depth: number) {
+    steps = 0
+  async function checkpoint() {
+    signal.throwIfAborted()
+    progress?.({ scanned, matches: items.length })
+    await yieldTurn()
+    signal.throwIfAborted()
+  }
+  async function walk(folder: string, depth: number): Promise<void> {
     const entries = readdirSync(folder ? projectFile(root, folder) : root, { withFileTypes: true })
     for (const entry of entries) {
-      if (limited || --remaining < 0 || items.length >= 1000 || scanned + skipped >= 2000) {
-        limited = true
-        return
-      }
+      if (++steps % 32 === 0) await checkpoint()
       const name = entry.name
       if (name.startsWith('.') || excluded.has(name) || /[\\:]/.test(name)) continue
       const path = folder ? folder + '/' + name : name
@@ -52,7 +60,7 @@ export function scanProject(root: string, index: SourceIndex) {
             ignoredDirectories++
             continue
           }
-          if (depth < 15) walk(path, depth + 1)
+          if (depth < 15) await walk(path, depth + 1)
           else skipped++
           continue
         }
@@ -68,28 +76,17 @@ export function scanProject(root: string, index: SourceIndex) {
           skipped++
           continue
         }
-        bytes += stat.size
-        if (bytes > 16 * 1024 * 1024) {
-          limited = true
-          return
-        }
         const source = readFileSync(file, 'utf8')
         const revision = createHash('sha256').update(source).digest('hex')
         const cached = index.get(path)
         const hit = cached?.revision === revision
         const found = hit ? cached.found : candidates(path, source)
         if (hit) reused++
-        // A partial scan must not retain an unbounded result from its final file.
-        if (found.length <= 1000) {
-          visited.add(path)
-          if (!hit) index.set(path, { revision, found })
-        }
+        visited.add(path)
+        if (!hit) index.set(path, { revision, found })
         scanned++
         for (const { offset, ...candidate } of found) {
-          if (items.length >= 1000) {
-            limited = true
-            return
-          }
+          if (++steps % 256 === 0) await checkpoint()
           if (candidate.text.length > 500) {
             skipped++
             continue
@@ -100,14 +97,18 @@ export function scanProject(root: string, index: SourceIndex) {
           items.push({ ...candidate, id, path })
         }
       } catch {
+        signal.throwIfAborted()
         skipped++
       }
     }
   }
-  walk('', 0)
+  await checkpoint()
+  await walk('', 0)
+  await checkpoint()
+  check()
   for (const path of index.keys()) if (!visited.has(path)) index.delete(path)
   return {
-    report: { items, scanned, skipped, limited, reused, ignoredDirectories },
+    report: { items, scanned, skipped, limited: false, reused, ignoredDirectories },
     locations,
     checkExclusions: check,
   }

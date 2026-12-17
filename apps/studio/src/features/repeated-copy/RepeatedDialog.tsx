@@ -1,3 +1,4 @@
+import { useProjectScan, ScanStatus } from './useProjectScan'
 import { ScanSummary } from './ScanSummary'
 import { useEffect, useRef, useState } from 'react'
 import { Copy, X } from 'lucide-react'
@@ -24,25 +25,15 @@ export function RepeatedDialog({
     setLocated(row)
   }
   const ref = useRef<HTMLDialogElement>(null)
-  const [report, setReport] = useState<CopyReport>()
+  const scan = useProjectScan()
+  const { report, start } = scan
   const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
-    let current = true
-    projectText('scan')
-      .then((data) => {
-        if (current) setReport(data as CopyReport)
-      })
-      .catch((e) => {
-        if (current) setError(e.message)
-      })
-    return () => {
-      current = false
-      dialog.close()
-    }
-  }, [])
+    void start()
+    return () => dialog.close()
+  }, [start])
   return (
     <dialog
       className={located ? 'repeat-dialog locating' : 'repeat-dialog'}
@@ -66,9 +57,7 @@ export function RepeatedDialog({
           <X />
         </button>
       </div>
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : message ? (
+      {message ? (
         <p role="status">{message}</p>
       ) : report ? (
         <>
@@ -89,7 +78,14 @@ export function RepeatedDialog({
           />
         </>
       ) : (
-        <p>Scanning project files…</p>
+        <>
+          <ScanStatus scan={scan} />
+          {(scan.canceled || scan.error) && (
+            <button type="button" onClick={() => start()}>
+              Scan again
+            </button>
+          )}
+        </>
       )}
     </dialog>
   )

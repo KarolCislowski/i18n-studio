@@ -1,11 +1,12 @@
-import { RepeatedCopy, ScanSummary } from '../repeated-copy'
+import { RepeatedCopy, ScanSummary, useProjectScan, ScanStatus } from '../repeated-copy'
 import { request, type Session } from './setupRequest'
 import { useState } from 'react'
 import type { CopyPreview, CopyReport } from '../../../server/setup/copyReview'
 
 type Item = CopyReport['items'][number]
 export default function ProjectScan(session: Session) {
-  const [report, setReport] = useState<CopyReport>()
+  const task = useProjectScan()
+  const { report } = task
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
@@ -17,16 +18,10 @@ export default function ProjectScan(session: Session) {
     setBusy(true)
     setError('')
     select(undefined)
-    setReport(undefined)
     setPage(0)
     setSaved(message)
-    try {
-      setReport(await request(session, 'scan', {}))
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+    await task.start(session)
+    setBusy(false)
   }
   async function toggle(item: Item) {
     setBusy(true)
@@ -65,6 +60,7 @@ export default function ProjectScan(session: Session) {
       <button type="button" disabled={busy} onClick={() => scan()}>
         {busy ? 'Scanning…' : 'Scan project text'}
       </button>
+      <ScanStatus scan={task} />
       {saved && <p role="status">{saved}</p>}
       {error && <p role="alert">{error}</p>}
       {report && (

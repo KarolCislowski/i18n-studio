@@ -1,4 +1,5 @@
-import type { SourceIndex } from './setup/scan'
+import { scanSession } from './setup/scanSession'
+import { scanResponse } from './setup/scanResponse'
 import { richTextIssue } from '@i18n-studio/core'
 import { metadataStore, MetadataConflict } from './metadata.ts'
 import { createTranslations } from './creation.ts'
@@ -32,8 +33,9 @@ export function catalogApi(
   setup?: { isCurrent: () => boolean },
 ) {
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
-  const sourceIndex: SourceIndex = new Map()
-  let scan: ReturnType<(typeof import('./setup/scanWithCatalog'))['scanWithCatalog']> | undefined
+  const runScan = scanSession()
+  let scan:
+    Awaited<ReturnType<typeof import('./setup/scanWithCatalog').scanWithCatalog>> | undefined
   const secret = randomBytes(32)
   const metadata = metadataStore(root)
   function sign(locale: string, key: string, revision: string, create = false) {
@@ -89,10 +91,15 @@ export function catalogApi(
       ) {
         const { action, input } = body as Record<string, unknown>
         if (action === 'scan') {
-          scan = undefined
-          const { scanWithCatalog } = await import('./setup/scanWithCatalog.ts')
-          scan = scanWithCatalog(root, locales, storage, sourceIndex)
-          return reply(200, scan.report)
+          await scanResponse(request, response, async (options) => {
+            scan = undefined
+            scan = await runScan(options, async (index, signal) => {
+              const { scanWithCatalog } = await import('./setup/scanWithCatalog.ts')
+              return scanWithCatalog(root, locales, storage, index, signal, options.progress)
+            })
+            return scan.report
+          })
+          return
         }
         if (!scan) throw new CatalogError('Scan the project again.')
         if (action === 'review') return reply(200, scan.review(input))

@@ -1,3 +1,4 @@
+import { scanResponse } from './scanResponse'
 import type { previewLauncher } from './launchPreview'
 import { LaunchError } from './readiness'
 import { checkPorts } from '../previewPorts'
@@ -54,12 +55,15 @@ export async function setupApi(
       }
       return
     }
+    if (req.url === '/api/setup/scan') {
+      await scanResponse(req, res, (options) => session.scan(options))
+      return
+    }
     const operations = new Map<string, () => unknown>([
       ['/api/setup/existing', () => session.existing()],
       ['/api/setup/connect', () => session.connect(JSON.parse(body))],
       ['/api/setup/maintenance', () => session.maintenance(JSON.parse(body))],
       ['/api/setup/exclude-copy', () => session.excludeCopy(JSON.parse(body))],
-      ['/api/setup/scan', () => session.scan()],
       ['/api/setup/review-copy', () => session.reviewCopy(JSON.parse(body))],
       ['/api/setup/apply-copy', () => session.applyCopy(JSON.parse(body))],
       ['/api/setup/migration', () => session.migration(JSON.parse(body))],

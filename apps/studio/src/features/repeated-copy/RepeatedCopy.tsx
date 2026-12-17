@@ -1,3 +1,4 @@
+import { ResultPages } from './ResultPages'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { CopyReport, CopyPreview } from '../../../server/setup/copyReview'
@@ -61,12 +62,14 @@ export function RepeatedCopy(props: Props) {
             </label>
           )}
           <div className="repeat-groups">
-            {visible.map(([text, rows]) => (
-              <button type="button" key={text} onClick={() => open(text)}>
-                <strong>{text}</strong> <span>{rows.length} occurrences</span>
-                <ChevronRight aria-hidden="true" />
-              </button>
-            ))}
+            <ResultPages key={query} rows={visible} label="phrases">
+              {([text, rows]) => (
+                <button type="button" key={text} onClick={() => open(text)}>
+                  <strong>{text}</strong> <span>{rows.length} occurrences</span>
+                  <ChevronRight aria-hidden="true" />
+                </button>
+              )}
+            </ResultPages>
           </div>
           {!visible.length && query && <p>No repeated text matches this filter.</p>}
         </>
@@ -147,23 +150,25 @@ function Selection({
             </p>
           ))}
           <div className="repeat-list">
-            {preview.changes.map((change) => {
-              const row = chosen.find((row) => row.id === change.id)!
-              return (
-                <div className="repeat-diff" key={row.id}>
-                  <strong>
-                    {row.role} · {row.component}
-                  </strong>
-                  <code>
-                    {row.path}:{row.line}:{row.column}
-                  </code>
-                  <pre>
-                    <del>{change.before}</del>
-                    <ins>{change.after}</ins>
-                  </pre>
-                </div>
-              )
-            })}
+            <ResultPages rows={preview.changes} label="changes">
+              {(change) => {
+                const row = chosen.find((row) => row.id === change.id)!
+                return (
+                  <div className="repeat-diff" key={row.id}>
+                    <strong>
+                      {row.role} · {row.component}
+                    </strong>
+                    <code>
+                      {row.path}:{row.line}:{row.column}
+                    </code>
+                    <pre>
+                      <del>{change.before}</del>
+                      <ins>{change.after}</ins>
+                    </pre>
+                  </div>
+                )
+              }}
+            </ResultPages>
           </div>
           <p>
             This changes the selected occurrences{!preview.reuse && ' and creates one shared key'}.
@@ -204,45 +209,47 @@ function Selection({
             </div>
           )}
           <div className="repeat-list">
-            {rows.map((row) => (
-              <div key={row.id}>
-                <label className="repeat-row">
-                  <input
-                    type="checkbox"
-                    disabled={!locale || !eligible(row)}
-                    checked={ids.includes(row.id)}
-                    onChange={(e) =>
-                      select(
-                        e.target.checked ? [...ids, row.id] : ids.filter((id) => id !== row.id),
-                      )
-                    }
-                  />
-                  <span>
-                    <strong>
-                      {row.role} · {row.component ?? 'JSX'}
-                    </strong>
-                    <code>
-                      {row.path}:{row.line}:{row.column}
-                    </code>
-                    <small>
-                      {row.canIntroduce
-                        ? 'Add translator'
-                        : row.namespaces.length
-                          ? 'Namespace · ' + row.namespaces.map((n) => n || 'root').join(', ')
-                          : 'Manual integration required'}
-                    </small>
-                  </span>
-                  <span aria-hidden="true" className="repeat-sample" data-role={row.role}>
-                    {text}
-                  </span>
-                </label>
-                {visible?.has(row.occurrence) && (
-                  <button type="button" onClick={() => show?.(row)}>
-                    Show in current view
-                  </button>
-                )}
-              </div>
-            ))}
+            <ResultPages rows={rows} label="occurrences">
+              {(row) => (
+                <div key={row.id}>
+                  <label className="repeat-row">
+                    <input
+                      type="checkbox"
+                      disabled={!locale || !eligible(row)}
+                      checked={ids.includes(row.id)}
+                      onChange={(e) =>
+                        select(
+                          e.target.checked ? [...ids, row.id] : ids.filter((id) => id !== row.id),
+                        )
+                      }
+                    />
+                    <span>
+                      <strong>
+                        {row.role} · {row.component ?? 'JSX'}
+                      </strong>
+                      <code>
+                        {row.path}:{row.line}:{row.column}
+                      </code>
+                      <small>
+                        {row.canIntroduce
+                          ? 'Add translator'
+                          : row.namespaces.length
+                            ? 'Namespace · ' + row.namespaces.map((n) => n || 'root').join(', ')
+                            : 'Manual integration required'}
+                      </small>
+                    </span>
+                    <span aria-hidden="true" className="repeat-sample" data-role={row.role}>
+                      {text}
+                    </span>
+                  </label>
+                  {visible?.has(row.occurrence) && (
+                    <button type="button" onClick={() => show?.(row)}>
+                      Show in current view
+                    </button>
+                  )}
+                </div>
+              )}
+            </ResultPages>
           </div>
           {locale && (
             <>

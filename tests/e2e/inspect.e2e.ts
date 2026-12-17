@@ -2176,3 +2176,31 @@ test('locates the rendered source occurrence and returns to a preserved selectio
     unlinkSync(file)
   }
 })
+
+test('preserves selected occurrences across pages in live Studio', async ({ page }) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/ManyLabels.tsx'
+  try {
+    writeFileSync(
+      file,
+      'export function ManyLabels(){return <>' +
+        '<button>Check pagination</button>'.repeat(14) +
+        '</>}',
+    )
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Find repeated text' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Repeated project text' })
+    await dialog.getByLabel('Filter repeated text').fill('Check pagination')
+    await dialog.getByRole('button', { name: /Check pagination.*14 occurrences/ }).click()
+    const boxes = dialog.getByRole('checkbox')
+    await expect(boxes).toHaveCount(12)
+    await boxes.first().check()
+    await dialog.getByRole('button', { name: 'Next occurrences' }).click()
+    await expect(boxes).toHaveCount(2)
+    await boxes.last().check()
+    await dialog.getByRole('button', { name: 'Previous occurrences' }).click()
+    await expect(boxes.first()).toBeChecked()
+    await expect(dialog.getByText(/2 of 14 selected/)).toBeVisible()
+  } finally {
+    if (existsSync(file)) unlinkSync(file)
+  }
+})

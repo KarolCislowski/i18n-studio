@@ -88,7 +88,11 @@ Select a candidate and choose **Exclude from translation** to hide just that occ
 
 Studio parses local JS, JSX, TS and TSX files without executing them. It looks for JSX text, literal accessibility attributes and placeholders, rich text, interpolation, possible plurals, common toast and alert calls, and simple Zod validation messages. These are suggestions. For example, a count next to a label can indicate a plural. Dynamic expressions appear as `{…}`. Check the original file for their meaning.
 
-The scan skips hidden paths, linked files, dependencies, common build and test outputs, declarations and files over 256 KiB. It limits traversal to 15 levels, 30,000 directory entries, 16 MiB of source, 2,000 scanned or skipped entries and 1,000 candidates. A single candidate can contain up to 500 characters. The results show skipped entries and warn when the scan stops at a limit. A scan can miss text or flag text you intend to keep.
+During a scan, Studio displays the file and candidate counts. Choose **Cancel scan** to stop and discard partial results. Restart with **Scan project text** in the wizard or **Scan again** in the live dialog. Closing the live dialog also cancels a running scan. Cancellation takes effect between blocks of work, so parsing a large file can delay it.
+
+The completed report includes all eligible results. Filter across the full list and use **Next results** or **Previous results** to move through 12 entries at a time. Both the server and browser keep the completed results in memory. Use directory exclusions to reduce memory use on large projects.
+
+The scan skips hidden paths, linked files, dependencies, common build and test outputs, declarations and files over 256 KiB. It descends up to 15 directory levels and skips candidates longer than 500 characters. Review the skipped count. A scan can miss text or flag text you intend to keep.
 
 #### Rescan a project or skip directories
 
@@ -127,7 +131,7 @@ If a source or catalog changed, scan again and review the current files. Only a 
 In live Studio choose **Find repeated text** in the sidebar, or click a literal and choose **Find other occurrences**. In the wizard choose **Scan project text**, then **Review repeated text**. The project scan counts source occurrences, so rendering one button in a loop still counts as one use.
 
 1. Choose an exact, case-sensitive JSX phrase. Each row shows the inferred role, component when available, file, line and column. The small samples illustrate the role. **Show in current view** highlights a rendered occurrence in the connected preview. **Back to selection** keeps your choices.
-2. Select individual occurrences or add a role group, such as all eligible buttons. Nothing is selected initially. Leave unrelated uses unchecked. Exclusions stay hidden. Custom controls can appear for context but require manual integration.
+2. Select individual occurrences or add a role group, such as all eligible buttons. Selections persist between pages. Role buttons select eligible occurrences across every page of the phrase. Nothing is selected initially. Leave unrelated uses unchecked. Exclusions stay hidden. Custom controls can appear for context but require manual integration.
 3. Choose the original language. Reuse an exact catalog suggestion compatible with every selected occurrence, or enter a shared key and the other translations once. Plain messages must be available in every configured language. Check local translator namespaces.
 4. Review the JSX changes, including any proposed imports and bindings, before applying. Later edits to the shared key affect every component using it. Other occurrences keep their original text.
 

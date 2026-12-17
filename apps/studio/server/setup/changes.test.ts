@@ -789,12 +789,13 @@ it('keeps templates and text without translators manual and suggests only local 
   ])
 })
 
-it('reports partial results when a file contains more than a thousand labels', async () => {
+it('returns all matches when a file contains more than a thousand labels', async () => {
   const root = fixture()
   writeFileSync(join(root, 'app/many.tsx'), '<>' + '<p>Copy</p>'.repeat(1001) + '</>')
   const result = await setupChanges(root).scan()
-  expect(result.limited).toBe(true)
-  expect(result.items).toHaveLength(1000)
+  expect(result.limited).toBe(false)
+  expect(result.items).toHaveLength(1001)
+  expect(new Set(result.items.map((item) => item.id)).size).toBe(1001)
 })
 
 it('filters exact matches by translator scope before limiting suggestions', async () => {
@@ -1897,4 +1898,102 @@ it('fails closed on invalid or linked scan exclusions and invalidates the last s
   await expect(session.scan()).rejects.toThrow('.i18n-studioignore')
   rmSync(ignore)
   expect(() => session.excludeCopy({ id, excluded: true })).toThrow()
+})
+
+it('reports progress and scans past the former file and byte limits', async () => {
+  const root = fixture()
+  for (let n = 0; n < 2001; n++) writeFileSync(join(root, n + '.ts'), '//' + 'x'.repeat(8500))
+  writeFileSync(join(root, 'z.tsx'), '<button>Last result</button>')
+  const counts: number[] = []
+  const result = await setupChanges(root).scan({
+    progress: ({ scanned }) => {
+      counts.push(scanned)
+    },
+  })
+  expect(result.scanned).toBe(2003)
+  expect(result.items.at(-1)?.text).toBe('Last result')
+  expect(counts.some((count) => count > 0 && count < 2003)).toBe(true)
+  expect(counts.at(-1)).toBe(2003)
+  expect(counts).toEqual([...counts].sort((a, b) => a - b))
+})
+
+it('discards canceled work, expires previous IDs and allows immediate retry', async () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  writeFileSync(join(root, 'card.tsx'), '<p>Old</p>')
+  const id = (await session.scan()).items[0]!.id
+  for (let n = 0; n < 100; n++) writeFileSync(join(root, n + '.tsx'), '<p>Label</p>')
+  const controller = new AbortController()
+  await expect(
+    session.scan({
+      signal: controller.signal,
+      progress: ({ scanned }) => {
+        if (scanned) controller.abort()
+      },
+    }),
+  ).rejects.toMatchObject({ name: 'AbortError' })
+  expect(() => session.excludeCopy({ id, excluded: true })).toThrow()
+  const complete = await session.scan()
+  expect(complete.items.length).toBe(101)
+  expect(complete.reused).toBe(2)
+})
+
+it('prevents a superseded scan from replacing the latest results', async () => {
+  const root = fixture()
+  writeFileSync(join(root, 'card.tsx'), '<p>New</p>')
+  const session = setupChanges(root)
+  const old = session.scan()
+  const latest = session.scan()
+  await expect(old).rejects.toMatchObject({ name: 'AbortError' })
+  const id = (await latest).items[0]!.id
+  session.excludeCopy({ id, excluded: true })
+  expect((await session.scan()).items[0]?.excluded).toBe(true)
+})
+
+it('rejects a changed directory policy during delivery and keeps partial pages inactive', async () => {
+  const root = fixture()
+  writeFileSync(join(root, 'app/many.tsx'), '<> ' + '<p>Label</p>'.repeat(405) + '</>')
+  const session = setupChanges(root)
+  const sizes: number[] = []
+  let id = ''
+  await expect(
+    session.scan({
+      page: async (items) => {
+        sizes.push(items.length)
+        id = items[0]!.id
+        if (sizes.length === 1) writeFileSync(join(root, '.i18n-studioignore'), 'app/')
+      },
+    }),
+  ).rejects.toThrow('Scan again')
+  expect(() => session.excludeCopy({ id, excluded: true })).toThrow()
+  expect((await session.scan()).items).toHaveLength(0)
+})
+
+it('streams distinct ordered pages and stops delivery on cancellation', async () => {
+  const root = fixture()
+  writeFileSync(join(root, 'app/many.tsx'), '<> ' + '<p>Label</p>'.repeat(405) + '</>')
+  const session = setupChanges(root)
+  const sizes: number[] = []
+  const ids: string[] = []
+  const signal = new AbortController()
+  await expect(
+    session.scan({
+      signal: signal.signal,
+      page: async (items) => {
+        sizes.push(items.length)
+        signal.abort()
+      },
+    }),
+  ).rejects.toMatchObject({ name: 'AbortError' })
+  expect(sizes).toEqual([200])
+  sizes.length = 0
+  const result = await session.scan({
+    page: async (items) => {
+      sizes.push(items.length)
+      ids.push(...items.map((item) => item.id))
+    },
+  })
+  expect(sizes).toEqual([200, 200, 5])
+  expect(ids).toEqual(result.items.map((item) => item.id))
+  expect(result.reused).toBe(0)
 })

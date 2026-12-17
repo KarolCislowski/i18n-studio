@@ -1350,3 +1350,47 @@ test('launches a reviewed preview, retries startup errors and stops both servers
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('cancels a project scan and pages through all results on retry', async ({ page }) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-page-scan-'))
+  writeFileSync(join(cwd, 'package.json'), '{"name":"sample"}')
+  for (let n = 0; n < 40; n++)
+    writeFileSync(
+      join(cwd, n + '.tsx'),
+      '<>' +
+        Array.from({ length: 30 }, (_, i) => '<button>Label ' + i + '</button>').join('') +
+        '</>',
+    )
+  writeFileSync(join(cwd, 'z.tsx'), '<div>Final match</div>')
+  const cli = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(cli, 'exit')
+  try {
+    const [data] = await once(cli.stdout, 'data')
+    await page.goto(String(data).trim().split(' ').at(-1)!)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Scan project text').click()
+    await expect(button('Cancel scan')).toBeVisible()
+    await button('Cancel scan').click()
+    await expect(page.getByText('Scan canceled.')).toBeVisible()
+    await expect(button('Label 0')).toHaveCount(0)
+    await button('Scan project text').click()
+    await expect(page.getByText(/1201 candidates in 41 scanned files/)).toBeVisible()
+    await button('Next results').click()
+    await expect(button('Label 12')).toBeVisible()
+    await page.getByLabel('Filter by text, file or category').fill('Final match')
+    await expect(button('Final match')).toBeVisible()
+    await page.getByText('Review repeated text', { exact: true }).click()
+    await button('Next phrases').click()
+    await page.getByRole('button', { name: /Label 12 40 occurrences/ }).click()
+    await button('Next occurrences').click()
+    await expect(page.getByText('2 / 4', { exact: true })).toBeVisible()
+  } finally {
+    cli.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
