@@ -1,3 +1,4 @@
+import { verifyContract } from './contract.mjs'
 import { verifyHealth } from './health.mjs'
 import { buildNextConsumer } from './next-consumer.mjs'
 import { test } from 'node:test'
@@ -80,6 +81,7 @@ test(
     install(dir, archive)
     const source = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
     const installed = join(dir, 'node_modules', source.name)
+    verifyContract(installed)
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
     assert.equal(manifest.name, 'dev-i18n-studio')
     assert.equal(manifest.version, source.version)

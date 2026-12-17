@@ -1,0 +1,65 @@
+name: Package compatibility
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Install workspace package manager
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts pnpm@12.18.0
+          echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm check
+      - run: node scripts/pack-cli.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-archive
+          path: dist/dev-i18n-studio-*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  consumer:
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+        manager: [npm, yarn, pnpm]
+        stack: [previous, workspace]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-archive
+          path: dist
+      - name: Install consumer package manager
+        if: matrix.manager != 'npm'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts ${{ matrix.manager == 'yarn' && '@yarnpkg/cli-dist@4.18.0' || 'pnpm@12.18.0' }}
+          echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: node tests/cli/compatibility.mjs dist/dev-i18n-studio-*.tgz ${{ matrix.manager }} ${{ matrix.stack }}

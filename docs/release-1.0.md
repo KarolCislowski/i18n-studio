@@ -74,9 +74,12 @@ Stage 8 passed `pnpm check` (597 tests, types, lint, formatting and builds), `no
 
 ## 9. Release candidate · 1.0.0-rc.1
 
-- [ ] Freeze the public API. Run GitHub Actions for the supported Next.js, React, Node.js and next-intl matrix and npm, Yarn and pnpm installs.
+- [x] Freeze the [public API](package-compatibility.md) and check the installed archive against its declaration snapshot.
+- [ ] Run GitHub Actions for the supported Next.js, React, Node.js and next-intl matrix and npm, Yarn and pnpm installs.
 - [ ] Audit dependencies, security and accessibility. Complete documentation, changelog and upgrade instructions.
 - [ ] Verify a real migration from Yarn installation through wizard, live inspection, full scan, duplicate selection, incremental progress, CI baseline, upgrades and clean production output. Lovorda requires separate approval before access or changes.
+
+Local verification for stage 9 passed in a clean copy with `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm check` (597 tests, types, lint, formatting and builds) and `node scripts/pack-cli.mjs --beta`. All 12 independent consumer jobs passed locally using the same archive on Node 24.24.0 and 26.13.0. The archive contract rejected the older beta.0 declarations. Track the hosted workflow separately from these local checks.
 
 ## 10. Stable · 1.0.0
 

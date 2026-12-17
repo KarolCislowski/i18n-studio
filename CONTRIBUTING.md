@@ -26,6 +26,8 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the 
 
 ## Verify an npm archive
 
+See the [public package contract and compatibility matrix](docs/package-compatibility.md) for the frozen API, independent consumer builds and CI reproduction steps.
+
 Use `pnpm pack:cli` or its alias `pnpm test:cli`. The build stages the CLI, browser integration, server, Studio and README in a temporary directory. It removes development dependencies and build scripts from the distribution manifest. The test installs that exact archive offline with npm, checks exports and declarations, exercises setup and catalog editing, then builds a separate Next.js App Router application with webpack. The fixture links workspace copies of the framework and TypeScript peers. It installs Studio from the archive.
 
 A successful run copies the verified file into `dist/` and prints its path and integrity. An older archive can remain after a failed run. Use the output from a successful run. This command never publishes. The archive includes the repository's MIT license. Vite generates separate dependency notices for the browser, server and pseudolocalization bundles.

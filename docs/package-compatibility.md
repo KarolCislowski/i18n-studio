@@ -1,0 +1,47 @@
+# Public package contract
+
+The release candidate freezes the following entry points of `dev-i18n-studio`. Keep imports on these paths. The generated server bundle, internal files, browser messages and temporary wizard endpoints are implementation details.
+
+| Import                           | Public API                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `dev-i18n-studio`                | `defineConfig`, `studioRules`, types `StudioConfig`, `ClientConfig`, `StudioView` and `RegionalSettings` |
+| `dev-i18n-studio/next`           | `getStudioLanguage`, `regionalPreview` and `requestSamples`                                              |
+| `dev-i18n-studio/client`         | `Inspection`                                                                                             |
+| `dev-i18n-studio/bridge`         | `connectStudio` and the `Connection` type                                                                |
+| `dev-i18n-studio/pseudo`         | `previewCatalog`                                                                                         |
+| `dev-i18n-studio/loader`         | Default source loader used by `studioRules`                                                              |
+| `dev-i18n-studio/inspection.css` | Inspection styles                                                                                        |
+
+The executable is `dev-i18n-studio`. Preserve the wizard's `init` command with optional `--port` and `--no-open`, the `dev -- <command> [args...]` launcher and the [project checks](../packages/cli/README.md#run-project-checks). Automation relies on the documented exit codes and version 1 JSON report and baseline formats. Keep human-readable diagnostics separate from the JSON report.
+
+## Reviewing changes
+
+The [archive test](../tests/cli/consumer.mjs) compares the installed package with the [reviewed contract](../tests/cli/public-api.txt). It checks the package identity, module format, binary, entry points, engine and peer requirements, and TypeScript declarations including relative imports and re-exports. Package versions and compiled implementation code may change independently. A compiler update can change declaration formatting. Review the diff before accepting any change.
+
+To inspect the candidate contract after `pnpm build:studio`, run the following from the repository root.
+
+```sh
+node --input-type=module -e "import {contract} from './tests/cli/contract.mjs'; process.stdout.write(contract('packages/cli'))" > /tmp/studio-api.txt
+diff -u tests/cli/public-api.txt /tmp/studio-api.txt
+```
+
+Update the contract only as part of an intentional, reviewed API change with consumer coverage, changelog and migration guidance. Keep the executable tests for CLI behavior alongside this declaration check.
+
+## Compatibility matrix
+
+[GitHub Actions](../.github/workflows/compatibility.yml) builds and verifies the archive once. Each downstream job installs that same artifact in an isolated application with its own framework dependencies. The [consumer](../tests/cli/compatibility.mjs) runs `doctor`, builds an App Router page with webpack and TypeScript, verifies a translated message from next-intl in the static HTML and checks for development markers.
+
+Run both dependency sets on Node.js 24 and 26 with npm bundled with Node, Yarn 4.18.0 using the node-modules linker, and pnpm 12.18.0. These twelve combinations are regression targets. They sample the documented major versions and do not establish compatibility with every patch release or Yarn Plug'n'Play.
+
+| Set       | Next.js | React and React DOM | next-intl | TypeScript |
+| --------- | ------- | ------------------- | --------- | ---------- |
+| previous  | 16.4.6  | 19.2.9              | 4.16.4    | 5.9.3      |
+| workspace | 16.5.1  | 19.3.1              | 4.17.2    | 6.0.3      |
+
+To reproduce one job, select the Node version, ensure the package manager is on PATH and pass the exact archive printed by `pnpm pack:cli`. A registry connection is required. The fixture disables dependency install scripts.
+
+```sh
+node tests/cli/compatibility.mjs dist/dev-i18n-studio-0.1.0-beta.1.tgz yarn previous
+```
+
+Refresh the workspace row and the test pins together when upgrading the playground. Check all jobs for the commit being released. A successful local run alone does not confirm the hosted result.

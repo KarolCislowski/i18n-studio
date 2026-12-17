@@ -3,12 +3,16 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-export function buildNextConsumer(dir, name) {
+function linkPeers(dir) {
   // The consumer has already installed the tarball and linked TypeScript for the scanner.
   for (const peer of ['next', 'react', 'react-dom', '@types']) {
     const root = peer === '@types' ? '.' : 'apps/playground-next'
     symlinkSync(resolve(root, 'node_modules', peer), join(dir, 'node_modules', peer), 'junction')
   }
+}
+
+export function buildNextConsumer(dir, name, { installed = false } = {}) {
+  if (!installed) linkPeers(dir)
   mkdirSync(join(dir, 'app'))
   writeFileSync(
     join(dir, 'next.config.mjs'),
@@ -22,6 +26,7 @@ export function buildNextConsumer(dir, name) {
     JSON.stringify({
       compilerOptions: {
         strict: true,
+        resolveJsonModule: true,
         skipLibCheck: true,
         moduleResolution: 'bundler',
         module: 'esnext',
@@ -42,11 +47,14 @@ export function buildNextConsumer(dir, name) {
   writeFileSync(
     join(dir, 'app/page.tsx'),
     `
-    import {getStudioLanguage} from '${name}/next'
+    ${installed ? "import {createTranslator} from 'next-intl'; import messages from '../messages/en.json'" : ''}
+    import {getStudioLanguage, requestSamples} from '${name}/next'
     import {Inspection} from '${name}/client'
     export default async function Page() {
       const {origin, locale, mode} = await getStudioLanguage('en', ['en'])
-      return <main>Sample page{origin && <Inspection origin={origin} locale={locale}
+      const labels=requestSamples(undefined,locale,{count:{value:1}})
+      ${installed ? 'const t=createTranslator({locale,messages})' : ''}
+      return <main>Sample page <span>{labels.count.value}</span>${installed ? "<p>{t('title')}</p>" : ''}{origin && <Inspection origin={origin} locale={locale}
         profileLocale="en" mode={mode} catalogs={{}} />}</main>
     }
   `,
