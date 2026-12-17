@@ -213,6 +213,10 @@ export function usePreview(
     error,
     send,
     open,
+    keyChanged(changed: string) {
+      if (selection?.key === changed) setSelection(null)
+      open()
+    },
     selectKey(key: string, values: Record<string, string>, editing?: string) {
       const locale =
         language && (language.mode === 'profile' ? language.profileLocale : language.mode)

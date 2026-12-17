@@ -1,0 +1,103 @@
+import { readFileSync } from 'node:fs'
+import ts from 'typescript'
+import { CatalogError } from '@i18n-studio/adapter-json'
+import { projectFile } from '../setup/fileChanges'
+import { references, type CallSite } from './references'
+
+type Edit = { start: number; end: number; text: string }
+function removeNamespace(factory: ts.CallExpression): Edit {
+  const arg = factory.arguments[0]!
+  if (ts.isStringLiteralLike(arg))
+    return { start: arg.getStart(), end: factory.arguments.end, text: '' }
+  if (ts.isObjectLiteralExpression(arg)) {
+    const props = arg.properties
+    const index = props.findIndex(
+      (prop) =>
+        ts.isPropertyAssignment(prop) &&
+        (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) &&
+        prop.name.text === 'namespace',
+    )
+    const prop = props[index]
+    if (prop && !props.some((p) => ts.isSpreadAssignment(p) || ts.isComputedPropertyName(p.name))) {
+      const next = props[index + 1]
+      const previous = props[index - 1]
+      return {
+        start: previous && !next ? previous.end : prop.getStart(),
+        end: next ? next.getStart() : props.end,
+        text: '',
+      }
+    }
+  }
+  throw new CatalogError('Cannot safely change this translator namespace. Edit it manually.')
+}
+
+export function sourceEdit(
+  root: string,
+  path: string,
+  key: string,
+  target: string,
+  expected: number,
+) {
+  const from = readFileSync(projectFile(root, path), 'utf8')
+  const sites: CallSite[] = []
+  const before = references(path, from, (site) => sites.push(site))
+  const selected = sites.filter((site) => site.key === key)
+  if (selected.length !== expected) throw new CatalogError('Source changed. Scan again.')
+  const broaden = new Set(
+    selected.filter((site) => !target.startsWith(site.base)).map((site) => site.factory),
+  )
+  for (const site of selected) {
+    const options = site.factory.arguments[0]
+    if (
+      options &&
+      ts.isObjectLiteralExpression(options) &&
+      target.split('.')[0] !== key.split('.')[0] &&
+      options.properties.some(
+        (prop) =>
+          ts.isPropertyAssignment(prop) &&
+          prop.name.getText().replace(/['"]/g, '') === 'messages' &&
+          !ts.isIdentifier(prop.initializer),
+      )
+    ) {
+      throw new CatalogError('Check the translator’s custom messages before changing namespaces.')
+    }
+  }
+  const edits: Edit[] = [...broaden].map(removeNamespace)
+  for (const site of sites) {
+    if (site.key !== key && !broaden.has(site.factory)) continue
+    const full = site.key === key ? target : site.key
+    const local = broaden.has(site.factory) ? full : full.slice(site.base.length)
+    const { arg } = site
+    const literal = JSON.stringify(local)
+    const text =
+      from[arg.getStart()] === "'"
+        ? "'" + literal.slice(1, -1).replaceAll("'", "\\'") + "'"
+        : literal
+    edits.push({ start: arg.getStart(), end: arg.end, text })
+  }
+  let to = from
+  for (const { start, end, text } of edits.sort((a, b) => b.start - a.start))
+    to = to.slice(0, start) + text + to.slice(end)
+  const after = references(path, to)
+  if (
+    Buffer.byteLength(to) > 256 * 1024 ||
+    before.length !== after.length ||
+    before.some((old, i) => {
+      const next = after[i]!
+      return 'prefix' in old
+        ? !('prefix' in next) || old.prefix !== next.prefix
+        : !('key' in next) || next.key !== (old.key === key ? target : old.key)
+    })
+  )
+    throw new CatalogError(
+      'Cannot preserve all references in ' + path + '. Review this file manually.',
+    )
+  const file = selected[0]!.arg.getSourceFile()
+  const replacements = edits.reverse().map(({ start, end, text }) => ({
+    path,
+    line: file.getLineAndCharacterOfPosition(start).line + 1,
+    before: from.slice(start, end),
+    after: text,
+  }))
+  return { change: { path, from, to }, replacements }
+}

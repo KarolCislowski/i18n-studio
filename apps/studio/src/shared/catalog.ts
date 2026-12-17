@@ -34,6 +34,17 @@ export async function keyUsage(signal: AbortSignal) {
   )) as import('../../server/keyUsage/report').UsageReport
 }
 
+export async function reviewKey(key: string, target: string | null) {
+  return (await request({
+    operation: 'keyChange',
+    action: 'review',
+    input: { key, target },
+  })) as import('../../server/keyUsage/changes').KeyPreview
+}
+export function applyKey(token: string) {
+  return request({ operation: 'keyChange', action: 'apply', input: token })
+}
+
 export function projectText(action: 'scan' | 'review' | 'apply', input: object = {}) {
   return request({ operation: 'projectText', action, input })
 }

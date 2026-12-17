@@ -47,6 +47,7 @@ export function catalogApi(
 ) {
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
   let usage: ReturnType<typeof import('./keyUsage/report').usageScanner> | undefined
+  let changes: ReturnType<typeof import('./keyUsage/changes').keyChanges> | undefined
   const runScan = scanSession()
   let scan:
     Awaited<ReturnType<typeof import('./setup/scanWithCatalog').scanWithCatalog>> | undefined
@@ -88,6 +89,24 @@ export function catalogApi(
         usage ??= usageScanner(root, locales, () => storage.list())
         const report = await usage(controller.signal)
         return reply(200, report)
+      }
+      if (
+        !setup &&
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'keyChange'
+      ) {
+        const { action, input } = body as Record<string, unknown>
+        const { keyChanges } = await import('./keyUsage/changes')
+        changes ??= keyChanges(root, directory, locales, featureCatalogs, richTextTags)
+        if (action === 'review') return reply(200, await changes.review(input))
+        if (action === 'apply') {
+          await changes.apply(input)
+          scan = undefined
+          return reply(200, {})
+        }
+        throw new CatalogError('Unknown key change action.')
       }
       if (setup && !setup.isCurrent()) return reply(409, { error: 'Setup changed. Reopen Studio.' })
       if (

@@ -139,3 +139,21 @@ export function metadataStore(root: string) {
   }
   return { read, save, exclusions, setExcluded }
 }
+
+export function metadataKeyEdit(root: string, key: string, target: string | null) {
+  const path = 'i18n-studio.metadata.json'
+  const from = contents(join(root, path))
+  if (from === undefined) return
+  const data = parse(from)
+  let changed = false
+  for (const section of [data.messages, data.reviews]) {
+    if (target !== null && Object.hasOwn(section, target))
+      throw new CatalogError('Destination metadata already exists.')
+    if (!Object.hasOwn(section, key)) continue
+    if (target !== null)
+      Object.defineProperty(section, target, { value: section[key], enumerable: true })
+    delete section[key]
+    changed = true
+  }
+  if (changed) return { path, from, to: JSON.stringify(data, null, 2) + '\n' }
+}

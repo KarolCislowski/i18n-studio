@@ -308,3 +308,66 @@ export function jsonCatalogs(
     },
   }
 }
+
+// Drop the property and any ancestors that would become empty. Keep sibling bytes intact.
+function removeMessage(text: string, value: Node) {
+  let property = value.parent!
+  while (property.parent!.children!.length === 1 && property.parent!.parent) {
+    property = property.parent!.parent!
+  }
+  const siblings = property.parent!.children!
+  const index = siblings.indexOf(property)
+  const previous = siblings[index - 1]
+  const next = siblings[index + 1]
+  const start = previous ? previous.offset + previous.length : property.offset
+  const end = !previous && next ? next.offset : property.offset + property.length
+  return text.slice(0, start) + text.slice(end)
+}
+
+export function catalogKeyEdits(
+  directory: string,
+  locales: string[],
+  features: Record<string, string>,
+  key: string,
+  target: string | null,
+) {
+  const storage = jsonCatalogs(directory, locales, features)
+  const rows = storage.list()
+  const row = rows.find((item) => item.key === key)
+  if (!row) throw new CatalogError('The source key is missing. Scan again.')
+  if (target !== null) {
+    if (rows.some((item) => item.key === target))
+      throw new CatalogError('The destination already exists.')
+    storage.prepareMany(target, row.values)
+  }
+  function owner(name: string) {
+    const prefix = name.split('.')[0]!
+    return Object.hasOwn(features, prefix)
+      ? { directory: features[prefix]!, local: name.slice(prefix.length + 1) }
+      : { directory, local: name }
+  }
+  const source = owner(key)
+  const destination = target === null ? null : owner(target)
+  const edits: { file: string; from: string; to: string }[] = []
+  for (const [locale, value] of Object.entries(row.values)) {
+    const file = join(source.directory, locale + '.json')
+    const from = readFileSync(file, 'utf8')
+    const node = parseCatalog(from).messages.get(source.local)
+    if (!node || node.value !== value) throw new RevisionConflict()
+    const edit = { file, from, to: removeMessage(from, node) }
+    edits.push(edit)
+    if (destination) {
+      const path = join(destination.directory, locale + '.json')
+      let output = edit
+      if (path !== file) {
+        const text = readFileSync(path, 'utf8')
+        output = { file: path, from: text, to: text }
+        edits.push(output)
+      }
+      const { namespaces } = parseCatalog(output.to)
+      output.to = insertMessage(output.to, namespaces, destination.local.split('.'), value)
+    }
+  }
+  for (const edit of edits) parseCatalog(edit.to)
+  return { edits, values: row.values }
+}

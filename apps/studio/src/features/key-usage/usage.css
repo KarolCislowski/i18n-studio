@@ -25,3 +25,10 @@
   display: block;
   margin-top: 4px;
 }
+.usage article > button {
+  margin: 6px 8px 4px 0;
+}
+.usage button.danger {
+  background: #a42620;
+  color: white;
+}

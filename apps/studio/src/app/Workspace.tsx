@@ -73,7 +73,14 @@ export default function Workspace() {
                 Find repeated text
               </button>
             )}
-            {!catalogOnly && <KeyUsage />}
+            {!catalogOnly && (
+              <KeyUsage
+                saved={(key) => {
+                  explorer.refresh()
+                  preview.keyChanged(key)
+                }}
+              />
+            )}
             {!catalogOnly && (
               <HardcodedText
                 texts={preview.texts}

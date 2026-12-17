@@ -138,6 +138,18 @@ Choose **Key usage** in the live Studio sidebar. This read-only scan covers the 
 
 The scan recognizes named imports of `useTranslations`, `createTranslator` and server-side `getTranslations`, including renamed imports and local constant bindings. It uses the same [source exclusions](#rescan-a-project-or-skip-directories) as project text scanning. It does not execute application code or follow bindings across modules.
 
+#### Rename, move or delete a key
+
+In live Studio, choose **Key usage**, find a key and select **Manage**. Save pending drafts first. Check wrappers, external consumers and files outside the scan before proceeding. Keep a version control checkpoint because Studio cannot undo these operations.
+
+1. Enter a full destination in **New key**. For example, change `cart.pay` to `cart.submit` or move it to `checkout.submit`. Studio routes the destination to the configured feature or shared catalog.
+2. Select **Review move**. Check the translations, affected files and source replacements. When a call leaves a translator's namespace, Studio can remove that namespace and qualify the other literal calls on the same translator to preserve their meaning.
+3. Choose **Apply move** to update the files. Missing languages stay missing. Message context and review status follow the key. Empty parent objects left by removal are pruned.
+
+To remove a key with no known or possible uses, select **Review deletion**, check the locale values and files, then select **Delete key**. This removes its translations, context and review records. Glossary entries remain unchanged.
+
+Studio checks the project again before writing. A missing source, a conflicting destination, a matching dynamic reference, skipped files, ignored directories or a configured rich text mapping can block the operation. Explicit inspection markers and unresolved translator bindings also require review. Resolve the cause and scan again. The scanner cannot follow arbitrary wrappers or evaluate custom message providers. Verify the affected screens and run the application's checks afterwards.
+
 #### Link repeated text to one key
 
 In live Studio choose **Find repeated text** in the sidebar, or click a literal and choose **Find other occurrences**. In the wizard choose **Scan project text**, then **Review repeated text**. The project scan counts source occurrences, so rendering one button in a loop still counts as one use.

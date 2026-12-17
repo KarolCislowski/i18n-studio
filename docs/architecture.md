@@ -166,6 +166,12 @@ The read-only `keyUsage` operation on the live catalog API shares project traver
 
 The server returns the completed report as JSON. Studio filters it locally and pages both keys and source locations. Closing the dialog aborts the request. This report does not authorize removal of any key. See [Key usage](../packages/cli/README.md#check-where-keys-are-used) for supported call forms and limitations.
 
+### Reviewed key changes
+
+Live Studio accepts `keyChange` reviews with an existing key and a new full key, or an explicit null destination for deletion. The server resolves catalog ownership, records locale values and metadata, parses literal source edits and verifies the resulting bindings. It refuses collisions, matching unresolved references, incomplete scans and configured rich text mappings. The [key management guide](../packages/cli/README.md#rename-move-or-delete-a-key) describes scan boundaries.
+
+A single-use random token identifies the latest plan on this server. Apply rebuilds the plan and compares it with the reviewed bytes before committing. The client never supplies file paths or replacement content. The shared file writer verifies originals before each replacement and attempts reverse writes on failure. There is no filesystem-wide lock, process crash recovery or user-facing undo for this operation. Inspect affected files if a concurrent edit prevents rollback.
+
 ## Editing JSON messages
 
 The inspector derives a select, cardinal or ordinal model from a single ICU expression with simple branches. Select options match a string or fall back to `other`. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules with the corresponding cardinal or ordinal rules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample inputs stay in the inspector. The opt-in embedded preview receives the formatted text only.

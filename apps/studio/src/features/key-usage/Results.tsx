@@ -8,7 +8,13 @@ function location(use: Use) {
   return [use.component, [use.path, use.line, use.column].join(':')].filter(Boolean).join(' · ')
 }
 
-export function Results({ report }: { report: UsageReport }) {
+export function Results({
+  report,
+  manage,
+}: {
+  report: UsageReport
+  manage: (name: string) => void
+}) {
   const [query, filter] = useState('')
   const [mode, show] = useState('all')
   const { keys, dynamic, scanned, skipped, ignoredDirectories } = report
@@ -31,10 +37,7 @@ export function Results({ report }: { report: UsageReport }) {
       <p>
         {scanned} files scanned · {keys.length} keys · {dynamic.length} dynamic references
       </p>
-      <p>
-        Only direct next-intl references in scanned files count. Check wrappers and excluded files
-        before removing a key.
-      </p>
+      <p>Check custom wrappers and external consumers before changing a key.</p>
       {skipped > 0 && (
         <p role="alert">
           Incomplete scan. Skipped entries: {skipped}. Unreferenced keys need review.
@@ -92,6 +95,13 @@ export function Results({ report }: { report: UsageReport }) {
                     {row.uses.length ? ' · ' + row.uses.length : ''}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  aria-label={'Manage ' + row.key}
+                  onClick={() => manage(row.key)}
+                >
+                  Manage
+                </button>
                 {row.missing.length > 0 && <b>Missing in {row.missing.join(', ')}</b>}
                 <ResultPages rows={row.uses} label="usages">
                   {(use) => <code key={location(use)}>{location(use)}</code>}

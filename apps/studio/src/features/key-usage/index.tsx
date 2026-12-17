@@ -3,21 +3,27 @@ import { createPortal } from 'react-dom'
 import { Search, X } from 'lucide-react'
 import { keyUsage } from '../../shared/catalog'
 import { Results } from './Results'
+import { Manage } from './Manage'
 import './usage.css'
+type Props = { saved: (key: string) => void }
 
-export default function KeyUsage() {
+export default function KeyUsage({ saved }: Props) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button className="view" type="button" onClick={() => setOpen(true)}>
         Key usage
       </button>
-      {open && createPortal(<UsageDialog close={() => setOpen(false)} />, document.body)}
+      {open &&
+        createPortal(<UsageDialog saved={saved} close={() => setOpen(false)} />, document.body)}
     </>
   )
 }
 
-function UsageDialog({ close }: { close: () => void }) {
+function UsageDialog({ close, saved }: Props & { close: () => void }) {
+  const [selected, select] = useState<string>()
+  const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const [report, setReport] = useState<Awaited<ReturnType<typeof keyUsage>>>()
   const [error, setError] = useState('')
@@ -44,16 +50,34 @@ function UsageDialog({ close }: { close: () => void }) {
       className="repeat-dialog repeat-copy usage"
       aria-label="Key usage"
       ref={dialog}
-      onCancel={close}
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!saving) close()
+      }}
     >
       <div className="repeat-title">
         <Search />
         <h2>Key usage</h2>
-        <button type="button" aria-label="Close key usage" onClick={close}>
+        <button type="button" aria-label="Close key usage" disabled={saving} onClick={close}>
           <X />
         </button>
       </div>
-      {busy ? (
+      {selected && report ? (
+        <Manage
+          name={selected}
+          report={report}
+          back={() => select(undefined)}
+          saving={saving}
+          setSaving={setSaving}
+          done={(text) => {
+            setMessage(text)
+            select(undefined)
+            setReport(undefined)
+            retry(attempt + 1)
+            saved(selected)
+          }}
+        />
+      ) : busy ? (
         <>
           <p role="status">Scanning project files…</p>
           <button onClick={close}>Cancel scan</button>
@@ -61,7 +85,8 @@ function UsageDialog({ close }: { close: () => void }) {
       ) : (
         <>
           {error && <p role="alert">{error}</p>}
-          {report && <Results report={report} />}
+          {message && <p role="status">{message}</p>}
+          {report && <Results report={report} manage={select} />}
           <button
             type="button"
             onClick={() => {

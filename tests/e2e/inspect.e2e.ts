@@ -2295,3 +2295,51 @@ test('inspects key usages outside the preview and refreshes after source edits',
     if (existsSync(file)) unlinkSync(file)
   }
 })
+
+test('reviews a key move and a guarded deletion in live Studio', async ({ page }) => {
+  const root = 'apps/playground-next/.next-e2e/site/src/'
+  const file = root + 'MutationProbe.tsx'
+  const catalogs = ['sv', 'pl'].map((code) => root + 'shared/i18n/' + code + '.json')
+  const original = catalogs.map((path) => readFileSync(path, 'utf8'))
+  const source =
+    "import {useTranslations} from 'next-intl';export function Probe(){const t=useTranslations();return t('probe.start')}"
+  try {
+    writeFileSync(file, source)
+    catalogs.forEach((path, i) =>
+      writeFileSync(
+        path,
+        JSON.stringify({
+          ...JSON.parse(original[i]!),
+          probe: { start: i ? 'Początek' : 'Start', unused: i ? 'Stary' : 'Gammal' },
+        }),
+      ),
+    )
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Key usage' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Key usage' })
+    const find = async (key: string) => dialog.getByLabel('Filter keys or files').fill(key)
+    await find('probe.start')
+    await dialog.getByRole('button', { name: 'Manage probe.start' }).click({ timeout: 3000 })
+    await expect(dialog.getByRole('button', { name: 'Review deletion' })).toBeDisabled()
+    await dialog.getByLabel('New key').fill('actions.begin')
+    await dialog.getByRole('button', { name: 'Review move' }).click()
+    await expect(dialog.getByText('src/MutationProbe.tsx', { exact: true })).toBeVisible()
+    await expect(dialog.locator('del')).toHaveText("'probe.start'")
+    await expect(dialog.locator('ins')).toHaveText("'actions.begin'")
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    await dialog.getByRole('button', { name: 'Apply move' }).click()
+    await expect(dialog.getByRole('status')).toContainText('actions.begin')
+    expect(readFileSync(file, 'utf8')).toContain("t('actions.begin')")
+    expect(JSON.parse(readFileSync(catalogs[1]!, 'utf8')).actions.begin).toBe('Początek')
+    await find('probe.unused')
+    await dialog.getByRole('button', { name: 'Manage probe.unused' }).click()
+    await dialog.getByRole('button', { name: 'Review deletion' }).click()
+    await dialog.getByRole('button', { name: 'Delete key' }).click()
+    await expect(dialog.getByRole('status')).toContainText('Deleted probe.unused')
+    for (const path of catalogs)
+      expect(JSON.parse(readFileSync(path, 'utf8')).probe).toBeUndefined()
+  } finally {
+    if (existsSync(file)) unlinkSync(file)
+    catalogs.forEach((path, i) => writeFileSync(path, original[i]!))
+  }
+})
