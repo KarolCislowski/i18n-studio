@@ -1,3 +1,4 @@
+import { acceptLocalRequest } from '../localRequest'
 import { previewLauncher } from './launchPreview'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -47,18 +48,7 @@ export async function setupWizard(root: string, args: string[]) {
     ),
   )
   const server = createServer((req, res) => {
-    const localPort = req.socket.localPort
-    if (
-      req.headers.host !== '127.0.0.1:' + localPort &&
-      req.headers.host !== 'localhost:' + localPort
-    ) {
-      res.writeHead(403).end()
-      return
-    }
-    res.setHeader(
-      'Content-Security-Policy',
-      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
-    )
+    if (!acceptLocalRequest(req, res)) return
     if (
       req.url === '/api/setup/launch' ||
       req.url === '/api/setup/existing' ||

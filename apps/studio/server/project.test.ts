@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveProject, parseCommand } from './project'
+import { resolveProject, parseCommand, projectHtml } from './project'
 const input = {
   appOrigin: 'http://localhost:3200',
   studioPort: 4500,
@@ -81,4 +81,17 @@ it('resolves feature catalogs privately and validates their ownership', () => {
     [],
   ])
     expect(() => project(invalid)).toThrow()
+})
+
+it('embeds the preview settings as inert JSON and preserves HTML-like language labels', () => {
+  const client = resolveProject('/tmp/demo', {
+    ...input,
+    languages: { en: 'English </script> & $&' },
+  }).client
+  const html = projectHtml('<head></head>', client)
+  const content = html.match(
+    /^<head><script id="studio-project" type="application\/json">([^<]+)<\/script><\/head>$/,
+  )
+  expect(content).not.toBeNull()
+  expect(JSON.parse(content![1]!)).toEqual(client)
 })

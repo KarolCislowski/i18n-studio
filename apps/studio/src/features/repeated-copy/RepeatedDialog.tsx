@@ -1,6 +1,7 @@
+import { useModalDialog } from '../../shared/useModalDialog'
 import { useProjectScan, ScanStatus } from './useProjectScan'
 import { ScanSummary } from './ScanSummary'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Copy, X } from 'lucide-react'
 import { projectText } from '../../shared/catalog'
 import type { CopyReport, CopyPreview } from '../../../server/setup/copyReview'
@@ -24,15 +25,12 @@ export function RepeatedDialog({
     locate(row?.occurrence ?? null)
     setLocated(row)
   }
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalDialog()
   const scan = useProjectScan()
   const { report, start } = scan
   const [message, setMessage] = useState('')
   useEffect(() => {
-    const dialog = ref.current!
-    dialog.showModal()
     void start()
-    return () => dialog.close()
   }, [start])
   return (
     <dialog

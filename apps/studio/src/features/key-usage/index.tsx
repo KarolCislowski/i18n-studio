@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useModalDialog } from '../../shared/useModalDialog'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Search, X } from 'lucide-react'
 import { keyUsage } from '../../shared/catalog'
@@ -24,15 +25,10 @@ function UsageDialog({ close, saved }: Props & { close: () => void }) {
   const [selected, select] = useState<string>()
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModalDialog()
   const [report, setReport] = useState<Awaited<ReturnType<typeof keyUsage>>>()
   const [error, setError] = useState('')
   const [attempt, retry] = useState(0)
-  useEffect(() => {
-    const element = dialog.current!
-    element.showModal()
-    return () => element.close()
-  }, [])
   useEffect(() => {
     const controller = new AbortController()
     keyUsage(controller.signal)

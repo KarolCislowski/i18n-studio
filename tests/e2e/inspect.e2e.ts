@@ -1,3 +1,4 @@
+import { checkAccessibility } from './accessibility'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
@@ -208,7 +209,7 @@ test('creates a nested key, finds its missing locale and fills it without changi
   await expect(dialog).toBeHidden()
   expect(JSON.parse(readFileSync(pl, 'utf8')).views.cart.empty.title).toBe('Pusty koszyk')
   await page.reload()
-  await page.getByRole('button', { name: /Missing translations/ }).click()
+  await page.getByRole('button', { name: /Missing \d+ translations/ }).click()
   const key = page.getByRole('button', { name: 'views.cart.empty.title' })
   await expect(key).toBeVisible()
   await expect(page.getByRole('button', { name: 'views.checkout.title' })).toHaveCount(0)
@@ -1045,7 +1046,7 @@ test('compares formatting presets without changing the preview or inspector draf
   await page.getByRole('button', { name: 'views.checkout.title' }).click()
   const editor = page.getByRole('textbox', { name: 'Translation', exact: true })
   await editor.fill('Local draft')
-  await page.getByRole('button', { name: 'Format playground' }).click({ timeout: 2000 })
+  await page.getByRole('button', { name: 'Formats' }).click({ timeout: 2000 })
   const dialog = page.getByRole('dialog', { name: 'Format playground' })
   const preset = dialog.getByLabel('Format preset')
   await preset.selectOption('currency')
@@ -1286,13 +1287,15 @@ test('keeps the single preview cookie and rejects mismatched comparison selectio
 test('starts with a pair and expands to a grid on demand for larger catalogs', async ({ page }) => {
   await page.addInitScript(() => {
     if (window !== window.top) return
-    Object.defineProperty(window, '__STUDIO_PROJECT__', {
-      configurable: true,
-      set(config: { languages: Record<string, string> }) {
-        Object.assign(config.languages, { en: 'English', de: 'German', fr: 'French' })
-        Object.defineProperty(window, '__STUDIO_PROJECT__', { value: config })
-      },
+    const observer = new MutationObserver(() => {
+      const data = document.getElementById('studio-project')
+      if (!data?.textContent) return
+      observer.disconnect()
+      const config = JSON.parse(data.textContent)
+      Object.assign(config.languages, { en: 'English', de: 'German', fr: 'French' })
+      data.textContent = JSON.stringify(config)
     })
+    observer.observe(document, { childList: true, subtree: true })
   })
   await openCheckout(page)
   await page.getByRole('button', { name: 'Compare languages' }).click()
@@ -1469,7 +1472,7 @@ test('keeps context, review and terminology outside catalogs and retains a confl
   }
 })
 
-test('refreshes shared context when returning to an unsaved plural translation', async ({
+test('refreshes shared context when returning to an unsaved plural translation @a11y', async ({
   page,
 }) => {
   const path = 'apps/playground-next/.next-e2e/site/i18n-studio.metadata.json'
@@ -1498,6 +1501,9 @@ test('refreshes shared context when returning to an unsaved plural translation',
     await edit.click()
     await expect(dialog.getByLabel('Review status')).toBeDisabled()
     await expect(dialog.getByLabel('Review status')).toHaveValue('Unreviewed')
+    await checkAccessibility(page, 'Context and glossary')
+    await dialog.getByRole('button', { name: 'Cancel' }).press('Enter')
+    await expect(edit).toBeFocused({ timeout: 1500 })
   } finally {
     if (before !== null) writeFileSync(path, before)
     else if (existsSync(path)) unlinkSync(path)
@@ -1710,7 +1716,7 @@ test('saves two drafts in the same catalog without losing either edit', async ({
   }
 })
 
-test('compares a conflicting translation and checks the reviewed revision again on save', async ({
+test('compares a conflicting translation and checks the reviewed revision again on save @a11y', async ({
   page,
 }) => {
   await openCheckout(page)
@@ -1742,6 +1748,10 @@ test('compares a conflicting translation and checks the reviewed revision again 
     await expect(result).toHaveValue('Min varukorg')
     await dialog.getByRole('button', { name: 'Use file version' }).click()
     await expect(result).toHaveValue('Din nya varukorg')
+    await checkAccessibility(page, 'Compare versions')
+    await dialog.getByRole('button', { name: 'Cancel' }).press('Enter')
+    await expect.soft(compare).toBeFocused({ timeout: 1500 })
+    await compare.press('Enter')
     await result.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(text).toHaveValue('Min varukorg')
@@ -1817,7 +1827,7 @@ test('keeps the rich text draft on comparison failure and can adopt the file wit
   }
 })
 
-test('undoes saves per key and language and restores a historical version as a draft', async ({
+test('undoes saves per key and language and restores a historical version as a draft @a11y', async ({
   page,
 }) => {
   const frame = await openCheckout(page)
@@ -1871,6 +1881,11 @@ test('undoes saves per key and language and restores a historical version as a d
     await expect(older.locator('del')).toHaveText('Vår')
     await expect(dialog.locator('ins')).toHaveText('Din')
     await expect(restore).toBeDisabled()
+    await checkAccessibility(page, 'Version history')
+    await dialog.getByRole('button', { name: 'Close', exact: true }).press('Enter')
+    await expect.soft(history).toBeFocused({ timeout: 1500 })
+    await history.press('Enter')
+    await expect(dialog).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(text).toHaveValue('Mitt utkast')
     await text.fill('Din varukorg')
@@ -2652,4 +2667,70 @@ test('inserts dates, times and currency and previews local time across DST', asy
     '{day, date}{clock, time, short}{total, number, ::currency/USD}',
   )
   await expect(dialog.locator('.variable-preview [lang=sv]')).toContainText('2026-03-2903:3012,50')
+})
+
+test('supports keyboard navigation and accessible Studio controls @a11y', async ({ page }) => {
+  await openCheckout(page)
+  const price = page.getByRole('button', { name: 'views.checkout.price' })
+  await expect(price).toBeVisible()
+  await checkAccessibility(page, 'Live Studio')
+  await price.press('Enter')
+  await expect(page.getByLabel('Sample for amount')).toBeVisible()
+  await checkAccessibility(page, 'Variable inspector')
+  const add = page.getByRole('button', { name: 'Add key' })
+  await add.press('Enter')
+  const key = page.getByRole('combobox', { name: 'Key', exact: true })
+  await expect(key).toBeFocused()
+  await checkAccessibility(page, 'Add key')
+  await key.press('Tab')
+  await expect(page.getByRole('dialog').locator(':focus')).toHaveCount(1)
+  await page.keyboard.press('Shift+Tab')
+  await expect(key).toBeFocused()
+  await key.press('ArrowDown')
+  await expect(
+    page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option', { selected: true }),
+  ).toHaveCount(1)
+  await key.press('Escape')
+  await expect(key).toBeFocused()
+  await key.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect.soft(add).toBeFocused({ timeout: 1000 })
+  const health = page.getByRole('button', { name: 'Project health' })
+  await health.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Project health' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+  await checkAccessibility(page, 'Project health')
+  await page.keyboard.press('Escape')
+  await expect.soft(health).toBeFocused({ timeout: 1000 })
+  const formats = page.getByRole('button', { name: 'Formats' })
+  await formats.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Format playground' })).toBeVisible()
+  await checkAccessibility(page, 'Format playground')
+  await page.keyboard.press('Escape')
+  await expect.soft(formats).toBeFocused({ timeout: 1000 })
+  await page.setViewportSize({ width: 375, height: 740 })
+  await checkAccessibility(page, 'Narrow Studio')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('returns focus to sidebar controls after keyboard dismissal @a11y', async ({ page }) => {
+  await openCheckout(page)
+  for (const [name, title] of [
+    ['Key usage', 'Key usage'],
+    ['Find repeated text', 'Repeated project text'],
+    ['File history', 'File history'],
+  ] as const) {
+    const toggle = page.getByRole('button', { name, exact: true })
+    await toggle.press('Enter')
+    const dialog = page.getByRole('dialog', { name: title })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button').first()).toBeEnabled()
+    if (name === 'Key usage')
+      await expect(dialog.getByRole('button', { name: 'Scan again' })).toBeVisible()
+    if (name === 'Find repeated text') await expect(dialog.locator('.repeat-copy')).toBeVisible()
+    await checkAccessibility(page, title)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect.soft(toggle).toBeFocused({ timeout: 1000 })
+  }
 })

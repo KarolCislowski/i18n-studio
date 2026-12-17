@@ -1,8 +1,9 @@
+import { useModalDialog } from '../../shared/useModalDialog'
 import { MergedPreview } from './MergedPreview'
 import { mergeForms, type FormChoice } from '@i18n-studio/core'
 import { FormChoices } from './FormChoices'
 import { useMessageDiff } from './MessageDiff'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { requestEntry, type Entry } from '../../shared/catalog'
 import { languageName } from '../../shared/languages'
@@ -18,7 +19,7 @@ type Props = {
 }
 
 export function ConflictDialog({ locale, messageKey, original, draft, onClose, onApply }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalDialog()
   const [current, setCurrent] = useState<Entry>()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -35,9 +36,6 @@ export function ConflictDialog({ locale, messageKey, original, draft, onClose, o
   const result = manual ?? merge?.value ?? draft
   const pending = manual === undefined && merge?.conflicts.some(({ id }) => !choices.has(id))
 
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
   useEffect(() => {
     let cancelled = false
     requestEntry(locale, messageKey)

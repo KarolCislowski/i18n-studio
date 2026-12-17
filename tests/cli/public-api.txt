@@ -1,0 +1,117 @@
+{
+  "name": "dev-i18n-studio",
+  "type": "module",
+  "bin": {
+    "dev-i18n-studio": "bin/dev-i18n-studio.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./dist/config.js",
+    "./bridge": "./dist/bridge.js",
+    "./pseudo": "./dist/pseudo.js",
+    "./next": "./dist/next.js",
+    "./client": "./dist/client.js",
+    "./inspection.css": "./dist/inspection.css",
+    "./loader": "./dist/loader.js"
+  },
+  "types": "./dist/config.d.ts",
+  "peerDependencies": {
+    "next": ">=16",
+    "react": ">=19",
+    "typescript": ">=5.4"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  }
+}
+
+dist/bridge.d.ts
+export type Connection = {
+    origin: string;
+    locale: string;
+    catalogs: Record<string, unknown>;
+};
+export declare function connectStudio({ origin, locale, catalogs }: Connection): (() => void) | undefined;
+
+dist/client.d.ts
+import { type Connection } from './bridge.js';
+export declare function Inspection({ origin, locale, mode, profileLocale, catalogs, pseudolocalization, localeSimulator, comparison, requestSampleKeys, }: Connection & {
+    mode: string;
+    profileLocale: string;
+    pseudolocalization?: boolean;
+    localeSimulator?: boolean;
+    comparison?: boolean;
+    requestSampleKeys?: string[];
+}): null;
+
+dist/config.d.ts
+import type { NextConfig } from 'next';
+export type StudioView = {
+    name: string;
+    path: string;
+};
+export type ClientConfig = {
+    appOrigin: string;
+    languages: Record<string, string>;
+    views: [StudioView, ...StudioView[]];
+    groups: Record<string, string[]>;
+    richTextTags?: Record<string, string[]>;
+};
+export type StudioConfig = ClientConfig & {
+    messages: string;
+    featureCatalogs?: Record<string, string>;
+    studioPort?: number;
+};
+export declare function defineConfig(config: StudioConfig): StudioConfig;
+type Rules = NonNullable<NonNullable<NextConfig['turbopack']>['rules']>;
+export declare function studioRules(): Rules;
+export type { RegionalSettings } from './regional.js';
+
+dist/loader.d.ts
+type LoaderContext = {
+    resourcePath: string;
+    getOptions: () => {
+        root: string;
+    };
+};
+export default function instrument(this: LoaderContext | void, source: string): string;
+export {};
+
+dist/next.d.ts
+export declare function getStudioLanguage<L extends string>(profileLocale: L, locales: readonly L[], frameLocale?: unknown): Promise<{
+    origin: string | false | undefined;
+    mode: "profile" | L;
+    locale: L;
+}>;
+export { regionalPreview } from './regional.js';
+export { requestSamples } from './requestSamples.js';
+
+dist/pseudo.d.ts
+type Catalog = Record<string, unknown>;
+export declare function previewCatalog<T extends Catalog>(messages: T, catalogs: readonly Catalog[], mode: unknown): T;
+export {};
+
+dist/regional.d.ts
+export type RegionalSettings = {
+    region: string;
+    timeZone: string;
+    currency: string;
+    direction: 'ltr' | 'rtl';
+    hourCycle: 'h12' | 'h23';
+};
+export declare function regionalPreview(input: unknown): RegionalSettings | undefined;
+
+dist/requestSamples.d.ts
+type Widen<V> = V extends number ? number : string;
+type Labels = Record<string, Record<string, number | string>>;
+type RenderValues<T extends Labels> = {
+    [K in keyof T]: {
+        [A in keyof T[K]]: Widen<T[K][A]>;
+    };
+};
+export declare function requestSamples<T extends Labels>(input: unknown, locale: string, defaults: T): RenderValues<T>;
+export {};

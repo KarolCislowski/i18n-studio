@@ -17,7 +17,7 @@ export default function FormatPlayground() {
     <>
       <button
         className="formats-trigger"
-        aria-label="Format playground"
+        aria-label="Formats"
         title="Format playground"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}

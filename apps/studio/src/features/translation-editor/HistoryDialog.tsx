@@ -1,5 +1,6 @@
+import { useModalDialog } from '../../shared/useModalDialog'
 import { useMessageDiff } from './MessageDiff'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { languageName } from '../../shared/languages'
 import type { Version } from './history'
@@ -28,10 +29,7 @@ export function HistoryDialog({
 }: Props) {
   const [selected, setSelected] = useState(0)
   const diff = useMessageDiff(versions[selected]?.value ?? current, current, locale)
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
+  const ref = useModalDialog()
   return createPortal(
     <dialog
       className="version-history"

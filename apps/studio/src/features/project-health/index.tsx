@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useModalDialog } from '../../shared/useModalDialog'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Activity, RefreshCw, X } from 'lucide-react'
 import type { CatalogRow } from '../../shared/catalog'
@@ -29,14 +30,9 @@ export default function ProjectHealth(props: Actions) {
 }
 
 function HealthDialog({ actions, close }: { actions: Actions; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalDialog()
   const { snapshot, progress, error, refresh } = useHealth()
   const [busy, wait] = useState(false)
-  useEffect(() => {
-    const dialog = ref.current!
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
   return (
     <dialog
       ref={ref}

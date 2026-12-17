@@ -1,11 +1,7 @@
 import type { ClientConfig } from 'dev-i18n-studio'
-declare global {
-  interface Window {
-    __STUDIO_PROJECT__: ClientConfig
-  }
-}
 
-const data =
-  typeof document !== 'undefined' && document.getElementById('catalog-project')?.textContent
-export const catalogOnly = Boolean(data)
-export const project: ClientConfig = data ? JSON.parse(data) : window.__STUDIO_PROJECT__
+const catalog = document.getElementById('catalog-project')
+const data = (catalog ?? document.getElementById('studio-project'))?.textContent
+if (!data) throw Error('Missing Studio project configuration.')
+export const catalogOnly = Boolean(catalog)
+export const project: ClientConfig = JSON.parse(data)

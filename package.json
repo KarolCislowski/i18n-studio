@@ -24,13 +24,14 @@
     "pack:cli": "pnpm build:studio && node scripts/pack-cli.mjs",
     "test:cli": "pnpm pack:cli",
     "benchmark:scale": "pnpm build:studio && node scripts/benchmark-project-scale.mjs",
-    "test:beta": "pnpm build:studio && node scripts/pack-cli.mjs --beta"
+    "test:rc": "pnpm build:studio && node scripts/pack-cli.mjs --yarn"
   },
   "devDependencies": {
     "@playwright/test": "1.64.0",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "^4.14.1",
     "eslint": "^10",
     "prettier": "^3",
     "typescript": "^6",

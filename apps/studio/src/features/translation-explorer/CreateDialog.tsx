@@ -1,3 +1,4 @@
+import { useModalDialog } from '../../shared/useModalDialog'
 import { FileReview } from '../file-review'
 import { TranslationMemory } from './TranslationMemory'
 import VariantEditor, { variantLabels } from '../../shared/variant-editor'
@@ -5,7 +6,7 @@ import { VariableSamples, VariableField, AddVariable } from '../../shared/variab
 import { readInterpolation, type Samples, type Variable, readVariant } from '@i18n-studio/core'
 import { KeyInput } from './KeyInput'
 import type { Candidate } from '../../shared/candidate'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { languages } from '../../shared/languages'
 import { reviewChanges, applyChanges, type Review, type CatalogRow } from '../../shared/catalog'
 
@@ -32,7 +33,7 @@ export function CreateDialog({
   onExclude: (id: string) => Promise<void>
   onCreated: (entry: CatalogRow) => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalDialog('input[role="combobox"]')
   const [key, setKey] = useState(initial.key)
   const [drafts, setDrafts] = useState<Record<string, string>>({
     [initial.locale]: initial.candidate?.text ?? '',
@@ -80,10 +81,6 @@ export function CreateDialog({
   const [review, setReview] = useState<Review | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => {
-    ref.current?.showModal()
-    ref.current?.querySelector<HTMLInputElement>('input[role="combobox"]')?.focus()
-  }, [])
   async function exclude() {
     if (!location?.occurrence) return
     setBusy(true)

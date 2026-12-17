@@ -1,3 +1,4 @@
+import { checkAccessibility } from './accessibility'
 import { createServer } from 'node:net'
 import { test, expect, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
@@ -6,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSyn
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-test('plans a multilingual application without loading configuration or writing to the project', async ({
+test('plans a multilingual application without loading configuration or writing to the project @a11y', async ({
   page,
 }) => {
   const cwd = mkdtempSync(join(tmpdir(), 'studio-wizard-'))
@@ -47,9 +48,11 @@ test('plans a multilingual application without loading configuration or writing 
     await expect(page.getByText('Yarn', { exact: true })).toBeVisible()
     await expect(page.getByText('src/app', { exact: true })).toBeVisible()
     expect((await page.request.post(url + '/api/catalog')).status()).toBe(404)
+    await checkAccessibility(page, 'Setup overview')
     await page.setViewportSize({ width: 375, height: 740 })
-    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: 'Continue' }).press('Enter')
     await expect(page.getByRole('heading', { name: 'Choose your languages' })).toBeFocused()
+    await checkAccessibility(page, 'Language setup')
     await page.getByLabel('Source language').fill('en')
     await page.getByRole('button', { name: 'Polish', exact: true }).click()
     await expect(page.getByLabel('Additional languages')).toHaveValue('pl')
@@ -65,6 +68,7 @@ test('plans a multilingual application without loading configuration or writing 
     await expect(page.getByRole('heading', { name: 'Review your plan' })).toBeVisible()
     const result = page.getByRole('status', { name: 'Selected language' })
     await expect(result).toContainText('Polish (pl)')
+    await checkAccessibility(page, 'Review plan')
     await page.getByLabel('Browser languages').fill('sv-SE, en')
     await expect(result).toContainText('Swedish (sv)')
     await page.getByLabel('Remembered language').selectOption('en')

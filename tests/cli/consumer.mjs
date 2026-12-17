@@ -1,3 +1,5 @@
+import { verifyPage } from './security.mjs'
+import { verifyContract } from './contract.mjs'
 import { verifyHealth } from './health.mjs'
 import { buildNextConsumer } from './next-consumer.mjs'
 import { test } from 'node:test'
@@ -80,11 +82,12 @@ test(
     install(dir, archive)
     const source = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
     const installed = join(dir, 'node_modules', source.name)
+    verifyContract(installed)
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
     assert.equal(manifest.name, 'dev-i18n-studio')
     assert.equal(manifest.version, source.version)
-    if (yarn) assert.match(manifest.version, /^\d+\.\d+\.\d+-beta\.\d+$/)
-    if (yarn) assert.deepEqual(manifest.publishConfig, { access: 'public', tag: 'beta' })
+    assert.equal(manifest.version, '1.0.0-rc.1')
+    assert.deepEqual(manifest.publishConfig, { access: 'public', tag: 'rc' })
     assert.equal(manifest.license, 'MIT')
     const license = readFileSync(join(installed, 'LICENSE'), 'utf8')
     assert.equal(license, readFileSync('LICENSE', 'utf8'))
@@ -167,11 +170,8 @@ test(
       ])
       const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
       assert.equal(url, 'http://127.0.0.1:' + wizardPort)
-      const html = await (await fetch(url)).text()
+      const html = await verifyPage(url)
       assert.match(html, /id="project-report"/)
-      const script = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
-      assert.ok(script)
-      assert.equal((await fetch(url + script)).status, 200)
       const { token, revision } = JSON.parse(html.match(/id="project-report">([^<]+)</)[1])
       const setup = (action, session, data = {}) =>
         fetch(url + '/api/setup/' + action, {
@@ -255,7 +255,17 @@ test(
       }),
     ])
     assert.equal(await (await fetch(appOrigin)).text(), origin + ' arg with spaces')
-    const html = await (await fetch(origin)).text()
+    const html = await verifyPage(origin, appOrigin)
+    assert.equal(
+      (
+        await fetch(origin + '/api/catalog', {
+          method: 'POST',
+          headers: { Origin: appOrigin, 'Content-Type': 'application/json' },
+          body: '{}',
+        })
+      ).status,
+      403,
+    )
     assert.match(html, /Custom/)
     assert.doesNotMatch(html, /translations\/en.json/)
     const response = await fetch(origin + '/api/catalog', {

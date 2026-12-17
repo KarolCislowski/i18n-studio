@@ -74,9 +74,29 @@ Stage 8 passed `pnpm check` (597 tests, types, lint, formatting and builds), `no
 
 ## 9. Release candidate · 1.0.0-rc.1
 
-- [ ] Freeze the public API. Run GitHub Actions for the supported Next.js, React, Node.js and next-intl matrix and npm, Yarn and pnpm installs.
-- [ ] Audit dependencies, security and accessibility. Complete documentation, changelog and upgrade instructions.
-- [ ] Verify a real migration from Yarn installation through wizard, live inspection, full scan, duplicate selection, incremental progress, CI baseline, upgrades and clean production output. Lovorda requires separate approval before access or changes.
+- [x] Freeze the [public API](package-compatibility.md) and check the installed archive against its declaration snapshot.
+- [x] Run GitHub Actions for the supported Next.js, React, Node.js and next-intl matrix and npm, Yarn and pnpm installs.
+- [x] Check workspace dependencies for known advisories with `pnpm audit`.
+- [x] Review local server security, write safeguards and browser isolation.
+- [x] Audit the accessibility of the Studio workspace and setup wizard.
+- [x] Complete documentation, changelog and upgrade instructions.
+- [x] Rehearse migration on the [standalone Next.js shop](package-compatibility.md#rehearse-a-migration) from Yarn installation through wizard, live inspection, full scan, duplicate selection, incremental progress, CI baseline and clean production output. Verify upgrade and rollback separately in a configured beta app. Lovorda requires separate approval before access or changes.
+
+Local verification for stage 9 passed in a clean copy with `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm check` (597 tests, types, lint, formatting and builds) and `node scripts/pack-cli.mjs --beta`. All 12 independent consumer jobs passed locally using the same archive on Node 24.24.0 and 26.13.0. The archive contract rejected the older beta.0 declarations. The [Package compatibility run for `0a1904f`](https://github.com/KarolCislowski/i18n-studio/actions/runs/50086471774) passed all 13 GitHub Actions jobs, including the archive build and all 12 consumer combinations.
+
+The [local security review](architecture.md#local-server-security) covered the packaged servers, browser message checks, catalog and source write safeguards, setup recovery and production output. The workspace dependency audit reported no known advisories. After tightening host validation and browser policy, `pnpm check` passed (598 tests), both installed consumers passed `node scripts/pack-cli.mjs --beta` and `pnpm exec playwright test --workers=3` passed all 102 Chromium scenarios. The [hosted compatibility run for `94777c3`](https://github.com/KarolCislowski/i18n-studio/actions/runs/50093025410) also passed after these changes. Studio assumes trusted local users and a trusted checkout.
+
+The [accessibility review](testing-strategy.md#accessibility-regression-tests) added six Chromium scenarios covering 15 UI states. After correcting label mismatches, counter contrast and focus restoration in seven dialogs, the selected axe-core rules reported no violations in those states. This evidence excludes consumer frames and manual screen reader testing. Local verification passed `pnpm check` (598 tests), `node scripts/pack-cli.mjs --beta` and `pnpm exec playwright test --workers=3` (104 scenarios). The archive contains no axe-core dependency.
+
+The [changelog](../CHANGELOG.md) distinguishes public betas from unreleased work. The [upgrade and rollback guide](../packages/cli/README.md#upgrade-from-the-public-beta) was tested with an independent Next.js 16.5.1 app on Yarn 4.18.0. The published beta.1 and the local build had the same version but different integrity values. The local archive passed diagnostics, a complete report, baseline verification and a production build. Seven source, configuration and catalog files kept their checksums. Restoring the original manifest and lockfile with an immutable install reproduced the published package contents.
+
+The standalone Yarn shop passed the migration rehearsal with the local archive on Next.js 16.5.1. Chromium verified a shared key on two buttons, an unchanged cart label, reuse of scan results, live inspection and a Polish preview. A baseline accepted 12 existing findings, rejected a new hardcoded phrase and passed again after restoration. The production server returned the expected button or label and no inspection markers on three routes in English and Polish. This exercise used a sample project. It does not cover a production codebase.
+
+### Release sequence
+
+Local verification of `1.0.0-rc.1` passed `pnpm check` (598 tests), `pnpm test:rc` with npm and Yarn, the shop migration and an upgrade from the published beta.1 followed by an immutable rollback. The installed package checks rejected both the old beta and an RC with the beta tag. An offline npm dry run reported 70 files, public access and the `rc` tag.
+
+Verify the proposed commit in GitHub Actions before merging the reviewed pull request. With approval, publish the verified candidate from the merged code and check registry integrity. Repeat installation and migration against that candidate before preparing stable.
 
 ## 10. Stable · 1.0.0
 

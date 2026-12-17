@@ -2,6 +2,26 @@
 
 Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+, Next.js 16 and React 19.
 
+## Local access and privacy
+
+Run Studio only in a trusted checkout on a machine where you trust the other local users and processes. The CLI can load executable project configuration, start your development server and change project files. Use a private [SSH tunnel](#plan-an-integration) for remote work. Keep forwarded ports on loopback. Studio has no user login.
+
+Open the exact Studio URL printed by the CLI. The live editor requires the configured hostname and port, even when both `localhost` and `127.0.0.1` reach the same server. The wizard accepts either name on its listening port. Run Studio as a top-level page. The embedded preview uses the application origin in your configuration.
+
+Use fictional server samples. Review URLs, logs and JSON reports before sharing them. Setup and batch recovery files under `~/.i18n-studio/` can contain original source and catalog text. Keep this directory private on the machine running the CLI.
+
+## Install the release candidate
+
+This guide covers `1.0.0-rc.1`. For pre-publication testing, [install the local archive](#install-a-local-build). Once this version is available on npm, install it with one of the following commands in your Next.js application.
+
+```sh
+yarn add -D dev-i18n-studio@1.0.0-rc.1
+npm install -D dev-i18n-studio@1.0.0-rc.1
+pnpm add -D dev-i18n-studio@1.0.0-rc.1
+```
+
+For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
+
 ## Install the beta
 
 Install the [beta from npm](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application and start the setup wizard.
@@ -22,19 +42,41 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-0.1.0-beta.1.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 
 If your project used the previous local archive, remove the old `i18n-studio` dependency and install the new archive. Update imports, including subpaths such as `dev-i18n-studio/next`, and change the executable in package scripts to `dev-i18n-studio`. Keep `i18n-studio.config.ts` and `i18n-studio.metadata.json` in place. Restart the development server.
 
+## Upgrade from the public beta
+
+These steps cover projects using `0.1.0-beta.0` or `0.1.0-beta.1`. The project checks and integration upgrades below require the [local build](#install-a-local-build) until a release containing them is published.
+
+1. Record the installed version with `yarn why dev-i18n-studio`, `npm ls dev-i18n-studio` or `pnpm list dev-i18n-studio`. Finish or undo pending wizard changes with the current CLI. Stop Studio and Next.js. Save the manifest, lockfile, source, configuration, catalogs and metadata together, including any untracked files.
+2. Check that the app uses Node.js 24+, Next.js 16 App Router, React 19 and next-intl 4. Install TypeScript for project checks. Keep the existing package imports, Studio configuration and catalogs.
+3. For a registry install, use the [release candidate](#install-the-release-candidate) when available and continue at step 4. For a local install, build the archive with `pnpm pack:cli` in the Studio repository. Record the printed integrity value. Copy the verified archive to a fresh path such as `./studio-candidate.tgz` in the application and install it with one package manager.
+
+   ```sh
+   yarn add -D dev-i18n-studio@file:./studio-candidate.tgz
+   ```
+
+   With npm use `npm install -D ./studio-candidate.tgz`. With pnpm use `pnpm add -D ./studio-candidate.tgz`. Check the archive reference in the lockfile. Keep the file available for subsequent installs.
+
+4. Run the [project checks](#run-project-checks). Resolve any failed prerequisites in `doctor` and review findings from `check` before [adopting a baseline](#adopt-a-ci-baseline).
+5. If the wizard generated URL prefix routing, run `yarn dev-i18n-studio init` and [review routing upgrades](#upgrade-generated-routing-files). Review custom routing manually. Installing the package alone leaves application files unchanged.
+6. Restart the app and Studio. Open the printed URL, inspect a translated message and switch preview languages. Test redirects and forms on affected routes. Stop both servers, unset `I18N_STUDIO_ORIGIN` and run the application's production build. Check the expected page text and verify that inspection controls are absent.
+
+### Roll back an upgrade
+
+Undo any pending wizard changes with the new CLI before switching versions. Stop both servers. Restore the saved application files, manifest and lockfile together, preserving any later edits separately. Run `yarn install --immutable`, `npm ci` or `pnpm install --frozen-lockfile` as appropriate. Confirm the original version and lockfile resolution, restart and repeat the route checks.
+
 ## Run project checks
 
-Use the local build containing these commands and install TypeScript in the project. Run the executable in the application directory. No browser, Next.js development server or SSH port forwarding is required.
+Use the release candidate and install TypeScript in the project. Run the executable in the application directory. No browser, Next.js development server or SSH port forwarding is required.
 
 ```sh
 yarn dev-i18n-studio scan
