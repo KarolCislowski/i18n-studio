@@ -172,6 +172,7 @@ export function catalogApi(
           return
         }
         if (!scan) throw new CatalogError('Scan the project again.')
+        if (action === 'candidate') return reply(200, scan.candidate(input))
         if (action === 'review') return reply(200, scan.review(input))
         if (action === 'apply') {
           scan.apply(input)

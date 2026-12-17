@@ -2497,3 +2497,105 @@ test('splits three of fifteen usages across pages after explicit review', async 
     paths.forEach((path, i) => writeFileSync(path, original[i]!))
   }
 })
+
+test('drills down from project health to source groups, exclusions and missing language entries', async ({
+  page,
+}) => {
+  const root = 'apps/playground-next/.next-e2e/site/src/'
+  const metadata = root + '../i18n-studio.metadata.json'
+  const originalMetadata = existsSync(metadata) ? readFileSync(metadata, 'utf8') : null
+  const source = root + 'HealthProbe.tsx'
+  const file = root + 'shared/i18n/sv.json'
+  const before = readFileSync(file, 'utf8')
+  try {
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(before), health: { label: 'Etikett' } }))
+    writeFileSync(
+      source,
+      "import {useTranslations} from 'next-intl';export function HealthProbe(){const t=useTranslations('health');return <><button>Health action</button><button>Health action</button><span>{t('absent')}</span></>}",
+    )
+    await openCheckout(page)
+    const open = page.getByRole('button', { name: 'Project health' })
+    await open.click({ timeout: 3000 })
+    const dialog = page.getByRole('dialog', { name: 'Project health' })
+    await dialog.getByRole('button', { name: /Repeated phrases/ }).click()
+    const filter = dialog.getByRole('searchbox')
+    await filter.fill('Health action')
+    await expect(dialog.getByText('2 occurrences')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Review occurrences' }).click()
+    await expect(page.getByText('0 of 2 selected', { exact: false })).toBeVisible()
+    await page.getByRole('button', { name: 'Close repeated text' }).click()
+    await open.click()
+    await dialog.getByRole('button', { name: /Hardcoded text/ }).click()
+    await filter.fill('HealthProbe.tsx')
+    await expect(dialog.getByRole('article')).toHaveCount(2)
+    await dialog.getByRole('button', { name: 'Exclude', exact: true }).first().click()
+    await dialog.getByRole('button', { name: 'Scan again' }).click()
+    await dialog.getByRole('button', { name: /Excluded text/ }).click()
+    await filter.fill('HealthProbe.tsx')
+    await expect(dialog.getByRole('article')).toHaveCount(1)
+    await dialog.getByRole('button', { name: 'Restore' }).click()
+    await dialog.getByRole('button', { name: /Hardcoded text/ }).click()
+    await filter.fill('HealthProbe.tsx')
+    await dialog.getByRole('button', { name: 'Translate', exact: true }).first().click()
+    await expect(page.getByLabel('Swedish translation')).toHaveValue('Health action')
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
+    await open.click()
+    await dialog.getByRole('button', { name: /Possibly unused/ }).click()
+    await filter.fill('health.')
+    await expect(dialog.getByText('health.label', { exact: true })).toBeVisible()
+    await expect(dialog.getByText('health.absent', { exact: true })).toHaveCount(0)
+    await dialog.getByRole('button', { name: /Polish.*missing/i }).click()
+    await filter.fill('health.')
+    await expect(dialog.getByText('health.absent', { exact: true })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Add health.label' }).click()
+    await expect(page.getByLabel('Polish translation')).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(page.getByRole('combobox', { name: 'Preview language' })).toHaveValue('profile')
+  } finally {
+    if (existsSync(source)) unlinkSync(source)
+    if (originalMetadata !== null) writeFileSync(metadata, originalMetadata)
+    else if (existsSync(metadata)) unlinkSync(metadata)
+    writeFileSync(file, before)
+  }
+})
+
+test('opens ICU and variable issues in the affected language from project health', async ({
+  page,
+}) => {
+  const root = 'apps/playground-next/.next-e2e/site/src/shared/i18n/'
+  const paths = ['sv', 'pl'].map((code) => root + code + '.json')
+  const original = paths.map((path) => readFileSync(path, 'utf8'))
+  try {
+    paths.forEach((path, i) =>
+      writeFileSync(
+        path,
+        JSON.stringify({
+          ...JSON.parse(original[i]!),
+          health: { broken: i ? '{bad' : 'Hej', greeting: i ? 'Witaj' : 'Hej {name}' },
+        }),
+      ),
+    )
+    await openCheckout(page)
+    const open = page.getByRole('button', { name: 'Project health' })
+    const dialog = page.getByRole('dialog', { name: 'Project health' })
+    await open.click()
+    await dialog.getByRole('button', { name: /Polish.*ICU errors/ }).click({ timeout: 4000 })
+    await expect(dialog.getByText('Invalid ICU syntax')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Edit health.broken' }).click()
+    const editor = page.getByRole('textbox', { name: 'Translation', exact: true })
+    await expect(editor).toHaveValue('{bad')
+    await editor.fill('Cześć')
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await open.click()
+    await expect(dialog.getByRole('button', { name: /Polish.*ICU errors/ })).toContainText('0')
+    await dialog.getByRole('button', { name: /Polish.*Variable/ }).click()
+    await expect(dialog.getByText('Missing variable: name')).toBeVisible()
+    await expect(dialog.getByText('Compared with Swedish')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Edit health.greeting' }).click()
+    await expect(editor).toHaveValue('Witaj')
+    await expect(page.getByRole('combobox', { name: 'Preview language' })).toHaveValue('profile')
+  } finally {
+    paths.forEach((path, i) => writeFileSync(path, original[i]!))
+  }
+})

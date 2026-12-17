@@ -43,6 +43,10 @@ If the application blocks embedding, choose **Open externally**. Studio connects
 
 If Studio reports that the catalog API is unavailable, restart the development servers with `pnpm dev:i18n` and click **Retry**. Use `http://localhost:4400` for the default configuration. The API checks the exact origin, including the hostname and port.
 
+### Check project health
+
+Open [Project health](packages/cli/README.md#check-project-health) in the sidebar. Choose a language’s missing translations, ICU errors or variable and tag differences to open the affected editor. Use the project counts to inspect hardcoded text, repeated phrases, possibly unused keys and excluded occurrences.
+
 ### Undo a translation save
 
 Use **File history** to [undo or redo a batch](packages/cli/README.md#undo-or-redo-a-batch) in the current session. If the process stops during a write, reopen the same project to [recover the interrupted batch](packages/cli/README.md#recover-an-interrupted-batch).

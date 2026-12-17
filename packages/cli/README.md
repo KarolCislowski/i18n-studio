@@ -756,6 +756,29 @@ The optional server helper ships with its ICU parser. Unknown or repeated mode p
 
 The **Translations** sidebar opens with **View** selected. It follows the current preview, so searching the list finds only keys used in that view. Select **All** to find catalog keys that the preview does not render, including newly created translations. **Missing** lists keys absent from at least one configured language. Closing **Diagnostics** restores the previous filter.
 
+## Check project health
+
+Open **Project health** in the sidebar to scan saved catalogs and project sources across views. **Scan again** refreshes the report after external edits. Closing the dialog cancels an active scan. The catalog editor opened from setup checks the connected catalogs only.
+
+Coverage is the share of keys with a nonblank value in each language, rounded down to a whole percent. Live Studio includes keys found only in direct code references. An empty project shows a dash. A language can have complete coverage and still contain syntax or variable errors.
+
+Choose a count under a language, filter by key and select **Add** or **Edit**. This targets the affected language while keeping the preview language unchanged. Reopen the report after saving to verify the fix.
+
+- **Missing** includes absent keys and blank values. Add an absent translation or edit a blank one.
+- **ICU errors** lists messages the ICU parser cannot read.
+- **Variables & tags** compares argument names, types, select options and rich text tags with the first valid nonblank translation in configured language order. A message with several differences counts once. The result shows every difference and the reference language.
+
+Source counts apply to the whole project. They overlap and use different units.
+
+| Count            | What you can review                                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hardcoded text   | Individual candidates with file, line, column and available component or role. Filter by text, component or path. **Translate** opens the key dialog for supported JSX. **Exclude** hides one occurrence. |
+| Repeated phrases | Distinct exact phrases with two or more active JSX occurrences. Choose **Review occurrences** to select which ones should share a key.                                                                    |
+| Possibly unused  | Catalog keys with no detected use or matching dynamic reference. Check wrappers and external consumers in [Key usage](#check-where-keys-are-used) before removing anything.                               |
+| Excluded text    | Occurrences excluded through Studio and still found by the scanner. **Restore** returns one to the candidate list. Source elements skipped by markup and ignored directories do not appear here.          |
+
+Scan warnings indicate partial results. Review skipped entries and ignored directories before drawing conclusions. A new project scan replaces the previous source selection. If another tab scans the project, choose **Scan again** before retrying.
+
 ## Review translation diagnostics
 
 Open **Diagnostics** under **Translations** to review saved catalogs. The count represents affected key and language pairs. Use **Search keys** to narrow the list. Select a result to edit its language without switching the application preview. Missing translations open **Add translation**. Saving or creating a translation updates the list. Use **Refresh translations** after external file changes.

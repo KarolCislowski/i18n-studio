@@ -1,7 +1,7 @@
 import type { SplitSelection } from '../../server/keyUsage/split'
 import type { Comparison, MergeDecision } from '../../server/keyUsage/merge'
 import { isMetadata, record, type Metadata } from './metadata'
-import { isOccurrence, type SourceLocation } from './candidate'
+import { isCandidate, isOccurrence, type SourceLocation } from './candidate'
 export type Entry = { value: string; revision: string; token: string }
 
 export class CatalogConflict extends Error {}
@@ -102,8 +102,13 @@ function isRow(row: unknown): row is CatalogRow {
     Object.values(row.values).every((value) => typeof value === 'string')
   )
 }
-export async function listCatalog(): Promise<CatalogRow[]> {
-  const data = await request({ operation: 'list' })
+export async function scannedCandidate(id: string) {
+  const result = await request({ operation: 'projectText', action: 'candidate', input: id })
+  if (!isCandidate(result)) throw Error('Invalid source candidate.')
+  return result
+}
+export async function listCatalog(signal?: AbortSignal): Promise<CatalogRow[]> {
+  const data = await request({ operation: 'list' }, signal)
   if (!Array.isArray(data) || !data.every(isRow)) throw new Error('Invalid catalog response.')
   return data
 }

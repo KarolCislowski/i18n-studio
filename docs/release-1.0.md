@@ -53,8 +53,10 @@ Stage 5 passed `pnpm check` (585 tests, types, lint, formatting and builds), `no
 
 ## 6. Project health · 0.7.0-beta.0
 
-- [ ] Drill down from per-language coverage to hardcoded, repeated, missing, unused and excluded text.
-- [ ] Locate ICU errors and inconsistent variables directly from issue counts.
+- [x] Drill down from per-language coverage to hardcoded, repeated, missing, unused and excluded text.
+- [x] Locate ICU errors and inconsistent variables directly from issue counts.
+
+Stage 6 passed `pnpm check` (589 tests, types, lint, formatting and builds), `node scripts/benchmark-project-scale.mjs` and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/inspect.e2e.ts --workers=2` (88 Chromium tests). [Project health](../packages/cli/README.md#check-project-health) covers missing direct references, repeated groups, exclusion and restoration across scans, possibly unused keys and opening a translation in the affected language. The browser test fixes malformed ICU and verifies the updated count before inspecting a variable mismatch. Coverage measures nonblank values. Source counts are project-wide, subject to scan limits and unavailable in catalog-only sessions.
 
 ## 7. CLI and CI · 0.8.0-beta.0
 

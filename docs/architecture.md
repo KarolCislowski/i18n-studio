@@ -116,6 +116,14 @@ Studio builds an in-memory index from the loaded catalog rows. Core shares ICU s
 
 Copying populates empty draft fields. Reuse selects a plain key for component extraction when the saved row covers the filled languages. Both actions use the existing signed review and apply flow on confirmation. The index requires no external service or additional storage.
 
+## Project health
+
+[Project health](../packages/cli/README.md#check-project-health) reads the saved catalog list, key usage report and streamed text scan concurrently when opened. Catalog-only sessions skip both source requests. The dialog owns the abort signal and discards results after cancellation. The reports are independent reads and may reflect different revisions if files change during a scan.
+
+The denominator is the union of catalog keys and direct references. Only nonblank messages count toward coverage. Core diagnostics classify missing values, invalid ICU and comparison problems per key and locale. Project counts reuse the scanner’s uncertainty classification and the repeated text grouping rules. Only the current page of results is rendered.
+
+For an eligible candidate, Studio resolves an opaque ID against the latest scan and rechecks directory and occurrence exclusions. The existing extraction flow verifies the source revision before replacing JSX. Selecting a result uses the same language-specific editor routing as the translation explorer.
+
 ## Translation diagnostics
 
 The explorer derives diagnostics from the merged catalog rows. Each row is checked against the configured locale order. Core parses nonempty messages, skips invalid references and recursively collects the set of uses for each argument, option names for each select argument and tag names. These sets cover the entire message. The comparison ignores branch placement, repetition, formatting styles and locale-specific plural categories.

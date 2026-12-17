@@ -1,3 +1,5 @@
+import ProjectHealth from '../features/project-health'
+import type { CatalogRow } from '../shared/catalog'
 import { FileHistory } from '../features/file-review'
 import KeyUsage from '../features/key-usage'
 import { RepeatedDialog } from '../features/repeated-copy'
@@ -26,6 +28,14 @@ export default function Workspace() {
   const [repeated, findRepeated] = useState<string>()
   const [left, setLeft] = useState(true)
   const [right, setRight] = useState(true)
+  function edit(row: CatalogRow, editing?: string) {
+    if (editing && !Object.hasOwn(row.values, editing)) {
+      explorer.setDialog({ key: row.key, locale: editing })
+      return
+    }
+    setRight(true)
+    preview.selectKey(row.key, row.values, editing)
+  }
   return (
     <>
       <header>
@@ -74,6 +84,13 @@ export default function Workspace() {
                 Find repeated text
               </button>
             )}
+            <ProjectHealth
+              locale={locale}
+              edit={edit}
+              add={(candidate) => explorer.addStatic(candidate, locale)}
+              exclude={explorer.exclude}
+              repeat={findRepeated}
+            />
             <FileHistory
               changed={() => {
                 explorer.refresh()
@@ -104,14 +121,7 @@ export default function Workspace() {
               error={explorer.error}
               onRefresh={explorer.refresh}
               onAdd={() => explorer.setDialog({ key: '', locale })}
-              onSelect={(row, editing) => {
-                if (editing && !Object.hasOwn(row.values, editing)) {
-                  explorer.setDialog({ key: row.key, locale: editing })
-                  return
-                }
-                setRight(true)
-                preview.selectKey(row.key, row.values, editing)
-              }}
+              onSelect={edit}
             />
           </ViewCatalog>
         )}

@@ -1,3 +1,4 @@
+import { repeatedPhrases } from '../../shared/phrases'
 import { FileReview, type Load } from '../file-review'
 import { ResultPages } from '../../shared/ResultPages'
 import { useState } from 'react'
@@ -24,16 +25,8 @@ export function RepeatedCopy(props: Props) {
   const { report, initial } = props
   const [query, filter] = useState(initial ?? '')
   const [active, open] = useState(initial)
-  const groups = new Map<string, Item[]>()
-  for (const item of report.items) {
-    if (item.excluded || !item.role) continue
-    if (!groups.has(item.text)) groups.set(item.text, [])
-    groups.get(item.text)!.push(item)
-  }
-  const repeated = [...groups]
-    .filter(([, rows]) => rows.length > 1)
-    .sort((a, b) => b[1].length - a[1].length)
-  const group = active && groups.get(active)
+  const repeated = repeatedPhrases(report.items)
+  const group = active && repeated.find(([text]) => text === active)?.[1]
   const visible = repeated.filter(([text]) =>
     text.toLowerCase().includes(query.trim().toLowerCase()),
   )

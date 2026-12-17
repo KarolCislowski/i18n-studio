@@ -175,5 +175,20 @@ export async function scanWithCatalog(
     checkDirectories()
     metadata.setExcluded(item.occurrence, input.excluded)
   }
-  return { checkDirectories, exclude, report: { ...report, items, locales }, review, apply }
+  function candidate(id: unknown) {
+    checkDirectories()
+    const item = typeof id === 'string' ? byId.get(id) : undefined
+    const location = item && locations.get(item.id)
+    if (!item || !location || metadata.exclusions().includes(item.occurrence))
+      throw new CatalogError('Occurrence unavailable. Scan again.')
+    return { text: item.text, location: { ...location, occurrence: item.occurrence } }
+  }
+  return {
+    candidate,
+    checkDirectories,
+    exclude,
+    report: { ...report, items, locales },
+    review,
+    apply,
+  }
 }
