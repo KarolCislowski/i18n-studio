@@ -1286,13 +1286,15 @@ test('keeps the single preview cookie and rejects mismatched comparison selectio
 test('starts with a pair and expands to a grid on demand for larger catalogs', async ({ page }) => {
   await page.addInitScript(() => {
     if (window !== window.top) return
-    Object.defineProperty(window, '__STUDIO_PROJECT__', {
-      configurable: true,
-      set(config: { languages: Record<string, string> }) {
-        Object.assign(config.languages, { en: 'English', de: 'German', fr: 'French' })
-        Object.defineProperty(window, '__STUDIO_PROJECT__', { value: config })
-      },
+    const observer = new MutationObserver(() => {
+      const data = document.getElementById('studio-project')
+      if (!data?.textContent) return
+      observer.disconnect()
+      const config = JSON.parse(data.textContent)
+      Object.assign(config.languages, { en: 'English', de: 'German', fr: 'French' })
+      data.textContent = JSON.stringify(config)
     })
+    observer.observe(document, { childList: true, subtree: true })
   })
   await openCheckout(page)
   await page.getByRole('button', { name: 'Compare languages' }).click()

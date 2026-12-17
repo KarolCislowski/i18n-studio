@@ -1,3 +1,4 @@
+import { acceptLocalRequest } from './localRequest'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { studioAssets } from './assets.ts'
@@ -17,6 +18,7 @@ export async function serveStudio(root: string, project: ReturnType<typeof resol
   )
   const assets = studioAssets('index.html', (html) => projectHtml(html, client))
   const server = createServer((req, res) => {
+    if (!acceptLocalRequest(req, res, { origin, appOrigin: client.appOrigin })) return
     if (req.url === '/api/catalog') {
       void catalog(req, res)
       return

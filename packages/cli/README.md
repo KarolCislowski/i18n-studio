@@ -2,6 +2,14 @@
 
 Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+, Next.js 16 and React 19.
 
+## Local access and privacy
+
+Run Studio only in a trusted checkout on a machine where you trust the other local users and processes. The CLI can load executable project configuration, start your development server and change project files. Use a private [SSH tunnel](#plan-an-integration) for remote work. Keep forwarded ports on loopback. Studio has no user login.
+
+Open the exact Studio URL printed by the CLI. The live editor requires the configured hostname and port, even when both `localhost` and `127.0.0.1` reach the same server. The wizard accepts either name on its listening port. Run Studio as a top-level page. The embedded preview uses the application origin in your configuration.
+
+Use fictional server samples. Review URLs, logs and JSON reports before sharing them. Setup and batch recovery files under `~/.i18n-studio/` can contain original source and catalog text. Keep this directory private on the machine running the CLI.
+
 ## Install the beta
 
 Install the [beta from npm](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application and start the setup wizard.

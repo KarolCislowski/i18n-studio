@@ -264,6 +264,16 @@ The development page calls `requestSamples` with its own map of allowed labels a
 
 Core converts simple numeric and currency samples into numbers and UTC date and time samples into millisecond timestamps. A per-translation display time zone affects local formatting only. Unsupported styles and conflicting types for a repeated argument fall back to source editing.
 
+## Local server security
+
+The packaged wizard and live editor check the request host before serving HTML, assets or API responses. The wizard allows both loopback names on its listening port. The live editor uses the configured Studio authority. The [operator guide](../packages/cli/README.md#local-access-and-privacy) covers SSH forwarding and the trust assumed for local processes.
+
+The CLI embeds client configuration in an inert JSON block with escaped opening angle brackets. The editor parses the block before mounting. Both CLI servers limit scripts to their own origin and disable form submissions, plugins and base URL changes. [Frame ancestors](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors) prevent embedding Studio. [Frame sources](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-src) allow the configured application in live Studio and disable frames in setup. The [referrer policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy) limits referrers to same-origin requests. These headers apply to the CLI servers. The contributor Vite server and the preview application's HTTP policy are separate.
+
+Browser messages are checked against the expected window and origin. Setup mutations check a per-session token and revision. Catalog edits bind the revision and target to a server-issued signature. These checks protect the browser workflow. Processes with local access can initiate their own sessions. Studio assumes a trusted project, toolchain and filesystem throughout an operation.
+
+### Catalog and source writes
+
 The CLI serves `/api/catalog`. The contributor command `pnpm dev:workspace` mounts the same handler through Vite. It accepts same-origin JSON POST requests up to 64 KiB. For a project text review, the server counts the serialized UUID list separately and caps the entire request at 1 MiB. The wizard applies the same review cap while retaining its normal 16,384 character budget outside the list. Both handlers reject oversized selections as a whole. A read returns the raw value, a SHA-256 revision of the file and a signature bound to the server session, operation, locale, key and revision. A save requires this signature and valid ICU syntax. Syntax validation does not check whether the component provides every required argument.
 
 The JSON adapter resolves an existing string in a configured file using source offsets. It rejects ambiguous paths and symlinked files. It writes the replacement to a sibling temporary file, rechecks the source and renames the temporary file over the original. This detects stale edits without locking out external writers. An external write between the final check and rename can still race. Next.js refreshes the imported catalog through its development file watcher.

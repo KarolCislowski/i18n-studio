@@ -1,3 +1,4 @@
+import { projectHtml } from '../project'
 import { languageName } from '../../src/features/setup-wizard/languages'
 import type { RequestListener } from 'node:http'
 import { catalogPaths } from './configuredCatalogs'
@@ -35,14 +36,7 @@ export function setupStudio(
       }
       const page = studioAssets(
         'index.html',
-        (html) =>
-          html.replace(
-            '</head>',
-            () =>
-              '<script id="catalog-project" type="application/json">' +
-              JSON.stringify(config).replaceAll('<', '\\u003c') +
-              '</script></head>',
-          ),
+        (html) => projectHtml(html, config, 'catalog-project'),
         '/studio',
       )
       const api = catalogApi(paths.shared, origin, locales, root, {}, paths.features, {

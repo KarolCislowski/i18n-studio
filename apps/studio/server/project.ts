@@ -114,11 +114,15 @@ export async function loadProject(root: string) {
   return project
 }
 
-export function projectHtml(html: string, client: ClientConfig) {
+export function projectHtml(
+  html: string,
+  client: ClientConfig,
+  id: 'studio-project' | 'catalog-project' = 'studio-project',
+) {
   const json = JSON.stringify(client).replaceAll('<', '\\u003c')
   return html.replace(
     '</head>',
-    () => '<script>window.__STUDIO_PROJECT__=' + json + '</script></head>',
+    () => '<script id="' + id + '" type="application/json">' + json + '</script></head>',
   )
 }
 

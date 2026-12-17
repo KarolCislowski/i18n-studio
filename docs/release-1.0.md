@@ -75,11 +75,15 @@ Stage 8 passed `pnpm check` (597 tests, types, lint, formatting and builds), `no
 ## 9. Release candidate · 1.0.0-rc.1
 
 - [x] Freeze the [public API](package-compatibility.md) and check the installed archive against its declaration snapshot.
-- [ ] Run GitHub Actions for the supported Next.js, React, Node.js and next-intl matrix and npm, Yarn and pnpm installs.
-- [ ] Audit dependencies, security and accessibility. Complete documentation, changelog and upgrade instructions.
+- [x] Run GitHub Actions for the supported Next.js, React, Node.js and next-intl matrix and npm, Yarn and pnpm installs.
+- [x] Check workspace dependencies for known advisories with `pnpm audit`.
+- [x] Review local server security, write safeguards and browser isolation.
+- [ ] Audit accessibility. Complete documentation, changelog and upgrade instructions.
 - [ ] Verify a real migration from Yarn installation through wizard, live inspection, full scan, duplicate selection, incremental progress, CI baseline, upgrades and clean production output. Lovorda requires separate approval before access or changes.
 
-Local verification for stage 9 passed in a clean copy with `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm check` (597 tests, types, lint, formatting and builds) and `node scripts/pack-cli.mjs --beta`. All 12 independent consumer jobs passed locally using the same archive on Node 24.24.0 and 26.13.0. The archive contract rejected the older beta.0 declarations. Track the hosted workflow separately from these local checks.
+Local verification for stage 9 passed in a clean copy with `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm check` (597 tests, types, lint, formatting and builds) and `node scripts/pack-cli.mjs --beta`. All 12 independent consumer jobs passed locally using the same archive on Node 24.24.0 and 26.13.0. The archive contract rejected the older beta.0 declarations. The [Package compatibility run for `0a1904f`](https://github.com/KarolCislowski/i18n-studio/actions/runs/50086471774) passed all 13 GitHub Actions jobs, including the archive build and all 12 consumer combinations.
+
+The [local security review](architecture.md#local-server-security) covered the packaged servers, browser message checks, catalog and source write safeguards, setup recovery and production output. The workspace dependency audit reported no known advisories. After tightening host validation and browser policy, `pnpm check` passed (598 tests), both installed consumers passed `node scripts/pack-cli.mjs --beta` and `pnpm exec playwright test --workers=3` passed all 102 Chromium scenarios. The hosted compatibility run above predates these changes. Studio assumes trusted local users and a trusted checkout.
 
 ## 10. Stable · 1.0.0
 
