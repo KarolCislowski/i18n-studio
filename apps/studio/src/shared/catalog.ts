@@ -4,9 +4,10 @@ export type Entry = { value: string; revision: string; token: string }
 
 export class CatalogConflict extends Error {}
 
-async function request(payload: unknown): Promise<unknown> {
+async function request(payload: unknown, signal?: AbortSignal): Promise<unknown> {
   const response = await fetch('/api/catalog', {
     method: 'POST',
+    signal: signal ?? null,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
@@ -24,6 +25,13 @@ async function request(payload: unknown): Promise<unknown> {
   }
   if (!response.ok) throw new Error('Catalog request failed.')
   return data
+}
+
+export async function keyUsage(signal: AbortSignal) {
+  return (await request(
+    { operation: 'keyUsage' },
+    signal,
+  )) as import('../../server/keyUsage/report').UsageReport
 }
 
 export function projectText(action: 'scan' | 'review' | 'apply', input: object = {}) {

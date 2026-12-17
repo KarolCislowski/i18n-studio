@@ -30,8 +30,10 @@ Stage 2 verification passed with `pnpm check` (541 tests, types, lint, formattin
 
 ## 3. Key lifecycle · 0.4.0-beta.0
 
-- [ ] Show file and component usages, missing and unused keys and uncertain dynamic references.
+- [x] Show file and component usages, missing and unused keys and uncertain dynamic references.
 - [ ] Rename and move across catalogs and usages. Guard deletion against unresolved or active references.
+
+The [read-only key usage report](../packages/cli/README.md#check-where-keys-are-used) passed `pnpm check` (546 tests), `node scripts/benchmark-project-scale.mjs` for the shared traversal regression and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/inspect.e2e.ts --workers=2` (83 Chromium tests). The report covers direct next-intl references. Wrappers and excluded sources still need manual review.
 
 ## 4. Shared translations · 0.5.0-beta.0
 

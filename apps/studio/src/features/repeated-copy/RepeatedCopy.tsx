@@ -1,4 +1,4 @@
-import { ResultPages } from './ResultPages'
+import { ResultPages } from '../../shared/ResultPages'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { CopyReport, CopyPreview } from '../../../server/setup/copyReview'

@@ -1,3 +1,4 @@
+import KeyUsage from '../features/key-usage'
 import { RepeatedDialog } from '../features/repeated-copy'
 import FormatPlayground from '../features/format-playground'
 import { project, catalogOnly } from '../shared/project'
@@ -72,6 +73,7 @@ export default function Workspace() {
                 Find repeated text
               </button>
             )}
+            {!catalogOnly && <KeyUsage />}
             {!catalogOnly && (
               <HardcodedText
                 texts={preview.texts}

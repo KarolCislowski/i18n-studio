@@ -126,6 +126,18 @@ return <button>Pay</button>
 
 If a source or catalog changed, scan again and review the current files. Only a single plain text child of a native JSX element in a JSX or TSX file is eligible. Review mixed markup, attributes, dynamic expressions, validation and notifications manually.
 
+#### Check where keys are used
+
+Choose **Key usage** in the live Studio sidebar. This read-only scan covers the project beyond the current preview. Search by key, component or path and use **Show results** to narrow the list. Each direct reference includes a file, line, column and the enclosing component when available. Choose **Scan again** after source or catalog changes. Closing the dialog cancels a running scan.
+
+- **Used** includes direct calls with literal keys, including `rich`, `markup`, `raw` and `has`.
+- **Missing translations** lists the locales without an entry. A key found only in code is missing in every configured locale.
+- **Possibly unused** means no matching reference was found in the scanned sources. Check excluded files, wrappers, re-exports and external consumers before removing anything.
+- **Needs review** covers keys with no direct call that a dynamic reference might reach. Skipped entries can also make the scan inconclusive.
+- **Dynamic references** shows locations and possible prefixes. For example, `t(status)` under `orders` can match `orders.*`. A dynamic namespace can match any key. Passing a translator to another function and reading a whole message group with `raw` also require review.
+
+The scan recognizes named imports of `useTranslations`, `createTranslator` and server-side `getTranslations`, including renamed imports and local constant bindings. It uses the same [source exclusions](#rescan-a-project-or-skip-directories) as project text scanning. It does not execute application code or follow bindings across modules.
+
 #### Link repeated text to one key
 
 In live Studio choose **Find repeated text** in the sidebar, or click a literal and choose **Find other occurrences**. In the wizard choose **Scan project text**, then **Review repeated text**. The project scan counts source occurrences, so rendering one button in a loop still counts as one use.

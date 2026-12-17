@@ -160,6 +160,12 @@ The Studio server combines the keys from the configured JSON files. The sidebar 
 
 Creation accepts one or more translations for the same key. The UI omits blank fields. The server validates every supplied ICU message, checks key collisions across configured catalogs and signs the entire set of proposed changes. The adapter prepares inserts from file snapshots, preserving unrelated text. If a later write fails, it attempts to restore earlier catalogs in reverse order, checking that the generated content is still current before each restore.
 
+## Key usage
+
+The read-only `keyUsage` operation on the live catalog API shares project traversal and ignore rules with text scanning. Each operation has its own file index keyed by relative path and content hash. The usage scanner resolves imports and local bindings with a single-file TypeScript program. It joins the references with the latest shared and feature catalog rows on every scan. Static references and per-locale gaps are independent. Unresolved namespaces, dynamic keys and escaped translators protect matching prefixes from being classified as possibly unused. A skipped source makes every otherwise unused result uncertain.
+
+The server returns the completed report as JSON. Studio filters it locally and pages both keys and source locations. Closing the dialog aborts the request. This report does not authorize removal of any key. See [Key usage](../packages/cli/README.md#check-where-keys-are-used) for supported call forms and limitations.
+
 ## Editing JSON messages
 
 The inspector derives a select, cardinal or ordinal model from a single ICU expression with simple branches. Select options match a string or fall back to `other`. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules with the corresponding cardinal or ordinal rules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample inputs stay in the inspector. The opt-in embedded preview receives the formatted text only.

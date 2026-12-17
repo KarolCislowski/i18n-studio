@@ -2258,3 +2258,40 @@ test('keeps catalog writes and large selection previews bounded', async ({ page 
   })
   expect(statuses).toEqual([400, 400, 400])
 })
+
+test('inspects key usages outside the preview and refreshes after source edits', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/UsageProbe.tsx'
+  try {
+    writeFileSync(
+      file,
+      "import {useTranslations} from 'next-intl'; export function Probe(){const t=useTranslations('probe'); return [t('absent'),t(status)]}",
+    )
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Key usage' }).click({ timeout: 3000 })
+    const dialog = page.getByRole('dialog', { name: 'Key usage' })
+    await dialog.getByRole('button', { name: 'Next keys' }).click()
+    await expect(dialog.getByRole('button', { name: 'Previous keys' })).toBeEnabled()
+    await dialog.getByLabel('Show results').selectOption('missing')
+    await dialog.getByLabel('Filter keys or files').fill('probe.absent')
+    await expect(dialog.getByText('probe.absent', { exact: true })).toBeVisible()
+    await expect(dialog.getByText(/Missing.*sv.*pl/)).toBeVisible()
+    await expect(dialog.getByText(/Probe.*UsageProbe.tsx:1:/)).toBeVisible()
+    await dialog.getByLabel('Filter keys or files').clear()
+    await dialog.getByLabel('Show results').selectOption('dynamic')
+    await expect(dialog.getByText('probe.*', { exact: true })).toBeVisible()
+    unlinkSync(file)
+    await dialog.getByRole('button', { name: 'Scan again' }).click()
+    await expect(dialog.getByRole('button', { name: 'Scan again' })).toBeEnabled()
+    await dialog.getByLabel('Show results').selectOption('dynamic')
+    await expect(dialog.getByText('probe.*', { exact: true })).toHaveCount(0)
+    await dialog.getByLabel('Show results').selectOption('all')
+    await dialog.getByLabel('Filter keys or files').fill('probe.absent')
+    await expect(dialog.getByText('No matching results.')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close key usage' }).click()
+    await expect(dialog).toHaveCount(0)
+  } finally {
+    if (existsSync(file)) unlinkSync(file)
+  }
+})

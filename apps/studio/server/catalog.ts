@@ -46,6 +46,7 @@ export function catalogApi(
   setup?: { isCurrent: () => boolean },
 ) {
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
+  let usage: ReturnType<typeof import('./keyUsage/report').usageScanner> | undefined
   const runScan = scanSession()
   let scan:
     Awaited<ReturnType<typeof import('./setup/scanWithCatalog').scanWithCatalog>> | undefined
@@ -73,6 +74,21 @@ export function catalogApi(
     }
     try {
       const body = await readBody(request)
+      if (
+        !setup &&
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'keyUsage'
+      ) {
+        const controller = new AbortController()
+        response.once('close', () => controller.abort())
+        if (response.destroyed) return
+        const { usageScanner } = await import('./keyUsage/report')
+        usage ??= usageScanner(root, locales, () => storage.list())
+        const report = await usage(controller.signal)
+        return reply(200, report)
+      }
       if (setup && !setup.isCurrent()) return reply(409, { error: 'Setup changed. Reopen Studio.' })
       if (
         setup &&

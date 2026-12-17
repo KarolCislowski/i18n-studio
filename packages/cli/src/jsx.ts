@@ -3,23 +3,28 @@ import ts from 'typescript'
 import { skipsStaticText, isStaticCopy } from './staticText.js'
 
 // Resolve local bindings without reading the consumer's filesystem or loading its type graph.
-function localChecker(file: ts.SourceFile) {
+export function localProgram(file: ts.SourceFile) {
   const options: ts.CompilerOptions = {
     noLib: true,
+    allowJs: true,
     noResolve: true,
     types: [],
     jsx: ts.JsxEmit.Preserve,
   }
   const host = ts.createCompilerHost(options)
   host.getSourceFile = (name) => (name === file.fileName ? file : undefined)
-  return ts.createProgram([file.fileName], options, host).getTypeChecker()
+  return ts.createProgram([file.fileName], options, host)
+}
+
+function localChecker(file: ts.SourceFile) {
+  return localProgram(file).getTypeChecker()
 }
 
 function literal(node: ts.Expression | undefined) {
   return node && ts.isStringLiteralLike(node) ? node.text : undefined
 }
 
-function namespaceOf(factory: ts.CallExpression, checker: ts.TypeChecker) {
+export function translatorFactory(factory: ts.CallExpression, checker: ts.TypeChecker) {
   if (!ts.isIdentifier(factory.expression)) return
   const binding = checker.getSymbolAtLocation(factory.expression)?.declarations?.[0]
   if (!binding || !ts.isImportSpecifier(binding)) return
@@ -28,11 +33,18 @@ function namespaceOf(factory: ts.CallExpression, checker: ts.TypeChecker) {
     return
   const moduleName = declaration.moduleSpecifier.text
   const name = (binding.propertyName ?? binding.name).text
+  if (moduleName === 'next-intl' && (name === 'useTranslations' || name === 'createTranslator'))
+    return name
+  if (moduleName === 'next-intl/server' && name === 'getTranslations') return name
+}
+
+export function namespaceOf(factory: ts.CallExpression, checker: ts.TypeChecker) {
+  const name = translatorFactory(factory, checker)
   const [arg] = factory.arguments
-  if (moduleName === 'next-intl' && name === 'useTranslations') return arg ? literal(arg) : ''
-  if (moduleName === 'next-intl/server' && name === 'getTranslations') {
+  if (name === 'useTranslations') return arg ? literal(arg) : ''
+  if (name === 'getTranslations') {
     if (!arg || ts.isStringLiteralLike(arg)) return arg ? arg.text : ''
-  } else if (moduleName !== 'next-intl' || name !== 'createTranslator') return
+  } else if (name !== 'createTranslator') return
   if (!arg || !ts.isObjectLiteralExpression(arg)) return
   for (const property of [...arg.properties].reverse()) {
     if (ts.isSpreadAssignment(property) || ts.isComputedPropertyName(property.name)) return
