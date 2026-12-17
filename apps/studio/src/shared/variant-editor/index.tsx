@@ -45,7 +45,13 @@ export default function VariantEditor({
           {preview?.text ?? 'Enter a number'}
         </div>
       </div>
-      {showSample && <SamplePreview showSample={showSample} text={preview?.text ?? null} />}
+      {showSample && (
+        <SamplePreview
+          values={{ [message.argument]: message.kind === 'select' ? sample : count }}
+          showSample={showSample}
+          text={preview?.text ?? null}
+        />
+      )}
       {source && <FormExamples onChange={onChange} source={source} locale={locale} />}
       <p>
         {message.kind === 'select'

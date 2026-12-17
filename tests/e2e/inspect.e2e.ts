@@ -2599,3 +2599,57 @@ test('opens ICU and variable issues in the affected language from project health
     paths.forEach((path, i) => writeFileSync(path, original[i]!))
   }
 })
+
+test('renders opted-in arguments on the server for one embedded request only', async ({
+  page,
+  request,
+}) => {
+  const frame = await openCheckout(page)
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  await page.getByRole('button', { name: 'views.checkout.price' }).click()
+  await inspector.getByLabel('Sample for amount').fill('13.5')
+  await inspector.getByLabel('Sample for currency').fill('EUR')
+  const server = inspector.getByRole('button', { name: 'Render on server' })
+  await expect(server).toBeVisible()
+  await server.click()
+  await expect(frame.getByText('13,5 EUR', { exact: true })).toBeVisible()
+  const url = 'http://localhost:3011/checkout'
+  const sample = (count: number) =>
+    url +
+    '?__i18nSample=' +
+    encodeURIComponent(
+      JSON.stringify({ locale: 'sv', key: 'views.checkout.itemCount', values: { count } }),
+    )
+  const bodies = await Promise.all(
+    [sample(0), sample(22), url].map(async (path) => (await request.get(path)).text()),
+  )
+  expect(bodies[0]).toContain('Inga varor</span>')
+  expect(bodies[1]).toContain('22 varor</span>')
+  expect(bodies[2]).toContain('1 vara</span>')
+  await inspector.getByRole('button', { name: 'Reset server preview' }).click()
+  await expect(frame.getByText('99 SEK', { exact: true })).toBeVisible()
+})
+
+test('inserts dates, times and currency and previews local time across DST', async ({ page }) => {
+  await openCheckout(page)
+  await page.getByRole('button', { name: 'Add key' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Variables', exact: true }).click()
+  for (const [name, type, sample] of [
+    ['day', 'date', '2026-03-28T23:30'],
+    ['clock', 'time', '2026-03-29T01:30'],
+    ['total', 'currency', '12.5'],
+  ] as const) {
+    await dialog.getByLabel('Variable name').fill(name)
+    await dialog.getByLabel('Variable type').selectOption(type, { timeout: 2000 })
+    if (type === 'currency') await dialog.getByLabel('Currency code').selectOption('USD')
+    await dialog.getByRole('button', { name: 'Add variable' }).click()
+    await dialog.getByLabel('Sample for ' + name).fill(sample)
+    await dialog.getByRole('button', { name: 'Insert ' + name + ' in Swedish' }).click()
+  }
+  await dialog.getByLabel('Preview time zone for Swedish').selectOption('Europe/Warsaw')
+  await expect(dialog.getByLabel('Swedish translation')).toHaveValue(
+    '{day, date}{clock, time, short}{total, number, ::currency/USD}',
+  )
+  await expect(dialog.locator('.variable-preview [lang=sv]')).toContainText('2026-03-2903:3012,50')
+})

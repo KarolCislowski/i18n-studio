@@ -184,7 +184,7 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         ) : (
           <PreviewFrame
             ref={preview.frame}
-            key={preview.version}
+            key={preview.version + ':' + preview.renderingSample}
             title="Application preview"
             src={preview.url}
             data-device={device}

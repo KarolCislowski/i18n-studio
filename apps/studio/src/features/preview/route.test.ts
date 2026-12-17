@@ -5,7 +5,7 @@ const origin = 'https://shop.test'
 it('preserves application parameters and fragments and strips all preview overrides', () => {
   expect(
     previewRoute(
-      '/shop?__i18nLanguage=pl&q=coffee&__i18nRegion=test&__i18nStudio=rtl&q=tea#list',
+      '/shop?__i18nLanguage=pl&__i18nSample=test&q=coffee&__i18nRegion=test&__i18nStudio=rtl&q=tea#list',
       origin,
     ),
   ).toBe('/shop?q=coffee&q=tea#list')

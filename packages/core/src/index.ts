@@ -8,6 +8,7 @@ export {
 } from './features/messages/index.js'
 export {
   readInterpolation,
+  sampleValues,
   type Variable,
   type Samples,
 } from './features/messages/interpolation.js'

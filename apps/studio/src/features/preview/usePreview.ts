@@ -22,6 +22,7 @@ export function usePreview(
   const { route, back, forward } = history
   const [pseudo, setPseudo] = useState('off')
   const [regional, setRegional] = useState<RegionalSettings>()
+  const [requestSample, setRequestSample] = useState<string>()
   const url = origin + route
   const frame = useRef<HTMLIFrameElement>(null)
   const pendingFocus = useRef<string | null>(null)
@@ -68,6 +69,7 @@ export function usePreview(
     }
     pendingFocus.current = null
     external.current = target
+    setRequestSample(undefined)
     setDetached(outside)
     setVersion((v) => v + 1)
     setError('')
@@ -186,12 +188,21 @@ export function usePreview(
       )
       open()
     },
-    showSample: !comparing && !detached && key && sampleKeys.includes(key) ? showSample : undefined,
+    showSample:
+      !comparing && !detached && key && sampleKeys.includes(key)
+        ? {
+            local: showSample,
+            ...(language?.requestSampleKeys?.includes(key) && !regional && pseudo === 'off'
+              ? { server: { active: !!requestSample, render: setRequestSample, key, locale } }
+              : {}),
+          }
+        : undefined,
     route,
     recent: history.recent,
     back: !detached && back ? () => load(back()) : undefined,
     forward: !detached && forward ? () => load(forward()) : undefined,
-    url: previewUrl(url, pseudo, regional),
+    renderingSample: !!requestSample,
+    url: previewUrl(url, pseudo, regional, requestSample),
     regional,
     changeRegional(settings: RegionalSettings | undefined) {
       setRegional(settings)

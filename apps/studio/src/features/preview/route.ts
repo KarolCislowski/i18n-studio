@@ -1,4 +1,4 @@
-const overrides = ['__i18nLanguage', '__i18nStudio', '__i18nRegion']
+const overrides = ['__i18nLanguage', '__i18nStudio', '__i18nRegion', '__i18nSample']
 
 export function previewRoute(path: unknown, origin: string): string | null {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return null

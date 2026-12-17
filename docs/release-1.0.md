@@ -67,8 +67,10 @@ Stage 7 passed `pnpm check` (592 tests, types, lint, formatting and builds), `no
 
 ## 8. Editing and rendering · 0.9.0-beta.0
 
-- [ ] Opt into request-scoped sample arguments without leaking between requests.
-- [ ] Extend typed editors and verify dates, currencies, time zones and plural boundaries.
+- [x] Opt into request-scoped sample arguments without leaking between requests.
+- [x] Extend typed editors and verify dates, currencies, time zones and plural boundaries.
+
+Stage 8 passed `pnpm check` (597 tests, types, lint, formatting and builds), `node scripts/pack-cli.mjs --beta` (offline npm and Yarn consumer builds with locally linked peers) and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/inspect.e2e.ts --workers=2` (90 Chromium tests). Concurrent Next.js responses showed counts of zero, 22 and the original one independently. Production checkout remained prerendered with the original price and no inspection markers. [Server samples](../packages/cli/README.md#render-samples-on-the-server) require explicit integration and use replayable development URLs. [Typed previews](../packages/cli/README.md#insert-variables) cover midnight and DST in Warsaw, USD and JPY precision and Polish plural boundaries. The selected display time zone stays in Studio.
 
 ## 9. Release candidate · 1.0.0-rc.1
 

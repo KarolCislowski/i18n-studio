@@ -6,6 +6,7 @@ import sv from '../../shared/i18n/sv.json'
 export default function PlaygroundInspection(props: {
   origin: string
   locale: string
+  requestSampleKeys?: string[]
   mode: string
   profileLocale: string
 }) {

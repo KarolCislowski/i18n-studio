@@ -6,6 +6,7 @@ export type LanguageState = {
   profileLocale: Locale
   pseudolocalization?: boolean
   localeSimulator?: boolean
+  requestSampleKeys?: string[] | undefined
   comparison?: boolean
 }
 
@@ -18,6 +19,10 @@ export function isLanguageState(data: unknown): data is LanguageState {
     (!('pseudolocalization' in data) || typeof data.pseudolocalization === 'boolean') &&
     (!('localeSimulator' in data) || typeof data.localeSimulator === 'boolean') &&
     (!('comparison' in data) || typeof data.comparison === 'boolean') &&
+    (!('requestSampleKeys' in data) ||
+      data.requestSampleKeys === undefined ||
+      (Array.isArray(data.requestSampleKeys) &&
+        data.requestSampleKeys.every((k) => typeof k === 'string'))) &&
     'mode' in data &&
     (data.mode === 'profile' || (typeof data.mode === 'string' && locales.includes(data.mode))) &&
     'profileLocale' in data &&

@@ -8,10 +8,16 @@ export const pseudoModes = [
   ['rtl', 'Right to left'],
 ] as const
 
-export function previewUrl(url: string, mode: string, regional?: RegionalSettings) {
-  if (mode === 'off' && !regional) return url
+export function previewUrl(
+  url: string,
+  mode: string,
+  regional?: RegionalSettings,
+  sample?: string,
+) {
+  if (mode === 'off' && !regional && !sample) return url
   const target = new URL(url)
   if (mode !== 'off') target.searchParams.set('__i18nStudio', mode)
   if (regional) target.searchParams.set('__i18nRegion', JSON.stringify(regional))
+  if (sample) target.searchParams.set('__i18nSample', sample)
   return target.href
 }

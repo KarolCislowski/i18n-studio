@@ -11,6 +11,7 @@ export function useLanguagePreview(
   pseudolocalization: boolean,
   localeSimulator: boolean,
   comparison: boolean,
+  requestSampleKeys?: string[],
 ) {
   const router = useRouter()
   useEffect(() => {
@@ -41,6 +42,7 @@ export function useLanguagePreview(
         pseudolocalization,
         localeSimulator,
         comparison,
+        requestSampleKeys,
       },
       origin,
     )
@@ -57,5 +59,6 @@ export function useLanguagePreview(
     pseudolocalization,
     localeSimulator,
     comparison,
+    requestSampleKeys,
   ])
 }

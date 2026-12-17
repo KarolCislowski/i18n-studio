@@ -1,10 +1,21 @@
 import SamplePreview, { type SampleProps } from '../SamplePreview'
 import { insertAtSelection } from '../insertAtSelection'
 import { useRef, useState } from 'react'
-import { readInterpolation, type Variable, type Samples } from '@i18n-studio/core'
+import { readInterpolation, sampleValues, type Variable, type Samples } from '@i18n-studio/core'
 import { languageName } from '../languages'
 import './variables.css'
 
+const zones = ['UTC', ...Intl.supportedValuesOf('timeZone').filter((zone) => zone !== 'UTC')]
+const currencies = Intl.supportedValuesOf('currency')
+function temporal(type: Variable['type']) {
+  return type === 'date' || type === 'time'
+}
+function token({ name, type, currency }: Variable) {
+  if (type === 'text') return '{' + name + '}'
+  const format =
+    type === 'currency' ? 'number, ::currency/' + currency : type === 'time' ? 'time, short' : type
+  return '{' + name + ', ' + format + '}'
+}
 type Props = { variables: Variable[]; samples: Samples }
 export function VariableSamples({
   variables,
@@ -14,14 +25,15 @@ export function VariableSamples({
 }: Props & { onChange: (samples: Samples) => void; onRemove?: (name: string) => void }) {
   return (
     <div className="variable-samples">
-      {variables.map(({ name, type }) => (
+      {variables.map(({ name, type, currency }) => (
         <div key={name}>
           <label>
-            {name} · {type}
+            {name} · {currency ?? type}
+            {temporal(type) ? ' (UTC)' : ''}
             <input
               aria-label={'Sample for ' + name}
-              type={type === 'number' ? 'number' : 'text'}
-              step={type === 'number' ? 'any' : undefined}
+              type={temporal(type) ? 'datetime-local' : type === 'text' ? 'text' : 'number'}
+              step={type === 'number' || type === 'currency' ? 'any' : undefined}
               placeholder="Sample value"
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.preventDefault()
@@ -60,14 +72,14 @@ export function VariableField({
     onChange: (value: string) => void
     inspector?: boolean
   }) {
+  const [zone, setZone] = useState('UTC')
   const field = useRef<HTMLTextAreaElement>(null)
   const language = languageName(locale)
   const message = readInterpolation(value)
   const matches = message?.matches(variables)
-  const formatted = matches ? (message?.preview(locale, samples) ?? null) : null
-  function insert({ name, type }: Variable) {
-    const token = type === 'number' ? '{' + name + ', number}' : '{' + name + '}'
-    insertAtSelection(field.current, token, onChange)
+  const formatted = matches ? (message?.preview(locale, samples, zone) ?? null) : null
+  function insert(item: Variable) {
+    insertAtSelection(field.current, token(item), onChange)
   }
   return (
     <div className="variable-field">
@@ -94,6 +106,20 @@ export function VariableField({
           </button>
         ))}
       </div>
+      {variables.some((v) => temporal(v.type)) && (
+        <label>
+          Preview time zone
+          <select
+            aria-label={'Preview time zone for ' + language}
+            value={zone}
+            onChange={(event) => setZone(event.target.value)}
+          >
+            {zones.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+      )}
       {value.trim() && (
         <div className="variable-preview" aria-live="polite">
           {matches ? (
@@ -103,7 +129,13 @@ export function VariableField({
           )}
         </div>
       )}
-      {showSample && <SamplePreview showSample={showSample} text={formatted} />}
+      {showSample && (
+        <SamplePreview
+          values={sampleValues(variables, samples) ?? {}}
+          showSample={showSample}
+          text={formatted}
+        />
+      )}
     </div>
   )
 }
@@ -117,6 +149,7 @@ export function AddVariable({
 }) {
   const [name, setName] = useState('')
   const [type, setType] = useState<Variable['type']>('text')
+  const [currency, setCurrency] = useState('USD')
   const problem = variables.some((v) => v.name === name)
     ? 'This name is already in use.'
     : name && !/^[a-zA-Z_][a-zA-Z_0-9]*$/.test(name)
@@ -124,7 +157,7 @@ export function AddVariable({
       : ''
   function add() {
     if (!name || problem) return
-    onAdd({ name, type })
+    onAdd(type === 'currency' ? { name, type, currency } : { name, type })
     setName('')
   }
   return (
@@ -148,12 +181,25 @@ export function AddVariable({
           Variable type
           <select
             value={type}
-            onChange={(event) => setType(event.target.value === 'number' ? 'number' : 'text')}
+            onChange={(event) => setType(event.target.value as Variable['type'])}
           >
             <option value="text">Text</option>
             <option value="number">Number</option>
+            <option value="currency">Currency</option>
+            <option value="date">Date</option>
+            <option value="time">Time</option>
           </select>
         </label>
+        {type === 'currency' && (
+          <label>
+            Currency code
+            <select value={currency} onChange={(event) => setCurrency(event.target.value)}>
+              {currencies.map((code) => (
+                <option key={code}>{code}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <button type="button" disabled={!name || !!problem} onClick={add}>
           Add variable
         </button>

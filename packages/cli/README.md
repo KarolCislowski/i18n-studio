@@ -835,17 +835,43 @@ Checks cover missing and empty translations, invalid ICU, variable names and typ
 
 ## Insert variables
 
-Choose **Add key** → **Variables**. Give each variable a name, choose **Text** or **Number**, then select **Add variable**. Click the insertion buttons below each translation at the desired cursor position. Each nonblank language must use the same names and types. Order and repetition may differ. Plain text and Variables share the same translation fields.
+Choose **Add key** → **Variables**. Give each variable a name, choose **Text**, **Number**, **Currency**, **Date** or **Time**, then select **Add variable**. Click the insertion buttons below each translation at the desired cursor position. Each nonblank language must use the same names and types. Order and repetition may differ. Plain text and Variables share the same translation fields.
 
 Samples never enter the catalog. For example, enter `amount` as a number and `currency` as text. Insert them with a space between them to produce `{amount, number} {currency}`. The component supplies both values, as in `t('price', { amount: 99, currency: 'SEK' })`. The currency is a label. Studio does not convert prices.
 
-The inspector recognizes unstyled number and text arguments. Nested variants and custom formats stay in the source editor. When extracting a literal, clear **Replace text in component** to create a key with variables. Supply the actual arguments in the component before using it.
+For a fixed currency, choose **Currency** and its code. Studio inserts a token such as `{total, number, ::currency/JPY}`. Supply a numeric amount in that currency. Formatting uses the currency’s precision and the translation locale. Keep the same code across languages.
+
+**Date** and **Time** insert `{day, date}` and `{clock, time, short}`. Enter the sample as a UTC date and time. Choose **Preview time zone** for each translation to see the local date and clock. For example, on March 29, 2026 in Europe/Warsaw, 00:30 and 01:30 UTC display as 01:30 and 03:30. This setting affects the formatted draft only. The application controls its runtime time zone.
+
+The inspector recognizes these variables and the standard short, medium, long and full date and time styles. Nested variants and custom formats stay in the source editor. When extracting a literal, clear **Replace text in component** to create a key with variables. Supply the actual arguments in the component before using it.
 
 ## Show samples in the embedded app
 
 Choose **Show in app** below a formatted variable or plural preview. The embedded view follows edits to the sample and translation draft. Use **Reset preview** to restore the application text while keeping the draft. Starting a save, switching keys or languages, or closing the inspector also ends the preview.
 
 Use the same editing and preview language. The control appears for marked elements with a single text node in the embedded view. Every eligible occurrence of the key shows the same sample. External tabs, application state, server requests and component arguments remain unchanged. This visual check can reveal layout issues but cannot simulate business logic.
+
+## Render samples on the server
+
+Try **Render on server** in the embedded Checkout price editor with 13.5 and EUR. This reloads the frame using the saved translation and submitted arguments. Choose **Reset server preview** before trying different values. The control requires a supported key, the current language, a single embedded preview, original text and no regional simulation.
+
+Use fictional samples only. The frame URL contains the values and may appear in browser history, request logs and referrers. Studio strips the parameter from its route history. A copied URL can replay the same preview during development.
+
+For an existing Next.js integration, define the allowed arguments in your server page. Keep the development guard before reading search parameters so production rendering can remain static.
+
+```tsx
+const defaults = { 'cart.items': { count: 1 } }
+let labels = defaults
+if (process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN) {
+  const { requestSamples } = await import('dev-i18n-studio/next')
+  labels = requestSamples((await searchParams).__i18nSample, locale, defaults)
+}
+const description = t('cart.items', labels['cart.items'])
+```
+
+Include `__i18nSample?: string | string[]` in the page search parameter type. Pass `requestSampleKeys={Object.keys(defaults)}` to the development-only `Inspection` component. Pass the resolved arguments only to translations. Keep pricing, access decisions, persistence and shared caches independent of these untrusted values.
+
+The helper accepts a single JSON string up to 2,048 characters. It checks locale, key, exact argument names and primitive types against the supplied defaults. Use numbers for amounts, counts, positions and UTC timestamps in milliseconds, and strings for text and select options. Missing or invalid input leaves defaults intact. The helper has no cross-request storage. Existing integrations can continue using **Show in app** without any changes.
 
 ## Select options and ordinal forms
 

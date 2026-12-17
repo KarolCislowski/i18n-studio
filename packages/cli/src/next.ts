@@ -13,3 +13,4 @@ export async function getStudioLanguage<L extends string>(
   return { origin, mode, locale: mode === 'profile' ? profileLocale : mode }
 }
 export { regionalPreview } from './regional.js'
+export { requestSamples } from './requestSamples.js'

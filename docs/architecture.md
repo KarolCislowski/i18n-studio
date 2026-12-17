@@ -254,7 +254,15 @@ The form editor and examples table derive missing categories from the same local
 
 The development bridge advertises eligible keys in `i18n:keys.sampleKeys`. Studio sends `i18n:sample` with the selected key, locale and formatted draft text to the embedded frame. A null text resets that key. The bridge checks the sending window, origin, locale and catalog membership. It updates single text nodes without parsing HTML and tracks their previous values in memory. The mutation observer incorporates new application text before reapplying a sample. Cleanup restores only text still owned by the preview.
 
-This works after hydration for server and client labels. It does not override component arguments or send samples to the server. Request-scoped rendering overrides remain a separate milestone.
+**Show in app** works after hydration for server and client labels. Its draft text stays in the frame.
+
+### Request-scoped samples
+
+The optional [server preview](../packages/cli/README.md#render-samples-on-the-server) advertises eligible keys through `i18n:language.requestSampleKeys`. Studio serializes the selected key, locale and typed values into the embedded URL only on explicit submission. It remounts the frame on submission and reset, and removes `__i18nSample` when recording routes. Treat URLs as observable and replayable.
+
+The development page calls `requestSamples` with its own map of allowed labels and defaults. The function validates a single override against the current locale and exact argument shape. It leaves the original map untouched and stores no state between renders. Only translation calls consume the resulting values. Production pages skip the dynamic import and the helper independently checks development mode and Studio origin.
+
+Core converts simple numeric and currency samples into numbers and UTC date and time samples into millisecond timestamps. A per-translation display time zone affects local formatting only. Unsupported styles and conflicting types for a repeated argument fall back to source editing.
 
 The CLI serves `/api/catalog`. The contributor command `pnpm dev:workspace` mounts the same handler through Vite. It accepts same-origin JSON POST requests up to 64 KiB. For a project text review, the server counts the serialized UUID list separately and caps the entire request at 1 MiB. The wizard applies the same review cap while retaining its normal 16,384 character budget outside the list. Both handlers reject oversized selections as a whole. A read returns the raw value, a SHA-256 revision of the file and a signature bound to the server session, operation, locale, key and revision. A save requires this signature and valid ICU syntax. Syntax validation does not check whether the component provides every required argument.
 

@@ -48,3 +48,23 @@ it.each([
 ])('preserves complex or invalid source: %s', (source) => {
   expect(readVariant(source, 'sv')).toBeNull()
 })
+it('distinguishes exact zero, fractions and Polish teen exceptions', () => {
+  const model = readVariant(
+    '{n, plural, =0 {none} one {one} few {few} many {many} other {other}}',
+    'pl',
+  )!
+  if (model.kind !== 'plural') throw Error('Expected cardinal forms')
+  expect([0, 1, 2, 4, 5, 12, 14, 22, 24, 25, 1.5].map((n) => model.preview(n).text)).toEqual([
+    'none',
+    'one',
+    'few',
+    'few',
+    'many',
+    'many',
+    'many',
+    'few',
+    'few',
+    'many',
+    'other',
+  ])
+})

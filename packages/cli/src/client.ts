@@ -11,12 +11,14 @@ export function Inspection({
   pseudolocalization = false,
   localeSimulator = false,
   comparison = false,
+  requestSampleKeys,
 }: Connection & {
   mode: string
   profileLocale: string
   pseudolocalization?: boolean
   localeSimulator?: boolean
   comparison?: boolean
+  requestSampleKeys?: string[]
 }) {
   useLanguagePreview(
     origin,
@@ -26,6 +28,7 @@ export function Inspection({
     pseudolocalization,
     localeSimulator,
     comparison,
+    requestSampleKeys,
   )
   useEffect(() => connectStudio({ origin, locale, catalogs }), [origin, locale, catalogs])
   return null
