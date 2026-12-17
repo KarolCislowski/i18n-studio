@@ -1,3 +1,4 @@
+import { fileReviews } from '../refactoring/reviews'
 import { scanSession, type ScanOptions } from './scanSession'
 import { resolveProject } from '../project'
 import { studioSettings } from '../../src/features/setup-wizard/livePreview'
@@ -39,6 +40,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       throw Error('Project directory changed')
   }
   let connection: CatalogSelection | undefined
+  const reviews = fileReviews(root)
   const runScan = scanSession()
   let scan: Awaited<ReturnType<typeof import('./copyReview').scanCopy>> | undefined
   function activeScan() {
@@ -234,7 +236,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         options,
         async (index, signal) => {
           const { scanCopy } = await import('./copyReview')
-          return scanCopy(root, project, index, signal, options.progress)
+          return scanCopy(root, project, index, signal, options.progress, reviews)
         },
         check,
       )
@@ -246,6 +248,11 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       if (installing || store.current || !scan) throw Error('Scan expired')
       scan.exclude(input)
       scan = undefined
+    },
+    fileReview(input: unknown) {
+      checkRoot()
+      store.check()
+      return reviews.query(input)
     },
     reviewCopy(input: unknown) {
       return activeScan().review(input)

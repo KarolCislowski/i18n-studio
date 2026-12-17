@@ -98,6 +98,9 @@ test('edits only the selected Polish message and keeps the draft on errors', asy
   expect(readFileSync(pl, 'utf8')).toBe(original)
   try {
     await editor.fill('Przejdź do płatności')
+    await page.getByRole('button', { name: 'Review catalog file' }).click()
+    await expect(page.locator('.file-diff ins')).toContainText('Przejdź do płatności')
+    expect(readFileSync(pl, 'utf8')).toBe(original)
     await save.click()
     await expect(page.getByRole('status')).toHaveText('Saved')
     await expect(checkout.getByRole('button', { name: 'Przejdź do płatności' })).toHaveCount(1)
@@ -2440,6 +2443,15 @@ test('splits three of fifteen usages across pages after explicit review', async 
     await review.click()
     await expect(dialog.getByRole('button', { name: 'Apply split' })).toBeVisible()
     await expect(dialog.locator('ins')).toHaveCount(3)
+    await dialog.getByRole('button', { name: 'Review files' }).click({ timeout: 3000 })
+    const files = dialog.getByLabel('Changed file', { exact: true })
+    await expect(files.locator('option')).toHaveCount(3)
+    await files.selectOption({ label: 'src/SplitProbe.tsx' })
+    await expect(dialog.locator('.file-diff ins')).toContainText("t('confirm')")
+    await dialog.getByRole('button', { name: 'Check TypeScript' }).click()
+    await expect(dialog.getByText(/Project diagnostics including existing issues/)).toBeVisible({
+      timeout: 15000,
+    })
     expect(readFileSync(file, 'utf8')).toBe(component(calls))
     await dialog.getByRole('button', { name: 'Back to editing' }).click()
     await expect(boxes.last()).toBeChecked()
@@ -2451,6 +2463,14 @@ test('splits three of fifteen usages across pages after explicit review', async 
     expect(readFileSync(file, 'utf8')).toBe(
       component(calls.map((call, i) => ([1, 10, 14].includes(i) ? "t('confirm')" : call))),
     )
+    await page.reload()
+    await page.getByRole('button', { name: 'File history' }).click()
+    const history = page.getByRole('dialog', { name: 'File history' })
+    await history.getByLabel('Applied change').selectOption({ index: 1 })
+    await history
+      .getByLabel('Changed file', { exact: true })
+      .selectOption({ label: 'src/shared/i18n/pl.json' })
+    await expect(history.locator('.file-diff ins')).toContainText('"confirm":"Wyślij"')
     paths.forEach((path, i) =>
       expect(JSON.parse(readFileSync(path, 'utf8')).probe).toEqual({
         send: i ? 'Wyślij' : 'Skicka',

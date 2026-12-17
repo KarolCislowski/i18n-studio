@@ -587,6 +587,14 @@ Use **Editing language** in the inspector to edit any saved translation, includi
 
 Drafts stay in memory in the current Studio tab. Save them before reloading or closing Studio. The browser may prompt you when leaving with unsaved edits. Saving another key in the same file from this inspector keeps your draft usable. A conflicting external edit blocks the save and keeps your draft.
 
+### Review full files and history
+
+Choose **Review catalog file** for a translation draft. When creating a key or replacing a label, choose **Preview changes** and then **Review files**. The same file viewer is available when reviewing repeated text, wizard scan replacements and key changes. Select **Changed file** to inspect the full file with removed and added lines marked with `-` and `+`. The viewer marks CRLF endings with `↵`. A compact JSON file can appear as a single long line. Scroll horizontally to see the rest.
+
+**Check TypeScript** checks the proposed files in memory against the project root’s `tsconfig.json`. This optional check can take time on a large project. It reports the total and shows up to 20 diagnostics, including existing problems and source files outside the project. It does not emit files, run build scripts or prevent you from applying a change. If a reviewed file changed on disk, preview it again. Run your usual project checks before committing.
+
+Open **File history** to inspect successful changes, newest first. Each Studio server session keeps up to 20 batches in memory. Large batches can evict older ones sooner. Reloading the tab keeps this history. Restarting the server clears it. Wizard scan replacements and the catalog editor have separate histories. Setup installation steps, standalone metadata edits and external file changes are outside this viewer.
+
 ### Undo a translation save
 
 After saving an existing translation, choose **Undo save** to write the previous text back to the same key and language. Repeat to step back through earlier saves. If the file changed unexpectedly, Studio keeps the attempted undo as a draft for comparison.
@@ -595,7 +603,7 @@ Open **Version history** to review up to 20 previous versions per key and langua
 
 The newest previous version is compared with **Current version** by default. Choose **Compare** on another entry to move the highlights without changing your draft. Strikethrough marks text removed from the selected version. Underlining marks additions in the current version. Studio compares ICU forms by selector, so moving a form alone leaves its contents unmarked.
 
-History covers successful inspector edits in the current Studio tab. Reloading or closing Studio clears it. Key creation, component replacements and metadata changes are outside this history.
+Version history covers successful inspector edits in the current Studio tab. Reloading or closing Studio clears it. Key creation, component replacements and metadata changes are outside this history.
 
 ### Resolve a translation conflict
 

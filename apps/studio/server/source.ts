@@ -72,6 +72,7 @@ export function prepareSource(
     )
   const { before, after, updated } = change
   return {
+    file: { path, from: original, to: updated },
     addsTranslator: !existing,
     before,
     after,

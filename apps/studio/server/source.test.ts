@@ -100,3 +100,22 @@ it.each([
   }
   expect(() => prepareSource(root, target, 'cart.pay', true)).toThrow(/translator/)
 })
+
+it('matches double quotes, tabs, semicolons and CRLF for a first binding', () => {
+  const source = '"use client";\r\nexport function Card(){\r\n\treturn <b>Pay</b>;\r\n}'
+  writeFileSync(file, source)
+  const plan = prepareSource(
+    root,
+    {
+      ...location,
+      revision: createHash('sha256').update(source).digest('hex'),
+      offset: source.indexOf('Pay'),
+      line: 3,
+    },
+    'cart.pay',
+    true,
+  )
+  expect(plan.file.to).toBe(
+    '"use client";\r\nimport { useTranslations } from "next-intl";\r\nexport function Card(){\r\n\tconst t = useTranslations();\r\n\treturn <b>{t("cart.pay")}</b>;\r\n}',
+  )
+})

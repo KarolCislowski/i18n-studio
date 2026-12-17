@@ -186,3 +186,17 @@ describe('feature catalogs', () => {
     expect(() => jsonCatalogs(dir, ['pl'], { shop: join(dir, 'shop') }).list()).toThrow()
   })
 })
+
+it('previews exact bytes and keeps compact catalog insertions compact', () => {
+  writeFileSync(file, '{"one":"1"}\r\n')
+  const store = jsonCatalogs(dir, ['pl'])
+  const plan = store.prepareMany('two.a', { pl: '2' })
+  expect(plan.files).toEqual([
+    { file, from: '{"one":"1"}\r\n', to: '{"one":"1","two":{"a":"2"}}\r\n' },
+  ])
+  plan.apply()
+  const edit = store.prepareWrite('pl', 'one', '3', store.read('pl', 'one').revision, false)
+  expect(edit.files[0]?.from).toBe(readFileSync(file, 'utf8'))
+  edit.apply()
+  expect(edit.files[0]?.to).toBe(readFileSync(file, 'utf8'))
+})

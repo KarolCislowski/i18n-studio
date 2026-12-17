@@ -1,3 +1,4 @@
+import type { Reviews } from '../refactoring/reviews'
 import { randomUUID } from 'node:crypto'
 import { relative, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -45,6 +46,7 @@ export function keyChanges(
   locales: string[],
   features: Record<string, string>,
   tags: Record<string, string[]>,
+  reviews?: Reviews,
 ) {
   const storage = jsonCatalogs(directory, locales, features)
   const scan = usageScanner(root, locales, () => storage.list())
@@ -111,13 +113,27 @@ export function keyChanges(
     }
   }
   let pending:
-    { token: string; request: Request; reviewed: Awaited<ReturnType<typeof plan>> } | undefined
+    | {
+        token: string
+        batch: ReturnType<Reviews['stage']> | undefined
+        request: Request
+        reviewed: Awaited<ReturnType<typeof plan>>
+      }
+    | undefined
   async function review(input: unknown) {
     pending = undefined
     const request = parse(input)
     const reviewed = await plan(request)
     const token = randomUUID()
-    pending = { token, request, reviewed }
+    const action = request.split
+      ? 'Split'
+      : request.merge
+        ? 'Merge'
+        : request.target
+          ? 'Move'
+          : 'Delete'
+    const batch = reviews?.stage(token, action + ' ' + request.key, reviewed.changes)
+    pending = { token, request, reviewed, batch }
     return {
       key: request.key,
       target: request.target,
@@ -142,6 +158,7 @@ export function keyChanges(
       throw new CatalogError('Files changed. Review the key change again.')
     try {
       commit(root, current.changes)
+      item.batch?.record()
     } catch {
       throw new CatalogError(
         'Could not apply the key change. Check the reviewed files and scan again.',

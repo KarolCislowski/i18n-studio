@@ -193,12 +193,25 @@ export function translatorFor(child: ts.JsxChild, checker: ts.TypeChecker, key: 
   for (const { namespace, name } of localTranslators(child, checker)) {
     if (namespace && !key.startsWith(namespace + '.')) continue
     const localKey = namespace ? key.slice(namespace.length + 1) : key
-    matches.push(translatorCall(name, localKey))
+    matches.push(translatorCall(name, localKey, sourceQuote(child.getSourceFile())))
   }
   return matches.length === 1 ? matches[0] : undefined
 }
 
-export function translatorCall(name: string, key: string) {
+export function sourceQuote(file: ts.SourceFile) {
+  for (const statement of file.statements) {
+    const literal = ts.isImportDeclaration(statement)
+      ? statement.moduleSpecifier
+      : ts.isExpressionStatement(statement)
+        ? statement.expression
+        : undefined
+    if (literal && ts.isStringLiteral(literal)) return literal.getText(file)[0] === '"' ? '"' : "'"
+  }
+  return "'"
+}
+
+export function translatorCall(name: string, key: string, quote = "'") {
+  if (quote === '"') return '{' + name + '(' + JSON.stringify(key) + ')}'
   const escaped = JSON.stringify(key).slice(1, -1).replaceAll("'", "\\'")
   return '{' + name + "('" + escaped + "')}"
 }

@@ -7,6 +7,7 @@ type Action =
   | 'connect'
   | 'maintenance'
   | 'scan'
+  | 'file-review'
   | 'review-copy'
   | 'apply-copy'
 export type Session = { token: string; revision: string }

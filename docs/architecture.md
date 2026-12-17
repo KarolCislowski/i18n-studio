@@ -184,6 +184,14 @@ A [split](../packages/cli/README.md#split-selected-usages-into-a-new-key) submit
 
 The source planner checks each selected file revision, matches calls by line and column, then parses the edited source again to verify selected and unselected bindings. The catalog adapter copies present values without removing the source. Existing destination entries or metadata block the split. Source metadata stays untouched. The reviewed plan uses the same commit and rollback path as other key changes.
 
+## File reviews
+
+Source and catalog planners expose the same before and after text used for writing. The JSON adapter keeps existing sibling bytes and follows compact or indented insertions. First translator insertions infer quotes and statement endings from nearby code. Studio does not format entire user files.
+
+Each catalog handler and wizard scan session owns a file review store. The browser requests a path list by review token and one file by numeric index. It cannot supply a filesystem path. Only a successful commit adds a history entry with a fresh read-only identifier. Pending and applied collections each retain up to 20 batches with a 32 MiB UTF-8 budget per collection, always keeping the newest batch. This in-memory history is separate from setup recovery and the inspector’s per-language versions.
+
+The optional TypeScript check verifies the original bytes and overlays proposed content on a compiler host for the root configuration. It runs synchronously on the server and reports project diagnostics without emitting files. Normal revision and conflict checks still run at apply time. See [Review full files and history](../packages/cli/README.md#review-full-files-and-history).
+
 ## Editing JSON messages
 
 The inspector derives a select, cardinal or ordinal model from a single ICU expression with simple branches. Select options match a string or fall back to `other`. Core uses FormatJS parser locations to update one branch without serializing the rest. The sample uses IntlMessageFormat for output and Intl.PluralRules with the corresponding cardinal or ordinal rules for the highlighted category, with exact selectors taking precedence and `other` as fallback. Unsupported drafts remain editable as source. Sample inputs stay in the inspector. The opt-in embedded preview receives the formatted text only.

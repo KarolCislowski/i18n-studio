@@ -2,12 +2,12 @@ import { it, expect, afterEach } from 'vitest'
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { metadataStore } from './metadata'
+import { metadataStore, metadataKeyEdit } from './metadata'
 const roots: string[] = []
 function setup() {
   const root = mkdtempSync(join(tmpdir(), 'i18n-notes-'))
   roots.push(root)
-  return { store: metadataStore(root), file: join(root, 'i18n-studio.metadata.json') }
+  return { root, store: metadataStore(root), file: join(root, 'i18n-studio.metadata.json') }
 }
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
@@ -103,4 +103,15 @@ it('merges reversible occurrence exclusions with translation metadata and reject
   expect(store.setExcluded(id, true)).toEqual([id])
   expect(store.setExcluded(id, false)).toEqual([])
   expect(store.read('ui.pay', 'sv', 'Betala').value).toEqual(value)
+})
+
+it.each(['', '\t'])('keeps metadata formatting during a move using indent %j', (indent) => {
+  const { root, file } = setup()
+  const from = JSON.stringify(
+    { version: 1, messages: { pay: context }, reviews: {}, glossary: {} },
+    null,
+    indent,
+  ).replaceAll('\n', '\r\n')
+  writeFileSync(file, from)
+  expect(metadataKeyEdit(root, 'pay', 'confirm')?.to).toBe(from.replace('"pay"', '"confirm"'))
 })

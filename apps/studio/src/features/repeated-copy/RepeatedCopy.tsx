@@ -1,3 +1,4 @@
+import { FileReview, type Load } from '../file-review'
 import { ResultPages } from '../../shared/ResultPages'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -7,6 +8,7 @@ import './repeated.css'
 
 type Item = CopyReport['items'][number]
 type Props = {
+  load?: Load
   report: CopyReport
   review: (input: object) => Promise<CopyPreview>
   apply: (token: string) => Promise<void>
@@ -79,6 +81,7 @@ export function RepeatedCopy(props: Props) {
 }
 
 function Selection({
+  load,
   report,
   review,
   apply,
@@ -145,6 +148,7 @@ function Selection({
           <strong>
             {preview.reuse ? 'Reuse' : 'Create'} {preview.key}
           </strong>
+          <FileReview token={preview.token} load={load} />
           {Object.entries(preview.values).map(([code, value]) => (
             <p key={code}>
               {code} · {value}

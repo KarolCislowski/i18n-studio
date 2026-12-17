@@ -1,3 +1,4 @@
+import { FileReview } from '../file-review'
 import { TranslationMemory } from './TranslationMemory'
 import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import { VariableSamples, VariableField, AddVariable } from '../../shared/variables'
@@ -359,17 +360,22 @@ export function CreateDialog({
         )}
         {review && (
           <div className="change-preview">
-            <h3>Component</h3>
-            {review.addsTranslator && (
-              <p>
-                This component needs a translator. Review the new import and translator before
-                applying.
-              </p>
+            <FileReview token={review.token} />
+            {replace && (
+              <>
+                <h3>Component</h3>
+                {review.addsTranslator && (
+                  <p>
+                    This component needs a translator. Review the new import and translator before
+                    applying.
+                  </p>
+                )}
+                <pre>
+                  <del>{review.before}</del>
+                  <ins>{review.after}</ins>
+                </pre>
+              </>
             )}
-            <pre>
-              <del>{review.before}</del>
-              <ins>{review.after}</ins>
-            </pre>
             {Object.entries(values).map(([code, text]) => (
               <div key={code}>
                 <h3>{code}.json</h3>
@@ -399,18 +405,16 @@ export function CreateDialog({
               Back
             </button>
           ) : (
-            replace && (
-              <button
-                type="button"
-                className="preview-changes"
-                disabled={busy}
-                onClick={(event) => {
-                  if (event.currentTarget.form?.reportValidity()) void submit(true)
-                }}
-              >
-                Preview changes
-              </button>
-            )
+            <button
+              type="button"
+              className="preview-changes"
+              disabled={busy}
+              onClick={(event) => {
+                if (event.currentTarget.form?.reportValidity()) void submit(true)
+              }}
+            >
+              Preview changes
+            </button>
           )}
           <button type="submit" disabled={busy}>
             {review ? 'Apply changes' : action}

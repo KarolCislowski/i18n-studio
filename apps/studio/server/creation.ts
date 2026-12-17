@@ -1,3 +1,4 @@
+import type { Reviews } from './refactoring/reviews'
 import { richTextIssue } from '@i18n-studio/core'
 import { createHmac } from 'node:crypto'
 import { CatalogError, RevisionConflict, type jsonCatalogs } from '@i18n-studio/adapter-json'
@@ -18,6 +19,7 @@ export async function createTranslations(
   secret: Buffer,
   body: Record<string, unknown>,
   richTextTags: Record<string, string[]> = {},
+  reviews?: Reviews,
 ) {
   const { key, values, existing, operation } = body
   const replace = operation === 'extract'
@@ -61,6 +63,12 @@ export async function createTranslations(
       JSON.stringify([operation, key, values, existing, body.location, revision, before, after]),
     )
     .digest('hex')
+  const batch = reviews?.stage(
+    token,
+    (source ? 'Extract ' : 'Create ') + key,
+    source ? [source.file] : [],
+    catalogs.files,
+  )
   if (!('token' in body))
     return {
       status: 200,
@@ -77,5 +85,6 @@ export async function createTranslations(
     return { status: 403, data: { error: 'Invalid change preview. Review the changes again.' } }
   if (source) source.apply(catalogs.apply)
   else catalogs.apply()
+  batch?.record()
   return { status: 200, data: { key, values: entries } }
 }

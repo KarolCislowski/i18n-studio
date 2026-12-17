@@ -74,6 +74,7 @@ export async function setupApi(
       return
     }
     const operations = new Map<string, () => unknown>([
+      ['/api/setup/file-review', () => session.fileReview(JSON.parse(body))],
       ['/api/setup/existing', () => session.existing()],
       ['/api/setup/connect', () => session.connect(JSON.parse(body))],
       ['/api/setup/maintenance', () => session.maintenance(JSON.parse(body))],

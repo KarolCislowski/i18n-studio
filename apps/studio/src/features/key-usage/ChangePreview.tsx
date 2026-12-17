@@ -1,3 +1,4 @@
+import { FileReview } from '../file-review'
 import type { KeyPreview } from '../../../server/keyUsage/changes'
 import { ResultPages } from '../../shared/ResultPages'
 import { UsageLocation } from './Split'
@@ -21,6 +22,7 @@ export function ChangePreview({
           : 'Permanently delete this key and its metadata'}{' '}
         · {preview.uses.length} direct references
       </p>
+      <FileReview token={preview.token} />
       {preview.splitting && (
         <>
           <p>

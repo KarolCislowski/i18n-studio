@@ -1,0 +1,52 @@
+.file-history {
+  width: min(90vw, 60rem);
+  max-height: 85vh;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 1.4rem;
+  color: #17243a;
+  background: white;
+}
+.file-history::backdrop {
+  background: #12192b66;
+}
+.file-history > button {
+  float: right;
+}
+.review-files {
+  min-width: 0;
+  margin-block: 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.file-history select,
+.review-files select {
+  display: block;
+  width: 100%;
+  padding: 0.4rem;
+}
+.review-files pre {
+  max-height: 40vh;
+  overflow: auto;
+  white-space: pre;
+  font: 13px/1.6 monospace;
+  background: #f8fafc;
+  color: #334155;
+}
+.review-files pre.file-diff > * {
+  display: block;
+  text-decoration: none;
+  padding: 0 0.4rem;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+.review-files pre.file-diff ins {
+  background: #dcfce7;
+  color: #14532d;
+}
+.review-files pre.file-diff del {
+  background: #fee2e2;
+  color: #991b1b;
+}

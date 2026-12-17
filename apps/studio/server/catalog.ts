@@ -1,10 +1,11 @@
+import { fileReviews } from './refactoring/reviews'
 import { reviewBodyLimit, selectionSize } from './reviewSize'
 import { scanSession } from './setup/scanSession'
 import { scanResponse } from './setup/scanResponse'
 import { richTextIssue } from '@i18n-studio/core'
 import { metadataStore, MetadataConflict } from './metadata.ts'
 import { createTranslations } from './creation.ts'
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { parse } from '@formatjs/icu-messageformat-parser'
 import { CatalogError, RevisionConflict, jsonCatalogs } from '@i18n-studio/adapter-json'
@@ -45,6 +46,7 @@ export function catalogApi(
   featureCatalogs: Record<string, string> = {},
   setup?: { isCurrent: () => boolean },
 ) {
+  const reviews = fileReviews(root)
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
   let usage: ReturnType<typeof import('./keyUsage/report').usageScanner> | undefined
   let changes: ReturnType<typeof import('./keyUsage/changes').keyChanges> | undefined
@@ -99,7 +101,7 @@ export function catalogApi(
       ) {
         const { action, input } = body as Record<string, unknown>
         const { keyChanges } = await import('./keyUsage/changes')
-        changes ??= keyChanges(root, directory, locales, featureCatalogs, richTextTags)
+        changes ??= keyChanges(root, directory, locales, featureCatalogs, richTextTags, reviews)
         if (action === 'compare') return reply(200, changes.compare(input))
         if (action === 'review') return reply(200, await changes.review(input))
         if (action === 'apply') {
@@ -110,6 +112,14 @@ export function catalogApi(
         throw new CatalogError('Unknown key change action.')
       }
       if (setup && !setup.isCurrent()) return reply(409, { error: 'Setup changed. Reopen Studio.' })
+      if (
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'fileReview' &&
+        'input' in body
+      )
+        return reply(200, await reviews.query(body.input))
       if (
         setup &&
         body &&
@@ -144,7 +154,15 @@ export function catalogApi(
             scan = undefined
             scan = await runScan(options, async (index, signal) => {
               const { scanWithCatalog } = await import('./setup/scanWithCatalog.ts')
-              return scanWithCatalog(root, locales, storage, index, signal, options.progress)
+              return scanWithCatalog(
+                root,
+                locales,
+                storage,
+                index,
+                signal,
+                options.progress,
+                reviews,
+              )
             })
             return scan.report
           })
@@ -168,7 +186,7 @@ export function catalogApi(
         'operation' in body &&
         (body.operation === 'extract' || body.operation === 'createMany')
       ) {
-        const result = await createTranslations(storage, root, secret, body, richTextTags)
+        const result = await createTranslations(storage, root, secret, body, richTextTags, reviews)
         return reply(result.status, result.data)
       }
       if (
@@ -233,8 +251,17 @@ export function catalogApi(
         const issue = richTextIssue(body.value, original?.value ?? body.value, tags)
         if (issue) return reply(422, { error: issue })
       }
-      const write = create ? storage.create : storage.save
-      const entry = write(locale, key, body.value, body.revision)
+      const plan = storage.prepareWrite(locale, key, body.value, body.revision, create)
+      const token = randomUUID()
+      const batch = reviews.stage(
+        token,
+        (create ? 'Create ' : 'Edit ') + key + ' · ' + locale,
+        [],
+        plan.files,
+      )
+      if ('preview' in body && body.preview === true) return reply(200, { token })
+      const entry = plan.apply()
+      batch.record()
       return reply(200, { ...entry, token: sign(locale, key, entry.revision) })
     } catch (error) {
       if (error instanceof CatalogError)

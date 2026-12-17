@@ -1,3 +1,4 @@
+import type { Reviews } from '../refactoring/reviews'
 import type { ScanProgress } from './scanSession'
 import { setImmediate as yieldTurn } from 'node:timers/promises'
 import { metadataStore } from '../metadata'
@@ -26,6 +27,7 @@ export async function scanWithCatalog(
   index: SourceIndex,
   signal: AbortSignal,
   progress?: (value: ScanProgress) => void,
+  reviews?: Reviews,
 ) {
   const {
     report,
@@ -132,11 +134,18 @@ export async function scanWithCatalog(
     const catalog =
       reuse === true ? storage.prepareMany(key, {}, messages) : storage.prepareMany(key, messages)
     const token = randomUUID()
+    const batch = reviews?.stage(
+      token,
+      (reuse ? 'Reuse ' : 'Extract ') + key,
+      source.files,
+      catalog.files,
+    )
     pending = {
       token,
       apply: () => {
         checkExclusions()
         source.apply(catalog.apply)
+        batch?.record()
       },
     }
     return {

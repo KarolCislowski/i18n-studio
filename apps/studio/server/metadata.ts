@@ -55,6 +55,13 @@ function contents(file: string) {
   if (!stat.isFile()) throw new CatalogError('Expected a regular metadata file.')
   return readFileSync(file, 'utf8')
 }
+function serialize(data: Data, before: string | undefined) {
+  if (before === undefined) return JSON.stringify(data, null, 2) + '\n'
+  const newline = before.includes('\r\n') ? '\r\n' : '\n'
+  const indent = before.match(/\n([ \t]+)"/)?.[1] ?? ''
+  const trailing = before.slice(before.trimEnd().length)
+  return JSON.stringify(data, null, indent).replaceAll('\n', newline) + trailing
+}
 function parse(text: string | undefined): Data {
   if (text === undefined) return { version: 1, messages: {}, reviews: {}, glossary: {} }
   try {
@@ -112,7 +119,7 @@ export function metadataStore(root: string) {
   }
   function persist(before: string | undefined, data: Data) {
     const temp = file + '.' + randomUUID() + '.tmp'
-    writeFileSync(temp, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
+    writeFileSync(temp, serialize(data, before), { flag: 'wx' })
     try {
       if (contents(file) !== before) throw new MetadataConflict()
       renameSync(temp, file)
@@ -188,7 +195,7 @@ export function metadataKeyEdit(
     if (Object.keys(reviews).length) data.reviews = { ...data.reviews, [target]: reviews }
     else delete data.reviews[target]
     if (JSON.stringify(data) === original) return
-    return { path, from, to: JSON.stringify(data, null, 2) + '\n' }
+    return { path, from, to: serialize(data, from) }
   }
   let changed = false
   for (const section of [data.messages, data.reviews]) {
@@ -200,5 +207,5 @@ export function metadataKeyEdit(
     delete section[key]
     changed = true
   }
-  if (changed) return { path, from, to: JSON.stringify(data, null, 2) + '\n' }
+  if (changed) return { path, from, to: serialize(data, from) }
 }

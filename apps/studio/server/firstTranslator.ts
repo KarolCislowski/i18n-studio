@@ -1,5 +1,5 @@
 import ts from 'typescript'
-import { replacement, visitLabels } from '../../../packages/cli/src/jsx.ts'
+import { replacement, sourceQuote, visitLabels } from '../../../packages/cli/src/jsx.ts'
 
 function directive(statement: ts.Statement) {
   return ts.isExpressionStatement(statement) && ts.isStringLiteral(statement.expression)
@@ -56,8 +56,22 @@ export function translatorInsertion(child: ts.JsxChild, source: string) {
   )
     return
   const newline = source.includes('\r\n') ? '\r\n' : '\n'
-  const importLine = 'import { ' + factory + " } from '" + moduleName + "'"
-  const translator = 'const t = ' + (asyncComponent ? 'await ' : '') + factory + '();'
+  const quote = sourceQuote(file)
+  const style = file.statements.find((s) => ts.isImportDeclaration(s) || directive(s) !== undefined)
+  const importLine =
+    'import { ' +
+    factory +
+    ' } from ' +
+    quote +
+    moduleName +
+    quote +
+    (style?.getText().endsWith(';') ? ';' : '')
+  const translator =
+    'const t = ' +
+    (asyncComponent ? 'await ' : '') +
+    factory +
+    '()' +
+    (body.statements[0]!.getText().endsWith(';') ? ';' : '')
   const indent =
     source.slice(0, body.statements[0]!.getStart()).split('\n').at(-1)?.match(/^\s*/)?.[0] || '  '
   const start = body.getStart() + 1
@@ -67,7 +81,7 @@ export function translatorInsertion(child: ts.JsxChild, source: string) {
     indent +
     translator +
     (source[start] === '\n' || source[start] === '\r' ? '' : newline + indent)
-  return { importAt, imports, start, binding, importLine, translator, newline }
+  return { quote, importAt, imports, start, binding, importLine, translator, newline }
 }
 
 function insertion(child: ts.JsxChild, source: string, key: string) {

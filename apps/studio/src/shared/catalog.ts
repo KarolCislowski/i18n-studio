@@ -167,3 +167,12 @@ export async function requestMetadata(
     throw new Error('Invalid metadata response.')
   return { value: result.value, revision: result.revision, token: result.token }
 }
+
+export function fileReview(input: object) {
+  return request({ operation: 'fileReview', input })
+}
+export async function previewDraft(locale: string, key: string, entry: Entry, value: string) {
+  const result = await request({ locale, key, ...entry, value, preview: true })
+  if (record(result) && typeof result.token === 'string') return result.token
+  throw Error('Could not preview the catalog.')
+}

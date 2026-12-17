@@ -1,3 +1,4 @@
+import { FileReview, FileHistory } from '../file-review'
 import { RepeatedCopy, ScanSummary, useProjectScan, ScanStatus } from '../repeated-copy'
 import { request, type Session } from './setupRequest'
 import { useState } from 'react'
@@ -60,6 +61,7 @@ export default function ProjectScan(session: Session) {
       <button type="button" disabled={busy} onClick={() => scan()}>
         {busy ? 'Scanning…' : 'Scan project text'}
       </button>
+      <FileHistory load={(input) => request(session, 'file-review', input)} />
       <ScanStatus scan={task} />
       {saved && <p role="status">{saved}</p>}
       {error && <p role="alert">{error}</p>}
@@ -81,6 +83,7 @@ export default function ProjectScan(session: Session) {
             <details>
               <summary>Review repeated text</summary>
               <RepeatedCopy
+                load={(input) => request(session, 'file-review', input)}
                 report={report}
                 review={(input) => request(session, 'review-copy', input)}
                 apply={(token) => request(session, 'apply-copy', { token })}
@@ -234,6 +237,10 @@ function Replacement({
           <strong>
             {preview.reuse ? 'Reuse' : 'Create'} {preview.key}
           </strong>
+          <FileReview
+            token={preview.token}
+            load={(input) => request(session, 'file-review', input)}
+          />
           <pre>{preview.before}</pre>
           <pre>{preview.after}</pre>
           {Object.entries(preview.values).map(([code, text]) => (

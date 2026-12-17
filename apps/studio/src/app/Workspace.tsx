@@ -1,3 +1,4 @@
+import { FileHistory } from '../features/file-review'
 import KeyUsage from '../features/key-usage'
 import { RepeatedDialog } from '../features/repeated-copy'
 import FormatPlayground from '../features/format-playground'
@@ -73,6 +74,7 @@ export default function Workspace() {
                 Find repeated text
               </button>
             )}
+            <FileHistory />
             {!catalogOnly && (
               <KeyUsage
                 saved={(key, mergedInto) => {

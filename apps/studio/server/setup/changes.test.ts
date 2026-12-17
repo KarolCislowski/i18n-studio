@@ -736,6 +736,9 @@ it('reviews one scanned occurrence, detects stale changes and reuses an exact fe
   expect(() => session.reviewCopy({ ...input, values: { en: 'Wrong', pl: 'Zapłać' } })).toThrow()
   expect(() => session.reviewCopy({ ...input, values: { en: 'Pay', pl: '{price}' } })).toThrow()
   const first = session.reviewCopy(input)
+  expect(await session.fileReview({ token: first.token, action: 'paths' })).toContain(
+    'features/cart/i18n/pl.json',
+  )
   expect(first.after).toBe("<b>{t('pay')}</b>")
   expect(readFileSync(file, 'utf8')).toBe(source)
   expect(() => session.applyCopy({ token: 'forged' })).toThrow()
@@ -750,7 +753,9 @@ it('reviews one scanned occurrence, detects stale changes and reuses an exact fe
   expect(() => session.applyCopy({ token: changed.token })).toThrow()
   expect(readFileSync(file, 'utf8')).toBe(source)
   const plan = session.reviewCopy(input)
+  expect(await session.fileReview({ action: 'history' })).toEqual([])
   session.applyCopy({ token: plan.token })
+  expect(await session.fileReview({ action: 'history' })).toMatchObject([{ count: 3 }])
   expect(() => session.applyCopy({ token: plan.token })).toThrow()
   expect(readFileSync(file, 'utf8')).toContain('<button>Pay</button>')
   const next = await session.scan()

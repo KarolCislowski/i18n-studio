@@ -44,8 +44,10 @@ Stage 4 passed `pnpm check` (570 tests, types, lint, formatting and builds), `no
 
 ## 5. Safe refactoring · 0.6.0-beta.0
 
-- [ ] Review full diffs and history for source and catalog edits. Preserve local formatting and offer TypeScript checks.
+- [x] Review full diffs and history for source and catalog edits. Preserve local formatting and offer TypeScript checks.
 - [ ] Undo and redo a whole batch. Recover interrupted writes and protect subsequent user edits.
+
+[File review and session history](../packages/cli/README.md#review-full-files-and-history) passed `pnpm check` (578 tests, types, lint, formatting and builds), `node scripts/benchmark-project-scale.mjs` and `pnpm exec playwright test tests/e2e/setup.e2e.ts tests/e2e/inspect.e2e.ts --workers=2` (86 Chromium tests). Coverage includes draft previews, a three-file split, an optional TypeScript check before apply and reopening applied changes after a page reload. History lives in server memory. Batch undo, redo and crash recovery remain open.
 
 ## 6. Project health · 0.7.0-beta.0
 

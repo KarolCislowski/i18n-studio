@@ -23,10 +23,17 @@ export function insertMessage(
   const multiline = text.slice(parent.offset, parent.offset + parent.length).includes('\n')
   const newline = text.includes('\r\n') ? '\r\n' : '\n'
   const unit = text.match(/\n([ \t]+)"/)?.[1] ?? '  '
-  const indent = (depth: number) => (multiline ? newline + unit.repeat(depth) : ' ')
+  const [name, content] = last?.children ?? []
+  const compact =
+    !multiline &&
+    text[parent.offset + 1] === '"' &&
+    name &&
+    content &&
+    text.slice(name.offset + name.length, content.offset) === ':'
+  const indent = (depth: number) => (multiline ? newline + unit.repeat(depth) : compact ? '' : ' ')
   for (const [index, name] of fields.entries()) {
     const depth = path.length - index
-    property = name + ': ' + property
+    property = name + (compact ? ':' : ': ') + property
     if (index < fields.length - 1)
       property = '{' + indent(depth) + property + indent(depth - 1) + '}'
   }

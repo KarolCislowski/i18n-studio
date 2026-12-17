@@ -1,3 +1,4 @@
+import { DraftFiles } from '../file-review'
 import { ConflictDialog } from './ConflictDialog'
 import type { MessageHistory } from './useSaveHistory'
 import type { Version } from './history'
@@ -215,6 +216,15 @@ export default function TranslationEditor({
               )}
             </fieldset>
             {richError && <p role="alert">{richError}</p>}
+            {dirty && !richError && (
+              <DraftFiles
+                key={JSON.stringify([messageKey, locale, entry.revision, draft])}
+                locale={locale}
+                messageKey={messageKey}
+                entry={entry}
+                value={draft}
+              />
+            )}
             <button disabled={saving || !!richError || !dirty}>
               {saving ? 'Saving…' : 'Save changes'}
             </button>

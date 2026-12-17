@@ -133,17 +133,29 @@ function directoryCatalogs(
   function prepare(locale: string, key: string) {
     return { revision: revision(insertion(locale, key).target.text) }
   }
-  function create(locale: string, key: string, value: string, expected: string): Entry {
-    const { target, path } = insertion(locale, key)
-    const updated = insertMessage(target.text, target.namespaces, path, value)
-    return commit(target, updated, value, expected)
+  function prepareWrite(
+    locale: string,
+    key: string,
+    value: string,
+    expected: string,
+    create: boolean,
+  ) {
+    const insert = create ? insertion(locale, key) : undefined
+    const target = insert?.target ?? load(locale)
+    const { text, file } = target
+    if (revision(text) !== expected) throw new RevisionConflict()
+    function replace() {
+      const { offset, length } = entry(target, key)
+      return text.slice(0, offset) + JSON.stringify(value) + text.slice(offset + length)
+    }
+    const to = insert ? insertMessage(text, target.namespaces, insert.path, value) : replace()
+    return { files: [{ file, from: text, to }], apply: () => commit(target, to, value, expected) }
   }
-  function save(locale: string, key: string, value: string, expected: string): Entry {
-    const catalog = load(locale)
-    const { offset, length } = entry(catalog, key)
-    const updated =
-      catalog.text.slice(0, offset) + JSON.stringify(value) + catalog.text.slice(offset + length)
-    return commit(catalog, updated, value, expected)
+  function create(locale: string, key: string, value: string, expected: string) {
+    return prepareWrite(locale, key, value, expected, true).apply()
+  }
+  function save(locale: string, key: string, value: string, expected: string) {
+    return prepareWrite(locale, key, value, expected, false).apply()
   }
   function commit(
     { text, file, mode }: ReturnType<typeof load>,
@@ -220,9 +232,17 @@ function directoryCatalogs(
         throw error
       }
     }
-    return { revision: fingerprint, apply }
+    return {
+      revision: fingerprint,
+      files: changes.map(({ target, updated }) => ({
+        file: target.file,
+        from: target.text,
+        to: updated,
+      })),
+      apply,
+    }
   }
-  return { read, save, list, prepare, create, prepareMany }
+  return { read, save, list, prepareWrite, prepare, create, prepareMany }
 }
 
 export function validateFeatureCatalogs(
@@ -296,11 +316,23 @@ export function jsonCatalogs(
       const { catalog, local } = owner(key)
       return catalog.create(locale, local, value, expected)
     },
+    prepareWrite(locale, key, value, expected, create) {
+      const { catalog, local } = owner(key)
+      const plan = catalog.prepareWrite(locale, local, value, expected, create)
+      return {
+        ...plan,
+        apply() {
+          checkOwnership()
+          return plan.apply()
+        },
+      }
+    },
     prepareMany(key, values, existing) {
       const { catalog, local } = owner(key)
       const plan = catalog.prepareMany(local, values, existing)
       return {
         revision: plan.revision,
+        files: plan.files,
         apply() {
           checkOwnership()
           plan.apply()

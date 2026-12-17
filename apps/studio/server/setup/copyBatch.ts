@@ -60,7 +60,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
           edits.push({ start: insert.start, end: insert.start, text: insert.binding })
           bindings.add(insert.start)
         }
-        call = translatorCall('t', key)
+        call = translatorCall('t', key, insert.quote)
       }
       const end = labelEnd(child)
       edits.push({ start, end, text: call })
@@ -74,6 +74,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
     return { path, from, to }
   })
   return {
+    files,
     previews,
     apply(save: () => void) {
       try {
