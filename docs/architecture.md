@@ -26,7 +26,7 @@ Each scan works against a copy of the last completed index. A disconnect or a ne
 
 The [directory exclusions](../packages/cli/README.md#rescan-a-project-or-skip-directories) apply before descending into a directory. The server validates the project’s `.i18n-studioignore` and rechecks the effective rule set before reviewing, applying or excluding scanned occurrences. Invalid rules abort the operation.
 
-Only a recognized installation with no pending setup record allows a source review. It shares the live inspector's lexical translator lookup, source patch and JSON batch implementation. The review accepts a candidate ID, key and translations or an exact reuse choice. A one-time random token identifies the prepared change on the server. Apply checks the setup and token, rechecks the component contents and uses catalog revision checks. A failed catalog commit triggers source rollback. This handles ordinary write failures without providing crash recovery. A new review replaces the pending change, and a successful apply invalidates the scan.
+Only a recognized installation with no pending setup record allows a source review. It shares the live inspector's lexical translator lookup, source patch and JSON batch implementation. The review accepts a candidate ID, key and translations or an exact reuse choice. A one-time random token identifies the prepared change on the server. Apply checks the setup and token, rechecks the component contents and uses catalog revision checks. A failed catalog commit triggers source rollback. A private batch journal also covers interrupted replacements. A new review replaces the pending change, and a successful apply invalidates the scan.
 
 The optional `features` list in a setup plan reserves top-level namespaces. The wizard validates the names and derives paths relative to the application source root. Its generated request module uses literal imports and combines shared messages with feature subtrees for the selected locale. It refuses to overwrite a reserved namespace. All supported strategies use the same catalog plan. Omitting the list preserves the original generated request template and single-directory layout.
 
@@ -170,7 +170,7 @@ The server returns the completed report as JSON. Studio filters it locally and p
 
 Live Studio accepts `keyChange` reviews with an existing key and a new full key, or an explicit null destination for deletion. The server resolves catalog ownership, records locale values and metadata, parses literal source edits and verifies the resulting bindings. It refuses collisions, matching unresolved references, incomplete scans and configured rich text mappings. The [key management guide](../packages/cli/README.md#rename-move-or-delete-a-key) describes scan boundaries.
 
-A single-use random token identifies the latest plan on this server. Apply rebuilds the plan and compares it with the reviewed bytes before committing. The client never supplies file paths or replacement content. The shared file writer verifies originals before each replacement and attempts reverse writes on failure. There is no filesystem-wide lock, process crash recovery or user-facing undo for this operation. Inspect affected files if a concurrent edit prevents rollback.
+A single-use random token identifies the latest plan on this server. Apply rebuilds the plan and compares it with the reviewed bytes before committing. The client never supplies file paths or replacement content. The shared file writer verifies originals before each replacement and attempts reverse writes on failure. File history supports undo and interrupted writes. External editors do not participate in the Studio lock. Inspect affected files if a concurrent edit prevents rollback.
 
 ### Merging translations
 
@@ -188,9 +188,17 @@ The source planner checks each selected file revision, matches calls by line and
 
 Source and catalog planners expose the same before and after text used for writing. The JSON adapter keeps existing sibling bytes and follows compact or indented insertions. First translator insertions infer quotes and statement endings from nearby code. Studio does not format entire user files.
 
-Each catalog handler and wizard scan session owns a file review store. The browser requests a path list by review token and one file by numeric index. It cannot supply a filesystem path. Only a successful commit adds a history entry with a fresh read-only identifier. Pending and applied collections each retain up to 20 batches with a 32 MiB UTF-8 budget per collection, always keeping the newest batch. This in-memory history is separate from setup recovery and the inspector’s per-language versions.
+Each catalog handler and wizard scan session owns a file review store. The browser requests a path list by review token and one file by numeric index. It cannot supply a filesystem path. Only a successful commit adds a history entry with a fresh identifier. An undo or redo request must also match the current history revision and the next eligible entry. Pending and applied collections each retain up to 20 batches with a 32 MiB UTF-8 budget per collection, always keeping the newest batch. This in-memory history is separate from setup recovery and the inspector’s per-language versions.
 
 The optional TypeScript check verifies the original bytes and overlays proposed content on a compiler host for the root configuration. It runs synchronously on the server and reports project diagnostics without emitting files. Normal revision and conflict checks still run at apply time. See [Review full files and history](../packages/cli/README.md#review-full-files-and-history).
+
+## Batch recovery
+
+Catalog saves, extraction, scan replacements, key operations and their undo and redo use the same synchronous journal around their existing writers. The server verifies all expected bytes, flushes a private temporary file and renames it into place before editing project files. Each record contains the starting and proposed bytes, relative paths and a checksum bound to the project path, device and inode. The checksum detects corruption. The local user account and state directory are trusted.
+
+A per-project lock coordinates batch writers sharing that directory. A live owner blocks other writers. After process termination, the next writer exclusively claims a successor lock before resolving the stale record. Recovery checks every path, skips original bytes and reverses only files that still match proposed bytes. The record remains available if recovery is interrupted. Keeping the current files requires explicit confirmation. See [Recover an interrupted batch](../packages/cli/README.md#recover-an-interrupted-batch).
+
+The journal covers process interruption. It does not provide a filesystem transaction, power-loss guarantees or coordination with external editors or other accounts. Successful history remains in memory. New commits remove undone entries from that history. Setup installation records use a different file and lifecycle.
 
 ## Editing JSON messages
 

@@ -213,6 +213,10 @@ export function usePreview(
     error,
     send,
     open,
+    filesChanged() {
+      setSelection(null)
+      open()
+    },
     keyChanged(changed: string, mergedInto?: string) {
       if (selection?.key === changed || selection?.key === mergedInto) setSelection(null)
       open()

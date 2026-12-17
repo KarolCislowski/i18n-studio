@@ -101,8 +101,8 @@ export function ChangePreview({
         </>
       )}
       <p>
-        Check custom wrappers, hand-written references and external consumers. This change cannot be
-        undone in Studio.
+        Check custom wrappers, hand-written references and external consumers. Use File history to
+        undo this batch during the current session.
       </p>
       <div className="repeat-actions">
         <button onClick={back}>Back to editing</button>

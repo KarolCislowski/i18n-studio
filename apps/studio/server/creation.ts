@@ -83,8 +83,8 @@ export async function createTranslations(
   if (body.revision !== revision) throw new RevisionConflict()
   if (body.token !== token)
     return { status: 403, data: { error: 'Invalid change preview. Review the changes again.' } }
-  if (source) source.apply(catalogs.apply)
-  else catalogs.apply()
-  batch?.record()
+  const write = () => (source ? source.apply(catalogs.apply) : catalogs.apply())
+  if (batch) batch.apply(write)
+  else write()
   return { status: 200, data: { key, values: entries } }
 }

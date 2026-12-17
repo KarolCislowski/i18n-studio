@@ -74,7 +74,12 @@ export default function Workspace() {
                 Find repeated text
               </button>
             )}
-            <FileHistory />
+            <FileHistory
+              changed={() => {
+                explorer.refresh()
+                preview.filesChanged()
+              }}
+            />
             {!catalogOnly && (
               <KeyUsage
                 saved={(key, mergedInto) => {

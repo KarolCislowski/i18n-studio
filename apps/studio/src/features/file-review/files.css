@@ -50,3 +50,24 @@
   background: #fee2e2;
   color: #991b1b;
 }
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.batch-actions button {
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #5548bf;
+  color: #4235a4;
+  background: white;
+  border-radius: 0.45rem;
+}
+.batch-actions button:first-child {
+  background: #5145bc;
+  color: white;
+}
+.file-history [role='alert'] {
+  color: #a12032;
+  overflow-wrap: anywhere;
+}

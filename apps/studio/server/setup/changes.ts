@@ -40,7 +40,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       throw Error('Project directory changed')
   }
   let connection: CatalogSelection | undefined
-  const reviews = fileReviews(root)
+  const reviews = fileReviews(root, stateDirectory)
   const runScan = scanSession()
   let scan: Awaited<ReturnType<typeof import('./copyReview').scanCopy>> | undefined
   function activeScan() {
@@ -75,6 +75,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
   }
   const store = recoveryStore(root, stateDirectory)
   function applyFiles(changes: Change[], dirs: string[], launch?: Launch) {
+    reviews.ensureReady()
     if (launch?.script) {
       const update = scriptChange(manifest, launch.appPort)
       if (!matches(root, update)) throw Error('Package changed during review')
@@ -194,6 +195,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       return installing ? [] : (store.current?.changes.map((change) => change.path) ?? [])
     },
     async install(input: unknown) {
+      reviews.ensureReady()
       if (installing || !snapshot || !isDeepStrictEqual(input, { confirm: true }))
         throw Error('Installation unavailable')
       const expected = snapshot
@@ -249,10 +251,13 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       scan.exclude(input)
       scan = undefined
     },
-    fileReview(input: unknown) {
+    async fileReview(input: unknown) {
       checkRoot()
       store.check()
-      return reviews.query(input)
+      if (installing || store.current) throw Error('Resolve setup first')
+      const result = await reviews.query(input)
+      if (result && 'changed' in result) scan = undefined
+      return result
     },
     reviewCopy(input: unknown) {
       return activeScan().review(input)

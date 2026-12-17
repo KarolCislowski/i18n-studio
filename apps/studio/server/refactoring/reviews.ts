@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { relative, sep } from 'node:path'
 import { CatalogError } from '@i18n-studio/adapter-json'
-import { matches } from '../setup/fileChanges'
+import { batchJournal } from './journal'
+import { matches, commit, reverse } from '../setup/fileChanges'
 import type { Change } from '../setup/recovery'
 
 type Batch = { label: string; time: string; files: Change[]; size: number }
@@ -22,7 +23,14 @@ function recent() {
   return { add, batches }
 }
 
-export function fileReviews(root: string) {
+export function fileReviews(root: string, stateDirectory?: string) {
+  const journal = batchJournal(root, stateDirectory)
+  const undone = new Set<string>()
+  let revision = randomUUID()
+  function steps() {
+    const keys = Array.from(history.batches.keys())
+    return { undo: keys.findLast((k) => !undone.has(k)), redo: keys.find((k) => undone.has(k)) }
+  }
   const pending = recent()
   const history = recent()
   function stage(
@@ -46,24 +54,69 @@ export function fileReviews(root: string) {
     const batch = { label, files, size, time: '' }
     pending.add(token, batch)
     return {
-      record() {
+      apply<T>(save: () => T) {
+        const result = journal.run(label, files, save)
         pending.batches.delete(token)
-        if (files.length) history.add(randomUUID(), { ...batch, time: new Date().toISOString() })
+        if (files.length) {
+          for (const id of undone) history.batches.delete(id)
+          undone.clear()
+          history.add(randomUUID(), { ...batch, time: new Date().toISOString() })
+          revision = randomUUID()
+        }
+        return result
       },
     }
   }
   async function query(input: unknown) {
     const { token, index, action } = (input ?? {}) as Record<string, unknown>
-    if (action === 'history')
+    const recovery = journal.read()
+    if (action === 'status') return { interrupted: !!recovery }
+    if (action === 'history') {
+      if (recovery)
+        return [
+          {
+            token: recovery.id,
+            label: recovery.label,
+            time: recovery.time,
+            count: recovery.files.length,
+            action: 'restore',
+          },
+        ]
+      const { undo, redo } = steps()
       return Array.from(history.batches, ([token, { label, time, files }]) => ({
         token,
         label,
         time,
         count: files.length,
+        revision,
+        undone: undone.has(token),
+        action: token === undo ? 'undo' : token === redo ? 'redo' : undefined,
       })).reverse()
+    }
     if (typeof token !== 'string') throw new CatalogError('Missing file review.')
+    const request = input as Record<string, unknown>
+    if (action === 'restore' || action === 'keep') {
+      if (!recovery || recovery.id !== token || (action === 'keep' && request.confirm !== true))
+        throw new CatalogError('Review the interrupted batch first.')
+      journal.resolve(token, action === 'keep')
+      revision = randomUUID()
+      return { changed: true }
+    }
+    const saved = history.batches.get(token)
+    if (action === 'undo' || action === 'redo') {
+      if (recovery || !saved || request.revision !== revision || steps()[action] !== token)
+        throw new CatalogError('History changed. Reopen File history.')
+      const files = action === 'undo' ? reverse(saved.files) : saved.files
+      journal.run((action === 'undo' ? 'Undo ' : 'Redo ') + saved.label, files, () =>
+        commit(root, files),
+      )
+      if (action === 'undo') undone.add(token)
+      else undone.delete(token)
+      revision = randomUUID()
+      return { changed: true }
+    }
     const proposal = pending.batches.get(token)
-    const batch = proposal ?? history.batches.get(token)
+    const batch = recovery?.id === token ? recovery : (proposal ?? saved)
     if (!batch) throw new CatalogError('Review expired. Preview the changes again.')
     if (action === 'check' && proposal) {
       const { check } = await import('./check')
@@ -81,5 +134,5 @@ export function fileReviews(root: string) {
       return batch.files[index]
     throw new CatalogError('Invalid file review.')
   }
-  return { stage, query }
+  return { stage, query, ensureReady: journal.ensureReady }
 }

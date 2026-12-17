@@ -144,8 +144,9 @@ export async function scanWithCatalog(
       token,
       apply: () => {
         checkExclusions()
-        source.apply(catalog.apply)
-        batch?.record()
+        const write = () => source.apply(catalog.apply)
+        if (batch) batch.apply(write)
+        else write()
       },
     }
     return {

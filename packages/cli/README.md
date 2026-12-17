@@ -140,7 +140,7 @@ The scan recognizes named imports of `useTranslations`, `createTranslator` and s
 
 #### Rename, move or delete a key
 
-In live Studio, choose **Key usage**, find a key and select **Manage**. Save pending drafts first. Check wrappers, external consumers and files outside the scan before proceeding. Keep a version control checkpoint because Studio cannot undo these operations.
+In live Studio, choose **Key usage**, find a key and select **Manage**. Save pending drafts first. Check wrappers, external consumers and files outside the scan before proceeding. Keep a version control checkpoint. [File history](#undo-or-redo-a-batch) can undo recent batches during the current session.
 
 1. Enter a full destination in **New key**. For example, change `cart.pay` to `cart.submit` or move it to `checkout.submit`. Studio routes the destination to the configured feature or shared catalog.
 2. Select **Review move**. Check the translations, affected files and source replacements. When a call leaves a translator's namespace, Studio can remove that namespace and qualify the other literal calls on the same translator to preserve their meaning.
@@ -152,7 +152,7 @@ Studio checks the project again before writing. A missing source, a conflicting 
 
 #### Merge two existing keys
 
-Use a merge when two keys should share future edits. For example, merge `cart.send` into `actions.submit` to keep `actions.submit` everywhere. Save pending drafts and create a version control checkpoint first. Studio cannot undo a completed merge.
+Use a merge when two keys should share future edits. For example, merge `cart.send` into `actions.submit` to keep `actions.submit` everywhere. Save pending drafts and create a version control checkpoint first. Use **File history** to undo a recent merge.
 
 1. In **Key usage**, select **Manage** on the key to remove, then **Merge into existing key**. Enter the full **Destination key** and choose **Compare keys**.
 2. Pick the wording to keep for each language where the values differ. Identical translations and values available on only one side are kept automatically. A language missing from both stays missing. Choose which message context to retain if both keys have different guidance.
@@ -170,7 +170,7 @@ Use **Key usage → Manage → Split key** when only some calls should share fut
 3. Choose **Review split**. Check the selected usages, remaining count, copied translations and proposed edits. **Back to editing** retains the selection. **Cancel split** discards it.
 4. Choose **Apply split**. Edit the new translation independently in Studio. The original key retains its translations, context and review status. The new key starts unreviewed without context. Languages missing from the original stay missing.
 
-When splitting across namespaces, Studio may qualify sibling calls to preserve their original keys. If relevant files, references or translations change, scan again and reselect the calls. The same safeguards as a move apply. Studio cannot undo an applied split.
+When splitting across namespaces, Studio may qualify sibling calls to preserve their original keys. If relevant files, references or translations change, scan again and reselect the calls. The same safeguards as a move apply. Use **File history** to undo a recent split.
 
 #### Link repeated text to one key
 
@@ -594,6 +594,21 @@ Choose **Review catalog file** for a translation draft. When creating a key or r
 **Check TypeScript** checks the proposed files in memory against the project root’s `tsconfig.json`. This optional check can take time on a large project. It reports the total and shows up to 20 diagnostics, including existing problems and source files outside the project. It does not emit files, run build scripts or prevent you from applying a change. If a reviewed file changed on disk, preview it again. Run your usual project checks before committing.
 
 Open **File history** to inspect successful changes, newest first. Each Studio server session keeps up to 20 batches in memory. Large batches can evict older ones sooner. Reloading the tab keeps this history. Restarting the server clears it. Wizard scan replacements and the catalog editor have separate histories. Setup installation steps, standalone metadata edits and external file changes are outside this viewer.
+
+### Undo or redo a batch
+
+Open **File history**, select the latest applied change and review the files. **Undo batch** restores all affected files together, including metadata changed by a key operation. **Redo batch** reapplies the most recently undone change. For example, undoing a split can restore a component and both language catalogs in one step.
+
+Undo changes in reverse order. A new successful batch in that history clears the redo list. If another tab changed the history, close and reopen it. Studio checks the full contents of every affected file before writing. Even an unrelated edit in the same file blocks the operation. Preserve that edit and reconcile the versions manually. Keep a version control checkpoint for longer-term recovery.
+
+### Recover an interrupted batch
+
+Reopen Studio or `dev-i18n-studio init` in the same project directory under the same account on the same host. Open **File history · Recovery needed**. Review the intended changes, which may have been only partially written.
+
+- **Restore original files** returns the batch to its starting state, including when undo or redo was interrupted. Studio skips files already in that state. If any file matches neither version, Studio stops before restoring anything and identifies the conflict.
+- **Keep current files** followed by **Discard recovery copy** leaves every file as it is. This can leave partial changes. Check the files and complete any repairs manually.
+
+Before a batch write, Studio stores the affected files’ original and proposed text in a private local recovery file under `~/.i18n-studio/batches/`. With SSH this is on the host running Studio. The recovery file contains project source and translations. Studio removes the record after success, a clean rollback or an explicit recovery decision. A pending record blocks further batch writes. Setup installation recovery and per-language **Undo save** remain separate.
 
 ### Undo a translation save
 

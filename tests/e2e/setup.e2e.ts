@@ -1073,12 +1073,28 @@ test('links repeated plain labels from the wizard after keeping setup', async ({
     join(cwd, 'package.json'),
     JSON.stringify({ name: 'demo', dependencies: { next: '^16', 'next-intl': '^4' } }),
   )
-  const child = spawn(
-    process.execPath,
-    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
-    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  const hook = join(cwd, 'interrupt.cjs')
+  // Terminate the real CLI after the first rename of a redo, before catalog writes.
+  writeFileSync(
+    hook,
+    `
+    const fs = require('node:fs')
+    const rename = fs.renameSync
+    fs.renameSync = (from, to) => {
+      rename(from, to)
+      if (fs.existsSync('interrupt-now') && to === require('node:path').resolve('app/page.tsx')) process.exit(71)
+    }
+    require('node:module').syncBuiltinESMExports()
+  `,
   )
-  const exit = once(child, 'exit')
+  const start = () =>
+    spawn(
+      process.execPath,
+      ['--require', hook, resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+      { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+    )
+  let child = start()
+  let exit = once(child, 'exit')
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
   try {
     const [data] = await once(child.stdout, 'data')
@@ -1102,6 +1118,29 @@ test('links repeated plain labels from the wizard after keeping setup', async ({
     expect(readFileSync(join(cwd, 'app/page.tsx'), 'utf8')).toContain(
       "<button>{t('actions.send')}</button><button>{t('actions.send')}</button><label>Send</label>",
     )
+    await click('File history')
+    const dialog = page.getByRole('dialog', { name: 'File history' })
+    await dialog.getByLabel('Applied change').selectOption({ index: 1 })
+    await click('Undo batch')
+    await expect(dialog.getByText('Batch undone.')).toBeVisible()
+    const source = join(cwd, 'app/page.tsx')
+    const before = readFileSync(source, 'utf8')
+    expect(before).not.toContain('actions.send')
+    writeFileSync(join(cwd, 'interrupt-now'), '')
+    await click('Redo batch')
+    expect((await exit)[0]).toBe(71)
+    expect(readFileSync(source, 'utf8')).toContain('actions.send')
+    rmSync(join(cwd, 'interrupt-now'))
+    child = start()
+    exit = once(child, 'exit')
+    const [reopened] = await once(child.stdout, 'data')
+    await page.goto(String(reopened).trim().split(' ').at(-1)!)
+    await click('File history · Recovery needed')
+    await expect(dialog.locator('.file-diff ins')).toContainText('actions.send')
+    await click('Restore original files')
+    await expect(dialog.getByText('Original files restored.')).toBeVisible()
+    expect(readFileSync(source, 'utf8')).toBe(before)
+    expect(readdirSync(join(cwd, '.i18n-studio/batches'))).toEqual([])
   } finally {
     child.kill()
     await exit

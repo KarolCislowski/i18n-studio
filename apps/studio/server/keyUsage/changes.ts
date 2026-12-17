@@ -157,9 +157,11 @@ export function keyChanges(
     if (!isDeepStrictEqual(current, item.reviewed))
       throw new CatalogError('Files changed. Review the key change again.')
     try {
-      commit(root, current.changes)
-      item.batch?.record()
-    } catch {
+      const write = () => commit(root, current.changes)
+      if (item.batch) item.batch.apply(write)
+      else write()
+    } catch (error) {
+      if (error instanceof CatalogError) throw error
       throw new CatalogError(
         'Could not apply the key change. Check the reviewed files and scan again.',
       )

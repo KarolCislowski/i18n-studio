@@ -45,6 +45,8 @@ If Studio reports that the catalog API is unavailable, restart the development s
 
 ### Undo a translation save
 
+Use **File history** to [undo or redo a batch](packages/cli/README.md#undo-or-redo-a-batch) in the current session. If the process stops during a write, reopen the same project to [recover the interrupted batch](packages/cli/README.md#recover-an-interrupted-batch).
+
 After saving an existing translation, choose **Undo save** to write the previous text back to the same key and language. Repeat to step back through earlier saves. If the file changed unexpectedly, Studio keeps the attempted undo as a draft for comparison.
 
 Open **Version history** to review up to 20 previous versions per key and language, including text replaced by an undo. **Restore as draft** loads a version into the editor for review. Choose **Save changes** to write it. Save or revert any pending edits before undoing or restoring.

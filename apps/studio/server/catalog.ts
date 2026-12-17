@@ -118,8 +118,11 @@ export function catalogApi(
         'operation' in body &&
         body.operation === 'fileReview' &&
         'input' in body
-      )
-        return reply(200, await reviews.query(body.input))
+      ) {
+        const result = await reviews.query(body.input)
+        if (result && 'changed' in result) scan = undefined
+        return reply(200, result)
+      }
       if (
         setup &&
         body &&
@@ -260,8 +263,7 @@ export function catalogApi(
         plan.files,
       )
       if ('preview' in body && body.preview === true) return reply(200, { token })
-      const entry = plan.apply()
-      batch.record()
+      const entry = batch.apply(plan.apply)
       return reply(200, { ...entry, token: sign(locale, key, entry.revision) })
     } catch (error) {
       if (error instanceof CatalogError)

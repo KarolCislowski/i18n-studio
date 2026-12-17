@@ -1,11 +1,15 @@
 import { FileReview, FileHistory } from '../file-review'
 import { RepeatedCopy, ScanSummary, useProjectScan, ScanStatus } from '../repeated-copy'
 import { request, type Session } from './setupRequest'
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import type { CopyPreview, CopyReport } from '../../../server/setup/copyReview'
 
 type Item = CopyReport['items'][number]
 export default function ProjectScan(session: Session) {
+  const loadFiles = useCallback(
+    (input: object) => request(session, 'file-review', input),
+    [session.token, session.revision],
+  )
   const task = useProjectScan()
   const { report } = task
   const [busy, setBusy] = useState(false)
@@ -61,7 +65,7 @@ export default function ProjectScan(session: Session) {
       <button type="button" disabled={busy} onClick={() => scan()}>
         {busy ? 'Scanning…' : 'Scan project text'}
       </button>
-      <FileHistory load={(input) => request(session, 'file-review', input)} />
+      <FileHistory load={loadFiles} changed={() => void scan()} />
       <ScanStatus scan={task} />
       {saved && <p role="status">{saved}</p>}
       {error && <p role="alert">{error}</p>}

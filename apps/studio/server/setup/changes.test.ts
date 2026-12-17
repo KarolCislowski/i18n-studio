@@ -2002,3 +2002,19 @@ it('streams distinct ordered pages and stops delivery on cancellation', async ()
   expect(ids).toEqual(result.items.map((item) => item.id))
   expect(result.reused).toBe(0)
 })
+
+it('resolves an interrupted refactor before starting another setup plan', async () => {
+  const root = fixture()
+  const { fileReviews } = await import('../refactoring/reviews')
+  const reviews = fileReviews(root, stateDirectory(root))
+  const path = 'app/layout.tsx'
+  const plan = reviews.stage('test', 'Update layout', [{ path, from: layout, to: layout + ' ' }])
+  expect(() =>
+    plan.apply(() => {
+      writeFileSync(join(root, path), layout + ' ')
+      throw Error('interrupted')
+    }),
+  ).toThrow()
+  writeFileSync(join(root, path), layout)
+  expect(() => setupChanges(root).apply(policy)).toThrow(/File history/)
+})

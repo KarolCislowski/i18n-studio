@@ -2471,6 +2471,21 @@ test('splits three of fifteen usages across pages after explicit review', async 
       .getByLabel('Changed file', { exact: true })
       .selectOption({ label: 'src/shared/i18n/pl.json' })
     await expect(history.locator('.file-diff ins')).toContainText('"confirm":"Wyślij"')
+    const undo = history.getByRole('button', { name: 'Undo batch' })
+    const applied = readFileSync(file, 'utf8')
+    writeFileSync(file, applied + ' ')
+    await undo.click({ timeout: 3000 })
+    await expect(history.getByRole('alert')).toContainText('SplitProbe.tsx')
+    expect(readFileSync(file, 'utf8')).toBe(applied + ' ')
+    writeFileSync(file, applied)
+    await undo.click()
+    await expect(history.getByRole('button', { name: 'Redo batch' })).toBeVisible()
+    expect(readFileSync(file, 'utf8')).toBe(component(calls))
+    for (const path of paths)
+      expect(JSON.parse(readFileSync(path, 'utf8')).probe.confirm).toBeUndefined()
+    await history.getByRole('button', { name: 'Redo batch' }).click()
+    await expect(undo).toBeVisible()
+    expect(readFileSync(file, 'utf8')).toBe(applied)
     paths.forEach((path, i) =>
       expect(JSON.parse(readFileSync(path, 'utf8')).probe).toEqual({
         send: i ? 'Wyślij' : 'Skicka',
