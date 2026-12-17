@@ -38,6 +38,14 @@ With the CLI installed, run `npm exec --no -- dev-i18n-studio init`, `pnpm exec 
 
 For VS Code Remote SSH, run `npm exec --no -- dev-i18n-studio init --port 4401 --no-open`, `yarn dev-i18n-studio init --port 4401 --no-open` or `pnpm exec dev-i18n-studio init --port 4401 --no-open`. In the **Ports** view, forward port 4401 to the same local port. For live preview, also forward the selected Studio and Next.js ports. Open [the wizard](http://localhost:4401) on your computer. The server listens on IPv4 loopback and accepts both localhost and 127.0.0.1 on the chosen port. If the port is busy, choose a free port on both machines.
 
+For example, if the default preview ports are busy, select Next.js port `3010` and Studio port `4410` before applying changes. Forward all three ports with matching local and remote numbers. With OpenSSH, run the following command on your computer, replacing `your-host` with your SSH destination. Keep the tunnel open while using the wizard and Studio.
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 4401:127.0.0.1:4401 -L 4410:localhost:4410 -L 3010:localhost:3010 your-host
+```
+
+**Check ports** tests availability on the remote host. Check the local ports separately. A remapped wizard port can cause HTTP 403. If **Launch Studio** succeeds remotely but the editor is unreachable, check the Studio forward. If the editor opens but the embedded page is unreachable, check the Next.js forward. Use `localhost` for the generated preview URLs.
+
 Review the router, declared dependencies, package manager and existing integration files. Select the language of the current text, additional languages and the default language. Choose browser preference, signed-in profile, URL prefix or language domain and download `i18n-plan.json`. The draft records the choices only. It cannot yet be applied by the CLI. Previewing changes leaves files untouched. Next.js starts only when you choose **Launch Studio** after live setup. Installation requires a separate confirmation. Continue below for manual configuration.
 
 On **Review**, use **Try a visit** to test a guest or a signed-in profile. The profile strategy checks a signed-in user’s preference first. The URL strategy checks the prefix first. With **Skip the default language**, a bare address selects the default. For other visits without a match, a remembered choice takes priority over browser languages, then the app falls back to its default. Try `sv-SE, en;q=0.8` with Swedish enabled. The simulator shows the resulting address and explains the choice. Sample values stay in the current review screen and never change real cookies, profiles or the downloaded plan.
