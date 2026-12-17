@@ -106,7 +106,9 @@ export default function TranslationExplorer({
           catalogOnly && name === 'View' ? null : (
             <button
               key={name}
-              aria-label={['All keys', 'Current view', 'Missing translations'][index]}
+              aria-label={
+                ['All keys', 'Current view', 'Missing ' + missing.size + ' translations'][index]
+              }
               aria-pressed={!diagnostics && scope === name}
               onClick={() => {
                 setScope(name)

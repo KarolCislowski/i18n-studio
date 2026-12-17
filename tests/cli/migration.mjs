@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
+import { readFileSync, existsSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { once } from 'node:events'
+import { createServer } from 'node:net'
+import { resolve } from 'node:path'
+import { chromium, expect } from '@playwright/test'
+
+const shop = resolve('tests/cli/shop')
+const read = (path) => readFileSync(resolve(shop, path), 'utf8')
+assert.ok(existsSync(resolve(shop, 'package.json')), 'Expected a standalone Yarn shop')
+assert.doesNotMatch(read('package.json'), /next-intl|dev-i18n-studio/)
+for (const route of ['features/catalog.tsx', 'features/product.tsx']) {
+  assert.match(read(route), /<button>Add to cart<\/button>/)
+}
+assert.match(read('features/cart.tsx'), /<label htmlFor="gift">Add to cart<\/label>/)
+
+async function freePort() {
+  const server = createServer().listen(0, 'localhost')
+  await once(server, 'listening')
+  const { port } = server.address()
+  server.close()
+  return String(port)
+}
+
+async function migrate(cwd, env) {
+  const browser = await chromium.launch()
+  const page = await browser.newPage()
+  page.setDefaultTimeout(10000)
+  const child = spawn(
+    process.execPath,
+    ['node_modules/dev-i18n-studio/bin/dev-i18n-studio.mjs', 'init', '--no-open'],
+    { cwd, env: { ...env, HOME: cwd, USERPROFILE: cwd }, stdio: ['ignore', 'pipe', 'inherit'] },
+  )
+  const exit = once(child, 'exit')
+  try {
+    const [output] = await Promise.race([once(child.stdout, 'data'), exit])
+    const url = String(output).trim().split(' ').at(-1)
+    child.stdout.resume()
+    await page.goto(url)
+    const click = (name) => page.getByRole('button', { name, exact: true }).click()
+    await click('Continue')
+    await page.getByLabel('Source language').fill('en')
+    await page.getByLabel('Additional languages').fill('pl')
+    await click('Review plan')
+    await page.getByLabel('Set up live preview').check()
+    await page.getByLabel('Next.js port').fill(await freePort())
+    const studio = await freePort()
+    await page.getByLabel('Studio port').fill(studio)
+    for (const name of [
+      'Apply changes',
+      'Keep changes',
+      'Forget undo history',
+      'Scan project text',
+    ])
+      await click(name)
+    await page.getByText('Review repeated text', { exact: true }).click()
+    await page.getByRole('button', { name: /Add to cart.*3 occurrences/ }).click()
+    await click('Select Button (2)')
+    await page.getByLabel('Shared key').fill('actions.add')
+    await page.getByLabel('Translation (pl)').fill('Dodaj do koszyka')
+    await click('Review 2 occurrences')
+    await click('Apply 2 replacements')
+    await expect(page.getByText('Linked 2 occurrences to actions.add.')).toBeVisible()
+    for (const file of ['catalog', 'product'])
+      assert.match(
+        readFileSync(resolve(cwd, 'features', file + '.tsx'), 'utf8'),
+        /t\('actions.add'\)/,
+      )
+    assert.equal(readFileSync(resolve(cwd, 'features/cart.tsx'), 'utf8'), read('features/cart.tsx'))
+    await page.reload()
+    await click('Scan project text')
+    await expect(page.getByText(/Reused analysis for [1-9]/)).toBeVisible()
+    await click('Launch Studio')
+    await page.waitForURL('http://localhost:' + studio + '/', { timeout: 60000 })
+    const frame = page.frameLocator('iframe[title="Application preview"]')
+    const add = frame.getByRole('button', { name: 'Add to cart' })
+    await expect(add).toHaveAttribute('data-i18n-key', 'actions.add', { timeout: 30000 })
+    await click('Inspect translations')
+    await add.click()
+    await expect(
+      page
+        .getByRole('region', { name: 'Translation inspector' })
+        .getByText('actions.add', { exact: true }),
+    ).toBeVisible()
+    await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+    await expect(frame.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible({
+      timeout: 15000,
+    })
+  } catch (error) {
+    console.error((await page.locator('body').innerText()).slice(-1800))
+    throw error
+  } finally {
+    child.kill('SIGINT')
+    await exit
+    await browser.close()
+  }
+}
+
+async function verifyProduction(cwd, env) {
+  const port = await freePort()
+  const server = spawn(
+    process.execPath,
+    ['node_modules/next/dist/bin/next', 'start', '--hostname', 'localhost', '--port', port],
+    { cwd, env, stdio: 'inherit' },
+  )
+  const exit = once(server, 'exit')
+  const origin = 'http://localhost:' + port
+  try {
+    await expect
+      .poll(
+        async () =>
+          fetch(origin).then(
+            (r) => r.status,
+            () => 0,
+          ),
+        { timeout: 20000 },
+      )
+      .toBe(200)
+    for (const route of ['/', '/products/lamp', '/cart']) {
+      for (const locale of ['en', 'pl']) {
+        const response = await fetch(origin + route, { headers: { 'accept-language': locale } })
+        assert.equal(response.status, 200)
+        const html = await response.text()
+        assert.doesNotMatch(html, /data-i18n-|i18n:select|__i18nSample/)
+        if (route === '/cart') assert.match(html, /<label for="gift">Add to cart<\/label>/)
+        else
+          assert.ok(
+            html.includes(
+              locale === 'en'
+                ? '<button>Add to cart</button>'
+                : '<button>Dodaj do koszyka</button>',
+            ),
+            route + ' ' + locale + ' ' + html.match(/<button.*?<\/button>/)?.[0],
+          )
+      }
+    }
+  } finally {
+    server.kill()
+    await exit
+  }
+}
+
+assert.ok(process.argv[2], 'Usage: node tests/cli/migration.mjs <archive.tgz>')
+const archive = resolve(process.argv[2])
+const cwd = mkdtempSync(resolve(tmpdir(), 'studio-shop-'))
+const env = {
+  ...process.env,
+  NEXT_TELEMETRY_DISABLED: '1',
+  YARN_NODE_LINKER: 'node-modules',
+  YARN_ENABLE_SCRIPTS: '0',
+}
+delete env.I18N_STUDIO_ORIGIN
+const yarn = (...args) => execFileSync('yarn', args, { cwd, env, stdio: 'inherit' })
+const cli = (...args) =>
+  execFileSync(resolve(cwd, 'node_modules/.bin/dev-i18n-studio'), args, {
+    cwd,
+    env,
+    encoding: 'utf8',
+  })
+try {
+  cpSync(shop, cwd, { recursive: true })
+  yarn('add', 'next-intl@4.17.2')
+  yarn('add', '-D', 'dev-i18n-studio@file:' + archive)
+  await migrate(cwd, env)
+  console.log(cli('doctor'))
+  const report = JSON.parse(cli('report', '--format', 'json'))
+  assert.equal(report.complete, true)
+  assert.equal(report.issues.filter((i) => i.text === 'Add to cart').length, 1)
+  cli('check', '--write-baseline', 'baseline.json')
+  const check = () => cli('check', '--baseline', 'baseline.json')
+  console.log(check())
+  const cart = resolve(cwd, 'features/cart.tsx')
+  writeFileSync(cart, read('features/cart.tsx').replace('Continue shopping', 'Back to shop'))
+  assert.throws(check, (error) => error.status === 1 && error.stdout.includes('Back to shop'))
+  writeFileSync(cart, read('features/cart.tsx'))
+  console.log(check())
+  yarn('build')
+  await verifyProduction(cwd, env)
+  console.log('Shop migration passed')
+} finally {
+  rmSync(cwd, { recursive: true, force: true })
+}

@@ -2,7 +2,7 @@
 
 ## Local development
 
-Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile` from the workspace root. See the [roadmap](docs/roadmap.md) for milestones.
+Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-scripts` from the workspace root. See the [roadmap](docs/roadmap.md) for milestones.
 
 | Command                | Purpose                                                             |
 | ---------------------- | ------------------------------------------------------------------- |

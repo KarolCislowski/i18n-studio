@@ -8,6 +8,8 @@ The idea borrows from Storybook. Each entry opens a real application route in a 
 
 Install the [public beta](https://www.npmjs.com/package/dev-i18n-studio) with `yarn add -D dev-i18n-studio@beta` and start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-beta) for npm, pnpm and local archives.
 
+This README describes the working tree. See the [changelog](CHANGELOG.md) for differences from the public beta. To try unreleased features in an existing application, follow the [upgrade and rollback guide](packages/cli/README.md#upgrade-from-the-public-beta).
+
 ## Plan an i18n setup
 
 After installing workspace dependencies, run `pnpm setup:demo` from the repository root. The wizard analyzes the playground, which already has translations. Choose languages and compare browser preferences, profile preferences, URL prefixes and language domains. [Preview localized addresses](packages/cli/README.md#preview-localized-addresses) with a base path and translated segments. For simple Next.js 16 App Router projects, [review and apply a prefix migration](packages/cli/README.md#apply-a-prefix-migration). Domains and translated segments require manual integration. Download the choices as `i18n-plan.json`. Previewing changes leaves files untouched. Compatible apps with next-intl 4 can apply configuration changes and undo them after restarting the CLI in the same directory.
@@ -19,7 +21,7 @@ See [CLI setup](packages/cli/README.md#plan-an-integration) to try it in an appl
 Use Node.js 24 or later and pnpm 12.18.0. From the repository root, run
 
 ```sh
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm dev:i18n
 ```
 
@@ -30,6 +32,8 @@ Open [Studio](http://localhost:4400). The center panel loads [Checkout](http://l
 3. In Studio, change **Preview language** from **Profile · Swedish** to **Polish**. Checkout stays at the same address. Both buttons now say **Zapłać**, and the inspector keeps the selected key and shows `pl.json`.
 4. Change **Translation** to **Przejdź do płatności** and click **Save changes**. The selected button updates in the playground. Check the change with `git diff -- apps/playground-next/src/shared/i18n/pl.json`.
 5. Choose **Profile · Swedish** to remove the override. Press **Esc** in Studio or the playground to stop inspecting.
+
+To work from the keyboard, use **Search keys**, move to a matching key with **Tab** and press **Enter** to open its inspector. In **Add key**, use the arrow keys to browse suggestions. Press **Esc** once to dismiss an open list and again to close the dialog. Focus returns to **Add key**.
 
 Use **Editing language** in the inspector to edit any saved translation, including plain labels, without switching the application preview. The inspector lists languages with unsaved changes for the current key. **Save changes** writes only the selected language. Open **Drafts** to return to an unsaved translation by key and language, even after switching keys or changing **Preview language**.
 

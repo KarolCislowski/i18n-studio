@@ -68,7 +68,7 @@ export default function Workspace() {
             onClick={() => preview.send({ type: 'i18n:inspect', active: !preview.active })}
           >
             <MousePointer2 />
-            {preview.active ? 'Inspecting' : 'Inspect'}
+            Inspect
           </button>
         )}
       </header>

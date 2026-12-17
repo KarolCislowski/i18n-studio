@@ -39,8 +39,7 @@ export function LanguageCards({ languages, active, busy, choose }: Props) {
                   aria-pressed={active === locale + ':' + id}
                   onClick={() => choose(id, locale)}
                 >
-                  {title}
-                  <strong>{count}</strong>
+                  {title} <strong>{count}</strong>
                 </button>
               ))}
             </div>

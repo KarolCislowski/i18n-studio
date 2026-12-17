@@ -29,3 +29,18 @@ Colocate unit and component tests with their subjects. Keep cross-application sc
 - After refresh, the second element shows the new label. Clearing preview restores the profile locale at the same URL.
 
 Also exercise invalid ICU, missing keys and concurrent edits. Verify a rejected write leaves the catalog unchanged.
+
+## Accessibility regression tests
+
+Run `pnpm test:e2e --grep @a11y` with Chromium installed. The [Playwright helper](../tests/e2e/accessibility.ts) runs axe-core in the Studio document. It checks rules tagged for WCAG A and AA through 2.2. The development dependency stays in the test runner. The embedded application belongs to the consumer and is excluded from these scans.
+
+The six scenarios exercise 15 states across setup, the workspace and its dialogs.
+
+- Setup covers the project overview, language selection and plan review. Continue with Enter and verify focus moves to the new heading.
+- The workspace covers live Studio, a variable editor and a 375-pixel viewport. Check for horizontal page overflow and use keyboard controls to open the inspector.
+- Add key covers initial focus, Tab and Shift+Tab, arrow navigation and Escape. The first Escape dismisses suggestions. The second closes the dialog and restores focus to the opener.
+- Dialogs cover project health, formats, key usage, repeated text, file history, metadata, conflict resolution and version history. Verify focus returns after a keyboard dismissal or explicit close.
+
+Wait for the intended content before scanning a new state. Keep a focused keyboard assertion alongside each automated scan. When unmounting a modal, close the native dialog before React removes its node so the browser can restore focus.
+
+A passing run covers reported violations in the sampled states. It cannot establish full WCAG conformance. Manual review should include screen reader announcements, focus visibility and order, zoom, forced colors and other browser engines. Review findings requiring human judgment separately.

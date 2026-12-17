@@ -120,6 +120,9 @@ test('tracks same-document navigation without resetting filters or exposing Stud
   const shop = page.frameLocator('iframe[title="Application preview"]')
   const toolbar = page.getByRole('combobox', { name: 'Preview address' })
   await shop.getByRole('button', { name: 'Espresso', exact: true }).click()
+  // Wait for both the hydrated filter and Studio's connection before pushing a history entry.
+  await expect(shop.getByRole('article')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'views.shop.catalog.title' })).toBeVisible()
   const heading = shop.getByRole('heading', { name: 'Vårt kaffe' })
   await heading.evaluate(() =>
     history.pushState(null, '', '?tag=dark&__i18nStudio=rtl&tag=light#beans'),

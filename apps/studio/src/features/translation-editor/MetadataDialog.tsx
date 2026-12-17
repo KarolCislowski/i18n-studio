@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useModalDialog } from '../../shared/useModalDialog'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Plus, Trash2 } from 'lucide-react'
 import { languageName } from '../../shared/languages'
@@ -27,13 +28,10 @@ export function MetadataDialog({
   onClose,
   onSaved,
 }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalDialog()
   const [current, setCurrent] = useState(session)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
   const { value } = current
   const { description, tone, usage, limit, review, terms } = value
   function update(patch: Partial<typeof value>) {

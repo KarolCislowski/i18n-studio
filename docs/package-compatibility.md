@@ -45,3 +45,13 @@ node tests/cli/compatibility.mjs dist/dev-i18n-studio-0.1.0-beta.1.tgz yarn prev
 ```
 
 Refresh the workspace row and the test pins together when upgrading the playground. Check all jobs for the commit being released. A successful local run alone does not confirm the hosted result.
+
+## Rehearse a migration
+
+The [lamp shop](../tests/cli/shop) starts as a standalone Next.js application without Studio, next-intl or catalogs. Use Node.js 24+, Yarn 4.18.0, a registry connection and the Chromium build installed by `pnpm exec playwright install chromium`. From the workspace root, run `pnpm pack:cli` and supply the resulting archive path.
+
+```sh
+node tests/cli/migration.mjs dist/dev-i18n-studio-0.1.0-beta.1.tgz
+```
+
+The test copies the shop to a temporary directory, installs next-intl and the archive with Yarn and uses the wizard in Chromium. It links the catalog and product buttons to one key while keeping the cart label unchanged. It checks scan reuse, live inspection, a CI baseline with a deliberate regression and production HTML on all three routes. The temporary directory is removed on exit. To experiment manually, copy the shop outside the workspace before installing dependencies.

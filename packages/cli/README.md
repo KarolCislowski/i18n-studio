@@ -40,6 +40,28 @@ You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-st
 
 If your project used the previous local archive, remove the old `i18n-studio` dependency and install the new archive. Update imports, including subpaths such as `dev-i18n-studio/next`, and change the executable in package scripts to `dev-i18n-studio`. Keep `i18n-studio.config.ts` and `i18n-studio.metadata.json` in place. Restart the development server.
 
+## Upgrade from the public beta
+
+These steps cover projects using `0.1.0-beta.0` or `0.1.0-beta.1`. The project checks and integration upgrades below require the [local build](#install-a-local-build) until a release containing them is published.
+
+1. Record the installed version with `yarn why dev-i18n-studio`, `npm ls dev-i18n-studio` or `pnpm list dev-i18n-studio`. Finish or undo pending wizard changes with the current CLI. Stop Studio and Next.js. Save the manifest, lockfile, source, configuration, catalogs and metadata together, including any untracked files.
+2. Check that the app uses Node.js 24+, Next.js 16 App Router, React 19 and next-intl 4. Install TypeScript for project checks. Keep the existing package imports, Studio configuration and catalogs.
+3. Build the archive with `pnpm pack:cli` in the Studio repository. Record the printed integrity value. A local build may share a version with a public beta. Copy the verified archive to a fresh path such as `./studio-candidate.tgz` in the application and install it with one package manager.
+
+   ```sh
+   yarn add -D dev-i18n-studio@file:./studio-candidate.tgz
+   ```
+
+   With npm use `npm install -D ./studio-candidate.tgz`. With pnpm use `pnpm add -D ./studio-candidate.tgz`. Check the archive reference in the lockfile. Keep the file available for subsequent installs.
+
+4. Run the [project checks](#run-project-checks). Resolve any failed prerequisites in `doctor` and review findings from `check` before [adopting a baseline](#adopt-a-ci-baseline).
+5. If the wizard generated URL prefix routing, run `yarn dev-i18n-studio init` and [review routing upgrades](#upgrade-generated-routing-files). Review custom routing manually. Installing the package alone leaves application files unchanged.
+6. Restart the app and Studio. Open the printed URL, inspect a translated message and switch preview languages. Test redirects and forms on affected routes. Stop both servers, unset `I18N_STUDIO_ORIGIN` and run the application's production build. Check the expected page text and verify that inspection controls are absent.
+
+### Roll back an upgrade
+
+Undo any pending wizard changes with the new CLI before switching versions. Stop both servers. Restore the saved application files, manifest and lockfile together, preserving any later edits separately. Run `yarn install --immutable`, `npm ci` or `pnpm install --frozen-lockfile` as appropriate. Confirm the original version and lockfile resolution, restart and repeat the route checks.
+
 ## Run project checks
 
 Use the local build containing these commands and install TypeScript in the project. Run the executable in the application directory. No browser, Next.js development server or SSH port forwarding is required.
