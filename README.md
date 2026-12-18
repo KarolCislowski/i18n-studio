@@ -8,7 +8,7 @@ The idea borrows from Storybook. Each entry opens a real application route in a 
 
 Install the [public beta](https://www.npmjs.com/package/dev-i18n-studio) with `yarn add -D dev-i18n-studio@beta` and start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-beta) for npm, pnpm and local archives.
 
-This README describes the [1.0.0-rc.1 release candidate](packages/cli/README.md#install-the-release-candidate). See the [changelog](CHANGELOG.md) for differences from the public beta. To try unreleased features in an existing application, follow the [upgrade and rollback guide](packages/cli/README.md#upgrade-from-the-public-beta).
+This README describes the [1.0.0-rc.2 release candidate](packages/cli/README.md#install-the-release-candidate). See the [changelog](CHANGELOG.md) for differences from the public beta. To try unreleased features in an existing application, follow the [upgrade and rollback guide](packages/cli/README.md#upgrade-from-the-public-beta).
 
 ## Plan an i18n setup
 

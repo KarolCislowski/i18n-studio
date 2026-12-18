@@ -37,7 +37,7 @@ Run `pnpm test:rc` before releasing a candidate. It repeats the consumer test wi
 Before a registry release, check the package name and version again. A missing registry entry does not reserve the name. To simulate an RC release, replace the example filename with the archive printed by the successful build.
 
 ```sh
-npm publish --dry-run --offline --ignore-scripts --access public --tag rc --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-1.0.0-rc.1.tgz
+npm publish --dry-run --offline --ignore-scripts --access public --tag rc --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-1.0.0-rc.2.tgz
 ```
 
 This offline check cannot verify account permissions. Obtain explicit approval before publishing any archive.

@@ -2,11 +2,10 @@
 
 This log covers the public betas of `dev-i18n-studio` and work since the last beta. Version numbers in the delivery plan are targets.
 
-## Unreleased
+## 1.0.0-rc.2 — Unreleased
 
 - Restart setup after a complete external reset with **Start fresh**. The wizard verifies the original files again before clearing recovery history.
 - Keep new translations available during Fast Refresh in wizard-generated Studio previews, including shared client components. The loader uses the new `useRefreshMessages` client export automatically. Restart Studio and Next.js after upgrading.
-
 - Track migration progress by workspace and App Router page in Project health. Filter by the current preview, continue with supported labels or review manual cases and exclusions.
 - Suggest new keys from source and view context. Compare exact translations and inspect direct references before reusing a key in the creator.
 - Review individual labels from local objects, arrays and mapped links. Select an alternate conditional branch from rendered text without changing application state.
