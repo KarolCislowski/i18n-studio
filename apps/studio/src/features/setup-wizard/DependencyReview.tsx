@@ -74,31 +74,39 @@ export default function DependencyReview({
             {action === 'Move' && <del>− devDependencies.next-intl = "{version}"</del>}
             <ins>+ dependencies.next-intl = "{version}"</ins>
           </pre>
-          {dependency.managerName === 'npm' && action === 'Add' && !dependency.canInstall && (
-            <p>
-              Automatic installation requires a standalone app with npm 10 or 11 and an exact
-              packageManager version or a version 3 package-lock.json. Review custom settings,
-              shrinkwrap files and workspaces manually.
-            </p>
-          )}
-          {dependency.managerName === 'Yarn' && action === 'Add' && !dependency.canInstall && (
-            <p>
-              Automatic installation requires a standalone app with an exact Yarn 1.22 or Yarn 4
-              version in packageManager and a compatible yarn.lock if present. Yarn 4 requires a
-              .yarnrc.yml containing only nodeLinker: node-modules. Review custom settings and
-              workspaces manually.
-            </p>
-          )}
+          {!dependency.canInstall && action === 'Add' && <h4>Manual installation required</h4>}
           {command && (
             <>
               <p>
                 {dependency.canInstall
                   ? 'Install from the wizard or run this command manually.'
-                  : 'Run this command in the app directory, then check dependencies again.'}
+                  : 'Run this command in the Next.js app directory to add next-intl as a runtime dependency. Then click Check dependencies again.'}
               </p>
               <pre>{command}</pre>
               <CopyCommand key={command} command={command} />
             </>
+          )}
+          {!dependency.canInstall && action === 'Add' && (
+            <details>
+              <summary>Why can't Studio install this automatically?</summary>
+              <p>
+                Automatic installation requires a standalone app with a supported package manager
+                and compatible lockfile. In a workspace, install in the app package and review the
+                shared lockfile.
+              </p>
+              {manager.startsWith('Yarn') && (
+                <p>
+                  Use an exact Yarn 1.22 or Yarn 4 version in packageManager. Automatic installation
+                  with Yarn 4 requires a .yarnrc.yml containing only nodeLinker: node-modules.
+                </p>
+              )}
+              {dependency.managerName === 'npm' && (
+                <p>
+                  Use npm 10 or 11 with an exact packageManager version or a version 3
+                  package-lock.json. Review custom settings and shrinkwrap files manually.
+                </p>
+              )}
+            </details>
           )}
           <p>The package manager may save a more specific version range and update the lockfile.</p>
         </>

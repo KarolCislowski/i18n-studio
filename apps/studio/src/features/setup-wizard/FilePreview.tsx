@@ -1,6 +1,6 @@
 import DependencyReview, { RefreshDependencies } from './DependencyReview'
 import FileDiff from './FileDiff'
-import { canApply } from './integrationPlan'
+import { canApply, canCreateOnly } from './integrationPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import type { SetupPolicy } from './integrationPlan'
 import { integrationPlan } from './integrationPlan'
@@ -49,10 +49,35 @@ export default function FilePreview({
             <p>
               Apply changes will write these files only. Dependencies and lockfiles stay unchanged.
             </p>
+          ) : canCreateOnly(report, preview.files) ? (
+            <section>
+              <h3>Manual integration needed</h3>
+              <p>
+                Studio cannot safely merge every file. Create new files only writes entries marked
+                Create. Existing files, including Update entries, stay unchanged.
+              </p>
+              <ul>
+                {preview.files
+                  .filter((file) => file.action !== 'Create')
+                  .map((file) => (
+                    <li key={file.path}>
+                      <code>{file.path}</code>{' '}
+                      {file.action === 'Update'
+                        ? 'Apply the proposed update manually.'
+                        : file.path.startsWith('next.config.')
+                          ? 'Review the configuration export and plugins. Wrap the final settings once with withNextIntl.'
+                          : 'Check the server layout, its slots and HTML structure. Wrap the body contents with NextIntlClientProvider.'}
+                    </li>
+                  ))}
+              </ul>
+              <p>
+                Download the file preview for merge instructions. After creating the files, finish
+                the integration and run checks again.
+              </p>
+            </section>
           ) : (
             <p>
-              Preview only. Applying changes requires next-intl 4 in dependencies, a simple
-              TypeScript layout and no manual merge steps.
+              Declare next-intl 4 in dependencies and click Check dependencies again to continue.
             </p>
           )}
           {preview.files.map((file) => (

@@ -1442,3 +1442,105 @@ test('cancels a project scan and pages through all results on retry', async ({ p
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('guides manual Yarn workspace installation without resetting the review', async ({ page }) => {
+  const root = mkdtempSync(join(tmpdir(), 'studio-member-'))
+  const cwd = join(root, 'apps/store')
+  mkdirSync(join(cwd, 'app'), { recursive: true })
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ workspaces: ['apps/*'], packageManager: 'yarn@4.18.0' }),
+  )
+  writeFileSync(join(root, 'yarn.lock'), '')
+  const pkg = join(cwd, 'package.json')
+  writeFileSync(pkg, JSON.stringify({ dependencies: { next: '16' } }))
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  writeFileSync(
+    join(cwd, 'app/layout.tsx'),
+    'export default function Layout({children}:{children:React.ReactNode}){return <html><body>{children}</body></html>}',
+  )
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: root, USERPROFILE: root } },
+  )
+  const exit = once(child, 'exit')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  try {
+    const [output] = await once(child.stdout, 'data')
+    await page.goto(String(output).trim().split(' ').at(-1)!)
+    await button('Continue').click()
+    await page.getByLabel('Additional languages').fill('sv')
+    await button('Review plan').click()
+    await expect(page.getByText('Manual installation required')).toBeVisible()
+    await expect(button('Install dependencies')).toHaveCount(0)
+    await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+    await button('Copy command').click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('yarn add next-intl@^4')
+    await page.getByText("Why can't Studio install this automatically?").click()
+    await expect(page.getByText(/Automatic installation requires/)).toBeVisible()
+    writeFileSync(pkg, JSON.stringify({ dependencies: { next: '16', 'next-intl': '^4' } }))
+    await button('Check dependencies again').click()
+    await expect(button('Apply changes')).toBeEnabled()
+    await expect(page.getByText('shared/i18n/sv.json', { exact: true })).toBeVisible()
+  } finally {
+    child.kill()
+    await exit
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('offers new files only with persistent guidance for a manual merge', async ({ page }) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-guided-'))
+  mkdirSync(join(cwd, 'app'))
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ dependencies: { next: '16', 'next-intl': '^4' } }),
+  )
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  const config = join(cwd, 'next.config.ts')
+  const layout = join(cwd, 'app/layout.tsx')
+  writeFileSync(config, 'export default wrap({})')
+  writeFileSync(layout, 'export default function Layout(){return null}')
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(child, 'exit')
+  const click = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click({ timeout: 4000 })
+  try {
+    const [output] = await once(child.stdout, 'data')
+    await page.goto(String(output).trim().split(' ').at(-1)!)
+    await click('Continue')
+    await click('Review plan')
+    await expect(page.getByText('Manual integration needed')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
+    await click('Create new files only')
+    await page.reload()
+    await expect(page.getByText('Finish the integration')).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(readFileSync(config, 'utf8')).toBe('export default wrap({})')
+    expect(readFileSync(layout, 'utf8')).toBe('export default function Layout(){return null}')
+    writeFileSync(
+      config,
+      "import createNextIntlPlugin from 'next-intl/plugin'\nconst withNextIntl=createNextIntlPlugin('./shared/i18n/request.ts')\nexport default withNextIntl(wrap({}))",
+    )
+    writeFileSync(
+      layout,
+      "import {NextIntlClientProvider} from 'next-intl'\nexport default function Layout({children}){return <html><body><NextIntlClientProvider>{children}</NextIntlClientProvider></body></html>}",
+    )
+    await click('Run checks again')
+    await expect(page.getByText('Plugin and provider detected.')).toBeVisible()
+    await click('Undo changes')
+    await expect(page.getByText('Changes undone.')).toBeVisible()
+    expect(readdirSync(cwd)).not.toContain('shared')
+    expect(readFileSync(config, 'utf8')).toContain('withNextIntl')
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

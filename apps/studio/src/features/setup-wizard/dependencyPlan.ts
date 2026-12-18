@@ -42,12 +42,19 @@ export function dependencyPlan(project: ProjectReport) {
     if (!tool || project.unsupportedManager)
       notes.push('Confirm the package manager before installing next-intl.')
   }
-  const command = tool && !notes.length ? tool.command + ' next-intl@^4' : null
+  const member =
+    project.workspaceRole === 'member' &&
+    action === 'Add' &&
+    !project.conflictingManagers &&
+    !project.irregularLock &&
+    !project.unsupportedManager &&
+    lockfiles.length <= 1
+  const command = tool && (member || !notes.length) ? tool.command + ' next-intl@^4' : null
   const locks = lockfiles.map((item) => ({
     ...item,
-    action: runtimeIntl ? 'Keep' : command ? 'Update' : 'Review',
+    action: runtimeIntl ? 'Keep' : command && !member ? 'Update' : 'Review',
   }))
-  if (command && tool && !locks.length)
+  if (command && tool && !member && !locks.length)
     locks.push({ path: tool.lock, scope: 'App', action: 'Create' })
   return {
     notes,
@@ -56,6 +63,7 @@ export function dependencyPlan(project: ProjectReport) {
       action,
       canInstall:
         !!command &&
+        !project.workspace &&
         project.installSupported &&
         (manager === 'pnpm' || manager === 'Yarn' || manager === 'npm'),
       version: intl ?? '^4',

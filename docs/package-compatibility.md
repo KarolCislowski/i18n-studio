@@ -55,3 +55,5 @@ node tests/cli/migration.mjs dist/dev-i18n-studio-1.0.0-rc.1.tgz
 ```
 
 The test copies the shop to a temporary directory, installs next-intl and the archive with Yarn and uses the wizard in Chromium. It links the catalog and product buttons to one key while keeping the cart label unchanged. It checks scan reuse, live inspection, a CI baseline with a deliberate regression and production HTML on all three routes. The temporary directory is removed on exit. To experiment manually, copy the shop outside the workspace before installing dependencies.
+
+Append `--complex` to test a dynamic CommonJS export, the real `@next/bundle-analyzer` package (installed only in the temporary shop), runtime metadata and a parallel modal slot. This variant also checks the custom response header, title and HTML language on the production server.

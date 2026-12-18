@@ -107,11 +107,18 @@ export function wrapSettings(template: string) {
   )
 }
 
-export function configSummary(template: string) {
-  return (
-    '// Integration excerpt only. The original settings stay in studioNextConfig locally.\n' +
-    wrapSettings(template)
-  )
+export function configSummary(template: string, commonJS = false) {
+  const prefix = commonJS ? 'module.exports =' : 'export default'
+  const wrapped = wrapSettings(template).replace('export default', prefix)
+  return [
+    '// Integration excerpt only. Private settings and plugins stay local.',
+    '- ' + prefix + ' <existing settings>',
+    '+ const studioNextConfig: import("next").NextConfig = <existing settings>',
+    ...wrapped
+      .trimEnd()
+      .split('\n')
+      .map((line) => '+ ' + line),
+  ].join('\n')
 }
 
 export function layoutSummary(mode: 'plain' | 'mixed' | 'prefix', live = false) {
@@ -122,7 +129,10 @@ export function layoutSummary(mode: 'plain' | 'mixed' | 'prefix', live = false) 
       : mode === 'mixed'
         ? ' Add the language switcher.'
         : '') +
-    (live ? ' Add the development inspection component.' : '')
+    (live ? ' Add the development inspection component.' : '') +
+    (mode === 'plain'
+      ? '\n\n+ const locale = await getLocale()\n  <html lang={locale} …>\n  <body …>\n+ <NextIntlClientProvider>\n    …existing body contents…\n+ </NextIntlClientProvider>\n  </body>'
+      : '')
   )
 }
 
@@ -153,7 +163,7 @@ function proposals(
           ? { action: 'Update' as const, before: configSource }
           : { action: 'Create' as const }),
       content: project.integration.customConfig
-        ? configSummary(nextConfigSource(base, policy.livePreview))
+        ? configSummary(nextConfigSource(base, policy.livePreview), project.integration.commonJS)
         : nextConfigSource(base, policy.livePreview).replace(
             /\n/g,
             configSource?.includes('\r\n') ? '\r\n' : '\n',
@@ -256,6 +266,8 @@ export function integrationPlan(project: ProjectReport, policy: SetupPolicy): In
   if (notes.length) return { notes, files: [], command: null }
   const { command, dependency, notes: dependencyNotes } = dependencyPlan(project)
   notes.push(...dependencyNotes)
+  if (integration.configIssue) notes.push(integration.configIssue)
+  if (integration.layoutIssue) notes.push(integration.layoutIssue)
   if (integration.customLayout || integration.customConfig)
     notes.push(
       'Custom file updates are summarized here. Your original source stays local. Review the resulting files before keeping changes.',
@@ -289,5 +301,13 @@ export function canApply(report: ProjectReport, files: FileProposal[]) {
     !!(report.integration.layoutSource || report.integration.customLayout) &&
     files.length > 0 &&
     files.every((file) => file.action !== 'Review')
+  )
+}
+
+export function canCreateOnly(report: ProjectReport, files: FileProposal[]) {
+  return (
+    report.runtimeIntl &&
+    !canApply(report, files) &&
+    files.some((file) => file.action === 'Create' && file.path.endsWith('/request.ts'))
   )
 }

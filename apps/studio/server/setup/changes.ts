@@ -27,7 +27,11 @@ import {
 import { installDependency, packageSnapshot } from './install'
 import { isDeepStrictEqual } from 'node:util'
 import { analyzeProject } from './analyze'
-import { canApply, integrationPlan } from '../../src/features/setup-wizard/integrationPlan'
+import {
+  canApply,
+  canCreateOnly,
+  integrationPlan,
+} from '../../src/features/setup-wizard/integrationPlan'
 import { validatedPolicy } from './policy'
 import { configuredCatalogs, generatedInstallation } from './configuredCatalogs'
 
@@ -74,14 +78,14 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
     reviewId = randomUUID()
   }
   const store = recoveryStore(root, stateDirectory)
-  function applyFiles(changes: Change[], dirs: string[], launch?: Launch) {
+  function applyFiles(changes: Change[], dirs: string[], launch?: Launch, manual = false) {
     reviews.ensureReady()
     if (launch?.script) {
       const update = scriptChange(manifest, launch.appPort)
       if (!matches(root, update)) throw Error('Package changed during review')
       changes = [...changes, update]
     }
-    store.begin(reverse(changes), dirs)
+    store.begin(reverse(changes), dirs, manual)
     commit(root, changes)
     store.phase('applied')
   }
@@ -170,7 +174,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       } catch {
         return null
       }
-      return verifyIntegration(root, record.changes)
+      return verifyIntegration(root, record.changes, record.version === 1 && record.manual)
     },
     get report() {
       return {
@@ -317,20 +321,25 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         migration = undefined
         return applyFiles(plan.changes, plan.dirs, plan.policy.launch)
       }
-      const policy = validatedPolicy(input)
+      const partial = !!input && typeof input === 'object' && 'createOnly' in input
+      if (partial && Object.keys(input).length !== 1) throw Error('Invalid partial setup')
+      const policy = validatedPolicy(partial ? input.createOnly : input)
+      if (partial && policy.livePreview) throw Error('Live preview requires full setup')
       if (policy.viewPaths) verifyViewPages(scanRoutes(root), policy.viewPaths)
       const { files } = integrationPlan(report, policy)
-      if (!canApply(report, files)) throw Error('Manual setup required')
-      const changes = files.map((file) => ({
+      if (!(partial ? canCreateOnly(report, files) : canApply(report, files)))
+        throw Error('Manual setup required')
+      const selected = partial ? files.filter((file) => file.action === 'Create') : files
+      const changes = selected.map((file) => ({
         path: file.path,
         from: file.before,
         to: file.content,
       }))
-      applyCustomFiles(root, report, changes, 'plain', policy.livePreview)
+      if (!partial) applyCustomFiles(root, report, changes, 'plain', policy.livePreview)
       const dirs = verifyDestinations(root, changes)
       if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
         throw Error('Setup exceeds recovery size limit.')
-      applyFiles(changes, dirs, policy.launch)
+      applyFiles(changes, dirs, policy.launch, partial)
     },
     undo() {
       if (installing) throw Error('Installation in progress')

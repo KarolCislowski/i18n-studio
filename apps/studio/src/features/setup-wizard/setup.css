@@ -468,7 +468,8 @@ code {
   color: #202538;
   overflow-wrap: anywhere;
 }
-.file-preview pre {
+.file-preview pre,
+.integration-checks pre {
   background: #202538;
   color: #f6f5ff;
   padding: 14px;

@@ -5,7 +5,21 @@ function lines(source: string) {
 }
 
 export default function FileDiff({ file }: { file: FileProposal }) {
-  if (file.action === 'Review' || file.summary) return <pre>{file.content}</pre>
+  if (file.action === 'Review') return <pre>{file.content}</pre>
+  if (file.summary)
+    return (
+      <pre className="diff">
+        {lines(file.content).map((text, index) =>
+          text.startsWith('+ ') ? (
+            <ins key={index}>{text}</ins>
+          ) : text.startsWith('- ') ? (
+            <del key={index}>{text}</del>
+          ) : (
+            <span key={index}>{text}</span>
+          ),
+        )}
+      </pre>
+    )
   const before = lines(file.before ?? '')
   const after = lines(file.content)
   let start = 0

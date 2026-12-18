@@ -62,7 +62,16 @@ export function mergeLayout(source: string, mode: Mode, live: boolean) {
         if (!/^\.{1,2}\//.test(module.text) || module.getText().slice(1, -1) !== module.text) return
         edits.push(insert(module.getStart() + 1, module.text.startsWith('./') ? '.' : '../'))
       }
-    } else if (!ts.isVariableStatement(row) || !(row.declarationList.flags & ts.NodeFlags.Const))
+    } else if (
+      mode === 'plain' &&
+      ts.isFunctionDeclaration(row) &&
+      row.name?.text === 'generateMetadata' &&
+      row.body &&
+      row.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword) &&
+      !row.modifiers.some((mod) => mod.kind === ts.SyntaxKind.DefaultKeyword)
+    )
+      continue
+    else if (!ts.isVariableStatement(row) || !(row.declarationList.flags & ts.NodeFlags.Const))
       return
   }
   if (
@@ -79,13 +88,25 @@ export function mergeLayout(source: string, mode: Mode, live: boolean) {
   const param = fn.parameters[0]!
   if (
     !ts.isObjectBindingPattern(param.name) ||
-    param.name.elements.length !== 1 ||
-    param.name.elements[0]?.getText() !== 'children' ||
+    (mode !== 'plain' && param.name.elements.length !== 1) ||
     !param.type ||
     param.initializer ||
     param.questionToken
   )
     return
+  const slots = new Map<string, number>()
+  for (const entry of param.name.elements) {
+    if (
+      !ts.isIdentifier(entry.name) ||
+      entry.propertyName ||
+      entry.initializer ||
+      entry.dotDotDotToken ||
+      slots.has(entry.name.text)
+    )
+      return
+    slots.set(entry.name.text, 0)
+  }
+  if (!slots.has('children')) return
   const statement = fn.body.statements.at(-1)
   if (
     !statement ||
@@ -102,19 +123,18 @@ export function mergeLayout(source: string, mode: Mode, live: boolean) {
     .filter((node) => node.openingElement.tagName.getText() === 'body')
   const body = bodies[0]
   if (!body || bodies.length !== 1) return
-  let slots = 0
   contains(body, (node) => {
     if (
       ts.isJsxExpression(node) &&
       node.expression &&
       ts.isIdentifier(node.expression) &&
-      node.expression.text === 'children' &&
+      slots.has(node.expression.text) &&
       !ts.isJsxAttribute(node.parent)
     )
-      slots++
+      slots.set(node.expression.text, slots.get(node.expression.text)! + 1)
     return false
   })
-  if (slots !== 1) return
+  if ([...slots.values()].some((count) => count !== 1)) return
   const attrs = html.openingElement.attributes.properties
   if (attrs.some(ts.isJsxSpreadAttribute)) return
   const langs = attrs.filter(ts.isJsxAttribute).filter((attr) => attr.name.getText() === 'lang')

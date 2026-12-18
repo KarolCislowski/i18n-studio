@@ -1,3 +1,4 @@
+import { prepareComplexShop } from './complex-shop.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { readFileSync, existsSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -7,6 +8,7 @@ import { createServer } from 'node:net'
 import { resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
+const complex = process.argv.includes('--complex')
 const shop = resolve('tests/cli/shop')
 const read = (path) => readFileSync(resolve(shop, path), 'utf8')
 assert.ok(existsSync(resolve(shop, 'package.json')), 'Expected a standalone Yarn shop')
@@ -123,6 +125,11 @@ async function verifyProduction(cwd, env) {
         const response = await fetch(origin + route, { headers: { 'accept-language': locale } })
         assert.equal(response.status, 200)
         const html = await response.text()
+        if (complex) {
+          if (route === '/') assert.equal(response.headers.get('x-shop'), 'active')
+          assert.match(html, /<title>Shop<\/title>/)
+          assert.ok(html.includes('lang="' + locale + '"'))
+        }
         assert.doesNotMatch(html, /data-i18n-|i18n:select|__i18nSample/)
         if (route === '/cart') assert.match(html, /<label for="gift">Add to cart<\/label>/)
         else
@@ -161,6 +168,7 @@ const cli = (...args) =>
   })
 try {
   cpSync(shop, cwd, { recursive: true })
+  if (complex) prepareComplexShop(cwd, yarn)
   yarn('add', 'next-intl@4.17.2')
   yarn('add', '-D', 'dev-i18n-studio@file:' + archive)
   await migrate(cwd, env)

@@ -124,19 +124,20 @@ it('preserves the version when moving next-intl out of devDependencies', () => {
     dependency: { action: 'Move', version: '~4.3.2' },
   })
 })
-it('shows a shared workspace lockfile and withholds standalone instructions', () => {
+it('offers a manual command for a workspace member without automatic installation', () => {
   const root = fixture()
   writeFileSync(join(root, 'yarn.lock'), '')
   writeFileSync(
     join(root, 'package.json'),
-    JSON.stringify({ workspaces: ['apps/*'], packageManager: 'yarn@4.2.1' }),
+    JSON.stringify({ workspaces: ['apps/*'], packageManager: 'yarn@4.18.0' }),
   )
   const app = join(root, 'apps/store')
   mkdirSync(join(app, 'app'), { recursive: true })
   writeFileSync(join(app, 'package.json'), JSON.stringify({ dependencies: { next: '16' } }))
   writeFileSync(join(app, 'tsconfig.json'), '{}')
   const result = integrationPlan(analyzeProject(app), policy)
-  expect(result.command).toBeNull()
+  expect(result.command).toBe('yarn add next-intl@^4')
+  expect(result.dependency?.canInstall).toBe(false)
   expect(result.dependency).toMatchObject({
     lockfiles: [{ path: 'yarn.lock', scope: 'Workspace', action: 'Review' }],
   })
@@ -165,4 +166,18 @@ it('generates a server profile adapter only for the profile strategy', () => {
   expect(request).toContain('accept-language')
   expect(preview.command).toBe('yarn add next-intl@^4')
   expect(JSON.stringify(integrationPlan(project, policy))).not.toContain('getProfileLocale')
+})
+
+it('explains manual steps with locations without disclosing custom source', () => {
+  const root = fixture()
+  writeFileSync(join(root, 'next.config.ts'), '// sensitive\nexport default privateWrapper({})')
+  writeFileSync(
+    join(root, 'src/app/layout.tsx'),
+    "'use client'\nexport default function Layout(){return null}",
+  )
+  const plan = integrationPlan(analyzeProject(root), policy)
+  expect(plan.notes.join(' ')).toContain('next.config.ts:2')
+  expect(plan.notes.join(' ')).toContain('src/app/layout.tsx:1')
+  expect(plan.notes.join(' ')).toContain('client')
+  expect(JSON.stringify(plan)).not.toMatch(/sensitive|privateWrapper/)
 })

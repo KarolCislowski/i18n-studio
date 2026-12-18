@@ -30,17 +30,56 @@ export default function IntegrationChecks({
   busy: boolean
   onVerify: () => void
 }) {
-  const { declared, installed, files } = checks
+  const { declared, installed, files, manual } = checks
   const issues =
+    (manual ? Number(!manual.config) + Number(!manual.layout) : 0) +
     Number(!declared) +
     Number(!installed) +
     files.filter((file) => file.status !== 'matched').length
   return (
     <section className="dependency-review integration-checks" aria-labelledby="check-title">
+      {manual && (
+        <section>
+          <h2>Finish the integration</h2>
+          {manual.config && manual.layout && <p>Plugin and provider detected.</p>}
+          {!manual.config && (
+            <>
+              <p>
+                Wrap your existing Next.js configuration with the plugin. Preserve your current
+                export style and other plugins.
+              </p>
+              <pre>{`import createNextIntlPlugin from 'next-intl/plugin'
+const withNextIntl = createNextIntlPlugin('./${manual.request}')
+// Wrap the exported settings with withNextIntl(...)`}</pre>
+            </>
+          )}
+          {!manual.layout && (
+            <>
+              <p>
+                In the async root layout, set <code>lang={'{locale}'}</code> on html. Wrap all body
+                contents, including providers and parallel slots.
+              </p>
+              <pre>{`import { NextIntlClientProvider } from 'next-intl'
+import { getLocale } from 'next-intl/server'
+// Before returning the layout
+const locale = await getLocale()
+// Inside body
+<NextIntlClientProvider>{children}</NextIntlClientProvider>`}</pre>
+            </>
+          )}
+          <p>
+            Run checks again to look for these patterns, then test the app. Custom names may require
+            manual verification. Undo removes generated files only. Revert your own edits
+            separately.
+          </p>
+        </section>
+      )}
       <h2 id="check-title">Integration checks</h2>
       <p aria-live="polite">
         {issues === 0
-          ? 'All checks passed.'
+          ? manual
+            ? 'Static checks passed. Verify the app manually.'
+            : 'All checks passed.'
           : issues === 1
             ? '1 item needs review.'
             : issues + ' items need review.'}

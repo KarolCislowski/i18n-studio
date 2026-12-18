@@ -31,11 +31,25 @@ export function templates(root: string, layout: string | undefined, config: stri
   const layoutSource = layout?.endsWith('.tsx') ? template(root, layout, isSimpleLayout) : undefined
   const configSource =
     config === 'next.config.ts' ? template(root, config, isEmptyConfig) : undefined
+  const layoutReview =
+    !layoutSource && layout?.endsWith('.tsx') ? customFile(root, layout) : undefined
+  const configReview =
+    !configSource && config === 'next.config.ts' ? customFile(root, config) : undefined
   return {
     layoutSource,
     configSource,
-    customLayout: !layoutSource && layout?.endsWith('.tsx') ? customFile(root, layout) : undefined,
-    customConfig:
-      !configSource && config === 'next.config.ts' ? customFile(root, config) : undefined,
+    customLayout: layoutReview?.hash,
+    customConfig: configReview?.hash,
+    commonJS: configReview?.commonJS,
+    configIssue:
+      configReview?.issue ??
+      (config && config !== 'next.config.ts'
+        ? config + ' — Automatic updates require next.config.ts.'
+        : undefined),
+    layoutIssue:
+      layoutReview?.issue ??
+      (layout && !layout.endsWith('.tsx')
+        ? layout + ' — Automatic updates require a TypeScript JSX layout.'
+        : undefined),
   }
 }

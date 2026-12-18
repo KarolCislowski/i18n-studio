@@ -2,7 +2,13 @@
 
 This log covers the public betas of `dev-i18n-studio` and work since the last beta. Version numbers in the delivery plan are targets.
 
-## 1.0.0-rc.1 — Unreleased
+## Unreleased
+
+- Show a copyable runtime installation command for recognized workspace members and keep automatic installation disabled in workspaces.
+- Preserve supported dynamic Next.js settings, bundle analyzer wrappers, metadata functions and parallel layout slots in browser and profile setups.
+- Explain manual merge steps, offer to create new files only and recheck plugin and provider markers after manual edits.
+
+## 1.0.0-rc.1 — 2026-12-17
 
 ### Added
 

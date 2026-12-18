@@ -1,3 +1,4 @@
+import { dynamicExport } from './dynamicConfig'
 import type { Expression } from 'typescript'
 import { parse, parser, editSource, contains } from './sourceEdits'
 import { nextConfigSource, wrapSettings } from '../../src/features/setup-wizard/integrationPlan'
@@ -25,7 +26,7 @@ const keys = new Set([
 ])
 const binding = "const studioNextConfig: import('next').NextConfig ="
 
-export function configExport(source: string) {
+export function configExport(source: string, allowDynamic = true) {
   const ts = parser()
   if (source.includes(binding)) return
   const file = parse(source, 'next.config.ts')
@@ -40,6 +41,12 @@ export function configExport(source: string) {
     )
   )
     return
+  return staticExport(file) ?? (allowDynamic ? dynamicExport(file, keys) : undefined)
+}
+
+function staticExport(file: import('typescript').SourceFile) {
+  const ts = parser()
+  const source = file.text
   const statements = [...file.statements]
   const last = statements.pop()
   if (
@@ -106,25 +113,33 @@ export function configExport(source: string) {
   return last.getStart()
 }
 
-function suffix(template: string) {
-  return '\n\n' + wrapSettings(template)
+function suffix(template: string, prefix: string) {
+  return '\n\n' + wrapSettings(template).replace('export default', prefix)
+}
+
+function exportPrefix(source: string, start: number) {
+  return source.startsWith('module.exports =', start) ? 'module.exports =' : 'export default'
 }
 
 export function mergeConfig(source: string, template: string) {
   const start = configExport(source)
   if (start === undefined) throw Error('Unsupported Next.js configuration')
+  const prefix = exportPrefix(source, start)
   return editSource(source, [
-    { start, end: start + 'export default'.length, text: binding },
-    { start: source.length, end: source.length, text: suffix(template) },
+    { start, end: start + prefix.length, text: binding },
+    { start: source.length, end: source.length, text: suffix(template, prefix) },
   ])
 }
 
 export function matchesConfig(source: string, template: string) {
   if (source === template) return true
-  const tail = suffix(template)
+  const prefix = source.endsWith(suffix(template, 'module.exports ='))
+    ? 'module.exports ='
+    : 'export default'
+  const tail = suffix(template, prefix)
   if (!source.endsWith(tail)) return false
   try {
-    const original = source.slice(0, -tail.length).replace(binding, 'export default')
+    const original = source.slice(0, -tail.length).replace(binding, prefix)
     return mergeConfig(original, template) === source
   } catch {
     return false
@@ -134,7 +149,9 @@ export function matchesConfig(source: string, template: string) {
 export function validConfigUndo(original: string, updated: string) {
   try {
     // Only generated options determine the template. User comments may mention any option.
-    const generatedStart = original.length + binding.length - 'export default'.length
+    const start = configExport(original)
+    if (start === undefined) return false
+    const generatedStart = original.length + binding.length - exportPrefix(original, start).length
     const normalized = updated.slice(generatedStart).replaceAll('\r\n', '\n')
     const basePath = /^  basePath: "([^"]+)",$/m.exec(normalized)?.[1]
     if (basePath && !validBasePath(basePath)) return false

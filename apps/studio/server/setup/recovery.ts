@@ -28,6 +28,7 @@ type Recovery =
       id: string
       phase: 'applying' | 'applied' | 'undoing'
       changes: Change[]
+      manual?: true
       dirs: string[]
     }
 
@@ -172,11 +173,21 @@ export function recoveryStore(
       return current
     },
     check,
-    begin(changes: Change[], dirs: string[]) {
+    begin(changes: Change[], dirs: string[], manual = false) {
       check()
       if (current) throw Error('Previous setup found')
       if (!validChanges(changes)) throw Error('Invalid recovery data')
-      current = save({ version: 1, id: randomUUID(), phase: 'applying', changes, dirs }, true)
+      current = save(
+        {
+          version: 1,
+          id: randomUUID(),
+          phase: 'applying',
+          changes,
+          dirs,
+          ...(manual ? { manual: true as const } : {}),
+        },
+        true,
+      )
     },
     beginInstall(changes: Change[]) {
       check()

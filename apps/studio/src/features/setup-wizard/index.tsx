@@ -17,7 +17,7 @@ import ProjectSummary from './ProjectSummary'
 import Preferences from './Preferences'
 import RecoveryActions from './RecoveryActions'
 import Review from './Review'
-import { canApply, integrationPlan } from './integrationPlan'
+import { canApply, canCreateOnly, integrationPlan } from './integrationPlan'
 import { parseLanguages } from './languages'
 import { urlPlan, type UrlDraft } from './urlDraft'
 import UrlPreferences from './UrlPreferences'
@@ -127,9 +127,11 @@ export default function SetupWizard({
       ? { livePreview: true as const, launch: servers.launch, viewPaths: views.paths }
       : {}
   const plan = { ...settings, ...preview, sourceLocale: locales[0] ?? '' }
+  const files = step === 2 && !rules.length && !applied ? integrationPlan(report, plan).files : []
+  const plainPolicy = { locales, defaultLocale, strategy, ...selection, ...catalogs, ...preview }
   async function change(
     action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
-    reviewed?: { migration: string } | { maintenance: string },
+    reviewed?: { createOnly: typeof plainPolicy } | { migration: string } | { maintenance: string },
   ) {
     setBusy(true)
     setMessage('')
@@ -143,14 +145,7 @@ export default function SetupWizard({
         },
         body: JSON.stringify(
           action === 'apply'
-            ? (reviewed ?? {
-                locales,
-                defaultLocale,
-                strategy,
-                ...selection,
-                ...catalogs,
-                ...preview,
-              })
+            ? (reviewed ?? plainPolicy)
             : { confirm: action === 'keep' || action === 'install' },
         ),
       })
@@ -303,7 +298,9 @@ export default function SetupWizard({
                     ? initial.interrupted
                       ? 'Setup interrupted'
                       : 'Previous setup found'
-                    : 'Changes applied'}
+                    : verification?.manual
+                      ? 'New files created'
+                      : 'Changes applied'}
               </h1>
               <RecoveryActions
                 verification={verification}
@@ -462,18 +459,26 @@ export default function SetupWizard({
                     <ArrowRight />
                   </button>
                 )}
-                {step === 2 &&
-                  !rules.length &&
-                  canApply(report, integrationPlan(report, plan).files) && (
-                    <button
-                      className="primary"
-                      type="button"
-                      disabled={busy || blocked}
-                      onClick={() => change('apply')}
-                    >
-                      Apply changes
-                    </button>
-                  )}
+                {step === 2 && !rules.length && canApply(report, files) && (
+                  <button
+                    className="primary"
+                    type="button"
+                    disabled={busy || blocked}
+                    onClick={() => change('apply')}
+                  >
+                    Apply changes
+                  </button>
+                )}
+                {canCreateOnly(report, files) && !live && (
+                  <button
+                    className="primary"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => change('apply', { createOnly: plainPolicy })}
+                  >
+                    Create new files only
+                  </button>
+                )}
               </footer>
             </>
           )}

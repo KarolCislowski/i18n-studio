@@ -2018,3 +2018,135 @@ it('resolves an interrupted refactor before starting another setup plan', async 
   writeFileSync(join(root, path), layout)
   expect(() => setupChanges(root).apply(policy)).toThrow(/File history/)
 })
+
+const dynamicSettings = `import { NextConfig } from 'next'
+import { join } from 'path'
+function cachePath() { return join(__dirname, 'private-cache') }
+const { NODE_ENV } = process.env
+const nextConfig: NextConfig = {
+  assetPrefix: '', logging: { incomingRequests: false },
+  allowedDevOrigins: (process.env.HOSTS ?? '').split(',').map(host => host.trim()).filter(Boolean),
+  distDir: process.env.TEST ? '.test' : '.next',
+  agentRules: process.env.TEST ? false : undefined,
+  output: NODE_ENV === 'production' ? 'standalone' : undefined,
+  cacheHandler: process.env.CACHE ? cachePath() : undefined,
+  outputFileTracingRoot: join(__dirname,'../../'),
+  experimental: { optimizePackageImports: ['private-lib'] },
+  generateBuildId: async () => { throw Error('Must never run') },
+  rewrites: async () => [], headers: async () => []
+}
+const withBundleAnalyzer = require('@next/bundle-analyzer')({enabled: process.env.ANALYZE === 'true'})
+`
+it.each(['module.exports =', 'export default'])(
+  'preserves %s with an analyzer and dynamic settings through restart and undo',
+  (prefix) => {
+    const root = liveFixture()
+    const file = join(root, 'next.config.ts')
+    const original = (dynamicSettings + prefix + ' withBundleAnalyzer(nextConfig);\n').replaceAll(
+      '\n',
+      '\r\n',
+    )
+    writeFileSync(file, original)
+    const session = setupChanges(root)
+    const plan = integrationPlan(session.report, policy)
+    expect(plan.files[0]?.action).toBe('Update')
+    expect(plan.files[0]?.content).toContain(prefix + ' withNextIntl(')
+    expect(plan.files[0]?.content).toContain('- ' + prefix + ' <existing settings>')
+    expect(JSON.stringify([session.report, plan])).not.toContain('private-cache')
+    session.apply({ ...policy, livePreview: true })
+    const updated = readFileSync(file, 'utf8')
+    expect(updated).toContain(dynamicSettings.replaceAll('\n', '\r\n'))
+    expect(updated).toContain('withBundleAnalyzer(nextConfig);')
+    expect(updated).toContain(prefix + ' withNextIntl(')
+    expect(updated).toContain('studioRules()')
+    expect(setupChanges(root).configured?.livePreview).toBe(true)
+    setupChanges(root).undo()
+    expect(readFileSync(file, 'utf8')).toBe(original)
+  },
+)
+it.each([
+  'module.exports = unknown(nextConfig)',
+  'module.exports = withBundleAnalyzer(nextConfig)\nmodule.exports = nextConfig',
+  'nextConfig.i18n = {}\nexport default nextConfig',
+  'export default () => nextConfig',
+])('keeps ambiguous exports manual %s', (last) => {
+  const root = fixture()
+  writeFileSync(join(root, 'next.config.ts'), dynamicSettings + last)
+  expect(() => setupChanges(root).apply(policy)).toThrow()
+})
+
+const parallelLayout = `import {Suspense} from 'react'
+import Script from 'next/script'
+import './globals.css'
+const description='Private text'
+export function generateMetadata(){return {description}}
+export default async function RootLayout({children,modal}:{children:React.ReactNode;modal:React.ReactNode}){
+ const analytics=process.env.ANALYTICS
+ return <html lang="en" translate="no">{analytics && <Script src={analytics}/>}<body><Providers><Suspense fallback={<div>Loading...</div>}><Header/>{children}{modal}<Footer/></Suspense></Providers></body></html>
+}`
+it('preserves metadata, scripts and parallel routes when connecting the live provider', () => {
+  const root = liveFixture()
+  const path = join(root, 'app/layout.tsx')
+  writeFileSync(path, parallelLayout)
+  const session = setupChanges(root)
+  expect(integrationPlan(session.report, policy).files.at(-1)?.action).toBe('Update')
+  expect(integrationPlan(session.report, policy).files.at(-1)?.content).toContain(
+    '+ <NextIntlClientProvider>',
+  )
+  session.apply({ ...policy, livePreview: true })
+  const updated = readFileSync(path, 'utf8')
+  expect(updated).toContain('export function generateMetadata(){return {description}}')
+  expect(updated).toContain(
+    '<html lang={locale} translate="no">{analytics && <Script src={analytics}/>}<body><NextIntlClientProvider><Providers>',
+  )
+  expect(updated).toContain(
+    '<Header/>{children}{modal}<Footer/></Suspense></Providers></NextIntlClientProvider>',
+  )
+  expect(setupChanges(root).configured?.livePreview).toBe(true)
+  setupChanges(root).undo()
+  expect(readFileSync(path, 'utf8')).toBe(parallelLayout)
+})
+it.each([
+  'children,...rest',
+  'children,modal: overlay',
+  'children,params',
+  'children,modal,missing',
+])('refuses ambiguous layout bindings %s', (params) => {
+  const root = fixture()
+  writeFileSync(join(root, 'app/layout.tsx'), parallelLayout.replace('children,modal', params))
+  expect(() => setupChanges(root).apply(policy)).toThrow()
+})
+
+it('creates only proposed new files after explicit consent and keeps manual steps across restarts', () => {
+  const root = fixture()
+  const config = join(root, 'next.config.ts')
+  const original = 'export default wrap({})'
+  writeFileSync(config, original)
+  const session = setupChanges(root)
+  expect(() => session.apply(policy)).toThrow('Manual setup required')
+  expect(() => session.apply({ createOnly: policy, files: [] })).toThrow()
+  session.apply({ createOnly: policy })
+  expect(session.paths.sort()).toEqual([
+    'shared/i18n/en.json',
+    'shared/i18n/pl.json',
+    'shared/i18n/request.ts',
+    'shared/i18n/resolveLanguage.ts',
+  ])
+  expect(readFileSync(config, 'utf8')).toBe(original)
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(setupChanges(root).verification).toMatchObject({
+    manual: { config: false, layout: false },
+  })
+  setupChanges(root).undo()
+  expect(readdirSync(root)).not.toContain('shared')
+})
+it('blocks partial writes with missing dependencies, stale plans or a supported full setup', () => {
+  const root = fixture()
+  expect(() => setupChanges(root).apply({ createOnly: policy })).toThrow()
+  writeFileSync(join(root, 'next.config.ts'), 'export default wrap({})')
+  const session = setupChanges(root)
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies: { next: '16' } }))
+  expect(() => session.apply({ createOnly: policy })).toThrow()
+  expect(() => setupChanges(root).apply({ createOnly: policy })).toThrow()
+  expect(readdirSync(root)).not.toContain('shared')
+})

@@ -1,3 +1,4 @@
+import { parse, parser } from './sourceEdits'
 import { nextConfigSource } from '../../src/features/setup-wizard/integrationPlan'
 import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
@@ -19,14 +20,39 @@ function fingerprint(source: string) {
 export function customFile(root: string, path: string) {
   try {
     const source = read(root, path)
-    if (
-      path === 'next.config.ts'
-        ? configExport(source) !== undefined
-        : mergeLayout(source, 'plain', false)
-    )
-      return fingerprint(source)
+    const config = path === 'next.config.ts'
+    if (config) {
+      const offset = configExport(source)
+      if (offset !== undefined)
+        return {
+          hash: fingerprint(source),
+          commonJS: source.startsWith('module.exports =', offset),
+        }
+    } else if (mergeLayout(source, 'plain', false)) return { hash: fingerprint(source) }
+    const file = parse(source, path)
+    const ts = parser()
+    const client =
+      !config &&
+      file.statements.find(
+        (row) =>
+          ts.isExpressionStatement(row) &&
+          ts.isStringLiteral(row.expression) &&
+          row.expression.text === 'use client',
+      )
+    const node = client || file.statements.at(-1)
+    const line = file.getLineAndCharacterOfPosition(node?.getStart() ?? 0).line + 1
+    const reason = config
+      ? 'Studio could not identify a supported settings object and export. Check for custom plugins, conflicting options or multiple exports.'
+      : client
+        ? 'This is a client component. Resolve the locale in a server layout and move client logic into a child component.'
+        : 'Check the default server layout for typed children, one HTML body and one use of each slot.'
+    return { issue: path + ':' + line + ' — ' + reason }
   } catch {
-    // Missing TypeScript, unsupported files and parse errors require manual integration.
+    return {
+      issue:
+        path +
+        ' — Check TypeScript availability, syntax and file access. Studio requires a regular UTF-8 file up to 64 KiB.',
+    }
   }
 }
 
@@ -47,6 +73,8 @@ export function applyCustomFiles(
   if (customConfig) {
     const config = changes.find((row) => row.path === 'next.config.ts')!
     config.from = original(config.path, customConfig)
+    if (mode !== 'plain' && configExport(config.from, false) === undefined)
+      throw new UnsupportedLayout('Keep dynamic settings and integrate URL routing manually.')
     const directory = layout?.startsWith('src/') ? 'src/shared/i18n' : 'shared/i18n'
     config.to = mergeConfig(
       config.from,

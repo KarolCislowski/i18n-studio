@@ -1,3 +1,4 @@
+import { manualIntegration } from './manualIntegration'
 import { profileFunctions } from './profileFunctions'
 import {
   profileAdapter,
@@ -93,7 +94,7 @@ function fileStatus(
   }
 }
 
-export function verifyIntegration(root: string, changes: Change[]) {
+export function verifyIntegration(root: string, changes: Change[], partial = false) {
   const reader = changes.find((change) => change.path.endsWith('/getProfileLocale.ts'))
   const bindings = profileFunctions(
     root,
@@ -106,6 +107,14 @@ export function verifyIntegration(root: string, changes: Change[]) {
   )
 
   return {
+    ...(partial
+      ? {
+          manual: manualIntegration(
+            root,
+            changes.find((c) => c.path.endsWith('/request.ts'))?.path,
+          ),
+        }
+      : {}),
     declared: declaredIntl(root),
     installed: installedIntl(root),
     files: changes.map((change) => ({
