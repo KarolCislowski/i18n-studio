@@ -1,14 +1,24 @@
 import { prepareComplexShop } from './complex-shop.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { readFileSync, existsSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  symlinkSync,
+  readFileSync,
+  existsSync,
+  cpSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
-const complex = process.argv.includes('--complex')
+const shared = process.argv.includes('--workspace')
+const complex = shared || process.argv.includes('--complex')
 const shop = resolve('tests/cli/shop')
 const read = (path) => readFileSync(resolve(shop, path), 'utf8')
 assert.ok(existsSync(resolve(shop, 'package.json')), 'Expected a standalone Yarn shop')
@@ -42,6 +52,13 @@ async function migrate(cwd, env) {
     child.stdout.resume()
     await page.goto(url)
     const click = (name) => page.getByRole('button', { name, exact: true }).click()
+    if (shared) {
+      await click('Shared packages')
+      await page.getByRole('checkbox', { name: /@shop\/ui/ }).check()
+      await click('Save packages')
+      await expect(page.getByText(/Shared packages saved/)).toBeVisible()
+      await click('Close settings')
+    }
     await click('Continue')
     await page.getByLabel('Source language').fill('en')
     await page.getByLabel('Additional languages').fill('pl')
@@ -87,7 +104,34 @@ async function migrate(cwd, env) {
       ).toBeVisible()
       await expect(frame.locator('[data-studio-copy]')).toHaveCount(0)
     }
+    if (shared) {
+      await click('Settings')
+      await expect(page.getByRole('checkbox', { name: /@shop\/ui/ })).toBeChecked()
+      await page.getByRole('checkbox', { name: /@shop\/icons/ }).check()
+      await click('Save packages')
+      await expect(page.getByText(/Shared packages saved/)).toBeVisible()
+      await click('Close settings')
+      assert.deepEqual(
+        JSON.parse(
+          readFileSync(resolve(cwd, 'i18n-studio.workspaces.json'), 'utf8'),
+        ).packages.sort(),
+        ['packages/icons', 'packages/ui'],
+      )
+    }
     await click('Inspect translations')
+    if (shared) {
+      const nav = frame.getByText('Store home', { exact: true })
+      await expect(nav).toHaveCSS('outline-style', 'dashed')
+      await nav.click()
+      const creator = page.getByRole('dialog', { name: 'Add key' })
+      await expect(creator).toContainText('@workspace/packages/ui/Nav.tsx')
+      await creator.getByLabel('Key').fill('nav.home')
+      await creator.getByLabel('pl translation').fill('Strona sklepu')
+      await click('Preview changes')
+      await click('Apply changes')
+      await expect(frame.locator('[data-i18n-key="nav.home"]')).toBeVisible({ timeout: 15000 })
+      await click('Inspect translations')
+    }
     if (complex) {
       await expect(frame.locator('html')).toHaveAttribute('translate', 'no')
       const inferred = page.getByRole('region', { name: 'Rendered text' })
@@ -192,6 +236,7 @@ async function verifyProduction(cwd, env) {
         if (complex) {
           if (route === '/') assert.equal(response.headers.get('x-shop'), 'active')
           assert.match(html, /<title>Shop<\/title>/)
+          if (shared) assert.match(html, locale === 'en' ? /Store home/ : /Strona sklepu/)
           assert.match(html, locale === 'en' ? /25,000 jobs/ : /25\s000 ofert pracy/)
           assert.ok(html.includes('lang="' + locale + '"'))
         }
@@ -216,7 +261,8 @@ async function verifyProduction(cwd, env) {
 
 assert.ok(process.argv[2], 'Usage: node tests/cli/migration.mjs <archive.tgz>')
 const archive = resolve(process.argv[2])
-const cwd = mkdtempSync(resolve(tmpdir(), 'studio-shop-'))
+const temporary = mkdtempSync(resolve(tmpdir(), 'studio-shop-'))
+const cwd = shared ? resolve(temporary, 'apps/main') : temporary
 const env = {
   ...process.env,
   NEXT_TELEMETRY_DISABLED: '1',
@@ -236,6 +282,33 @@ try {
   if (complex) prepareComplexShop(cwd, yarn)
   yarn('add', 'next-intl@4.17.2')
   yarn('add', '-D', 'dev-i18n-studio@file:' + archive)
+  if (shared) {
+    writeFileSync(
+      resolve(temporary, 'package.json'),
+      JSON.stringify({ private: true, workspaces: ['apps/*', 'packages/*'] }),
+    )
+    for (const name of ['ui', 'icons']) {
+      const dir = resolve(temporary, 'packages', name)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(resolve(dir, 'package.json'), JSON.stringify({ name: '@shop/' + name }))
+    }
+    symlinkSync(resolve(cwd, 'node_modules'), resolve(temporary, 'node_modules'), 'dir')
+    writeFileSync(
+      resolve(temporary, 'packages/ui/Nav.tsx'),
+      'export function Nav(){return <nav>Store home</nav>}',
+    )
+    const layout = resolve(cwd, 'app/layout.tsx')
+    writeFileSync(
+      layout,
+      "import {Nav} from '../../../packages/ui/Nav'\n" +
+        readFileSync(layout, 'utf8').replace('<Opportunities/>', '<Nav/><Opportunities/>'),
+    )
+    const config = resolve(cwd, 'next.config.ts')
+    writeFileSync(
+      config,
+      readFileSync(config, 'utf8').replace("join(__dirname, '.')", "join(__dirname, '../..')"),
+    )
+  }
   await migrate(cwd, env)
   console.log(cli('doctor'))
   const report = JSON.parse(cli('report', '--format', 'json'))
@@ -253,5 +326,5 @@ try {
   await verifyProduction(cwd, env)
   console.log('Shop migration passed')
 } finally {
-  rmSync(cwd, { recursive: true, force: true })
+  rmSync(temporary, { recursive: true, force: true })
 }

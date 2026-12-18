@@ -168,6 +168,25 @@ After updating `dev-i18n-studio` with your package manager, run the updated loca
 
 The check compares generated file contents, so an updated dependency alone never triggers a rewrite. A customized or unknown proxy requires manual review. For optional prefixes, route Server Action POSTs on matching unprefixed pages through the localization middleware before skipping other non-GET requests. Preserve custom conditions and test form submissions before deploying. If recognition fails, review your local changes against version control. The wizard stops when reviewed files change. Run the check again after resolving conflicts.
 
+### Include shared packages in a monorepo
+
+Run Studio from the Next.js app. During **init**, choose **Project → Shared packages**. In an existing installation, open **Settings** in the Studio sidebar. Check the packages that contain the components you want to translate and choose **Save packages**. The app itself stays in scope.
+
+Studio looks for a parent workspace that includes the app. It supports npm and Yarn workspace arrays, Yarn `workspaces.packages` and simple block lists under `packages` in `pnpm-workspace.yaml`. Packages need a name in their own `package.json`. Linked directories, installed dependencies and build output are skipped. No sibling is enabled by default.
+
+The selection is saved immediately in the app’s `i18n-studio.workspaces.json`, independently of setup and its undo history. Paths are relative to the monorepo root. This example includes two packages.
+
+```json
+{
+  "packages": ["packages/ui", "packages/navigation"]
+}
+```
+
+- Run a new scan to include the selected source files. Look for paths such as `@workspace/packages/ui/src/Nav.tsx` in **Project health** and source reviews.
+- Restart Studio and Next.js after changing the selection in a running preview. **Inspect** can link eligible JSX if Next.js compiles the package source through Studio’s Turbopack rule. Prebuilt JavaScript and components that discard markers may require selecting the source from **Project health**.
+- Review shared edits carefully. Only this app’s catalogs are updated. Check that the package can import `next-intl` and that other consuming apps have a provider and matching translations.
+- Uncheck a package and save to revoke access. Finish any pending source reviews or undo operations first. Re-enable the package if you need to undo a shared edit later.
+
 ### Scan and migrate project text
 
 Run `dev-i18n-studio init` from the application directory with TypeScript installed. On the first screen choose **Scan project text**. Scanning is optional and read-only. You can scan before configuring i18n. Filter by text, file path or category. Repeated phrases show a count across the scanned results. Review each occurrence in context.

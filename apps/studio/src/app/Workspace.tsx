@@ -1,3 +1,4 @@
+import WorkspaceSettings from '../features/workspace-settings'
 import ProjectHealth from '../features/project-health'
 import type { CatalogRow } from '../shared/catalog'
 import { FileHistory } from '../features/file-review'
@@ -91,6 +92,7 @@ export default function Workspace() {
               exclude={explorer.exclude}
               repeat={findRepeated}
             />
+            <WorkspaceSettings />
             <FileHistory
               changed={() => {
                 explorer.refresh()

@@ -2807,8 +2807,11 @@ test('binds a count from JSX and previews a plural before updating the source an
     )
     .replace('Free shipping', '{statistics.jobs.total} jobs')
   try {
-    writeFileSync(file, source)
     const frame = await openCheckout(page)
+    await expect(page.getByRole('region', { name: 'Hardcoded text' })).toContainText(
+      'Free shipping',
+    )
+    writeFileSync(file, source)
     await expect(page.getByRole('region', { name: 'Hardcoded text' })).toContainText('25000 jobs')
     await page.getByRole('button', { name: 'Inspect translations' }).click()
     const label = frame.getByText('25000 jobs', { exact: true })

@@ -1,3 +1,5 @@
+import { request } from './setupRequest'
+import WorkspaceSettings from '../workspace-settings'
 import { useRouteInventory } from './useRouteInventory'
 import { ViewSelection, useViewSelection } from './ViewSelection'
 import LaunchSettings, { useLaunchSettings } from './LaunchSettings'
@@ -10,7 +12,7 @@ import { namespaceError } from './catalogPlan'
 import RouteRuleEditor from './RouteRuleEditor'
 import { usesProfile, ruleError, type RouteRule } from './routeRules'
 import type { Verification } from '../../../server/setup/verification'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Languages, ArrowRight, ArrowLeft, Check, ShieldCheck } from 'lucide-react'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import ProjectSummary from './ProjectSummary'
@@ -49,6 +51,10 @@ export default function SetupWizard({
   const [configured, setConfigured] = useState(initial.configured)
   const [verification, setVerification] = useState(initial.verification)
   const [revision, setRevision] = useState(initial.revision)
+  const workspaceRequest = useCallback(
+    (input: object) => request({ token: initial.token, revision }, 'workspaces', input),
+    [initial.token, revision],
+  )
   const [paths, setPaths] = useState(initial.paths)
   const [restored, setRestored] = useState(initial.applied)
   const applied = paths.length > 0
@@ -322,6 +328,7 @@ export default function SetupWizard({
               {step === 0 && (
                 <>
                   <ProjectSummary report={report} configured={configured} />
+                  {report.workspace && <WorkspaceSettings setupRequest={workspaceRequest} />}
                   <ExistingSetup
                     key={'existing-' + revision}
                     busy={busy}

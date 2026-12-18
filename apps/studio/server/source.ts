@@ -1,3 +1,4 @@
+import { sourceTarget } from './workspaces'
 import { firstTranslator } from './firstTranslator'
 import { metadataStore } from './metadata'
 import { createHash, randomUUID } from 'node:crypto'
@@ -23,7 +24,8 @@ function sourceFile(root: string, path: string) {
     path.split('/').some((part) => !part || part.startsWith('.') || part === 'node_modules')
   )
     throw new CatalogError('Invalid source path.')
-  const file = join(realpathSync(root), path)
+  const target = sourceTarget(root, path)
+  const file = join(realpathSync(target.root), target.path)
   try {
     if (realpathSync(file) === file && lstatSync(file).isFile()) return file
   } catch {

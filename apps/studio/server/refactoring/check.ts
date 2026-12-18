@@ -1,3 +1,4 @@
+import { projectFile } from '../setup/fileChanges'
 import ts from 'typescript'
 import { join, relative, resolve } from 'node:path'
 import type { Change } from '../setup/recovery'
@@ -17,7 +18,7 @@ export function check(root: string, files: Change[]) {
   if (config.error) return { total: 1, issues: [describe(root, config.error)] }
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root, { noEmit: true }, path)
   const host = ts.createCompilerHost(parsed.options)
-  const overlay = new Map(files.map((f) => [resolve(root, f.path), f.to]))
+  const overlay = new Map(files.map((f) => [projectFile(root, f.path), f.to]))
   const read = host.readFile
   host.readFile = (file) => (overlay.has(resolve(file)) ? overlay.get(resolve(file)) : read(file))
   const program = ts.createProgram({
@@ -28,7 +29,7 @@ export function check(root: string, files: Change[]) {
   })
   const problems = [...parsed.errors, ...ts.getPreEmitDiagnostics(program)]
   const omitted = files
-    .filter((f) => /\.[jt]sx?$/.test(f.path) && !program.getSourceFile(resolve(root, f.path)))
+    .filter((f) => /\.[jt]sx?$/.test(f.path) && !program.getSourceFile(projectFile(root, f.path)))
     .map((f) => 'Outside the TypeScript project: ' + f.path)
   return {
     total: problems.length + omitted.length,

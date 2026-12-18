@@ -1,3 +1,4 @@
+import { enabledWorkspaces } from '../workspaces'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -65,7 +66,11 @@ async function start(root: string, project: Project, controller: AbortController
       [next, 'dev', '--hostname', 'localhost', '--port', String(appPort)],
       {
         cwd: root,
-        env: { ...process.env, I18N_STUDIO_ORIGIN: origin },
+        env: {
+          ...process.env,
+          I18N_STUDIO_ORIGIN: origin,
+          I18N_STUDIO_WORKSPACES: JSON.stringify(enabledWorkspaces(root)),
+        },
         stdio: ['ignore', 'inherit', 'inherit'],
         detached: process.platform !== 'win32',
       },

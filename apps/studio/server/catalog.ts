@@ -1,3 +1,4 @@
+import { workspaceSettings } from './workspaces'
 import { fileReviews } from './refactoring/reviews'
 import { reviewBodyLimit, selectionSize } from './reviewSize'
 import { scanSession } from './setup/scanSession'
@@ -77,6 +78,17 @@ export function catalogApi(
     }
     try {
       const body = await readBody(request)
+      if (
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'workspaces' &&
+        'input' in body
+      ) {
+        if (setup && !setup.isCurrent())
+          return reply(409, { error: 'Setup changed. Reopen Studio.' })
+        return reply(200, workspaceSettings(root, body.input))
+      }
       if (
         !setup &&
         body &&

@@ -1,3 +1,4 @@
+import { enabledWorkspaces } from './workspaces'
 import { Console } from 'node:console'
 import { serveStudio } from './serveStudio'
 import { portIssue } from './previewPorts'
@@ -32,7 +33,11 @@ async function run() {
   console.log('i18n Studio running at ' + origin)
   const child = spawn(command, args, {
     stdio: 'inherit',
-    env: { ...process.env, I18N_STUDIO_ORIGIN: origin },
+    env: {
+      ...process.env,
+      I18N_STUDIO_ORIGIN: origin,
+      I18N_STUDIO_WORKSPACES: JSON.stringify(enabledWorkspaces(process.cwd())),
+    },
   })
   function stop() {
     server.close()

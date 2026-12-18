@@ -1,3 +1,4 @@
+import { sourceTarget } from '../workspaces'
 import { randomUUID } from 'node:crypto'
 import {
   lstatSync,
@@ -31,7 +32,8 @@ export function matches(root: string, change: Change) {
   }
 }
 
-export function projectFile(root: string, path: string) {
+export function projectFile(project: string, name: string) {
+  const { root, path } = sourceTarget(project, name)
   const file = join(root, path)
   if (relative(root, file).startsWith('..')) throw Error('Invalid path')
   for (let dir = dirname(file); dir !== root; dir = dirname(dir)) {
@@ -70,7 +72,7 @@ function createFile(path: string, content: string, mode?: number) {
 }
 function write(root: string, change: Change, created: string[]) {
   const info = verify(root, change)
-  const path = join(root, change.path)
+  const path = projectFile(root, change.path)
   if (change.to === undefined) return unlinkSync(path)
   if (!info) {
     const first = mkdirSync(dirname(path), { recursive: true })

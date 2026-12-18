@@ -4,12 +4,24 @@ import { createHash } from 'node:crypto'
 import { relative, isAbsolute, sep } from 'node:path'
 import { visitLabels } from './jsx.js'
 
-type LoaderContext = { resourcePath: string; getOptions: () => { root: string } }
+type LoaderContext = {
+  resourcePath: string
+  getOptions: () => { root: string; workspaces?: { directory: string; path: string }[] }
+}
 
 export default function instrument(this: LoaderContext | void, source: string) {
-  const path = this?.resourcePath
+  let path = this?.resourcePath
     ? relative(this.getOptions().root, this.resourcePath).split(sep).join('/')
     : ''
+  if (this?.resourcePath && (path.startsWith('../') || isAbsolute(path))) {
+    for (const entry of this.getOptions().workspaces ?? []) {
+      const local = relative(entry.directory, this.resourcePath).split(sep).join('/')
+      if (local && !local.startsWith('../') && !isAbsolute(local)) {
+        path = '@workspace/' + entry.path + '/' + local
+        break
+      }
+    }
+  }
   const identify = occurrenceIds(path)
   let revision: string | undefined
   const edits: { position: number; attribute: string }[] = []

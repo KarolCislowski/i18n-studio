@@ -1,3 +1,4 @@
+import { enabledWorkspaces, workspacePrefix } from '../workspaces'
 import { setImmediate as yieldTurn } from 'node:timers/promises'
 import type { ScanProgress } from './scanSession'
 import { scanExclusions } from './scanExclusions'
@@ -42,20 +43,23 @@ export async function scanSources<T>(
     await yieldTurn()
     signal.throwIfAborted()
   }
-  async function walk(folder: string, depth: number): Promise<void> {
-    const entries = readdirSync(folder ? projectFile(root, folder) : root, { withFileTypes: true })
+  const workspaces = enabledWorkspaces(root)
+  async function walk(base: string, prefix: string, folder: string, depth: number): Promise<void> {
+    const entries = readdirSync(folder ? projectFile(base, folder) : base, { withFileTypes: true })
     for (const entry of entries) {
       if (++steps % 32 === 0) await checkpoint()
       const name = entry.name
       if (name.startsWith('.') || excluded.has(name) || /[\\:]/.test(name)) continue
-      const path = folder ? folder + '/' + name : name
+      if (!folder && name === '@workspace') continue
+      const local = folder ? folder + '/' + name : name
+      const path = prefix + local
       try {
         if (entry.isDirectory()) {
           if (ignored.has(path)) {
             ignoredDirectories++
             continue
           }
-          if (depth < 15) await walk(path, depth + 1)
+          if (depth < 15) await walk(base, prefix, local, depth + 1)
           else skipped++
           continue
         }
@@ -65,7 +69,7 @@ export async function scanSources<T>(
           /\.(d|spec|test|stories|generated|min)\.[jt]sx?$/.test(name)
         )
           continue
-        const file = projectFile(root, path)
+        const file = projectFile(base, local)
         const stat = lstatSync(file)
         if (stat.size > 256 * 1024 || stat.nlink !== 1 || !stat.isFile()) {
           skipped++
@@ -92,15 +96,25 @@ export async function scanSources<T>(
     }
   }
   await checkpoint()
-  await walk('', 0)
+  await walk(root, '', '', 0)
+  for (const entry of workspaces) {
+    const prefix = workspacePrefix + entry.path + '/'
+    if (ignored.has(prefix.slice(0, -1))) ignoredDirectories++
+    else await walk(entry.directory, prefix, '', 0)
+  }
+  function verifyScope() {
+    check()
+    if (JSON.stringify(workspaces) !== JSON.stringify(enabledWorkspaces(root)))
+      throw Error('Shared packages changed. Scan again.')
+  }
   await checkpoint()
-  check()
+  verifyScope()
   for (const path of index.keys()) if (!visited.has(path)) index.delete(path)
   return {
     scanned,
     skipped,
     reused,
     ignoredDirectories,
-    checkExclusions: check,
+    checkExclusions: verifyScope,
   }
 }

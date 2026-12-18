@@ -29,6 +29,9 @@ async function request(payload: unknown, signal?: AbortSignal): Promise<unknown>
   return data
 }
 
+export function workspaceRequest(input: object) {
+  return request({ operation: 'workspaces', input })
+}
 export async function keyUsage(signal: AbortSignal) {
   return (await request(
     { operation: 'keyUsage' },

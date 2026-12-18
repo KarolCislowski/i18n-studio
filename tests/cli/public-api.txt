@@ -76,6 +76,10 @@ type LoaderContext = {
     resourcePath: string;
     getOptions: () => {
         root: string;
+        workspaces?: {
+            directory: string;
+            path: string;
+        }[];
     };
 };
 export default function instrument(this: LoaderContext | void, source: string): string;

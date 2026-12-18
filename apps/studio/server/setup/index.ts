@@ -50,6 +50,7 @@ export async function setupWizard(root: string, args: string[]) {
   const server = createServer((req, res) => {
     if (!acceptLocalRequest(req, res)) return
     if (
+      req.url === '/api/setup/workspaces' ||
       req.url === '/api/setup/launch' ||
       req.url === '/api/setup/existing' ||
       req.url === '/api/setup/connect' ||

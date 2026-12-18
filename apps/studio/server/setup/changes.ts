@@ -1,3 +1,4 @@
+import { workspaceSettings } from '../workspaces'
 import { fileReviews } from '../refactoring/reviews'
 import { scanSession, type ScanOptions } from './scanSession'
 import { resolveProject } from '../project'
@@ -221,6 +222,11 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       } finally {
         installing = false
       }
+    },
+    workspaces(input: unknown) {
+      checkRoot()
+      if (installing || store.current) throw Error('Finish setup recovery first.')
+      return workspaceSettings(root, input)
     },
     async scan(options: ScanOptions = {}) {
       scan = undefined
