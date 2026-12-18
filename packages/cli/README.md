@@ -888,6 +888,22 @@ Choose a count under a language, filter by key and select **Add** or **Edit**. T
 - **ICU errors** lists messages the ICU parser cannot read.
 - **Variables & tags** compares argument names, types, select options and rich text tags with the first valid nonblank translation in configured language order. A message with several differences counts once. The result shows every difference and the reference language.
 
+### Track source migration
+
+**Project health** → **Migration progress** measures how many detected occurrences already use a translation key. For example, six direct calls and four active text occurrences give 60%, even if all six calls use the same key. Missing translations still count as linked. Use the language cards to check catalog coverage separately.
+
+Choose a scope to narrow the migration list.
+
+- **Entire project** includes the application and enabled shared packages. **Workspaces** lets you review one of them.
+- **App Router pages** groups occurrences in page files by route, preserving dynamic segments such as `/jobs/[id]`. Layouts, imported features and shared components stay in their respective workspace totals.
+- **Current preview** shows distinct visible keys and marked source occurrences matched to the scan. These are different units, so this scope has no percentage. Unverified rendered strings stay in **Rendered text**.
+
+Choose **Continue migration** to list occurrences available in the creator, then choose **Translate**. **Needs manual review** lists candidates without a supported automatic replacement. **Excluded occurrences** lets you restore ignored text. Excluding or restoring a candidate updates the counts immediately. Scan again after changing files.
+
+The percentage excludes dynamic references, ignored paths and excluded text. Studio hides it for partial scans and scopes with no active occurrences.
+
+### Review project sources
+
 Source counts apply to the whole project. They overlap and use different units.
 
 | Count            | What you can review                                                                                                                                                                                       |

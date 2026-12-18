@@ -236,6 +236,18 @@ async function migrate(cwd, env) {
     if (shared) {
       await expect(frame.locator('a[href="/sales"]')).toHaveText('Wyprzedaż', { timeout: 15000 })
       await expect(frame.locator('a[href="/new"]')).toHaveText('Latest products')
+      await click('Project health')
+      const dashboard = page.getByRole('dialog', { name: 'Project health' })
+      const scope = dashboard.getByRole('combobox', { name: 'Migration scope' })
+      await scope.selectOption('@workspace/packages/ui/')
+      await expect(
+        dashboard.getByRole('heading', { name: 'Ready to translate · packages/ui' }),
+      ).toBeVisible()
+      await expect(
+        dashboard.getByRole('article').filter({ hasText: 'Latest products' }),
+      ).toHaveCount(1)
+      await expect(dashboard.getByRole('article').filter({ hasText: 'Shop sales' })).toHaveCount(0)
+      await click('Close project health')
     }
     if (shared)
       await expect(frame.locator('[data-i18n-key="nav.home"]')).toHaveText('Strona sklepu', {

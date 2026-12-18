@@ -12,7 +12,7 @@ import TranslationExplorer, {
   HardcodedText,
   useExplorer,
 } from '../features/translation-explorer'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Languages, MousePointer2 } from 'lucide-react'
 import LanguagePreview from '../features/language-preview'
 import ViewCatalog from '../features/view-catalog'
@@ -22,6 +22,17 @@ import { Preview, usePreview } from '../features/preview'
 export default function Workspace() {
   const explorer = useExplorer()
   const preview = usePreview(explorer.addStatic, explorer.excluded)
+  const visibleSources = useMemo(
+    () => ({
+      keys: preview.keys,
+      occurrences: new Set(
+        preview.texts.flatMap((item) =>
+          item.location?.occurrence ? [item.location.occurrence] : [],
+        ),
+      ),
+    }),
+    [preview.keys, preview.texts],
+  )
   const locale =
     preview.language?.mode === 'profile'
       ? preview.language.profileLocale
@@ -86,6 +97,7 @@ export default function Workspace() {
               </button>
             )}
             <ProjectHealth
+              preview={preview.language && !preview.comparing ? visibleSources : undefined}
               locale={locale}
               edit={edit}
               add={(candidate) => explorer.addStatic(candidate, locale)}
@@ -178,13 +190,7 @@ export default function Workspace() {
             findRepeated(undefined)
             explorer.setDialog({ key: '', locale: explorer.dialog?.locale ?? locale, candidate })
           }}
-          visible={
-            new Set(
-              preview.texts.flatMap((item) =>
-                item.location?.occurrence ? [item.location.occurrence] : [],
-              ),
-            )
-          }
+          visible={visibleSources.occurrences}
           locate={(occurrence) => preview.send({ type: 'i18n:locate', occurrence })}
           onClose={() => findRepeated(undefined)}
           onSaved={() => {

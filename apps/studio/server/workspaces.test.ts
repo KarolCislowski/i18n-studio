@@ -44,6 +44,7 @@ it.each(['yarn', 'pnpm'])(
         JSON.stringify({ packages: ['packages/ui'] }),
       )
       const found = await scan()
+      expect(found.report.workspacePaths).toEqual(['packages/ui'])
       expect(found.report.items).toHaveLength(1)
       const candidate = found.candidate(found.report.items[0]!.id)
       expect(candidate.location.path).toBe('@workspace/packages/ui/Nav.tsx')

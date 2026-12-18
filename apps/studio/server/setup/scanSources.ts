@@ -112,6 +112,7 @@ export async function scanSources<T>(
   for (const path of index.keys()) if (!visited.has(path)) index.delete(path)
   return {
     scanned,
+    workspacePaths: workspaces.map((entry) => entry.path),
     skipped,
     reused,
     ignoredDirectories,

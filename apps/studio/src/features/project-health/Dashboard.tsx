@@ -1,3 +1,5 @@
+import { MigrationProgress } from './MigrationProgress'
+import { migration, migrationGroup, type MigrationGroup, type MigrationScope } from './migration'
 import { LanguageCards, type LanguageGroup } from './LanguageCards'
 import { useMemo, useState } from 'react'
 import { languageName, locales } from '../../shared/languages'
@@ -14,8 +16,11 @@ type Props = {
   busy: boolean
   wait: (busy: boolean) => void
 }
-type Group = LanguageGroup | 'unused' | 'hardcoded' | 'excluded' | 'repeated'
+type Group = MigrationGroup | LanguageGroup | 'unused' | 'hardcoded' | 'excluded' | 'repeated'
 const labels = {
+  ready: 'Ready to translate',
+  manual: 'Needs manual review',
+  omitted: 'Excluded occurrences',
   missing: 'Missing translations',
   icu: 'ICU errors',
   mismatches: 'Variable and tag differences',
@@ -29,6 +34,21 @@ export function Dashboard({ data: { rows, usage, copy }, actions, close, busy, w
   const { languages, unused } = useMemo(() => coverage(rows, locales, usage?.keys), [rows, usage])
   const [items, setItems] = useState(copy?.items ?? [])
   const { hardcoded, excluded, repeated } = useMemo(() => sourceGroups(items), [items])
+  const partial = !!(
+    copy?.skipped ||
+    usage?.skipped ||
+    copy?.limited ||
+    copy?.scanned !== usage?.scanned
+  )
+  const report = useMemo(
+    () =>
+      copy && usage
+        ? migration(items, usage.keys, copy.workspacePaths, partial, actions.preview)
+        : undefined,
+    [items, usage, copy, partial, actions.preview],
+  )
+  const [scopeId, setScope] = useState('all')
+  const scope = report?.find(scopeId)
   const [group, show] = useState<Group>('missing')
   const [locale, select] = useState(locales.includes(actions.locale) ? actions.locale : locales[0]!)
   const [query, filter] = useState('')
@@ -41,6 +61,10 @@ export function Dashboard({ data: { rows, usage, copy }, actions, close, busy, w
     filter('')
     fail('')
     notify('')
+  }
+  function changeScope(next: MigrationScope) {
+    setScope(next.id)
+    choose(next.ready ? 'ready' : next.manual ? 'manual' : next.excluded ? 'omitted' : 'ready')
   }
   function exit(action: () => void) {
     close()
@@ -76,8 +100,17 @@ export function Dashboard({ data: { rows, usage, copy }, actions, close, busy, w
   const keyRows =
     group === 'missing' ? current.missing : group === 'unused' ? unused : issues.map((i) => i.row)
   const keys = keyRows.filter((row) => matches(row.key))
+  const migrating = group === 'ready' || group === 'manual' || group === 'omitted'
   const candidates = (
-    group === 'hardcoded' ? hardcoded : group === 'excluded' ? excluded : []
+    migrating
+      ? items.filter(
+          (item) => migrationGroup(item) === group && report?.contains(scope?.id ?? 'all', item),
+        )
+      : group === 'hardcoded'
+        ? hardcoded
+        : group === 'excluded'
+          ? excluded
+          : []
   ).filter((i) => matches([i.path, i.component, i.role, i.kind, i.text].join(' ')))
   const phrases = group === 'repeated' ? repeated.filter(([text]) => matches(text)) : []
   const counts = {
@@ -105,10 +138,12 @@ export function Dashboard({ data: { rows, usage, copy }, actions, close, busy, w
             {copy.scanned} files scanned · {usage.dynamic.length} dynamic references ·{' '}
             {copy.ignoredDirectories} ignored directories
           </p>
-          {copy.skipped || usage.skipped || copy.limited ? (
+          {partial ? (
             <p role="alert">
               Partial results. Skipped text entries: {copy.skipped}. Skipped usage entries:{' '}
-              {usage.skipped}.
+              {usage.skipped}.{' '}
+              {copy.scanned !== usage.scanned &&
+                'File counts differ. Scan again after edits finish.'}
             </p>
           ) : null}
           <div className="health-groups">
@@ -126,8 +161,20 @@ export function Dashboard({ data: { rows, usage, copy }, actions, close, busy, w
           </div>
         </>
       )}
+      {report && scope && (
+        <MigrationProgress
+          report={report}
+          scope={scope}
+          active={group}
+          busy={busy}
+          partial={partial}
+          select={changeScope}
+          choose={choose}
+        />
+      )}
       <h3>
         {labels[group]}
+        {migrating && scope && scope.id !== 'all' && ' · ' + scope.name}
         {['missing', 'icu', 'mismatches', 'unused'].includes(group) && ' · ' + languageName(locale)}
       </h3>
       {group === 'unused' && (
@@ -142,7 +189,7 @@ export function Dashboard({ data: { rows, usage, copy }, actions, close, busy, w
         placeholder={
           group === 'repeated'
             ? 'Filter phrases'
-            : group === 'hardcoded' || group === 'excluded'
+            : migrating || group === 'hardcoded' || group === 'excluded'
               ? 'Text, file or component'
               : 'Filter keys'
         }
@@ -152,7 +199,7 @@ export function Dashboard({ data: { rows, usage, copy }, actions, close, busy, w
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
       <Results
-        key={JSON.stringify([group, locale, query])}
+        key={JSON.stringify([group, locale, query, scopeId])}
         keys={keys}
         candidates={candidates}
         phrases={phrases}

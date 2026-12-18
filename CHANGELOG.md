@@ -4,6 +4,7 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 ## Unreleased
 
+- Track migration progress by workspace and App Router page in Project health. Filter by the current preview, continue with supported labels or review manual cases and exclusions.
 - Suggest new keys from source and view context. Compare exact translations and inspect direct references before reusing a key in the creator.
 - Review individual labels from local objects, arrays and mapped links. Select an alternate conditional branch from rendered text without changing application state.
 - Recognize synchronous React memo components, avoid translator name collisions and explain blocked replacements with namespace examples or conflicting binding names.

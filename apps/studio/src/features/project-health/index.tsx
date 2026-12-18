@@ -9,6 +9,7 @@ import { Dashboard } from './Dashboard'
 import './health.css'
 
 export type Actions = {
+  preview: { occurrences: Set<string>; keys: string[] } | undefined
   locale: string
   edit: (row: CatalogRow, locale: string) => void
   add: (candidate: Candidate) => void
