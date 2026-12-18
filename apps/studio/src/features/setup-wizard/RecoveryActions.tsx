@@ -8,7 +8,7 @@ type Props = {
   paths: string[]
   interrupted: boolean
   busy: boolean
-  onChange: (action: 'undo' | 'keep' | 'verify') => void
+  onChange: (action: 'restart' | 'undo' | 'keep' | 'verify') => void
 }
 
 export default function RecoveryActions({
@@ -20,6 +20,32 @@ export default function RecoveryActions({
   onChange,
 }: Props) {
   const [confirm, setConfirm] = useState(false)
+  if (verification?.restored)
+    return (
+      <>
+        <p>
+          All files from the previous setup are back to their original state. This can happen after
+          a branch reset.
+        </p>
+        <p>
+          Start fresh clears the old recovery record and returns to project setup. Your project
+          files stay unchanged.
+        </p>
+        <footer>
+          <button type="button" disabled={busy} onClick={() => onChange('verify')}>
+            Run checks again
+          </button>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() => onChange('restart')}
+          >
+            Start fresh
+          </button>
+        </footer>
+      </>
+    )
   return (
     <>
       <p>

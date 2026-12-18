@@ -38,6 +38,7 @@ export type Connection = {
 export declare function connectStudio({ origin, locale, catalogs }: Connection): (() => void) | undefined;
 
 dist/client.d.ts
+export { useRefreshMessages } from './refresh.js';
 import { type Connection } from './bridge.js';
 export declare function Inspection({ origin, locale, mode, profileLocale, catalogs, pseudolocalization, localeSimulator, comparison, requestSampleKeys, }: Connection & {
     mode: string;
@@ -74,6 +75,7 @@ export type { RegionalSettings } from './regional.js';
 dist/loader.d.ts
 type LoaderContext = {
     resourcePath: string;
+    addDependency?: (file: string) => void;
     getOptions: () => {
         root: string;
         workspaces?: {
@@ -97,6 +99,12 @@ export { requestSamples } from './requestSamples.js';
 dist/pseudo.d.ts
 type Catalog = Record<string, unknown>;
 export declare function previewCatalog<T extends Catalog>(messages: T, catalogs: readonly Catalog[], mode: unknown): T;
+export {};
+
+dist/refresh.d.ts
+type Messages = Record<string, unknown>;
+export declare function withMessage(base: Messages, key: string, value: string): Messages;
+export declare function useRefreshMessages<T extends Messages>(origin: string | undefined, locale: string, base: T): T;
 export {};
 
 dist/regional.d.ts

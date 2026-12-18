@@ -378,7 +378,16 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
       stale.getByText('The setup has changed. Reload this page before continuing.'),
     ).toBeVisible()
     await stale.close()
-    await page.getByRole('button', { name: 'Undo changes' }).click()
+    writeFileSync(join(cwd, 'app/layout.tsx'), layout)
+    rmSync(join(cwd, 'shared'), { recursive: true })
+    rmSync(join(cwd, 'next.config.ts'))
+    await page.reload()
+    await expect(
+      page.getByRole('heading', { name: 'Project files already restored' }),
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Start fresh' }).click()
+    await expect(page.getByRole('status')).toContainText('Project files unchanged')
+    expect(readdirSync(cwd, { recursive: true })).toEqual(before)
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByRole('radio', { name: /User profile/ }).check()
     const lookup = page.getByLabel('Profile language function')

@@ -12,7 +12,7 @@ type Props = {
   load?: Load
   report: CopyReport
   review: (input: object) => Promise<CopyPreview>
-  apply: (token: string) => Promise<void>
+  apply: (preview: CopyPreview) => Promise<void>
   saved: (message: string) => void
   initial?: string
   visible?: Set<string>
@@ -109,7 +109,7 @@ function Selection({
     setError('')
     try {
       if (preview) {
-        await apply(preview.token)
+        await apply(preview)
         saved(
           'Linked ' + count + ' occurrence' + (count === 1 ? '' : 's') + ' to ' + preview.key + '.',
         )

@@ -105,6 +105,8 @@ export async function setupApi(
     if (req.url === '/api/setup/install') await session.install(JSON.parse(body))
     else if (req.url === '/api/setup/apply') session.apply(JSON.parse(body))
     else if (req.url === '/api/setup/refresh') session.refresh()
+    else if (req.url === '/api/setup/restart' && JSON.parse(body)?.confirm === true)
+      session.restart()
     else if (req.url === '/api/setup/keep' && JSON.parse(body)?.confirm === true) session.keep()
     else if (req.url === '/api/setup/undo') {
       await preview.stop()

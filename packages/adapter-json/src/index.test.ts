@@ -200,3 +200,16 @@ it('previews exact bytes and keeps compact catalog insertions compact', () => {
   edit.apply()
   expect(edit.files[0]?.to).toBe(readFileSync(file, 'utf8'))
 })
+it('makes every new locale available before updating a component and rolls back a failed source update', () => {
+  writeFileSync(join(dir, 'sv.json'), '{}')
+  const plan = catalogs.prepareMany('nav.home', { pl: 'Dom', sv: 'Hem' })
+  expect(() =>
+    plan.apply(() => {
+      expect(catalogs.read('pl', 'nav.home').value).toBe('Dom')
+      expect(catalogs.read('sv', 'nav.home').value).toBe('Hem')
+      throw Error('Source changed')
+    }),
+  ).toThrow('Source changed')
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  expect(readFileSync(join(dir, 'sv.json'), 'utf8')).toBe('{}')
+})

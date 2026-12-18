@@ -39,6 +39,14 @@ async function freePort() {
 async function migrate(cwd, env) {
   const browser = await chromium.launch()
   const page = await browser.newPage()
+  const missing = new Set()
+  page.on('console', (message) => {
+    for (const match of message.text().matchAll(/MISSING_MESSAGE[^\n]*?(nav\.(?:home|sales))/g))
+      missing.add(match[1])
+  })
+  page.on('pageerror', (error) => {
+    if (error.message.includes('MISSING_MESSAGE')) missing.add(error.message)
+  })
   page.setDefaultTimeout(10000)
   const child = spawn(
     process.execPath,
@@ -260,6 +268,7 @@ async function migrate(cwd, env) {
     await expect(frame.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible({
       timeout: 15000,
     })
+    if (shared) assert.deepEqual([...missing], [], 'Missing messages during live extraction')
   } catch (error) {
     console.error((await page.locator('body').innerText()).slice(-1800))
     throw error

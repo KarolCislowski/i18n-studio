@@ -6,13 +6,15 @@ The release candidate freezes the following entry points of `dev-i18n-studio`. K
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `dev-i18n-studio`                | `defineConfig`, `studioRules`, types `StudioConfig`, `ClientConfig`, `StudioView` and `RegionalSettings` |
 | `dev-i18n-studio/next`           | `getStudioLanguage`, `regionalPreview` and `requestSamples`                                              |
-| `dev-i18n-studio/client`         | `Inspection`                                                                                             |
+| `dev-i18n-studio/client`         | `Inspection`, `useRefreshMessages`                                                                       |
 | `dev-i18n-studio/bridge`         | `connectStudio` and the `Connection` type                                                                |
 | `dev-i18n-studio/pseudo`         | `previewCatalog`                                                                                         |
 | `dev-i18n-studio/loader`         | Default source loader used by `studioRules`                                                              |
 | `dev-i18n-studio/inspection.css` | Inspection styles                                                                                        |
 
 The executable is `dev-i18n-studio`. Preserve the wizard's `init` command with optional `--port` and `--no-open`, the `dev -- <command> [args...]` launcher and the [project checks](../packages/cli/README.md#run-project-checks). Automation relies on the documented exit codes and version 1 JSON report and baseline formats. Keep human-readable diagnostics separate from the JSON report.
+
+The development loader uses `useRefreshMessages(origin, locale, messages)` in the generated client module. Existing wizard installations only need a Studio and Next.js restart after upgrading. The loader accepts an optional `addDependency` callback to watch the preview module.
 
 ## Reviewing changes
 

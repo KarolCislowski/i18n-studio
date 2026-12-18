@@ -223,6 +223,20 @@ export function usePreview(
     texts,
     error,
     send,
+    async withPreviewMessage<T>(
+      key: string,
+      values: Record<string, string>,
+      save: () => Promise<T>,
+    ) {
+      const id = crypto.randomUUID()
+      send({ type: 'i18n:prepare-message', id, key, values })
+      try {
+        return await save()
+      } catch (error) {
+        send({ type: 'i18n:cancel-message', id })
+        throw error
+      }
+    },
     open,
     filesChanged() {
       setSelection(null)

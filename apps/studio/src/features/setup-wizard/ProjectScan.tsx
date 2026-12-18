@@ -90,7 +90,7 @@ export default function ProjectScan(session: Session) {
                 load={(input) => request(session, 'file-review', input)}
                 report={report}
                 review={(input) => request(session, 'review-copy', input)}
-                apply={(token) => request(session, 'apply-copy', { token })}
+                apply={({ token }) => request(session, 'apply-copy', { token })}
                 saved={scan}
               />
             </details>

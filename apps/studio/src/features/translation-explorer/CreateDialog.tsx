@@ -1,3 +1,4 @@
+import type { WithPreviewMessage } from '../../shared/catalog'
 import { SourceArguments, previewCount, initialArguments, preserveCount } from './SourceArguments'
 import { useModalDialog } from '../../shared/useModalDialog'
 import { FileReview } from '../file-review'
@@ -22,6 +23,7 @@ export type NewMessage = { key: string; locale: string }
 export type CreateDraft = NewMessage & { candidate?: Candidate }
 
 export function CreateDialog({
+  withPreviewMessage,
   initial,
   view,
   visible,
@@ -31,6 +33,7 @@ export function CreateDialog({
   onExclude,
   onFindRepeated,
 }: {
+  withPreviewMessage: WithPreviewMessage
   view: string | undefined
   visible: string[]
   initial: CreateDraft
@@ -181,7 +184,10 @@ export function CreateDialog({
         setBusy(false)
         return
       }
-      onCreated(await applyChanges(input, plan))
+      const save = () => applyChanges(input, plan)
+      onCreated(
+        await (input.location && !reuse ? withPreviewMessage(key, input.values, save) : save()),
+      )
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not create the translation.')
       setBusy(false)

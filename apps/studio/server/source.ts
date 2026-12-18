@@ -88,11 +88,11 @@ export function prepareSource(
     addsTranslator: !existing,
     before,
     after,
-    apply<T>(commit: () => T) {
+    apply<T>(commit?: () => T) {
       checkExclusion()
       writeChecked(root, path, original, updated)
       try {
-        return commit()
+        return commit?.()
       } catch (error) {
         try {
           writeChecked(root, path, updated, original)

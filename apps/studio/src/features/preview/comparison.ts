@@ -40,7 +40,10 @@ export function useComparison() {
       data &&
       typeof data === 'object' &&
       'type' in data &&
-      (data.type === 'i18n:inspect' || data.type === 'i18n:exclusions')
+      (data.type === 'i18n:inspect' ||
+        data.type === 'i18n:exclusions' ||
+        data.type === 'i18n:prepare-message' ||
+        data.type === 'i18n:cancel-message')
     )
       broadcast(data)
     else post(source.current, data)

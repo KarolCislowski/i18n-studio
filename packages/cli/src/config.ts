@@ -30,7 +30,7 @@ export function studioRules(): Rules {
           loader: 'dev-i18n-studio/loader',
           options: {
             root: process.cwd(),
-            markerVersion: 7,
+            markerVersion: 8,
             workspaces: JSON.parse(process.env.I18N_STUDIO_WORKSPACES ?? '[]'),
           },
         },

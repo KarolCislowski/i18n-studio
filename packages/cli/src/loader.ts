@@ -1,3 +1,4 @@
+import { refreshLoader } from './refreshLoader.js'
 import { literalCopy } from './staticText.js'
 import { occurrenceIds } from './occurrence.js'
 import { createHash } from 'node:crypto'
@@ -6,6 +7,7 @@ import { localTranslators, visitLabels } from './jsx.js'
 
 type LoaderContext = {
   resourcePath: string
+  addDependency?: (file: string) => void
   getOptions: () => { root: string; workspaces?: { directory: string; path: string }[] }
 }
 
@@ -62,5 +64,7 @@ export default function instrument(this: LoaderContext | void, source: string) {
   for (const { position, attribute } of edits.reverse()) {
     source = source.slice(0, position) + ' ' + attribute + source.slice(position)
   }
-  return source
+  return this?.resourcePath
+    ? refreshLoader(path, source, this.getOptions().root, this.addDependency?.bind(this))
+    : source
 }

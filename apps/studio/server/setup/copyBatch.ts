@@ -80,7 +80,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
   return {
     files,
     previews,
-    apply(save: () => void) {
+    apply(save?: () => void) {
       try {
         commit(root, files)
       } catch {
@@ -89,7 +89,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
         )
       }
       try {
-        save()
+        save?.()
       } catch (error) {
         try {
           commit(root, reverse(files))

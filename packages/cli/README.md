@@ -609,6 +609,8 @@ To enable **Apply changes**, declare next-intl 4 in the app’s runtime dependen
 
 Run `dev-i18n-studio init` again from the same directory under the same user account to reopen the recovery screen. **Undo changes** restores the original files and removes generated files. It stops before writing if a file has been edited or removed. Review the reported path before retrying. Other files in generated directories stay in place. **Keep changes** followed by **Forget undo history** removes the recovery record and leaves the project untouched.
 
+If a branch reset restored every tracked setup file to its original contents and removed all generated files, select **Start fresh**. The wizard checks the files again and forgets the old recovery record without writing project files. For partial resets, review the differences first.
+
 Choose **Open in Studio** after applying changes to edit your JSON catalogs in the same tab. Use **Add key** to enter translations and **Back to setup** to return. Editing a generated catalog prevents setup undo. Keep the changes first if you are ready to start translating.
 
 Run `init` again after keeping changes. **Already configured** identifies the generated request and plugin templates, provider and catalog files. Changes to these templates can prevent recognition. The wizard leaves existing files alone. This editor works without a Studio config or a running Next.js server. For live inspection, use **Launch Studio** with a recognized live setup or configure the preview bridge and use `dev-i18n-studio dev`.
@@ -718,6 +720,8 @@ Open **File history** to inspect successful changes, newest first. Each Studio s
 ### Undo or redo a batch
 
 Open **File history**, select the latest applied change and review the files. **Undo batch** restores all affected files together, including metadata changed by a key operation. **Redo batch** reapplies the most recently undone change. For example, undoing a split can restore a component and both language catalogs in one step.
+
+In wizard-generated live previews, Studio temporarily supplies the new translation while Next.js refreshes client components. The server catalog takes precedence. If a missing message persists after ten seconds, check the key and the active locale's catalog.
 
 Undo changes in reverse order. A new successful batch in that history clears the redo list. If another tab changed the history, close and reopen it. Studio checks the full contents of every affected file before writing. Even an unrelated edit in the same file blocks the operation. Preserve that edit and reconcile the versions manually. Keep a version control checkpoint for longer-term recovery.
 

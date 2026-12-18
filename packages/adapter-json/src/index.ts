@@ -206,7 +206,7 @@ function directoryCatalogs(
     const fingerprint = revision(
       JSON.stringify([...snapshots].map(([locale, catalog]) => [locale, revision(catalog.text)])),
     )
-    function apply() {
+    function apply(updateSource?: () => void) {
       const undo: Array<() => void> = []
       try {
         for (const [locale] of Object.entries(existing)) {
@@ -218,6 +218,7 @@ function directoryCatalogs(
             commit({ ...target, text: updated }, target.text, value, saved.revision)
           })
         }
+        updateSource?.()
       } catch (error) {
         let failed = false
         for (const restore of undo.reverse()) {
@@ -333,9 +334,9 @@ export function jsonCatalogs(
       return {
         revision: plan.revision,
         files: plan.files,
-        apply() {
+        apply(updateSource?: () => void) {
           checkOwnership()
-          plan.apply()
+          plan.apply(updateSource)
         },
       }
     },

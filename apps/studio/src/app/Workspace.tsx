@@ -166,6 +166,7 @@ export default function Workspace() {
       </div>
       {explorer.dialog && (
         <CreateDialog
+          withPreviewMessage={preview.withPreviewMessage}
           key={explorer.dialog.candidate?.location?.occurrence}
           initial={explorer.dialog}
           visible={preview.keys}
@@ -185,6 +186,7 @@ export default function Workspace() {
       )}
       {repeated !== undefined && (
         <RepeatedDialog
+          withPreviewMessage={preview.withPreviewMessage}
           initial={repeated}
           onChoose={(candidate) => {
             findRepeated(undefined)

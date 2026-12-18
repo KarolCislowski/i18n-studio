@@ -94,6 +94,12 @@ function fileStatus(
   }
 }
 
+export function alreadyRestored(root: string, changes: Change[]) {
+  return (
+    changes.length > 0 && changes.every((change) => matches(root, { ...change, from: change.to }))
+  )
+}
+
 export function verifyIntegration(root: string, changes: Change[], partial = false) {
   const reader = changes.find((change) => change.path.endsWith('/getProfileLocale.ts'))
   const bindings = profileFunctions(
@@ -115,6 +121,7 @@ export function verifyIntegration(root: string, changes: Change[], partial = fal
           ),
         }
       : {}),
+    restored: alreadyRestored(root, changes),
     declared: declaredIntl(root),
     installed: installedIntl(root),
     files: changes.map((change) => ({

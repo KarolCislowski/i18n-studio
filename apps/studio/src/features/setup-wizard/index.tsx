@@ -136,7 +136,7 @@ export default function SetupWizard({
   const files = step === 2 && !rules.length && !applied ? integrationPlan(report, plan).files : []
   const plainPolicy = { locales, defaultLocale, strategy, ...selection, ...catalogs, ...preview }
   async function change(
-    action: 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
+    action: 'restart' | 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
     reviewed?: { createOnly: typeof plainPolicy } | { migration: string } | { maintenance: string },
   ) {
     setBusy(true)
@@ -152,7 +152,7 @@ export default function SetupWizard({
         body: JSON.stringify(
           action === 'apply'
             ? (reviewed ?? plainPolicy)
-            : { confirm: action === 'keep' || action === 'install' },
+            : { confirm: action === 'restart' || action === 'keep' || action === 'install' },
         ),
       })
       if (response.status === 412) {
@@ -160,6 +160,10 @@ export default function SetupWizard({
         return
       }
       if (!response.ok) {
+        if (action === 'restart') {
+          setMessage('Could not start fresh. Reload the wizard to check for changes.')
+          return
+        }
         if (action === 'verify') {
           setMessage('Could not verify the current setup. Reload this page and try again.')
           return
@@ -212,13 +216,15 @@ export default function SetupWizard({
       if (applied) {
         setStep(0)
         setMessage(
-          packageRecovery
-            ? action === 'undo'
-              ? `Package files restored. Run ${installer} install to reconcile node_modules.`
-              : 'Package files kept. Check the installation before continuing.'
-            : action === 'undo'
-              ? 'Changes undone.'
-              : 'Changes kept.',
+          action === 'restart'
+            ? 'Setup record cleared. Project files unchanged.'
+            : packageRecovery
+              ? action === 'undo'
+                ? `Package files restored. Run ${installer} install to reconcile node_modules.`
+                : 'Package files kept. Check the installation before continuing.'
+              : action === 'undo'
+                ? 'Changes undone.'
+                : 'Changes kept.',
         )
       }
       setRestored(false)
@@ -298,15 +304,17 @@ export default function SetupWizard({
           {applied ? (
             <>
               <h1 ref={heading} tabIndex={-1}>
-                {packageRecovery
-                  ? 'Installation interrupted'
-                  : restored
-                    ? initial.interrupted
-                      ? 'Setup interrupted'
-                      : 'Previous setup found'
-                    : verification?.manual
-                      ? 'New files created'
-                      : 'Changes applied'}
+                {verification?.restored
+                  ? 'Project files already restored'
+                  : packageRecovery
+                    ? 'Installation interrupted'
+                    : restored
+                      ? initial.interrupted
+                        ? 'Setup interrupted'
+                        : 'Previous setup found'
+                      : verification?.manual
+                        ? 'New files created'
+                        : 'Changes applied'}
               </h1>
               <RecoveryActions
                 verification={verification}

@@ -188,3 +188,9 @@ export async function previewDraft(locale: string, key: string, entry: Entry, va
   if (record(result) && typeof result.token === 'string') return result.token
   throw Error('Could not preview the catalog.')
 }
+
+export type WithPreviewMessage = <T>(
+  key: string,
+  values: Record<string, string>,
+  save: () => Promise<T>,
+) => Promise<T>

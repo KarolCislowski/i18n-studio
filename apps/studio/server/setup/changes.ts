@@ -11,7 +11,7 @@ import { existingCatalogs, currentSelection, type CatalogSelection } from './exi
 import { prepareMigration, migrationReason, type MigrationReview } from './urlMigration'
 import { verifyViewPages } from '../../src/features/setup-wizard/viewRoutes'
 import { scanRoutes } from './routes'
-import { verifyIntegration } from './verification'
+import { alreadyRestored, verifyIntegration } from './verification'
 import { runPackageTool } from './packageTool'
 import { recoveryStore, type Change } from './recovery'
 import { randomUUID } from 'node:crypto'
@@ -346,6 +346,19 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
         throw Error('Setup exceeds recovery size limit.')
       applyFiles(changes, dirs, policy.launch, partial)
+    },
+    restart() {
+      checkRoot()
+      store.check()
+      const record = store.current
+      if (
+        installing ||
+        record?.version !== 1 ||
+        record.phase !== 'applied' ||
+        !alreadyRestored(root, record.changes)
+      )
+        throw Error('Project files changed. Run checks again.')
+      finish()
     },
     undo() {
       if (installing) throw Error('Installation in progress')

@@ -1,3 +1,4 @@
+import type { WithPreviewMessage } from '../../shared/catalog'
 import { SourceMatches } from './SourceMatches'
 import type { Candidate } from '../../shared/candidate'
 import { useModalDialog } from '../../shared/useModalDialog'
@@ -10,6 +11,7 @@ import type { CopyReport, CopyPreview } from '../../../server/setup/copyReview'
 import { RepeatedCopy } from './RepeatedCopy'
 type Item = CopyReport['items'][number]
 export function RepeatedDialog({
+  withPreviewMessage,
   initial,
   visible,
   locate,
@@ -17,6 +19,7 @@ export function RepeatedDialog({
   onSaved,
   onChoose,
 }: {
+  withPreviewMessage: WithPreviewMessage
   initial: string
   visible: Set<string>
   locate: (occurrence: string | null) => void
@@ -71,8 +74,9 @@ export function RepeatedDialog({
             show={show}
             report={report}
             review={(input) => projectText('review', input) as Promise<CopyPreview>}
-            apply={async (token) => {
-              await projectText('apply', { token })
+            apply={async ({ token, key, values, reuse }) => {
+              const save = () => projectText('apply', { token })
+              await (reuse ? save() : withPreviewMessage(key, values, save))
             }}
             saved={(value) => {
               setMessage(value)
