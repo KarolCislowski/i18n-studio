@@ -69,6 +69,7 @@ async function start(root: string, project: Project, controller: AbortController
         env: {
           ...process.env,
           I18N_STUDIO_ORIGIN: origin,
+          I18N_STUDIO_APP_PORT: new URL(client.appOrigin).port,
           I18N_STUDIO_WORKSPACES: JSON.stringify(enabledWorkspaces(root)),
         },
         stdio: ['ignore', 'inherit', 'inherit'],

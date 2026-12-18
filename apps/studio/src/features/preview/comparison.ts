@@ -72,6 +72,25 @@ export function useComparison() {
       if (active && key) post(index, { type: 'i18n:highlight', key })
       return index === source.current
     }
+    if (
+      data &&
+      typeof data === 'object' &&
+      'type' in data &&
+      data.type === 'i18n:route' &&
+      'path' in data
+    ) {
+      if (followRoute(data.path, 'kind' in data ? data.kind : undefined)) {
+        // Ordinary app links can drop the per-frame locale. Reload that pane too.
+        const retained =
+          typeof data.path === 'string' &&
+          new URL(data.path, project.appOrigin).searchParams.get('__i18nLanguage') ===
+            languages[index]
+        setRevisions((previous) =>
+          languages.map((_, i) => (previous[i] ?? 0) + (retained && index === i ? 0 : 1)),
+        )
+      }
+      return false
+    }
     if (unavailable.includes(index)) return false
     if (isSelection(data, locales)) {
       if (data.locale !== languages[index]) return false
@@ -81,14 +100,6 @@ export function useComparison() {
       return true
     }
     if (!data || typeof data !== 'object' || !('type' in data)) return false
-    if (data.type === 'i18n:route' && 'path' in data) {
-      if (followRoute(data.path, 'kind' in data ? data.kind : undefined)) {
-        setRevisions((previous) =>
-          languages.map((_, i) => (previous[i] ?? 0) + (index === i ? 0 : 1)),
-        )
-      }
-      return false
-    }
     if (
       data.type === 'i18n:scroll' &&
       'ratio' in data &&

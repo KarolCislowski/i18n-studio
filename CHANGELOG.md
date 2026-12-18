@@ -2,7 +2,13 @@
 
 This log covers the public betas of `dev-i18n-studio` and work since the last beta. Version numbers in the delivery plan are targets.
 
-## 1.0.0-rc.2 — Unreleased
+## 1.0.0
+
+- First stable release for Next.js 16 App Router and next-intl 4. Includes the setup wizard, live inspection, shared workspace packages and migration tools from the release candidates.
+
+- Enable side-by-side language comparison in wizard-generated live previews. Follow ordinary app links in both panes and keep the original preview language when leaving comparison.
+
+## 1.0.0-rc.2 — 2026-12-18
 
 - Restart setup after a complete external reset with **Start fresh**. The wizard verifies the original files again before clearing recovery history.
 - Keep new translations available during Fast Refresh in wizard-generated Studio previews, including shared client components. The loader uses the new `useRefreshMessages` client export automatically. Restart Studio and Next.js after upgrading.
