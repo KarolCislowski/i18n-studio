@@ -128,7 +128,7 @@ async function migrate(cwd, env) {
       await creator.getByLabel('Key').fill('nav.home')
       await creator.getByLabel('pl translation').fill('Strona sklepu')
       await click('Preview changes')
-      await expect(creator).toContainText('const t = useCopy()')
+      await expect(creator).toContainText('const translate = useCopy()')
       await click('Apply changes')
       await expect(frame.locator('[data-i18n-key="nav.home"]')).toHaveText('Store home', {
         timeout: 15000,
@@ -328,7 +328,7 @@ try {
     symlinkSync(resolve(cwd, 'node_modules'), resolve(temporary, 'node_modules'), 'dir')
     writeFileSync(
       resolve(temporary, 'packages/ui/Nav.tsx'),
-      '"use client"\nimport {useTranslations as useCopy} from "next-intl"\nexport function Footer(){const t=useCopy();return <footer>{t("actions.add")}</footer>}\nexport const Nav = () => {const visible=true;return <nav>{visible && <a href="/">Store home</a>}</nav>}',
+      '"use client"\nimport {memo} from "react"\nimport {useTranslations as useCopy} from "next-intl"\nexport function Footer(){const t=useCopy();return <footer>{t("actions.add")}</footer>}\nexport const Nav = memo(() => {const visible=[true].some(t=>t);return <nav>{visible && <a href="/">Store home</a>}</nav>})',
     )
     const ui = resolve(cwd, 'features/ui.tsx')
     writeFileSync(

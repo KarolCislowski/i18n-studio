@@ -1,3 +1,4 @@
+import { translatorDiagnostic } from '../translatorDiagnostic'
 import { createHash } from 'node:crypto'
 import { readFileSync, lstatSync } from 'node:fs'
 import { CatalogError } from '@i18n-studio/adapter-json'
@@ -48,7 +49,9 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
               path +
               ' at line ' +
               target.line +
-              '. Check the namespace or deselect this occurrence.',
+              '. ' +
+              translatorDiagnostic(child, checker(), key) +
+              ' Deselect this occurrence to continue.',
           )
         if (insert.importLine && !imports.has(insert.importLine)) {
           additions.push(insert.importLine)
@@ -61,7 +64,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
           if (insert.closing) edits.push(insert.closing)
           bindings.add(insert.start)
         }
-        call = translatorCall('t', key, insert.quote)
+        call = translatorCall(insert.name, key, insert.quote)
       }
       const end = labelEnd(child)
       edits.push({ start, end, text: call })

@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import { translatorDiagnostic } from './translatorDiagnostic'
 import {
   localTranslators,
   replacement,
@@ -34,7 +35,35 @@ function exported(statement: ts.VariableStatement | ts.FunctionDeclaration, name
   })
 }
 
-function componentOf(node: ts.Node) {
+function isReactMemo(call: ts.CallExpression, checker: ts.TypeChecker) {
+  const callee = call.expression
+  const property = ts.isPropertyAccessExpression(callee)
+  if (property && callee.name.text !== 'memo') return false
+  const target = property ? callee.expression : callee
+  if (!ts.isIdentifier(target)) return false
+  const ref = checker.getSymbolAtLocation(target)?.declarations?.[0]
+  if (!ref) return false
+  let clause: ts.ImportClause | undefined
+  if (property) {
+    if (ts.isNamespaceImport(ref)) clause = ref.parent
+    if (ts.isImportClause(ref)) clause = ref
+  } else if (
+    ts.isImportSpecifier(ref) &&
+    !ref.isTypeOnly &&
+    (ref.propertyName ?? ref.name).text === 'memo'
+  ) {
+    clause = ref.parent.parent
+  }
+  return (
+    !!clause &&
+    !clause.isTypeOnly &&
+    ts.isImportDeclaration(clause.parent) &&
+    ts.isStringLiteral(clause.parent.moduleSpecifier) &&
+    clause.parent.moduleSpecifier.text === 'react'
+  )
+}
+
+function componentOf(node: ts.Node, checker: () => ts.TypeChecker) {
   for (let parent = node.parent; parent; parent = parent.parent) {
     if (!ts.isFunctionLike(parent)) continue
     if (
@@ -44,11 +73,23 @@ function componentOf(node: ts.Node) {
       exported(parent, parent.name.text)
     )
       return parent
-    if (!ts.isArrowFunction(parent)) return
-    const variable = parent.parent
+    if (!ts.isArrowFunction(parent) && !ts.isFunctionExpression(parent)) return
+    let initializer: ts.Expression = parent
+    if (ts.isCallExpression(parent.parent)) {
+      const call = parent.parent
+      if (
+        call.arguments[0] !== parent ||
+        parent.asteriskToken ||
+        parent.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.AsyncKeyword) ||
+        !isReactMemo(call, checker())
+      )
+        return
+      initializer = call
+    } else if (!ts.isArrowFunction(parent)) return
+    const variable = initializer.parent
     if (
       !ts.isVariableDeclaration(variable) ||
-      variable.initializer !== parent ||
+      variable.initializer !== initializer ||
       !ts.isIdentifier(variable.name)
     )
       return
@@ -102,7 +143,6 @@ function factoryImport(
   moduleName: string,
 ) {
   const local = namesIn(component)
-  if (local.has('t')) return
   const matches: string[] = []
   for (const statement of file.statements) {
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
@@ -132,12 +172,40 @@ function factoryImport(
   return { name: factory, reuse: false }
 }
 
+// Only bypass t when every occurrence is a property or a nested parameter.
+function bindingName(
+  component: ts.FunctionLikeDeclaration,
+  checker: () => ts.TypeChecker,
+  factory: string,
+) {
+  const names = namesIn(component)
+  if (!names.has('t') && factory !== 't') return 't'
+  function unsafe(node: ts.Node): boolean {
+    if (ts.isIdentifier(node) && node.text === 't') {
+      if (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) return false
+      const decl = checker().getSymbolAtLocation(node)?.valueDeclaration
+      return (
+        !decl ||
+        !ts.isParameter(decl) ||
+        decl.parent === component ||
+        decl.pos < component.pos ||
+        decl.end > component.end
+      )
+    }
+    return !!ts.forEachChild(node, unsafe)
+  }
+  if (unsafe(component)) return
+  let name = 'translate'
+  for (let i = 2; names.has(name) || factory === name; i++) name = 'translate' + i
+  return name
+}
+
 export function translatorInsertion(
   child: ts.JsxChild,
   source: string,
   checker: () => ts.TypeChecker,
 ) {
-  const component = componentOf(child)
+  const component = componentOf(child, checker)
   const body = component?.body
   if (!component || !body || child.pos < body.pos) return
   const block = ts.isBlock(body)
@@ -159,6 +227,8 @@ export function translatorInsertion(
   if (hasIntlImport(file) && localTranslators(child, checker()).length) return
   const selected = factoryImport(file, component, factory, moduleName)
   if (!selected) return
+  const name = bindingName(component, checker, selected.name)
+  if (!name) return
   const newline = source.includes('\r\n') ? '\r\n' : '\n'
   const quote = sourceQuote(file)
   const style = file.statements.find((s) => ts.isImportDeclaration(s) || directive(s) !== undefined)
@@ -172,7 +242,9 @@ export function translatorInsertion(
       quote +
       (style?.getText().endsWith(';') ? ';' : '')
   const translator =
-    'const t = ' +
+    'const ' +
+    name +
+    ' = ' +
     (asyncComponent ? 'await ' : '') +
     selected.name +
     '()' +
@@ -192,7 +264,18 @@ export function translatorInsertion(
       translator +
       (source[start] === '\n' || source[start] === '\r' ? '' : newline + indent)
   const closing = block ? undefined : { start: body.end, end: body.end, text: newline + '}' }
-  return { closing, quote, importAt, imports, start, binding, importLine, translator, newline }
+  return {
+    name,
+    closing,
+    quote,
+    importAt,
+    imports,
+    start,
+    binding,
+    importLine,
+    translator,
+    newline,
+  }
 }
 
 function insertion(
@@ -234,12 +317,15 @@ export function firstTranslator(
   offset: number,
   key: string,
   bindings?: Record<string, string>,
+  onFailure?: (message: string) => void,
 ) {
   let result: ReturnType<typeof insertion>
   visitLabels(
     source,
     (_, child, checker) => {
-      if (child.getStart() === offset) result = insertion(child, checker, source, key, bindings)
+      if (child.getStart() !== offset) return
+      result = insertion(child, checker, source, key, bindings)
+      if (!result) onFailure?.(translatorDiagnostic(child, checker(), key))
     },
     undefined,
     bindings ? 'bound' : 'preview',

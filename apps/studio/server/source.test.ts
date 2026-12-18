@@ -273,3 +273,95 @@ it('scans and batches sibling components with a shared import and scoped local t
   expect(updated.match(/t\('cart.pay'\)/g)).toHaveLength(2)
   expect(updated).toContain('<a>Pay</a>')
 })
+
+function reviewPay(source: string) {
+  writeFileSync(file, source)
+  return prepareSource(
+    root,
+    {
+      ...location,
+      offset: source.indexOf('Pay'),
+      line: source.split('\n').length,
+      revision: createHash('sha256').update(source).digest('hex'),
+    },
+    'cart.pay',
+    true,
+  )
+}
+
+it('keeps callback parameters and property names intact in single and batch replacements', async () => {
+  const source =
+    'export function Card(){const translate = rows.map(t=>t.value);return <><b>Pay</b><i>Pay</i></>}'
+  const plan = reviewPay(source)
+  expect(plan.file.to).toContain('const translate2 = useTranslations()')
+  expect(plan.file.to).toContain("rows.map(t=>t.value);return <><b>{translate2('cart.pay')}</b>")
+  const { prepareBatch } = await import('./setup/copyBatch')
+  const { candidates } = await import('./setup/candidates')
+  const items = candidates(location.path, source)
+  expect(items.map((i) => i.canIntroduce)).toEqual([true, true])
+  const revision = createHash('sha256').update(source).digest('hex')
+  const batch = prepareBatch(
+    root,
+    items.map((item, i) => ({ ...item, id: String(i), path: location.path, revision })),
+    'cart.pay',
+  )
+  expect(batch.files[0]!.to.match(/translate2\('cart.pay'\)/g)).toHaveLength(2)
+  expect(batch.files[0]!.to.match(/const translate2/g)).toHaveLength(1)
+  expect(readFileSync(file, 'utf8')).toBe(source)
+})
+it('avoids collisions with a property named t', () => {
+  expect(
+    reviewPay('export async function Card(){const stamp=data.t;return <b>Pay</b>}').file.to,
+  ).toContain('const translate = await getTranslations()')
+})
+it.each([
+  ["import React from 'react'", 'React.memo(() => <b>Pay</b>)'],
+  ["import {memo as cache} from 'react'", 'cache(function Card(){return <b>Pay</b>})'],
+  ["import * as R from 'react'", 'R.memo(() => <b>Pay</b>)'],
+])('recovers the translator inside a memo component using %s', (imports, expression) => {
+  const updated = reviewPay(imports + '\nexport const Card = ' + expression).file.to
+  expect(updated).toContain('const t = useTranslations()')
+  expect(updated).toContain("<b>{t('cart.pay')}</b>")
+  expect(updated.indexOf('const t =')).toBeGreaterThan(updated.indexOf('export const Card'))
+})
+it.each([
+  [
+    "import {useTranslations} from 'next-intl'\nexport function Card(){const t=useTranslations('billing');return <b>Pay</b>}",
+    /translator.*billing\.pay/,
+  ],
+  [
+    "import {useTranslations} from 'next-intl'\nexport function Card(){const a=useTranslations('cart');const b=useTranslations();return <b>Pay</b>}",
+    /Multiple translators.*a, b|Multiple translators.*b, a/,
+  ],
+  ["import {memo} from 'other'\nexport const Card=memo(()=> <b>Pay</b>)", /exported component/],
+  [
+    "import {memo} from 'react'\nexport const Card=memo(async ()=> <b>Pay</b>)",
+    /exported component/,
+  ],
+  ['export function Card(){return items.map(()=> <b>Pay</b>)}', /callback/],
+  [
+    "import {useTranslations} from 'next-intl'\nexport function Card(){const t=useTranslations(scope);return <b>Pay</b>}",
+    /dynamic namespace/,
+  ],
+])('explains why a replacement cannot be prepared in %s', (source, message) => {
+  expect(() => reviewPay(source)).toThrow(message)
+  expect(readFileSync(file, 'utf8')).toBe(source)
+})
+it.each([
+  ['t', 'true', 'translate'],
+  ['translate', 'data.t', 'translate2'],
+])('never shadows the factory alias %s', (alias, value, name) => {
+  const plan = reviewPay(
+    'import {useTranslations as ' +
+      alias +
+      "} from 'next-intl'\nexport function Card(){const value=" +
+      value +
+      ';return <b>Pay</b>}',
+  )
+  expect(plan.file.to).toContain('const ' + name + ' = ' + alias + '()')
+})
+it('identifies a possible translator prop without shadowing it', () => {
+  expect(() => reviewPay('export function Card({t}){return <b>Pay</b>}')).toThrow(
+    /already uses .*t.*manually/,
+  )
+})

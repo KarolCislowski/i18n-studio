@@ -67,12 +67,19 @@ export function prepareSource(
   if (createHash('sha256').update(original).digest('hex') !== revision)
     throw new CatalogError('Source changed. Reload the preview.')
   const existing = replacement(original, offset, key, bindings)
+  let reason: string | undefined
   const change =
     existing ??
-    (allowFirstTranslator ? firstTranslator(original, offset, key, bindings) : undefined)
+    (allowFirstTranslator
+      ? firstTranslator(original, offset, key, bindings, (message) => {
+          reason = message
+        })
+      : undefined)
   if (!change || change.line !== line)
     throw new CatalogError(
-      'No unambiguous translator matches this key here. Create the catalog entry only or check the namespace.',
+      reason
+        ? reason + ' Clear “Replace text in component” to create only the catalog entry.'
+        : 'No matching translator. Check the source location and namespace.',
     )
   const { before, after, updated } = change
   return {

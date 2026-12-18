@@ -1082,7 +1082,9 @@ When the current component has no translator in scope, Studio can propose one fo
 
 Studio recognizes function declarations and `const` arrow functions, including separate named and default exports. For example, `export const ColumnCenter = () => <a>Home</a>` becomes a block with a translator and an explicit return. Studio inserts the translator before any conditional rendering and skips nested callbacks. It adds `useTranslations()` for a synchronous component or `await getTranslations()` for an async server component. Review the import, local binding and JSX replacement, then choose **Apply changes**. The first insertion always requires review. This works independently of the setup wizard and requires a working next-intl configuration. The project text scan also previews eligible first bindings.
 
-For dynamic namespaces, ambiguous bindings, nested callbacks or name conflicts, clear **Replace text in component**, choose **Create** and wire the key manually.
+Studio also supports exported `const` components wrapped in a direct React `memo` import or `React.memo` with a synchronous inline function. If a nested parameter or a property uses `t`, Studio can choose `translate` or a numbered alternative. The preview shows the chosen name.
+
+If a key does not match the available namespaces, review the example keys before trying again. For example, a component with `useTranslations('billing')` can use `billing.pay`. Changing the prefix changes the catalog path. For dynamic namespaces, ambiguous bindings, nested callbacks or name conflicts, clear **Replace text in component**, choose **Create** and wire the key manually.
 
 If a file changes after review, refresh the preview and review again. Blank fields are skipped. Use **Missing** to fill in those languages later.
 

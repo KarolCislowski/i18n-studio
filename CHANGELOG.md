@@ -4,6 +4,7 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 ## Unreleased
 
+- Recognize synchronous React memo components, avoid translator name collisions and explain blocked replacements with namespace examples or conflicting binding names.
 - Recover a missing translator per component and reuse matching next-intl imports and aliases in individual and batch reviews.
 - Ignore contractions and comments when checking for translator name conflicts. Identify languages that omit the formatted count during extraction.
 - Trace local JSX labels to their definitions, review shared uses and preserve custom number formatting when creating plural translations.
