@@ -37,11 +37,19 @@ export function SourceMatches({
   const [error, fail] = useState('')
   const matches = items.filter((item) => matchesSource(item, text))
   if (!matches.length) return null
-  async function choose(id: string) {
+  function branchId(item: Item) {
+    const branch = item.binding?.origin?.branch
+    return branch === undefined ? undefined : JSON.stringify([item.path, branch])
+  }
+  const groups = new Set(matches.map(branchId).filter(Boolean))
+  const alternatives = items.filter(
+    (item) => groups.has(branchId(item)) && item.text !== text && matchesSource(item, item.text),
+  )
+  async function choose(id: string, value: string) {
     wait(true)
     try {
       const candidate = await scannedCandidate(id)
-      onChoose({ ...candidate, text })
+      onChoose({ ...candidate, text: value })
     } catch {
       fail('Source unavailable. Close this dialog and scan again.')
       wait(false)
@@ -53,10 +61,16 @@ export function SourceMatches({
       <small>
         Check the component and expressions. Matching text alone does not identify a source.
       </small>
-      <ResultPages rows={matches} label="source matches">
+      <ResultPages rows={[...matches, ...alternatives]} label="source matches">
         {(item) => (
-          <button key={item.id} type="button" disabled={busy} onClick={() => choose(item.id)}>
-            Use source · {item.path}:{item.line}:{item.column} ·{' '}
+          <button
+            key={item.id}
+            type="button"
+            disabled={busy}
+            onClick={() => choose(item.id, alternatives.includes(item) ? item.text : text)}
+          >
+            {alternatives.includes(item) ? 'Other branch · ' + item.text : 'Use source'} ·{' '}
+            {item.path}:{item.line}:{item.column} ·{' '}
             {[
               item.binding?.origin?.name,
               ...(item.binding?.args.map((arg) => arg.expression) ?? []),

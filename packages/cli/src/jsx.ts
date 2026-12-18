@@ -1,3 +1,4 @@
+import { dataLabels } from './dataLabels.js'
 import { traceLabel, replaceLabel } from './labelOrigin.js'
 import { bindingFor, selectedArguments } from './bindings.js'
 import type { Binding } from './location.js'
@@ -145,6 +146,7 @@ export function visitLabels(
     checker: () => ts.TypeChecker,
     binding?: Binding,
     last?: ts.JsxChild,
+    literal?: ts.StringLiteralLike,
   ) => void,
   translated?: (position: number, key: string, marker: string) => void,
   mode: 'review' | 'preview' | 'bound' | 'instrument' | 'scan' = 'preview',
@@ -188,6 +190,20 @@ export function visitLabels(
             ? traceLabel(child, getChecker())
             : bindingFor(children, getChecker)
           : undefined
+      if (
+        !binding &&
+        !skipStatic &&
+        (mode === 'scan' || mode === 'bound') &&
+        child &&
+        ts.isJsxExpression(child) &&
+        child.expression
+      ) {
+        const targets = dataLabels(child.expression, getChecker())
+        if (targets.length) {
+          for (const { binding, literal } of targets)
+            staticChild(node, child, getChecker, binding, undefined, literal)
+        }
+      }
       const position = opening.tagName.end
       if (binding && children?.[0]) {
         staticChild(node, children[0], getChecker, binding, children.at(-1))
@@ -267,7 +283,31 @@ export function replacement(
     { updated: string; before: string; after: string; line: number; binding?: Binding } | undefined
   visitLabels(
     source,
-    (element, child, checker, binding, last) => {
+    (element, child, checker, binding, last, literal) => {
+      if (literal) {
+        if (
+          literal.getStart() !== offset ||
+          !binding ||
+          bindings?.$target !== 'definition' ||
+          Object.keys(bindings).length !== 1
+        )
+          return
+        const call = translatorFor(literal, checker(), key)
+        if (!call) return
+        const text = call.slice(1, -1)
+        const context = literal.parent
+        const before = context.getText()
+        const after =
+          source.slice(context.getStart(), offset) + text + source.slice(literal.end, context.end)
+        result = {
+          binding,
+          before,
+          after,
+          updated: source.slice(0, offset) + text + source.slice(literal.end),
+          line: literal.getSourceFile().getLineAndCharacterOfPosition(offset).line + 1,
+        }
+        return
+      }
       if (child.getStart() === offset) {
         if (binding?.origin && bindings) {
           result = replaceLabel(source, child, checker(), binding, bindings, (site, args) =>

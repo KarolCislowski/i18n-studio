@@ -134,6 +134,20 @@ async function migrate(cwd, env) {
         timeout: 15000,
       })
       await click('Inspect translations')
+      await page
+        .getByRole('region', { name: 'Rendered text' })
+        .getByText('Shop sales', { exact: true })
+        .click()
+      await click('Find in project')
+      await page.getByRole('button', { name: /Use source.*links\[0\]\.label/ }).click()
+      await expect(creator).toContainText('links[0].label')
+      await creator.getByLabel('Key').fill('nav.sales')
+      await creator.getByLabel('pl translation').fill('Wyprzedaż')
+      await click('Preview changes')
+      await expect(creator).toContainText('label:translate("nav.sales")')
+      await click('Apply changes')
+      await expect(page.getByRole('button', { name: 'Inspect translations' })).toBeVisible()
+      await click('Inspect translations')
     }
     if (complex) {
       await expect(frame.locator('html')).toHaveAttribute('translate', 'no')
@@ -217,6 +231,10 @@ async function migrate(cwd, env) {
       )
     }
     await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+    if (shared) {
+      await expect(frame.locator('a[href="/sales"]')).toHaveText('Wyprzedaż', { timeout: 15000 })
+      await expect(frame.locator('a[href="/new"]')).toHaveText('Latest products')
+    }
     if (shared)
       await expect(frame.locator('[data-i18n-key="nav.home"]')).toHaveText('Strona sklepu', {
         timeout: 15000,
@@ -266,6 +284,7 @@ async function verifyProduction(cwd, env) {
         if (complex) {
           if (route === '/') assert.equal(response.headers.get('x-shop'), 'active')
           assert.match(html, /<title>Shop<\/title>/)
+          if (shared) assert.match(html, locale === 'en' ? /Shop sales/ : /Wyprzedaż/)
           if (shared) assert.match(html, locale === 'en' ? /Store home/ : /Strona sklepu/)
           assert.match(
             html,
@@ -328,7 +347,7 @@ try {
     symlinkSync(resolve(cwd, 'node_modules'), resolve(temporary, 'node_modules'), 'dir')
     writeFileSync(
       resolve(temporary, 'packages/ui/Nav.tsx'),
-      '"use client"\nimport {memo} from "react"\nimport {useTranslations as useCopy} from "next-intl"\nexport function Footer(){const t=useCopy();return <footer>{t("actions.add")}</footer>}\nexport const Nav = memo(() => {const visible=[true].some(t=>t);return <nav>{visible && <a href="/">Store home</a>}</nav>})',
+      '"use client"\nimport {memo} from "react"\nimport {useTranslations as useCopy} from "next-intl"\nexport function Footer(){const t=useCopy();return <footer>{t("actions.add")}</footer>}\nexport const Nav = memo(() => {const visible=[true].some(t=>t);const links=[{href:"/sales",label:"Shop sales"},{href:"/new",label:"Latest products"}];return <nav>{visible && <a href="/">Store home</a>}{links.map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>})',
     )
     const ui = resolve(cwd, 'features/ui.tsx')
     writeFileSync(

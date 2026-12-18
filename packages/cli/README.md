@@ -999,6 +999,34 @@ const jobCountLabel = t('hero.jobs', {
 
 Supported declarations include simple text, template literals and simple string concatenation. Formatter detection recognizes a single `format…` call around a simple numeric source or a `get…` call with simple arguments, followed by a text suffix. Confirm that the formatter preserves the quantity. A rounded or abbreviated display can differ from the raw count. Memoized labels, arbitrary call chains and cross-file definitions require manual review.
 
+### Inspect local data and conditional labels
+
+Choose **Inspect**, click the rendered words and choose **Find in project**. Check the file, line and field path under **Possible source matches**. For example, clicking “Jobs” in this component can lead to `links[1].label`.
+
+```tsx
+export function Navigation() {
+  const links = [
+    { href: '/', label: 'Home' },
+    { href: '/jobs', label: 'Jobs' },
+  ]
+  return (
+    <nav>
+      {links.map((item) => (
+        <a key={item.href} href={item.href}>
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  )
+}
+```
+
+Choose **Use source**, enter a key and preview the change. Studio replaces only the selected literal in the definition. It keeps link targets and the map callback intact. A new translator belongs in the component before the data declaration.
+
+For `{busy ? 'Saving' : 'Save'}`, choose **Other branch** to review the alternative without switching the application state. Review one branch per key. Studio also recognizes local conditional constants and literal right operands of `&&` and `??`. Recognized numeric plural expressions still open the plural editor.
+
+Data tracing supports local `const` literals, nested properties, numeric indexes and direct array maps with an inline arrow callback. Shared module data, spreads, dynamic indexes, mutations and values passed into other functions require manual review. Text matching identifies possible sources. Check the preview before applying.
+
 ## Create and edit plural forms
 
 Choose **Add key** → **Plural forms**. Enter the default text for each language you want to include. **Insert number** places the count at the cursor. Pick a category or **Exact number**, then choose **Add form** and edit the copied default. **Remove** deletes an exception from the draft. The default is required. Blank languages are skipped. Switching to **Plain text** keeps both drafts until you submit or cancel.

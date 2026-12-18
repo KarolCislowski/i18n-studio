@@ -2981,3 +2981,35 @@ test('traces an unmarked formatted label and reviews the scope without changing 
     writeFileSync(file, original)
   }
 })
+
+test('reviews an inactive conditional label from the rendered branch', async ({ page }) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/features/checkout/index.tsx'
+  const original = readFileSync(file, 'utf8')
+  const source = original.replace(
+    '<small>Free shipping</small>',
+    "<small>{true ? 'Send order' : 'Sending order'}</small>",
+  )
+  try {
+    const frame = await openCheckout(page)
+    await expect(frame.getByText('Free shipping', { exact: true })).toBeVisible()
+    writeFileSync(file, source)
+    await expect(frame.getByText('Send order', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    await page
+      .getByRole('region', { name: 'Rendered text' })
+      .getByText('Send order', { exact: true })
+      .first()
+      .click()
+    await page.getByRole('button', { name: 'Find in project' }).click()
+    await page.getByRole('button', { name: /Other branch.*Sending order/ }).click({ timeout: 5000 })
+    const dialog = page.getByRole('dialog', { name: 'Add key' })
+    await expect(dialog).toContainText('JSX · false')
+    await dialog.getByLabel('Key').fill('views.checkout.sending')
+    await dialog.getByRole('button', { name: 'Preview changes' }).click()
+    await expect(dialog).toContainText("true ? 'Send order' : t('views.checkout.sending')")
+    await expect(dialog).toContainText('Sending order')
+    expect(readFileSync(file, 'utf8')).toBe(source)
+  } finally {
+    writeFileSync(file, original)
+  }
+})

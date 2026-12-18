@@ -56,7 +56,11 @@ export function SourceArguments({
               </select>
             </label>
           ) : (
-            <small>Updates the definition and keeps the JSX reference.</small>
+            <small>
+              {origin.branch !== undefined
+                ? 'Updates only the selected branch and keeps the condition unchanged.'
+                : 'Updates the definition and keeps the JSX reference.'}
+            </small>
           )}
         </>
       )}

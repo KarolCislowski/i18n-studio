@@ -165,10 +165,11 @@ export function candidates(path: string, source: string) {
         .filter((item) => item.plain || item.kind === 'Interpolation' || item.kind === 'Plural')
         .map((item) => [item.offset, item]),
     )
-    if (labels.size || /\{\s*[a-zA-Z_$][\w$]*\s*\}/.test(source))
+    if (labels.size || source.includes('{'))
       visitLabels(
         source,
-        (_, child, checker, binding) => {
+        (_, jsx, checker, binding, _last, literal) => {
+          const child = literal ?? jsx
           let label = labels.get(child.getStart())
           if (!label && binding?.origin) {
             const offset = child.getStart()

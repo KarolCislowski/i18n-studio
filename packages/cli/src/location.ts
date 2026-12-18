@@ -45,6 +45,7 @@ type LabelOrigin = {
   name: string
   line: number
   uses: number
+  branch?: number
   formatter?: string
   unverified?: boolean
 }
@@ -55,6 +56,7 @@ function isOrigin(origin: unknown) {
     typeof value.name === 'string' &&
     Number.isSafeInteger(value.line) &&
     Number.isSafeInteger(value.uses) &&
+    (!('branch' in value) || Number.isSafeInteger(value.branch)) &&
     (!('formatter' in value) || typeof value.formatter === 'string') &&
     (!('unverified' in value) || typeof value.unverified === 'boolean')
   )

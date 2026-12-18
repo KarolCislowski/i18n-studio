@@ -200,11 +200,7 @@ function bindingName(
   return name
 }
 
-export function translatorInsertion(
-  child: ts.JsxChild,
-  source: string,
-  checker: () => ts.TypeChecker,
-) {
+export function translatorInsertion(child: ts.Node, source: string, checker: () => ts.TypeChecker) {
   const component = componentOf(child, checker)
   const body = component?.body
   if (!component || !body || child.pos < body.pos) return
@@ -279,7 +275,7 @@ export function translatorInsertion(
 }
 
 function insertion(
-  child: ts.JsxChild,
+  child: ts.Node,
   checker: () => ts.TypeChecker,
   source: string,
   key: string,
@@ -322,7 +318,8 @@ export function firstTranslator(
   let result: ReturnType<typeof insertion>
   visitLabels(
     source,
-    (_, child, checker) => {
+    (_, jsx, checker, _binding, _last, literal) => {
+      const child = literal ?? jsx
       if (child.getStart() !== offset) return
       result = insertion(child, checker, source, key, bindings)
       if (!result) onFailure?.(translatorDiagnostic(child, checker(), key))
