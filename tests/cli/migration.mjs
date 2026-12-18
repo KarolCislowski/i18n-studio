@@ -129,7 +129,9 @@ async function migrate(cwd, env) {
       await creator.getByLabel('pl translation').fill('Strona sklepu')
       await click('Preview changes')
       await click('Apply changes')
-      await expect(frame.locator('[data-i18n-key="nav.home"]')).toBeVisible({ timeout: 15000 })
+      await expect(frame.locator('[data-i18n-key="nav.home"]')).toHaveText('Store home', {
+        timeout: 15000,
+      })
       await click('Inspect translations')
     }
     if (complex) {
@@ -191,6 +193,10 @@ async function migrate(cwd, env) {
       })
     }
     await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+    if (shared)
+      await expect(frame.locator('[data-i18n-key="nav.home"]')).toHaveText('Strona sklepu', {
+        timeout: 15000,
+      })
     if (complex)
       await expect(frame.locator('[data-i18n-key="hero.jobs"]')).toHaveText(/25\s000 ofert pracy/, {
         timeout: 15000,
@@ -295,7 +301,7 @@ try {
     symlinkSync(resolve(cwd, 'node_modules'), resolve(temporary, 'node_modules'), 'dir')
     writeFileSync(
       resolve(temporary, 'packages/ui/Nav.tsx'),
-      'export function Nav(){return <nav>Store home</nav>}',
+      '"use client"\nexport const Nav = () => {const visible=true;return <nav>{visible && <a href="/">Store home</a>}</nav>}',
     )
     const layout = resolve(cwd, 'app/layout.tsx')
     writeFileSync(

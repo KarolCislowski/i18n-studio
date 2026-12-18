@@ -58,6 +58,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
         if (!bindings.has(insert.start)) {
           additions.push(insert.translator)
           edits.push({ start: insert.start, end: insert.start, text: insert.binding })
+          if (insert.closing) edits.push(insert.closing)
           bindings.add(insert.start)
         }
         call = translatorCall('t', key, insert.quote)

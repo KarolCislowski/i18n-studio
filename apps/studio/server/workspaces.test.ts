@@ -33,7 +33,7 @@ it.each(['yarn', 'pnpm'])(
           join(mono, 'package.json'),
           JSON.stringify({ workspaces: { packages: ['apps/*', 'packages/*'] } }),
         )
-      const original = 'export function Nav(){return <a>Home</a>}'
+      const original = 'export const Nav = () => <a>Home</a>'
       writeFileSync(file, original)
       writeFileSync(join(mono, 'packages/other/Nav.tsx'), original)
       const scan = () =>
@@ -64,7 +64,9 @@ it.each(['yarn', 'pnpm'])(
       expect(readFileSync(file, 'utf8')).toBe(original)
       const batch = prepareBatch(root, [{ ...candidate.location, id: 'nav' }], 'nav.home')
       batch.apply(() => {})
-      expect(readFileSync(file, 'utf8')).toContain("t('nav.home')")
+      expect(readFileSync(file, 'utf8')).toBe(
+        "import { useTranslations } from 'next-intl'\nexport const Nav = () => {\n  const t = useTranslations()\n  return <a>{t('nav.home')}</a>\n}",
+      )
       writeFileSync(file, original)
       writeFileSync(join(root, 'i18n-studio.workspaces.json'), '{"packages":[]}')
       expect(() => plan.apply(() => {})).toThrow()

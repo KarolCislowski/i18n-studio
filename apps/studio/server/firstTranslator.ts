@@ -7,17 +7,52 @@ function directive(statement: ts.Statement) {
     : undefined
 }
 
+function exported(statement: ts.VariableStatement | ts.FunctionDeclaration, name: string) {
+  if (!ts.isSourceFile(statement.parent) || !/^[A-Z]/.test(name)) return false
+  if (statement.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword)) return true
+  return statement.parent.statements.some((item) => {
+    if (ts.isExportAssignment(item))
+      return (
+        !item.isExportEquals && ts.isIdentifier(item.expression) && item.expression.text === name
+      )
+    if (
+      !ts.isExportDeclaration(item) ||
+      item.moduleSpecifier ||
+      item.isTypeOnly ||
+      !item.exportClause ||
+      !ts.isNamedExports(item.exportClause)
+    )
+      return false
+    return item.exportClause.elements.some(
+      (spec) => !spec.isTypeOnly && (spec.propertyName ?? spec.name).text === name,
+    )
+  })
+}
+
 function componentOf(node: ts.Node) {
   for (let parent = node.parent; parent; parent = parent.parent) {
     if (!ts.isFunctionLike(parent)) continue
     if (
       ts.isFunctionDeclaration(parent) &&
-      ts.isSourceFile(parent.parent) &&
       parent.name &&
-      /^[A-Z]/.test(parent.name.text) &&
-      parent.body &&
       !parent.asteriskToken &&
-      parent.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword)
+      exported(parent, parent.name.text)
+    )
+      return parent
+    if (!ts.isArrowFunction(parent)) return
+    const variable = parent.parent
+    if (
+      !ts.isVariableDeclaration(variable) ||
+      variable.initializer !== parent ||
+      !ts.isIdentifier(variable.name)
+    )
+      return
+    const list = variable.parent
+    if (
+      ts.isVariableDeclarationList(list) &&
+      list.flags & ts.NodeFlags.Const &&
+      ts.isVariableStatement(list.parent) &&
+      exported(list.parent, variable.name.text)
     )
       return parent
     return
@@ -27,13 +62,10 @@ function componentOf(node: ts.Node) {
 export function translatorInsertion(child: ts.JsxChild, source: string) {
   const component = componentOf(child)
   const body = component?.body
-  if (
-    !component ||
-    !body ||
-    !body.statements.length ||
-    directive(body.statements[0]!) !== undefined
-  )
-    return
+  if (!component || !body || child.pos < body.pos) return
+  const block = ts.isBlock(body)
+  const first = block ? body.statements[0] : undefined
+  if (block && (!first || directive(first) !== undefined)) return
   const file = child.getSourceFile()
   const asyncComponent = component.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.AsyncKeyword)
   const factory = asyncComponent ? 'getTranslations' : 'useTranslations'
@@ -71,17 +103,23 @@ export function translatorInsertion(child: ts.JsxChild, source: string) {
     (asyncComponent ? 'await ' : '') +
     factory +
     '()' +
-    (body.statements[0]!.getText().endsWith(';') ? ';' : '')
+    (first?.getText().endsWith(';') ? ';' : '')
   const indent =
-    source.slice(0, body.statements[0]!.getStart()).split('\n').at(-1)?.match(/^\s*/)?.[0] || '  '
-  const start = body.getStart() + 1
+    source
+      .slice(0, (first ?? body).getStart())
+      .split('\n')
+      .at(-1)
+      ?.match(/^\s*/)?.[0] || '  '
+  const start = body.getStart() + (block ? 1 : 0)
   const imports = importLine + newline
-  const binding =
-    newline +
-    indent +
-    translator +
-    (source[start] === '\n' || source[start] === '\r' ? '' : newline + indent)
-  return { quote, importAt, imports, start, binding, importLine, translator, newline }
+  const binding = !block
+    ? '{' + newline + '  ' + translator + newline + '  return '
+    : newline +
+      indent +
+      translator +
+      (source[start] === '\n' || source[start] === '\r' ? '' : newline + indent)
+  const closing = block ? undefined : { start: body.end, end: body.end, text: newline + '}' }
+  return { closing, quote, importAt, imports, start, binding, importLine, translator, newline }
 }
 
 function insertion(
@@ -94,12 +132,15 @@ function insertion(
   if (!insert) return
   const { importAt, imports, start, binding, importLine, translator, newline } = insert
   const file = child.getSourceFile()
+  const bodyEnd = insert.closing?.start ?? source.length
   const prepared =
     source.slice(0, importAt) +
     imports +
     source.slice(importAt, start) +
     binding +
-    source.slice(start)
+    source.slice(start, bodyEnd) +
+    (insert.closing?.text ?? '') +
+    source.slice(bodyEnd)
   const change = replacement(
     prepared,
     child.getStart() + imports.length + binding.length,

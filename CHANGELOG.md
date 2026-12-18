@@ -4,6 +4,7 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 ## Unreleased
 
+- Add the first translator to exported arrow components and components with separate exports, including shared navigation links.
 - Select shared workspace packages during setup or in Studio settings for source scans, inspection and component edits.
 - Bind plural counts and interpolation arguments directly from eligible JSX in the creator. Review the generated translation call and catalogs together before applying.
 - Highlight rendered text in unmarked components and loose text nodes during inspection. Find exact source matches and review selected occurrences separately.

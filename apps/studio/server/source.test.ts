@@ -84,6 +84,11 @@ it.each([
   },
 )
 it.each([
+  'export const Card = (t) => <b>Pay</b>',
+  'export const Card = () => items.map(() => <b>Pay</b>)',
+  'export const Card = (label = <b>Pay</b>) => <span>{label}</span>',
+  'export let Card = () => <b>Pay</b>',
+  'const Card = () => <b>Pay</b>',
   'export function Card(t){return <b>Pay</b>}',
   'export function Card(){return items.map(()=> <b>Pay</b>)}',
   "export function Card(){'use server'; return <b>Pay</b>}",
@@ -117,5 +122,75 @@ it('matches double quotes, tabs, semicolons and CRLF for a first binding', () =>
   )
   expect(plan.file.to).toBe(
     '"use client";\r\nimport { useTranslations } from "next-intl";\r\nexport function Card(){\r\n\tconst t = useTranslations();\r\n\treturn <b>{t("cart.pay")}</b>;\r\n}',
+  )
+})
+
+it.each([
+  'function ColumnCenter(){return <a>Home</a>}\nexport default ColumnCenter',
+  'export const ColumnCenter: React.FC = () => {return <a>Home</a>}',
+  'const ColumnCenter = () => (<a>Home</a>)\nexport { ColumnCenter }',
+  'const ColumnCenter = () => <a>Home</a>\nexport default ColumnCenter',
+])('previews and applies a first translation for %s', (source) => {
+  writeFileSync(file, source)
+  const target = {
+    ...location,
+    line: 1,
+    offset: source.indexOf('Home'),
+    revision: createHash('sha256').update(source).digest('hex'),
+  }
+  const plan = prepareSource(root, target, 'ui.nav.home', true)
+  expect(plan.addsTranslator).toBe(true)
+  expect(plan.file.to).toContain('const t = useTranslations()')
+  expect(plan.file.to).toContain("<a>{t('ui.nav.home')}</a>")
+  expect(readFileSync(file, 'utf8')).toBe(source)
+  plan.apply(() => {})
+  expect(readFileSync(file, 'utf8')).toBe(plan.file.to)
+})
+
+it('inserts one unconditional hook for successive links in a shared client navigation', () => {
+  const source = `"use client"
+import React, { useMemo } from "react"
+import { useHeader } from "../HeaderProvider"
+import { OnlyDesktop } from "@demo/components"
+import { Link } from "../../index"
+
+export const ColumnCenter = () => {
+  const { isLoggedIn } = useHeader()
+  const showLoggedOutContent = useMemo(() => !isLoggedIn, [isLoggedIn])
+  return (
+    <div>{showLoggedOutContent && (
+      <OnlyDesktop>
+        <Link href={"/"} sx={{ fontSize: 14 }}>
+          Home
+        </Link>
+        <Link href={"/jobs"}>Jobs</Link>
+      </OnlyDesktop>
+    )}</div>
+  )
+}`
+  writeFileSync(file, source)
+  for (const label of ['Home', 'Jobs']) {
+    const current = readFileSync(file, 'utf8')
+    const offset = current.indexOf(label)
+    const plan = prepareSource(
+      root,
+      {
+        ...location,
+        offset,
+        line: current.slice(0, offset).split('\n').length,
+        revision: createHash('sha256').update(current).digest('hex'),
+      },
+      'ui.nav.' + label.toLowerCase(),
+      true,
+    )
+    expect(plan.addsTranslator).toBe(label === 'Home')
+    plan.apply(() => {})
+  }
+  expect(readFileSync(file, 'utf8')).toBe(
+    source
+      .replace('"use client"', '"use client"\nimport { useTranslations } from "next-intl"')
+      .replace('  const { isLoggedIn }', '  const t = useTranslations()\n  const { isLoggedIn }')
+      .replace('Home', '{t("ui.nav.home")}')
+      .replace('Jobs', '{t("ui.nav.jobs")}'),
   )
 })
