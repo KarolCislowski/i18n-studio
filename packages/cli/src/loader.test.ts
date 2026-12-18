@@ -253,3 +253,14 @@ it.each([
     ),
   ).not.toContain('binding')
 })
+
+it('includes local translator namespaces with source markers for creator suggestions', () => {
+  const source =
+    "import {useTranslations} from 'next-intl';export function Nav(){const t=useTranslations('ui.nav');return <a>Home</a>}"
+  const result = instrument.call(
+    { resourcePath: '/app/Nav.tsx', getOptions: () => ({ root: '/app' }) },
+    source,
+  )
+  const marker = result.match(/data-i18n-static=\{(".*?")\}>/)?.[1]
+  expect(JSON.parse(JSON.parse(marker!)).namespaces).toEqual(['ui.nav'])
+})

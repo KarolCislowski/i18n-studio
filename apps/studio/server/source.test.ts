@@ -365,3 +365,12 @@ it('identifies a possible translator prop without shadowing it', () => {
     /already uses .*t.*manually/,
   )
 })
+
+it('retains overlapping translator scopes for key suggestions on scanned labels', async () => {
+  const { candidates } = await import('./setup/candidates')
+  const source =
+    "import {useTranslations} from 'next-intl';export function Nav(){const a=useTranslations();const b=useTranslations('ui');return <a>Home</a>}"
+  const [item] = candidates('Nav.tsx', source)
+  expect(item?.namespaces).toEqual([''])
+  expect(item?.translatorScopes?.sort()).toEqual(['', 'ui'])
+})

@@ -3,6 +3,7 @@ export type SourceLocation = {
   line: number
   offset: number
   revision: string
+  namespaces?: string[]
   occurrence?: string
   binding?: Binding
 }
@@ -22,6 +23,9 @@ export function isLocation(input: unknown): input is SourceLocation {
     Number.isSafeInteger(input.line) &&
     'offset' in input &&
     Number.isSafeInteger(input.offset) &&
+    (!('namespaces' in input) ||
+      (Array.isArray(input.namespaces) &&
+        input.namespaces.every((ns) => typeof ns === 'string'))) &&
     (!('binding' in input) || isBinding(input.binding)) &&
     (!('occurrence' in input) || isOccurrence(input.occurrence)) &&
     'revision' in input &&

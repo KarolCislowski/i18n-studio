@@ -141,6 +141,8 @@ async function migrate(cwd, env) {
       await click('Find in project')
       await page.getByRole('button', { name: /Use source.*links\[0\]\.label/ }).click()
       await expect(creator).toContainText('links[0].label')
+      await creator.getByRole('button', { name: 'ui.nav.shopSales' }).click()
+      await expect(creator.getByLabel('Key')).toHaveValue('ui.nav.shopSales')
       await creator.getByLabel('Key').fill('nav.sales')
       await creator.getByLabel('pl translation').fill('Wyprzedaż')
       await click('Preview changes')

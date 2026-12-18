@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Copy, Link2 } from 'lucide-react'
-import { readInterpolation, translationMemory } from '@i18n-studio/core'
-import type { CatalogRow } from '../../shared/catalog'
+import { translationMemory } from '@i18n-studio/core'
+import type { CatalogRow, keyUsage } from '../../shared/catalog'
 import { languageName } from '../../shared/languages'
 import './translation-memory.css'
 
@@ -12,71 +12,108 @@ type Props = {
   codes: string[]
   target: string
   onCopy: (values: CatalogRow['values']) => void
-  onReuse: ((key: string) => void) | undefined
+  exclude: CatalogRow[]
 }
 
-export function TranslationMemory({ rows, drafts, source, codes, target, onCopy, onReuse }: Props) {
+export function MemoryMatch({
+  row,
+  drafts,
+  codes,
+  onCopy,
+  onReuse,
+  visible,
+  usage,
+  locale,
+  score,
+}: Pick<Props, 'codes' | 'drafts' | 'onCopy'> & {
+  row: CatalogRow
+  onReuse?: (key: string) => void
+  visible?: boolean
+  usage?: Awaited<ReturnType<typeof keyUsage>> | undefined
+  locale: string
+  score: number
+}) {
+  const { key, values } = row
+  const uses = usage?.keys.find((item) => item.key === key)?.uses
+  const additions = Object.fromEntries(
+    Object.entries(values).filter(
+      ([code, text]) => codes.includes(code) && !drafts[code]?.trim() && text.trim(),
+    ),
+  )
+  return (
+    <div key={key} role="group" aria-label={key} className="memory-match">
+      <div className="memory-heading">
+        <code>{key}</code>
+        <span>
+          {visible && 'In this view · '}
+          {languageName(locale)} ·{' '}
+          {score === 1 ? 'Exact match' : Math.round(score * 100) + '% similar'}
+        </span>
+      </div>
+      {Object.entries(values).map(([code, text]) => (
+        <div key={code} className="memory-value">
+          <strong>{languageName(code)}</strong> <bdi lang={code}>{text}</bdi>
+        </div>
+      ))}
+      {uses && (
+        <div className="memory-uses">
+          <strong>
+            {uses.length} direct {uses.length === 1 ? 'reference' : 'references'}
+          </strong>
+          {uses.slice(0, 3).map((use) => (
+            <div key={use.path + ':' + use.line + ':' + use.column}>
+              {[use.component, use.role, use.path + ':' + use.line].filter(Boolean).join(' · ')}
+            </div>
+          ))}
+          {uses.length > 3 && <small>See Key usage for all references.</small>}
+        </div>
+      )}
+      <div className="memory-actions">
+        {Object.keys(additions).length > 0 && (
+          <button type="button" onClick={() => onCopy(additions)}>
+            <Copy />
+            Copy translations
+          </button>
+        )}
+        {onReuse && (
+          <button type="button" onClick={() => onReuse(key)}>
+            <Link2 />
+            Reuse key
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function TranslationMemory({ rows, drafts, source, codes, target, onCopy, exclude }: Props) {
   const search = useMemo(() => translationMemory(rows), [rows])
-  function actions(values: CatalogRow['values']) {
-    const additions = Object.fromEntries(
-      Object.entries(values).filter(
+  const matches = search(
+    { ...source, ...drafts },
+    target,
+    ({ key, values }) =>
+      !exclude.some((row) => row.key === key) &&
+      Object.entries(values).some(
         ([code, text]) => codes.includes(code) && !drafts[code]?.trim() && text.trim(),
       ),
-    )
-    const canReuse =
-      !!onReuse &&
-      Object.values(values).every(
-        (value) => value.trim() && readInterpolation(value)?.variables.length === 0,
-      ) &&
-      Object.entries(drafts).every(([code, text]) => !text.trim() || Object.hasOwn(values, code))
-    return { additions, canCopy: Object.keys(additions).length > 0, canReuse }
-  }
-  const matches = search({ ...source, ...drafts }, target, ({ values }) => {
-    const { canCopy, canReuse } = actions(values)
-    return canCopy || canReuse
-  })
+  )
   if (!matches.length) return null
-  const suggestions = matches.map(({ key, score, locale, values }) => {
-    const { additions, canCopy, canReuse } = actions(values)
-    return (
-      <div key={key} role="group" aria-label={key} className="memory-match">
-        <div className="memory-heading">
-          <code>{key}</code>
-          <span>
-            {languageName(locale)} ·{' '}
-            {score === 1 ? 'Exact match' : Math.round(score * 100) + '% similar'}
-          </span>
-        </div>
-        {Object.entries(values).map(([code, text]) => (
-          <div key={code} className="memory-value">
-            <strong>{languageName(code)}</strong> <bdi lang={code}>{text}</bdi>
-          </div>
-        ))}
-        <div className="memory-actions">
-          {canCopy && (
-            <button type="button" onClick={() => onCopy(additions)}>
-              <Copy />
-              Copy translations
-            </button>
-          )}
-          {canReuse && onReuse && (
-            <button type="button" onClick={() => onReuse(key)}>
-              <Link2 />
-              Reuse key
-            </button>
-          )}
-        </div>
-      </div>
-    )
-  })
+  const suggestions = matches.map((row) => (
+    <MemoryMatch
+      key={row.key}
+      row={row}
+      drafts={drafts}
+      codes={codes}
+      onCopy={onCopy}
+      locale={row.locale}
+      score={row.score}
+    />
+  ))
 
   return (
     <div role="region" aria-label="Translation memory" className="translation-memory">
       <h3>Translation memory</h3>
-      <div>
-        Copy fills only blank fields.
-        {onReuse ? ' Reuse links the component to an existing key.' : ''}
-      </div>
+      <div>Copy fills only blank fields.</div>
       {suggestions}
     </div>
   )

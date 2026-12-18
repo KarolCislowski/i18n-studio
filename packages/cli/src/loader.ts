@@ -2,7 +2,7 @@ import { literalCopy } from './staticText.js'
 import { occurrenceIds } from './occurrence.js'
 import { createHash } from 'node:crypto'
 import { relative, isAbsolute, sep } from 'node:path'
-import { visitLabels } from './jsx.js'
+import { localTranslators, visitLabels } from './jsx.js'
 
 type LoaderContext = {
   resourcePath: string
@@ -27,7 +27,7 @@ export default function instrument(this: LoaderContext | void, source: string) {
   const edits: { position: number; attribute: string }[] = []
   visitLabels(
     source,
-    (element, child, _, binding) => {
+    (element, child, checker, binding) => {
       const position = element.openingElement.tagName.end
       if (!path || path.startsWith('../') || isAbsolute(path)) {
         edits.push({ position, attribute: 'data-i18n-static=""' })
@@ -40,7 +40,11 @@ export default function instrument(this: LoaderContext | void, source: string) {
         !binding && /^[A-Z]/.test(element.openingElement.tagName.getText())
           ? literalCopy(child).trim().replace(/\s+/gu, ' ')
           : undefined
+      const namespaces = source.includes('next-intl')
+        ? localTranslators(child, checker()).map((item) => item.namespace)
+        : []
       const marker = JSON.stringify({
+        ...(namespaces.some(Boolean) ? { namespaces } : {}),
         path,
         line,
         offset,

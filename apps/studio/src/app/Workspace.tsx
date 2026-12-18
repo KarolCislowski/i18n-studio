@@ -156,6 +156,8 @@ export default function Workspace() {
         <CreateDialog
           key={explorer.dialog.candidate?.location?.occurrence}
           initial={explorer.dialog}
+          visible={preview.keys}
+          view={project.views.find((view) => view.path === preview.route)?.name}
           onFindRepeated={findRepeated}
           onExclude={(id) => explorer.exclude(id, true)}
           rows={explorer.rows}

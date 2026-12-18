@@ -63,3 +63,15 @@
 .memory-actions svg {
   width: 15px;
 }
+.key-ideas .memory-match {
+  margin: 8px 0;
+  padding: 8px 0;
+}
+.key-ideas button code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.key-ideas button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--purple);
+}

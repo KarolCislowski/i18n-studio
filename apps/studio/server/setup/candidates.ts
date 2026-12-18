@@ -20,6 +20,7 @@ export type Candidate = {
   binding?: Binding
   plain: boolean
   namespaces: string[]
+  translatorScopes?: string[]
   role?: string
   component?: string | undefined
   tag?: string | undefined
@@ -203,6 +204,7 @@ export function candidates(path: string, source: string) {
             label.canIntroduce = !!translatorInsertion(child, source, checker)
             return
           }
+          if (names.length > 1) label.translatorScopes = names
           label.namespaces = names.filter(
             (name) =>
               names.filter((prefix) => !prefix || prefix === name || name.startsWith(prefix + '.'))

@@ -1069,12 +1069,18 @@ Select a saved translation in the inspector and open **Context & glossary**. The
 
 Studio creates `i18n-studio.metadata.json` in the application root on the first metadata save or text exclusion. You can version this file with your team. The application does not need it. A conflicting save keeps the draft open. Copy any notes you want to keep before choosing **Discard draft and reload**.
 
+## Choose a key in the creator
+
+When you select a source in **Inspect**, check **Suggested keys** above the key field. Studio proposes up to two names using the component file, feature, configured view or local label name. For example, “Free shipping” in the Checkout view can suggest `views.checkout.freeShipping`. Studio follows nearby camelCase, snake_case or kebab-case keys and checks known translator namespaces. Selecting a name fills the editable key field. You can still type a different name or browse the catalog one segment at a time.
+
+For plain messages, the creator also shows up to three exact matches in the editing language. Keys detected in the preview appear first. Compare the saved languages and choose **Show usage** to scan the project for direct references. Each match shows a count and up to three source locations. Dynamic references or skipped files can make the count incomplete. Use **Key usage** for the full report.
+
 ## Use translation memory
 
 When you add a key, fill a missing language or extract text from a component, Studio compares the message with saved translations in the same language. **Translation memory** shows up to three compatible suggestions with their keys, translations and matching language. Similarity measures spelling and phrasing. Check that the meaning fits your context.
 
 - **Copy translations** fills blank fields and keeps your key and typed drafts. Edit the values and confirm creation to save an independent entry.
-- **Reuse key** is available when replacing a literal in a component with a compatible plain message. It selects the existing key and shows the saved translations as read-only. Choose **Use existing key** to confirm or **Preview changes** to review the JSX first.
+- **Reuse key** appears under **Suggested keys** for exact plain matches that agree with all filled language fields. Similar messages remain available for copying. It selects the existing key and shows the saved translations as read-only. Choose **Use existing key** to confirm or **Preview changes** to review the JSX first.
 
 Neither action alone writes files. Studio searches the loaded catalogs locally. It skips malformed ICU messages and incompatible variables, tags or select options. Different plural categories are allowed across languages.
 

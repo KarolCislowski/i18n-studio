@@ -1358,8 +1358,23 @@ test('reuses a translation memory key in JSX only after confirmation', async ({ 
     await page.getByRole('button', { name: 'Inspect translations' }).click()
     await frame.getByText('Free shipping', { exact: true }).click()
     const dialog = page.getByRole('dialog')
+    const ideas = dialog.getByRole('region', { name: 'Suggestions for this component' })
+    await expect(dialog.getByLabel('Key', { exact: true })).toHaveValue('')
+    await ideas
+      .getByRole('button', { name: 'views.checkout.freeShipping' })
+      .click({ timeout: 3000 })
+    await expect(dialog.getByLabel('Key', { exact: true })).toHaveValue(
+      'views.checkout.freeShipping',
+    )
+    await expect(dialog.getByLabel('Swedish translation')).toHaveValue('Free shipping')
     await dialog.getByLabel('Swedish translation').fill('Betala')
     const hit = dialog.getByRole('group', { name: 'ui.common.pay' })
+    await expect(ideas).toContainText('Exact match')
+    await expect(ideas).toContainText('Betala')
+    await ideas.getByRole('button', { name: 'Show usage' }).click({ timeout: 2000 })
+    await expect(hit).toContainText('1 direct reference')
+    await expect(hit).toContainText('ClientPayment · Button')
+    await expect(ideas).toContainText('checkout/index.tsx')
     await hit.getByRole('button', { name: 'Reuse key' }).click({ timeout: 2000 })
     await expect(dialog.getByLabel('Key', { exact: true })).toHaveValue('ui.common.pay')
     await expect(dialog.getByLabel('Polish translation')).toHaveAttribute('readonly', '')

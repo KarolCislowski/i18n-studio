@@ -1,13 +1,15 @@
 import { SourceArguments, previewCount, initialArguments, preserveCount } from './SourceArguments'
 import { useModalDialog } from '../../shared/useModalDialog'
 import { FileReview } from '../file-review'
+import { useMemo, useState } from 'react'
+import { keyIdeas, exactKeys } from './keyIdeas'
+import { SuggestedKeys } from './SuggestedKeys'
 import { TranslationMemory } from './TranslationMemory'
 import VariantEditor, { variantLabels } from '../../shared/variant-editor'
 import { VariableSamples, VariableField, AddVariable } from '../../shared/variables'
 import { readInterpolation, type Samples, type Variable, readVariant } from '@i18n-studio/core'
 import { KeyInput } from './KeyInput'
 import type { Candidate } from '../../shared/candidate'
-import { useState } from 'react'
 import { languages } from '../../shared/languages'
 import { reviewChanges, applyChanges, type Review, type CatalogRow } from '../../shared/catalog'
 
@@ -21,12 +23,16 @@ export type CreateDraft = NewMessage & { candidate?: Candidate }
 
 export function CreateDialog({
   initial,
+  view,
+  visible,
   rows,
   onCancel,
   onCreated,
   onExclude,
   onFindRepeated,
 }: {
+  view: string | undefined
+  visible: string[]
   initial: CreateDraft
   rows: CatalogRow[]
   onCancel: () => void
@@ -89,6 +95,27 @@ export function CreateDialog({
   const [review, setReview] = useState<Review | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const ideas = useMemo(
+    () => (location ? keyIdeas(location, initial.candidate?.text ?? '', view, rows) : []),
+    [location, initial.candidate, view, rows],
+  )
+  const matches = useMemo(
+    () =>
+      location && replace && mode === 'plain' && !hasExisting
+        ? exactKeys(rows, drafts, initial.locale, visible, location.namespaces ?? [])
+        : [],
+    [location, replace, mode, hasExisting, rows, drafts, initial.locale, visible],
+  )
+  function chooseKey(next: string) {
+    setKey(next)
+    setError('')
+  }
+  function copyTranslations(additions: CatalogRow['values']) {
+    const updated = { ...translations, ...additions }
+    if (variantMode) setVariants({ ...variants, [variantMode]: updated })
+    else setDrafts(updated)
+    setError('')
+  }
   async function exclude() {
     if (!location?.occurrence) return
     setBusy(true)
@@ -242,6 +269,19 @@ export function CreateDialog({
               ))}
             </div>
           )}
+          {!review && !hasExisting && replace && (ideas.length > 0 || matches.length > 0) && (
+            <SuggestedKeys
+              ideas={ideas}
+              current={key}
+              matches={matches}
+              drafts={drafts}
+              codes={codes}
+              locale={initial.locale}
+              visible={visible}
+              chooseKey={chooseKey}
+              copyTranslations={copyTranslations}
+            />
+          )}
           <KeyInput
             value={key}
             onChange={setKey}
@@ -378,20 +418,8 @@ export function CreateDialog({
               drafts={translations}
               source={source}
               codes={codes}
-              onReuse={
-                replace
-                  ? (next) => {
-                      setKey(next)
-                      setError('')
-                    }
-                  : undefined
-              }
-              onCopy={(additions) => {
-                const updated = { ...translations, ...additions }
-                if (variantMode) setVariants({ ...variants, [variantMode]: updated })
-                else setDrafts(updated)
-                setError('')
-              }}
+              exclude={matches}
+              onCopy={copyTranslations}
             />
           )}
           {location && !review && (

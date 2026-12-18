@@ -181,11 +181,13 @@ export async function scanWithCatalog(
     const location = item && locations.get(item.id)
     if (!item || !location || metadata.exclusions().includes(item.occurrence))
       throw new CatalogError('Occurrence unavailable. Scan again.')
+    const namespaces = item.translatorScopes ?? item.namespaces
     return {
       text: item.text,
       location: {
         ...location,
         occurrence: item.occurrence,
+        ...(namespaces.some(Boolean) ? { namespaces } : {}),
         ...(item.binding ? { binding: item.binding } : {}),
       },
     }
