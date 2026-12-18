@@ -26,6 +26,7 @@ export function skipsStaticText({
         name === 'data-i18n-key' ||
         name === 'data-i18n-static' ||
         (name === 'translate' &&
+          tagName.getText() !== 'html' &&
           attr.initializer &&
           ts.isStringLiteral(attr.initializer) &&
           attr.initializer.text === 'no')
@@ -34,13 +35,15 @@ export function skipsStaticText({
   )
 }
 
-export function isStaticCopy(child: ts.JsxChild) {
-  const value = ts.isJsxText(child)
+export function literalCopy(child: ts.JsxChild) {
+  return ts.isJsxText(child)
     ? child.text
     : ts.isJsxExpression(child) && child.expression && ts.isStringLiteralLike(child.expression)
       ? child.expression.text
       : ''
-  const text = value.trim()
+}
+export function isStaticCopy(child: ts.JsxChild) {
+  const text = literalCopy(child).trim()
   return (
     /\p{L}/u.test(text.replace(/&(?:\w+|#\d+);/g, '')) &&
     !/^(?:[A-Z]{3}\s*[\d.,\s]+|[\d.,\s]+\s*[A-Z]{3})$/.test(text)

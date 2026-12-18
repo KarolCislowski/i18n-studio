@@ -23,16 +23,21 @@
   ):hover {
   box-shadow: 0 0 0 7px #7355ec22;
 }
-.inspecting [data-i18n-static]:not([data-studio-excluded]) {
+.inspecting [data-i18n-static][data-studio-copy]:not([data-studio-excluded]) {
   outline: 2px dashed #b45309;
   outline-offset: 3px;
   cursor: crosshair;
 }
-.inspecting [data-i18n-static]:not([data-studio-excluded]):hover {
+.inspecting [data-i18n-static][data-studio-copy]:not([data-studio-excluded]):hover {
   background-color: #fbbf2433;
 }
 [data-i18n-static][data-studio-located] {
   outline: 3px solid #7355ec !important;
   outline-offset: 4px;
   box-shadow: 0 0 0 9px #7355ec30;
+}
+
+::highlight(studio-rendered) {
+  background-color: #fbbf2438;
+  text-decoration: underline dotted #b45309;
 }

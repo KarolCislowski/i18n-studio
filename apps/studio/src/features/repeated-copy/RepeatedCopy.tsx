@@ -25,7 +25,7 @@ export function RepeatedCopy(props: Props) {
   const { report, initial } = props
   const [query, filter] = useState(initial ?? '')
   const [active, open] = useState(initial)
-  const repeated = repeatedPhrases(report.items)
+  const repeated = repeatedPhrases(report.items, active)
   const group = active && repeated.find(([text]) => text === active)?.[1]
   const visible = repeated.filter(([text]) =>
     text.toLowerCase().includes(query.trim().toLowerCase()),
@@ -33,7 +33,7 @@ export function RepeatedCopy(props: Props) {
   return (
     <div className="repeat-copy">
       {report.limited && <p>Scan limit reached. Results are partial.</p>}
-      {group && group.length > 1 ? (
+      {group && group.length > 0 ? (
         <Selection
           key={active}
           {...props}

@@ -1,3 +1,4 @@
+import { literalCopy } from './staticText.js'
 import { occurrenceIds } from './occurrence.js'
 import { createHash } from 'node:crypto'
 import { relative, isAbsolute, sep } from 'node:path'
@@ -23,7 +24,17 @@ export default function instrument(this: LoaderContext | void, source: string) {
       revision ??= createHash('sha256').update(source).digest('hex')
       const offset = child.getStart()
       const line = child.getSourceFile().getLineAndCharacterOfPosition(offset).line + 1
-      const marker = JSON.stringify({ path, line, offset, revision, occurrence: identify(child) })
+      const expected = /^[A-Z]/.test(element.openingElement.tagName.getText())
+        ? literalCopy(child).trim().replace(/\s+/gu, ' ')
+        : undefined
+      const marker = JSON.stringify({
+        path,
+        line,
+        offset,
+        revision,
+        occurrence: identify(child),
+        expected,
+      })
       edits.push({ position, attribute: 'data-i18n-static={' + JSON.stringify(marker) + '}' })
     },
     (position, key, marker) =>

@@ -1,0 +1,30 @@
+.preview-routes {
+  max-height: min(34vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+.preview-routes button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.preview-routes small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.route-group {
+  font-weight: 600;
+}
+.route-group small {
+  margin-left: auto;
+}
+.route-children {
+  border-left: 1px solid var(--line);
+  padding-left: 5px;
+  margin-left: 9px;
+}
+.preview-routes [role='status'] {
+  color: var(--muted);
+  padding: 0 8px;
+}

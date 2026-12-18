@@ -160,13 +160,19 @@ export function CreateDialog({
             {location.path}:{location.line}
           </p>
         )}
-        {location && !review && initial.candidate && (
+        {initial.candidate?.rendered && (
+          <p className="source-hint">
+            Rendered text can include dynamic data. Creating a key only updates the catalog. Find
+            and review matching source files to replace text.
+          </p>
+        )}
+        {(location || initial.candidate?.rendered) && !review && initial.candidate && (
           <button
             type="button"
             disabled={busy}
             onClick={() => onFindRepeated(initial.candidate!.text)}
           >
-            Find other occurrences
+            {location ? 'Find other occurrences' : 'Find in project'}
           </button>
         )}
         {location?.occurrence && !review && (

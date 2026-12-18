@@ -4,6 +4,11 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 ## Unreleased
 
+- Highlight rendered text in unmarked components and loose text nodes during inspection. Find exact source matches and review selected occurrences separately.
+- Inspect and replace literal children of supported UI controls that forward Studio markers, including H1 through H6, Typography, Button and Link.
+- Require stable Yarn 4.18.0 or later in the 4.x line for automatic dependency installation. Keep Yarn Classic 1.22 support and explain manual workspace installation separately.
+- Group large view catalogs into collapsible paths with filtering and independent scrolling.
+- Detect visible hardcoded text under `<html translate="no">` while preserving local exclusions.
 - Show a copyable runtime installation command for recognized workspace members and keep automatic installation disabled in workspaces.
 - Preserve supported dynamic Next.js settings, bundle analyzer wrappers, metadata functions and parallel layout slots in browser and profile setups.
 - Explain manual merge steps, offer to create new files only and recheck plugin and provider markers after manual edits.

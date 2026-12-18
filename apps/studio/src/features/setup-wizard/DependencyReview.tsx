@@ -89,18 +89,30 @@ export default function DependencyReview({
           {!dependency.canInstall && action === 'Add' && (
             <details>
               <summary>Why can't Studio install this automatically?</summary>
-              <p>
-                Automatic installation requires a standalone app with a supported package manager
-                and compatible lockfile. In a workspace, install in the app package and review the
-                shared lockfile.
-              </p>
-              {manager.startsWith('Yarn') && (
+              {dependency.workspace !== 'standalone' ? (
                 <p>
-                  Use an exact Yarn 1.22 or Yarn 4 version in packageManager. Automatic installation
-                  with Yarn 4 requires a .yarnrc.yml containing only nodeLinker: node-modules.
+                  Studio only installs dependencies automatically in standalone apps. Install
+                  next-intl in the app package and review the shared lockfile.
+                </p>
+              ) : manager.startsWith('Yarn') ? (
+                <>
+                  <p>
+                    Yarn 4 requires a stable 4.x release starting at 4.18.0. Pin the exact version
+                    in packageManager and use a .yarnrc.yml containing only nodeLinker:
+                    node-modules.
+                  </p>
+                  <p>
+                    Yarn Classic supports exact 1.22.x versions without a project .yarnrc or
+                    .yarnrc.yml.
+                  </p>
+                </>
+              ) : (
+                <p>
+                  Automatic installation requires a supported package manager and compatible
+                  lockfile.
                 </p>
               )}
-              {dependency.managerName === 'npm' && (
+              {dependency.workspace === 'standalone' && dependency.managerName === 'npm' && (
                 <p>
                   Use npm 10 or 11 with an exact packageManager version or a version 3
                   package-lock.json. Review custom settings and shrinkwrap files manually.

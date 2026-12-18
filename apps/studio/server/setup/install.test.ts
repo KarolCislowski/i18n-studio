@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setupChanges } from './changes'
+import { analyzeProject } from './analyze'
 
 const roots: string[] = []
 afterEach(() => {
@@ -427,3 +428,21 @@ it('rejects a staged npm resolution outside the proposed dependency range before
   expect(read(root)).toBe(before)
   expect(existsSync(join(root, 'package-lock.json'))).toBe(false)
 })
+
+it.each(['4.9.9', '4.17.99', '4.18.0-rc.1', '4.22.0-rc.1', '5.0.0'])(
+  'keeps Yarn %s manual without invoking the installer',
+  async (version) => {
+    const root = yarnFixture(version)
+    const run = vi.fn()
+    expect(analyzeProject(root).installSupported).toBe(false)
+    await expect(setupChanges(root, root + '-state', run).install(confirmation)).rejects.toThrow()
+    expect(run).not.toHaveBeenCalled()
+  },
+)
+
+it.each(['4.18.0', '4.18.1+sha512.abc123', '4.19.0', '4.100.0'])(
+  'accepts stable Yarn %s for automatic installation',
+  (version) => {
+    expect(analyzeProject(yarnFixture(version)).installSupported).toBe(true)
+  },
+)

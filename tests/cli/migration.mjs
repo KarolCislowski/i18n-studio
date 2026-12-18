@@ -79,7 +79,51 @@ async function migrate(cwd, env) {
     const frame = page.frameLocator('iframe[title="Application preview"]')
     const add = frame.getByRole('button', { name: 'Add to cart' })
     await expect(add).toHaveAttribute('data-i18n-key', 'actions.add', { timeout: 30000 })
+    if (complex) {
+      await expect(
+        page
+          .getByRole('region', { name: 'Hardcoded text' })
+          .getByRole('button', { name: /Lighting/ }),
+      ).toBeVisible()
+      await expect(frame.locator('[data-studio-copy]')).toHaveCount(0)
+    }
     await click('Inspect translations')
+    if (complex) {
+      await expect(frame.locator('html')).toHaveAttribute('translate', 'no')
+      const inferred = page.getByRole('region', { name: 'Rendered text' })
+      await expect(inferred.getByText('Build your future')).toBeVisible()
+      await frame
+        .getByText('Build your future', { exact: true })
+        .click({ position: { x: 10, y: 8 } })
+      await click('Find in project')
+      const matches = page.getByRole('dialog', { name: 'Repeated project text' })
+      await expect(matches.getByText(/app\/layout.tsx/)).toBeVisible()
+      await expect(matches.getByRole('checkbox')).not.toBeChecked()
+      await click('Close repeated text')
+      await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+      const heading = frame.getByRole('heading', { name: 'Lighting' })
+      const candidates = page.getByRole('region', { name: 'Hardcoded text' })
+      for (const label of ['Explore the collection', 'Start shopping', 'Get Hired Faster']) {
+        const node = frame.getByText(label, { exact: true })
+        await expect(node).toBeVisible()
+        await expect(candidates.getByRole('button', { name: new RegExp(label) })).toBeVisible()
+        await expect(node).toHaveCSS('outline-style', 'dashed')
+        await node.click()
+        const dialog = page.getByRole('dialog')
+        await expect(dialog.getByText(/app\/layout.tsx/).first()).toBeVisible()
+        await dialog.getByRole('button', { name: 'Cancel' }).click()
+      }
+      await expect(candidates.getByRole('button', { name: /Lighting/ })).toBeVisible()
+      await expect(heading).toHaveCSS('outline-style', 'dashed')
+      await heading.evaluate((node) => node.parentElement.setAttribute('translate', 'no'))
+      await expect(candidates.getByRole('button', { name: /Lighting/ })).toHaveCount(0)
+      await expect(heading).not.toHaveCSS('outline-style', 'dashed')
+      await heading.evaluate((node) => node.parentElement.removeAttribute('translate'))
+      await expect(heading).toHaveCSS('outline-style', 'dashed')
+      await heading.click()
+      await expect(page.getByRole('dialog').getByLabel('Key', { exact: true })).toBeVisible()
+      await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    }
     await add.click()
     await expect(
       page

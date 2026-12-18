@@ -268,3 +268,48 @@ test('suggests preview views and recent routes by name or path with keyboard and
   await expect(address).toHaveValue('/shop/luna')
   await expect(list).toHaveCount(0)
 })
+
+test('large catalogs scroll independently and filter by route or name', async ({ page }) => {
+  await page.route('/', async (route) => {
+    const response = await route.fetch()
+    const html = await response.text()
+    const body = html.replace(
+      /(<script id="studio-project" type="application\/json">)([^<]+)/,
+      (_, start, data) => {
+        const project = JSON.parse(data)
+        project.views.push(
+          ...Array.from({ length: 100 }, (_, id) => ({
+            name: 'Blend ' + id,
+            path: '/shop/blends/' + id,
+          })),
+        )
+        return start + JSON.stringify(project)
+      },
+    )
+    await route.fulfill({ response, body })
+  })
+  await page.goto('/')
+  const routes = page.getByRole('region', { name: 'Preview routes' })
+  const routeButton = (path: string) => routes.getByRole('button', { name: path, exact: true })
+  await routeButton('/shop').click()
+  await routeButton('/shop/blends').click()
+  await expect(routeButton('Blend 99')).toBeAttached()
+  expect(
+    await routes.evaluate(
+      (el) => el.scrollHeight > el.clientHeight && el.clientHeight <= window.innerHeight * 0.4,
+    ),
+  ).toBe(true)
+  await routeButton('/shop').click()
+  await expect(routeButton('Blend 99')).toHaveCount(0)
+  const filter = page.getByRole('searchbox', { name: 'Filter views' })
+  await filter.fill('unknown')
+  await expect(routes.getByText('No matching views')).toBeVisible()
+  await filter.fill('coffee')
+  await expect(routeButton('Coffee shop')).toBeVisible()
+  await filter.fill('/shop/duna')
+  await routeButton('Product details').click()
+  await expect(routeButton('Product details')).toHaveAttribute('aria-current', 'page')
+  await filter.fill('')
+  await expect(routeButton('/shop')).toHaveAttribute('aria-expanded', 'true')
+  await expect(routeButton('Product details')).toBeInViewport()
+})

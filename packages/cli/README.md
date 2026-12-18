@@ -212,7 +212,7 @@ return <button>Pay</button>
 3. Choose **Review replacement** for a new key. Reusing a key opens the review directly. Inspect the component change and every translation.
 4. Choose **Apply replacement**. The button now contains `{t('pay')}`. Studio rescans the project. Each change applies to one occurrence.
 
-If a source or catalog changed, scan again and review the current files. Only a single plain text child of a native JSX element in a JSX or TSX file is eligible. Review mixed markup, attributes, dynamic expressions, validation and notifications manually.
+If a source or catalog changed, scan again and review the current files. For a reviewed replacement, use a single plain text child of a native element or named component declared or imported in the JSX or TSX file. Review mixed markup, attributes, dynamic expressions, validation and notifications manually.
 
 #### Check where keys are used
 
@@ -565,12 +565,14 @@ Choose **Check dependencies again** after installation. The wizard rereads the p
 
 In a standalone app on Linux or macOS, declare an exact version in `packageManager`. For npm, an existing version 3 `package-lock.json` also works when `packageManager` is absent. The wizard supports these setups.
 
-| Package manager   | Project requirements                                                                                                                            | Lockfile            |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| npm 10 or 11      | No project .npmrc, shrinkwrap, overrides, devEngines or optionalDependencies. Any existing lockfile must use version 3 without workspace links. | `package-lock.json` |
-| pnpm 12           | No custom pnpm hooks or project registry settings                                                                                               | `pnpm-lock.yaml`    |
-| Yarn Classic 1.22 | No project `.yarnrc` or `.yarnrc.yml`                                                                                                           | `yarn.lock`         |
-| Yarn 4            | A `.yarnrc.yml` containing only `nodeLinker: node-modules`                                                                                      | `yarn.lock`         |
+| Package manager                    | Project requirements                                                                                                                            | Lockfile            |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| npm 10 or 11                       | No project .npmrc, shrinkwrap, overrides, devEngines or optionalDependencies. Any existing lockfile must use version 3 without workspace links. | `package-lock.json` |
+| pnpm 12                            | No custom pnpm hooks or project registry settings                                                                                               | `pnpm-lock.yaml`    |
+| Yarn Classic 1.22                  | No project `.yarnrc` or `.yarnrc.yml`                                                                                                           | `yarn.lock`         |
+| Yarn 4.x (stable, 4.18.0 or later) | A `.yarnrc.yml` containing only `nodeLinker: node-modules`                                                                                      | `yarn.lock`         |
+
+The Yarn version requirement applies only to automatic dependency installation. With an earlier Yarn 4 release or a workspace, install next-intl in the app package and choose **Check dependencies again** to continue generating configuration.
 
 Choose **Install dependencies** and review the prompt. **Confirm installation** allows the package manager to download dependencies and modify package.json, the lockfile and node_modules. Yarn may also update its cache and install state. Studio checks that npm or Yarn matches the declared version before each step. Only use this with a trusted project and package manager. Workspaces, Plug’n’Play, custom Yarn resolutions, linked lockfiles, local dependencies and unsupported package managers use the manual flow above.
 
@@ -680,7 +682,7 @@ return (
 )
 ```
 
-The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. For text inspection, the translation must be the only meaningful child of a native element. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
+The inspector receives `checkout.title` and `checkout.pay` even if both strings are identical. For text inspection, the translation must be the only meaningful child of a native element or supported text control. Dynamic keys, mixed content, component props and custom translation wrappers require an explicit development-only `data-i18n-key`. Existing markers take precedence. The loader leaves source files unchanged.
 
 Use **Editing language** in the inspector to edit any saved translation, including plain labels, without switching the application preview. The inspector lists languages with unsaved changes for the current key. **Save changes** writes only the selected language. Open **Drafts** to return to an unsaved translation by key and language, even after switching keys or changing **Preview language**.
 
@@ -983,9 +985,21 @@ When you add a key, fill a missing language or extract text from a component, St
 
 Neither action alone writes files. Studio searches the loaded catalogs locally. It skips malformed ICU messages and incompatible variables, tags or select options. Different plural categories are allowed across languages.
 
+## Browse views
+
+The **Views** list scrolls independently. With more than eight views, expand a shared path or use **Filter views** to search names and URLs, including query parameters. Clear the filter to reveal the active route in the tree.
+
 ## Find hardcoded text
 
-The same rule detects text like `<button>Continue</button>` or `<p>{'Free shipping'}</p>` even in files without a translator. It checks a single literal child of a native element. Mixed content, dynamic expressions, attributes, code blocks, editable regions and numeric prices such as `99 SEK` are skipped. Use `translate="no"` on a subtree to exclude intentional literals such as brand names.
+The same rule detects text like `<button>Continue</button>` or `<p>{'Free shipping'}</p>` even in files without a translator. It checks a single literal child of a native element or supported text control. Mixed content, dynamic expressions, attributes, code blocks, editable regions and numeric prices such as `99 SEK` are skipped. Use `translate="no"` on a subtree to exclude intentional literals such as brand names. Studio treats `translate="no"` on the document’s `<html>` as a browser preference and leaves it in place. The setup scan covers source files across routes. Live inspection only shows eligible elements rendered and visible in the current preview.
+
+Studio recognizes local and imported `H1` through `H6` headings. It also recognizes named imports (including aliases) and matching default import names for `Typography`, `Text`, `Heading`, `Title`, `Subtitle`, `Paragraph`, `Button`, `Link`, `Label`, `FormLabel`, `InputLabel`, `DialogTitle`, `DialogContentText`, `ListItemText`, `MenuItem` and `TableCell`. For direct source mapping, the component must forward the Studio `data-*` props to its rendered HTML element. A static label must match the text rendered there after whitespace normalization. A decorative empty child is fine. Use **Rendered text** for other components, including ones that drop those props.
+
+While **Inspect** is on, **Rendered text** lists additional visible text nodes, including bare text between elements and labels from components of any name. Browsers with CSS Custom Highlights show these ranges in amber with a dotted underline. Click the words or use the sidebar. Studio groups identical labels and refreshes the list as the page changes. Turning off inspection clears this list.
+
+These suggestions can include data from APIs or users. Use sample data when inspecting. Visible strings are sent to the connected Studio window during inspection. Input values, editable text, hidden subtrees, code blocks, local `translate="no"` exclusions, known markers and exact active catalog strings are skipped. The fallback handles individual text nodes up to 500 characters. It cannot reliably identify the source of a dynamic value or combine mixed markup.
+
+Choose **Find in project** to check exact JSX matches, including a single match. Check each file and select the intended occurrences before reviewing the changes. A matching string alone cannot establish which component rendered it. **Create** in the original dialog only writes a catalog entry.
 
 **Hardcoded text** lists visible candidates by source location. Repeated renders of one location share a row. Turn on **Inspect** for dashed amber outlines. Select a row or click an outlined element, enter a full key and fill in one or more languages. The active language starts with the original text.
 

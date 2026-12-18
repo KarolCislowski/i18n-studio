@@ -1,3 +1,4 @@
+import { renderedText } from './renderedText.js'
 import { watchRoute } from './route.js'
 import { scrollSync } from './scrollSync.js'
 import { attributes, elementParts, inspectable, markers, references } from './elementParts.js'
@@ -26,8 +27,7 @@ function staticCopy(node: HTMLElement): Candidate | undefined {
   if (
     !node.hasAttribute('data-i18n-static') ||
     node.isContentEditable ||
-    node.childElementCount ||
-    node.closest('[data-i18n-key], [translate="no"],[hidden]') ||
+    node.closest('[data-i18n-key], :not(html)[translate="no"], [hidden]') ||
     !node.checkVisibility({ visibilityProperty: true, opacityProperty: true })
   )
     return
@@ -37,17 +37,32 @@ function staticCopy(node: HTMLElement): Candidate | undefined {
   if (marker) {
     try {
       const location: unknown = JSON.parse(marker)
-      if (isLocation(location)) return { text, location }
+      if (isLocation(location)) {
+        if ('expected' in location) {
+          if (
+            location.expected !== text.replace(/\s+/gu, ' ') ||
+            node.querySelector(
+              '[data-i18n-key], [data-i18n-static], [translate="no"], [hidden], [contenteditable]',
+            )
+          )
+            return
+          const { expected, ...source } = location
+          return { text: expected, location: source }
+        }
+        if (!node.childElementCount) return { text, location }
+        return
+      }
     } catch {
       /* Allow a catalog-only entry for invalid metadata. */
     }
   }
-  return { text }
+  if (!node.childElementCount) return { text }
 }
 
 export function connectStudio({ origin, locale, catalogs }: Connection) {
   const studio = studioWindow()
   if (!studio) return
+  const rendered = renderedText(catalogs[locale])
   const host = studio
   const route = watchRoute(host, origin)
   const samples = host === window.parent ? createSampleText() : null
@@ -68,11 +83,15 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     const sampleKeys = samples?.sync(visible) ?? []
     const keys = [...new Set(visible.flatMap((node) => elementParts(node).map((part) => part.key)))]
     const candidates = new Map<string, Candidate>()
+    const inspecting = document.body.classList.contains('inspecting')
     for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-static]')) {
       const candidate = staticCopy(node)
+      node.toggleAttribute('data-studio-copy', inspecting && !!candidate)
       if (candidate) candidates.set(JSON.stringify(candidate.location ?? candidate.text), candidate)
     }
     const texts = [...candidates.values()]
+    if (inspecting) texts.push(...rendered.scan())
+    else rendered.clear()
     host.postMessage({ type: 'i18n:keys', keys, texts, sampleKeys }, origin)
   }
   function inspect(active: boolean) {
@@ -158,7 +177,15 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     if (!document.body.classList.contains('inspecting') || !(event.target instanceof Element))
       return
     const target = event.target.closest<HTMLElement>(inspectable + ', [data-i18n-static]')
-    if (!target) return
+    if (!target) {
+      const match = rendered.hit(event.target, event)
+      if (match) {
+        event.preventDefault()
+        event.stopPropagation()
+        host.postMessage({ type: 'i18n:static', text: match, locale }, origin)
+      }
+      return
+    }
     const text = target.hasAttribute('data-studio-excluded') ? undefined : staticCopy(target)
     if (!text && !elementParts(target).length) return
     if (
@@ -180,7 +207,18 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
       if (scroll) host.postMessage({ type: 'i18n:escape' }, origin)
     }
   }
-  const observer = new MutationObserver(publish)
+  let scheduled = 0
+  const observer = new MutationObserver(() => {
+    if (!document.body.classList.contains('inspecting')) {
+      cancelAnimationFrame(scheduled)
+      scheduled = 0
+      publish()
+    } else if (!scheduled)
+      scheduled = requestAnimationFrame(() => {
+        scheduled = 0
+        publish()
+      })
+  })
   observer.observe(document.body, {
     subtree: true,
     childList: true,
@@ -194,6 +232,10 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
       'for',
       'data-i18n-static',
       'hidden',
+      'aria-hidden',
+      'inert',
+      'contenteditable',
+      'role',
       'translate',
       'class',
       'style',
@@ -209,6 +251,10 @@ export function connectStudio({ origin, locale, catalogs }: Connection) {
     route.dispose()
     scroll?.dispose()
     observer.disconnect()
+    cancelAnimationFrame(scheduled)
+    rendered.clear()
+    for (const node of document.querySelectorAll('[data-studio-copy]'))
+      node.removeAttribute('data-studio-copy')
     samples?.dispose()
     located?.removeAttribute('data-studio-located')
     selected?.removeAttribute('data-studio-selected')

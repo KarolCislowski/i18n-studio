@@ -234,6 +234,10 @@ test('plans a multilingual application without loading configuration or writing 
     await expect(page.getByText('yarn add next-intl@^4', { exact: true })).toBeVisible()
     await expect(page.getByText('Create yarn.lock', { exact: true })).toBeVisible()
     await expect(page.getByText('Yarn 4.18.0', { exact: true })).toBeVisible()
+    await page.getByText("Why can't Studio install this automatically?").click()
+    await expect(
+      page.getByText(/Yarn 4 requires a stable 4.x release starting at 4.18.0/),
+    ).toBeVisible()
     await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
     await page.getByRole('button', { name: 'Copy command' }).click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('yarn add next-intl@^4')
@@ -1478,7 +1482,10 @@ test('guides manual Yarn workspace installation without resetting the review', a
     await button('Copy command').click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('yarn add next-intl@^4')
     await page.getByText("Why can't Studio install this automatically?").click()
-    await expect(page.getByText(/Automatic installation requires/)).toBeVisible()
+    await expect(
+      page.getByText(/Studio only installs dependencies automatically in standalone apps/),
+    ).toBeVisible()
+    await expect(page.getByText(/Yarn 4 requires a stable/)).toHaveCount(0)
     writeFileSync(pkg, JSON.stringify({ dependencies: { next: '16', 'next-intl': '^4' } }))
     await button('Check dependencies again').click()
     await expect(button('Apply changes')).toBeEnabled()

@@ -5,7 +5,7 @@ export type SourceLocation = {
   revision: string
   occurrence?: string
 }
-export type Candidate = { text: string; location?: SourceLocation }
+export type Candidate = { text: string; location?: SourceLocation; rendered?: true }
 
 export function isOccurrence(input: unknown): input is string {
   return typeof input === 'string' && /^[a-f0-9]{64}$/.test(input)
@@ -34,6 +34,7 @@ export function isCandidate(input: unknown): input is Candidate {
     'text' in input &&
     typeof input.text === 'string' &&
     !!input.text.trim() &&
+    (!('rendered' in input) || (input.rendered === true && !('location' in input))) &&
     (!('location' in input) || isLocation(input.location))
   )
 }

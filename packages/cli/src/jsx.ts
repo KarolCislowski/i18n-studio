@@ -1,3 +1,4 @@
+import { uiLabels } from './uiLabels.js'
 import { translatedAttributes } from './attributes.js'
 import ts from 'typescript'
 import { skipsStaticText, isStaticCopy } from './staticText.js'
@@ -87,9 +88,10 @@ function translationKey(expression: ts.Expression, checker: ts.TypeChecker) {
   if (namespace !== undefined) return namespace ? namespace + '.' + key : key
 }
 
-function onlyChild(element: ts.JsxElement) {
+function onlyChild(element: ts.JsxElement, labels: Set<string>) {
   const { tagName, attributes } = element.openingElement
-  if (!ts.isIdentifier(tagName) || !/^\p{Ll}/u.test(tagName.text)) return
+  if (!ts.isIdentifier(tagName) || (!/^\p{Ll}/u.test(tagName.text) && !labels.has(tagName.text)))
+    return
   if (
     attributes.properties.some(
       (attr) =>
@@ -128,10 +130,15 @@ function visitAttributes(
   }
 }
 
+export function visitReviewLabels(source: string, callback: Parameters<typeof visitLabels>[1]) {
+  visitLabels(source, callback, undefined, 'review')
+}
+
 export function visitLabels(
   source: string,
   staticChild: (element: ts.JsxElement, child: ts.JsxChild, checker: () => ts.TypeChecker) => void,
   translated?: (position: number, key: string, marker: string) => void,
+  mode: 'review' | 'preview' = 'preview',
 ) {
   const file = ts.createSourceFile(
     'component.tsx',
@@ -141,6 +148,7 @@ export function visitLabels(
     ts.ScriptKind.TSX,
   )
   let checker: ts.TypeChecker | undefined
+  const labels = uiLabels(file, mode)
   const hasTranslator = translated && source.includes('next-intl')
   function visit(node: ts.Node, skipStatic = false) {
     if (
@@ -154,7 +162,7 @@ export function visitLabels(
     if (ts.isJsxElement(node)) {
       const opening = node.openingElement
       skipStatic = skipStatic || skipsStaticText(opening)
-      const child = onlyChild(node)
+      const child = onlyChild(node, labels)
       const position = opening.tagName.end
       if (child && !skipStatic && isStaticCopy(child)) {
         staticChild(node, child, () => (checker ??= localChecker(file)))

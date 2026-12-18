@@ -1,7 +1,8 @@
+import { uiLabels } from '../../../../packages/cli/src/uiLabels'
 import { copyContext } from './copyContext'
 import { translatorInsertion } from '../firstTranslator'
 import { occurrenceIds } from '../../../../packages/cli/src/occurrence'
-import { visitLabels, localTranslators } from '../../../../packages/cli/src/jsx'
+import { visitReviewLabels, localTranslators } from '../../../../packages/cli/src/jsx'
 import ts from 'typescript'
 import { translatedAttributes } from '../../../../packages/cli/src/attributes'
 import { skipsStaticText } from '../../../../packages/cli/src/staticText'
@@ -75,6 +76,7 @@ export function candidates(path: string, source: string) {
       ?.length
   )
     throw Error('Invalid source')
+  const controls = uiLabels(file, 'review')
   const identify = occurrenceIds(path)
   const result: Candidate[] = []
   function add(kind: Kind, node: ts.Node, value: string, plain = false, identity = node) {
@@ -132,12 +134,13 @@ export function candidates(path: string, source: string) {
           (c) => ts.isJsxExpression(c) && (isCount(c.expression) || template(c.expression)?.count),
         )
         const kind = rich ? 'Rich text' : count ? 'Plural' : dynamic ? 'Interpolation' : 'JSX'
-        const native = ts.isJsxElement(node) && /^[a-z]/.test(node.openingElement.tagName.getText())
+        const tag = ts.isJsxElement(node) ? node.openingElement.tagName.getText() : ''
+        const label = /^[a-z]/.test(tag) || controls.has(tag)
         add(
           kind,
           first,
           content(children),
-          native && kind === 'JSX' && node.children.length === 1,
+          label && kind === 'JSX' && node.children.length === 1,
           children.length > 1 ? node : first,
         )
       }
@@ -157,7 +160,7 @@ export function candidates(path: string, source: string) {
   if (/\.[jt]sx$/.test(path)) {
     const labels = new Map(result.filter((item) => item.plain).map((item) => [item.offset, item]))
     if (labels.size)
-      visitLabels(source, (_, child, checker) => {
+      visitReviewLabels(source, (_, child, checker) => {
         const label = labels.get(child.getStart())
         if (!label) return
         if (!source.includes('next-intl')) {

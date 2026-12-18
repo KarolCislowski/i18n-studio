@@ -3,7 +3,7 @@ import { readFileSync, lstatSync } from 'node:fs'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import {
   labelEnd,
-  visitLabels,
+  visitReviewLabels,
   translatorFor,
   translatorCall,
 } from '../../../../packages/cli/src/jsx'
@@ -33,7 +33,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
     const edits: Edit[] = []
     const imports = new Set<string>()
     const bindings = new Set<number>()
-    visitLabels(from, (element, child, checker) => {
+    visitReviewLabels(from, (element, child, checker) => {
       const start = child.getStart()
       const target = offsets.get(start)
       if (!target) return

@@ -2150,3 +2150,56 @@ it('blocks partial writes with missing dependencies, stale plans or a supported 
   expect(() => setupChanges(root).apply({ createOnly: policy })).toThrow()
   expect(readdirSync(root)).not.toContain('shared')
 })
+
+it('allows a single literal in an imported UI label to be reviewed for replacement', async () => {
+  const root = fixture()
+  writeFileSync(
+    join(root, 'app/hero.tsx'),
+    "import {Typography} from '@example/ui'\nexport function Hero(){return <Typography>Explore the collection</Typography>}",
+  )
+  const { items } = await setupChanges(root).scan()
+  expect(items.find((item) => item.text === 'Explore the collection')).toMatchObject({
+    plain: true,
+    canIntroduce: true,
+  })
+})
+
+it('links the scanned multiline H1 to its exact source occurrence', async () => {
+  const root = fixture()
+  const source = `import {H1} from '@example/ui'
+export function Hero(){
+  return <H1 className={styles.heroHeader} sx={{ mb: 2 }}>
+            Get Hired Faster
+          </H1>
+}`
+  writeFileSync(join(root, 'app/hero.tsx'), source)
+  const { items } = await setupChanges(root).scan()
+  expect(items.find((item) => item.text === 'Get Hired Faster')).toMatchObject({
+    plain: true,
+    canIntroduce: true,
+    role: 'Heading',
+  })
+})
+
+it('reviews one explicitly selected literal in an app-specific component', async () => {
+  const root = fixture()
+  const file = join(root, 'app/hero.tsx')
+  const source = `import {BrandHero} from '@example/ui'
+export function Hero(){return <BrandHero>Build your future</BrandHero>}`
+  writeFileSync(file, source)
+  const session = setupChanges(root)
+  session.apply(policy)
+  session.keep()
+  const { items } = await session.scan()
+  const candidate = items.find((item) => item.text === 'Build your future')!
+  expect(candidate).toMatchObject({ plain: true, canIntroduce: true })
+  const plan = session.reviewCopy({
+    ids: [candidate.id],
+    locale: 'en',
+    key: 'hero.title',
+    values: { en: 'Build your future', pl: 'Zbuduj swoją przyszłość' },
+  })
+  expect(readFileSync(file, 'utf8')).toBe(source)
+  session.applyCopy({ token: plan.token })
+  expect(readFileSync(file, 'utf8')).toContain("<BrandHero>{t('hero.title')}</BrandHero>")
+})

@@ -159,3 +159,54 @@ it('marks rich translations without changing renderer functions or unrelated met
  const view=<><p>{t.rich('help',{link:chunks=><a href="/help">{chunks}</a>})}</p><b>{t.raw('help')}</b></>`
   expect(instrument(source)).toBe(source.replace('<p>', '<p data-i18n-key={"cart.help"}>'))
 })
+
+it('keeps document translation disabled without hiding UI text or losing local exclusions', () => {
+  const source =
+    '<html translate="no"><body><button>Send</button><div translate="no"><span>Brand</span></div></body></html>'
+  expect(instrument(source)).toBe(source.replace('<button>', '<button data-i18n-static="">'))
+})
+
+it('tracks imported UI labels and preserves their source after translation', () => {
+  const code = `import {Typography as Heading, Button} from '@example/ui'
+import Link from 'next/link'
+import {useTranslations} from 'next-intl'
+export function Hero(){const t=useTranslations(); return <><Heading>Explore the collection</Heading><Button>{'Continue'}</Button><Link href="/">{t('home')}</Link></>}`
+  const result = instrument.call(
+    { resourcePath: '/app/hero.tsx', getOptions: () => ({ root: '/app' }) },
+    code,
+  )
+  expect(result).toContain('<Heading data-i18n-static=')
+  expect(result).toContain('<Button data-i18n-static=')
+  expect(result).toContain('<Link data-i18n-key={"home"}')
+  expect(instrument(result)).toBe(result)
+  const updated = replacement(code, code.indexOf('Explore'), 'heading')?.updated
+  expect(updated).toBe(code.replace('Explore the collection', "{t('heading')}"))
+  expect(instrument(updated!)).toContain('<Heading data-i18n-key={"heading"}')
+})
+
+it('leaves non-label component contracts, local exclusions and dynamic data alone', () => {
+  const code = `import {Button, Typography, Provider} from '@example/ui'
+const content=<><Provider>Internal</Provider><Typography translate="no">Brand</Typography><Button>{person.name}</Button><Button>Tools <span/></Button></>`
+  expect(instrument(code)).toBe(code)
+})
+
+it.each(['H1', 'H2', 'H3', 'H4', 'H5', 'H6'])(
+  'preserves props and indentation when translating a multiline %s label',
+  (tag) => {
+    const code = `import {useTranslations} from 'next-intl'
+export function Hero(){
+  const t=useTranslations()
+  return <${tag} className={styles.heroHeader} sx={{ mb: 2 }}>
+            Get Hired Faster
+          </${tag}>
+}`
+    const result = instrument.call(
+      { resourcePath: '/app/hero.tsx', getOptions: () => ({ root: '/app' }) },
+      code,
+    )
+    expect(result).toContain('<' + tag + ' data-i18n-static=')
+    expect(replacement(code, code.indexOf('Get Hired Faster'), 'hero.title')?.updated).toBe(
+      code.replace('Get Hired Faster', "{t('hero.title')}"),
+    )
+  },
+)

@@ -2734,3 +2734,61 @@ test('returns focus to sidebar controls after keyboard dismissal @a11y', async (
     await expect.soft(toggle).toBeFocused({ timeout: 1000 })
   }
 })
+
+test('inspects unmarked text nodes without wrapping content or assuming a source file', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const host = frame.locator('#custom-content')
+  await frame.locator('body').evaluate((body) => {
+    const box = document.createElement('div')
+    box.id = 'custom-content'
+    box.style.cssText = 'position:fixed;top:80px;left:40px;z-index:2147483647;background:white'
+    box.innerHTML =
+      '<h1>Unmarked heading</h1>Loose words <b>Middle label</b> Plain ending<p hidden>Hidden words</p><p translate="no">Brand words</p><p contenteditable>Draft words</p><textarea>Private words</textarea><code>Code words</code><span data-i18n-key="ignored">Translated words</span>'
+    body.append(box)
+  })
+  const rendered = page.getByRole('region', { name: 'Rendered text' })
+  await expect(rendered).toHaveCount(0)
+  const toggle = page.getByRole('button', { name: 'Inspect translations' })
+  await toggle.click()
+  await expect(rendered.getByText('Unmarked heading', { exact: true })).toBeVisible()
+  await expect(rendered.getByText('Loose words', { exact: true })).toBeVisible()
+  await expect(rendered.getByText('Plain ending', { exact: true })).toBeVisible()
+  await expect(rendered).not.toContainText(
+    /Hidden words|Brand words|Draft words|Private words|Code words|Translated words|Free shipping/,
+  )
+  expect(await host.evaluate((el) => el.childNodes[1]?.nodeType)).toBe(3)
+  await expect
+    .poll(() =>
+      host.evaluate((el) =>
+        Array.from(CSS.highlights.get('studio-rendered') ?? []).some(
+          (range) => range.startContainer === el.childNodes[1],
+        ),
+      ),
+    )
+    .toBe(true)
+  const point = await host.evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el.childNodes[3]!)
+    const rect = range.getBoundingClientRect()
+    return {
+      x: rect.left + rect.width / 2 - el.getBoundingClientRect().left,
+      y: rect.top + rect.height / 2 - el.getBoundingClientRect().top,
+    }
+  })
+  await host.click({ position: point })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Swedish translation')).toHaveValue('Plain ending')
+  await expect(dialog.getByLabel('Replace text in component')).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Find in project' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await host.evaluate((el) => {
+    el.childNodes[3]!.textContent = 'Updated ending'
+  })
+  await expect(rendered.getByText('Updated ending')).toBeVisible()
+  await expect(rendered.getByText('Plain ending')).toHaveCount(0)
+  await toggle.click()
+  await expect(rendered).toHaveCount(0)
+  expect(await host.evaluate(() => CSS.highlights.has('studio-rendered'))).toBe(false)
+})

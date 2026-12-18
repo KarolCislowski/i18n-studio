@@ -6,6 +6,12 @@ import { join } from 'node:path'
 
 const pnpmFlags = ['--ignore-scripts', '--ignore-pnpmfile', '--ignore-workspace']
 const classicFlags = ['--ignore-scripts', '--non-interactive', '--no-default-rc']
+
+function supportsModernYarn(version: string) {
+  const match = version.match(/^4\.([1-9]\d*)\.(?:0|[1-9]\d*)$/)
+  return Number(match?.[1]) >= 18
+}
+
 export function packageTool(manager: string, version: string | undefined) {
   if (manager === 'npm') return npmTool(version)
   if (manager === 'Yarn' && version?.startsWith('1.22.'))
@@ -16,7 +22,7 @@ export function packageTool(manager: string, version: string | undefined) {
       add: ['add', 'next-intl@^4', ...classicFlags],
       install: ['install', '--frozen-lockfile', ...classicFlags],
     } as const
-  if (manager === 'Yarn' && version?.startsWith('4.'))
+  if (manager === 'Yarn' && version && supportsModernYarn(version))
     return {
       binary: 'yarn',
       version,
@@ -34,8 +40,10 @@ export function packageTool(manager: string, version: string | undefined) {
 }
 
 export function supportsYarn(root: string, declaration: string) {
-  if (!/^yarn@(?:1\.22\.\d+|4\.\d+\.\d+)(?:\+sha\d+\.[a-f0-9]+)?$/.test(declaration)) return false
-  const classic = declaration.startsWith('yarn@1.')
+  const version = declaration.match(/^yarn@(\d+\.\d+\.\d+)(?:\+sha\d+\.[a-f0-9]+)?$/)?.[1]
+  if (!version) return false
+  const classic = version.startsWith('1.22.')
+  if (!classic && !supportsModernYarn(version)) return false
   const stat = (name: string) => lstatSync(join(root, name), { throwIfNoEntry: false })
   if (['.yarnrc', '.pnp.js', '.pnp.cjs', '.pnp.loader.mjs'].some((name) => stat(name))) return false
   const config = stat('.yarnrc.yml')
