@@ -12,12 +12,12 @@ Use fictional server samples. Review URLs, logs and JSON reports before sharing 
 
 ## Install the release candidate
 
-This guide covers `1.0.0-rc.1`. For pre-publication testing, [install the local archive](#install-a-local-build). Once this version is available on npm, install it with one of the following commands in your Next.js application.
+This guide covers `1.0.0-rc.2`. For pre-publication testing, [install the local archive](#install-a-local-build). Once this version is available on npm, install it with one of the following commands in your Next.js application.
 
 ```sh
-yarn add -D dev-i18n-studio@1.0.0-rc.1
-npm install -D dev-i18n-studio@1.0.0-rc.1
-pnpm add -D dev-i18n-studio@1.0.0-rc.1
+yarn add -D dev-i18n-studio@1.0.0-rc.2
+npm install -D dev-i18n-studio@1.0.0-rc.2
+pnpm add -D dev-i18n-studio@1.0.0-rc.2
 ```
 
 For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
@@ -42,11 +42,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.0.0-rc.2.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.0.0-rc.1.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.0.0-rc.2.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.0.0-rc.2.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 
