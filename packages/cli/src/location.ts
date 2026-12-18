@@ -41,8 +41,27 @@ export function isCandidate(input: unknown): input is Candidate {
   )
 }
 
+type LabelOrigin = {
+  name: string
+  line: number
+  uses: number
+  formatter?: string
+  unverified?: boolean
+}
+function isOrigin(origin: unknown) {
+  if (!origin || typeof origin !== 'object') return false
+  const value = origin as Record<string, unknown>
+  return (
+    typeof value.name === 'string' &&
+    Number.isSafeInteger(value.line) &&
+    Number.isSafeInteger(value.uses) &&
+    (!('formatter' in value) || typeof value.formatter === 'string') &&
+    (!('unverified' in value) || typeof value.unverified === 'boolean')
+  )
+}
 export type Binding = {
-  kind: 'plural' | 'variables'
+  origin?: LabelOrigin
+  kind: 'plural' | 'variables' | 'plain'
   message: string
   args: { name: string; expression: string; choices: string[] }[]
   parts: string[]
@@ -53,12 +72,15 @@ export function isBinding(value: unknown): value is Binding {
     !!value &&
     typeof value === 'object' &&
     'kind' in value &&
-    (value.kind === 'plural' || value.kind === 'variables') &&
+    (value.kind === 'plural' || value.kind === 'variables' || value.kind === 'plain') &&
+    (!('origin' in value) || isOrigin(value.origin)) &&
     'message' in value &&
     typeof value.message === 'string' &&
     'args' in value &&
     Array.isArray(value.args) &&
-    value.args.length > 0 &&
+    (value.kind === 'plain'
+      ? value.args.length === 0 && 'origin' in value
+      : value.args.length > 0) &&
     value.args.every(
       (arg) =>
         arg &&

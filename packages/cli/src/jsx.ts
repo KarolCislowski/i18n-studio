@@ -1,3 +1,4 @@
+import { traceLabel, replaceLabel } from './labelOrigin.js'
 import { bindingFor, selectedArguments } from './bindings.js'
 import type { Binding } from './location.js'
 import { uiLabels } from './uiLabels.js'
@@ -180,7 +181,12 @@ export function visitLabels(
         !skipStatic &&
         children?.length &&
         (mode === 'instrument' || mode === 'bound' || mode === 'scan')
-          ? bindingFor(children, getChecker)
+          ? child &&
+            ts.isJsxExpression(child) &&
+            child.expression &&
+            ts.isIdentifier(child.expression)
+            ? traceLabel(child, getChecker())
+            : bindingFor(children, getChecker)
           : undefined
       const position = opening.tagName.end
       if (binding && children?.[0]) {
@@ -197,7 +203,7 @@ export function visitLabels(
   visit(file)
 }
 
-export function localTranslators(child: ts.JsxChild, checker: ts.TypeChecker) {
+export function localTranslators(child: ts.Node, checker: ts.TypeChecker) {
   const matches = []
   for (const symbol of checker.getSymbolsInScope(child, ts.SymbolFlags.Value)) {
     const declaration = symbol.valueDeclaration
@@ -217,12 +223,7 @@ export function localTranslators(child: ts.JsxChild, checker: ts.TypeChecker) {
   return matches
 }
 
-export function translatorFor(
-  child: ts.JsxChild,
-  checker: ts.TypeChecker,
-  key: string,
-  args?: string,
-) {
+export function translatorFor(child: ts.Node, checker: ts.TypeChecker, key: string, args?: string) {
   const matches = []
   for (const { namespace, name } of localTranslators(child, checker)) {
     if (namespace && !key.startsWith(namespace + '.')) continue
@@ -268,6 +269,12 @@ export function replacement(
     source,
     (element, child, checker, binding, last) => {
       if (child.getStart() === offset) {
+        if (binding?.origin && bindings) {
+          result = replaceLabel(source, child, checker(), binding, bindings, (site, args) =>
+            translatorFor(site, checker(), key, args),
+          )
+          return
+        }
         const args = binding && bindings && selectedArguments(binding, bindings)
         if (bindings && !args) return
         const call = translatorFor(child, checker(), key, args)

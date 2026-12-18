@@ -128,6 +128,7 @@ async function migrate(cwd, env) {
       await creator.getByLabel('Key').fill('nav.home')
       await creator.getByLabel('pl translation').fill('Strona sklepu')
       await click('Preview changes')
+      await expect(creator).toContainText('const t = useCopy()')
       await click('Apply changes')
       await expect(frame.locator('[data-i18n-key="nav.home"]')).toHaveText('Store home', {
         timeout: 15000,
@@ -177,20 +178,43 @@ async function migrate(cwd, env) {
         .getByText('actions.add', { exact: true }),
     ).toBeVisible()
     if (complex) {
-      await frame.getByText('25000 jobs', { exact: true }).click()
+      await frame.getByText(shared ? '25 000 jobs' : '25000 jobs', { exact: true }).click()
       const creator = page.getByRole('dialog', { name: 'Add key' })
-      await expect(creator.getByLabel('Source expression for count')).toHaveValue('jobsCount')
+      await expect(creator.getByLabel('Source expression for count')).toHaveValue(
+        shared ? 'getHeroJobCount(jobFilters)' : 'jobsCount',
+      )
+      if (shared) {
+        await expect(creator).toContainText('jobCountLabel')
+        await expect(creator.getByLabel('Number formatting')).toHaveValue('keep')
+        await creator.getByLabel('I confirm this expression returns a number').check()
+      }
       await creator.getByLabel('Key').fill('hero.jobs')
+      if (shared) {
+        await creator
+          .getByRole('group', { name: 'pl' })
+          .getByRole('textbox', { name: 'other form' })
+          .fill('ofert pracy')
+        await click('Preview changes')
+        await expect(creator.getByRole('alert')).toContainText(/Insert number.*pl/)
+      }
       await creator
         .getByRole('group', { name: 'pl' })
         .getByRole('textbox', { name: 'other form' })
         .fill('# ofert pracy')
       await click('Create & replace')
-      await expect(creator).toContainText("t('hero.jobs', { count: jobsCount })")
+      if (shared) await expect(creator).toContainText('const t = await getCopy()')
+      await expect(creator).toContainText(
+        shared
+          ? "t('hero.jobs', { count: jobCount, formattedCount: formatJobCount(jobCount) })"
+          : "t('hero.jobs', { count: jobsCount })",
+      )
       await click('Apply changes')
-      await expect(frame.locator('[data-i18n-key="hero.jobs"]')).toHaveText('25,000 jobs', {
-        timeout: 15000,
-      })
+      await expect(frame.locator('[data-i18n-key="hero.jobs"]')).toHaveText(
+        shared ? '25 000 jobs' : '25,000 jobs',
+        {
+          timeout: 15000,
+        },
+      )
     }
     await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
     if (shared)
@@ -243,7 +267,10 @@ async function verifyProduction(cwd, env) {
           if (route === '/') assert.equal(response.headers.get('x-shop'), 'active')
           assert.match(html, /<title>Shop<\/title>/)
           if (shared) assert.match(html, locale === 'en' ? /Store home/ : /Strona sklepu/)
-          assert.match(html, locale === 'en' ? /25,000 jobs/ : /25\s000 ofert pracy/)
+          assert.match(
+            html,
+            locale === 'en' ? (shared ? /25 000 jobs/ : /25,000 jobs/) : /25\s000 ofert pracy/,
+          )
           assert.ok(html.includes('lang="' + locale + '"'))
         }
         assert.doesNotMatch(html, /data-i18n-|i18n:select|__i18nSample/)
@@ -301,7 +328,26 @@ try {
     symlinkSync(resolve(cwd, 'node_modules'), resolve(temporary, 'node_modules'), 'dir')
     writeFileSync(
       resolve(temporary, 'packages/ui/Nav.tsx'),
-      '"use client"\nexport const Nav = () => {const visible=true;return <nav>{visible && <a href="/">Store home</a>}</nav>}',
+      '"use client"\nimport {useTranslations as useCopy} from "next-intl"\nexport function Footer(){const t=useCopy();return <footer>{t("actions.add")}</footer>}\nexport const Nav = () => {const visible=true;return <nav>{visible && <a href="/">Store home</a>}</nav>}',
+    )
+    const ui = resolve(cwd, 'features/ui.tsx')
+    writeFileSync(
+      resolve(cwd, 'features/stats.ts'),
+      "export function getHeroJobCount(filters: number){return filters}\nexport function formatJobCount(count:number){return count.toLocaleString('sv-SE').replace(/\\s/g,' ')}",
+    )
+    writeFileSync(
+      ui,
+      "import {formatJobCount, getHeroJobCount} from './stats'\nimport {getTranslations as getCopy} from 'next-intl/server'\nexport async function Sidebar(){const t=await getCopy();return <aside>{t('actions.add')}</aside>}\n" +
+        readFileSync(ui, 'utf8')
+          .replace('export function Opportunities(){', 'export async function Opportunities(){')
+          .replace(
+            'const jobsCount = 25000',
+            'const jobFilters = await Promise.resolve(25000)\n const jobCountLabel = `${formatJobCount(getHeroJobCount(jobFilters))} jobs`',
+          )
+          .replace(
+            '<h3>{jobsCount} jobs</h3>',
+            "<><p>Don't miss the latest vacancies.</p><h3>{jobCountLabel}</h3></>",
+          ),
     )
     const layout = resolve(cwd, 'app/layout.tsx')
     writeFileSync(

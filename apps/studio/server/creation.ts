@@ -2,7 +2,7 @@ import type { Reviews } from './refactoring/reviews'
 import { readInterpolation, readVariant, richTextIssue } from '@i18n-studio/core'
 import { createHmac } from 'node:crypto'
 import { CatalogError, RevisionConflict, type jsonCatalogs } from '@i18n-studio/adapter-json'
-import { parse } from '@formatjs/icu-messageformat-parser'
+import { parse, TYPE } from '@formatjs/icu-messageformat-parser'
 
 function translations(input: unknown): input is Record<string, string> {
   return (
@@ -11,6 +11,18 @@ function translations(input: unknown): input is Record<string, string> {
     !Array.isArray(input) &&
     Object.values(input).every((value) => typeof value === 'string')
   )
+}
+
+function countStatus(value: string, keep: boolean) {
+  const [plural] = parse(value)
+  if (plural?.type !== TYPE.plural) return 'invalid'
+  const tokens = Object.values(plural.options).flatMap((option) => option.value)
+  const formatted = tokens.some(
+    (part) => part.type === TYPE.argument && part.value === 'formattedCount',
+  )
+  if (keep && tokens.some((part) => part.type === TYPE.pound)) return 'invalid'
+  if (keep && !formatted) return 'missing'
+  return keep === formatted ? 'valid' : 'invalid'
 }
 
 export async function createTranslations(
@@ -40,18 +52,29 @@ export async function createTranslations(
     ? (await import('./source.ts')).prepareSource(root, body.location, key, true, bindings)
     : undefined
   const binding = source?.binding
+  const keepFormatter = !!binding?.origin?.formatter && bindings?.$format === 'keep'
+  const missingCounts: string[] = []
   for (const [locale, value] of Object.entries(entries)) {
     if (Object.hasOwn(values, locale) && !value.trim())
       throw new CatalogError('Empty translation for ' + locale + '.')
-    if (binding) {
+    if (binding && binding.kind !== 'plain') {
       const variant = readVariant(value, locale)
-      const valid =
-        binding.kind === 'plural'
-          ? variant?.kind === 'plural' &&
-            variant.argument === 'count' &&
-            variant.forms.every((form) => form.value.trim())
-          : readInterpolation(value)?.matches(readInterpolation(binding.message)?.variables ?? [])
-      if (!valid) throw new CatalogError('Check the source arguments for ' + locale + '.')
+      if (binding.kind === 'plural') {
+        if (
+          variant?.kind !== 'plural' ||
+          variant.argument !== 'count' ||
+          !variant.forms.every((form) => form.value.trim())
+        )
+          throw new CatalogError('Check the source arguments for ' + locale + '.')
+        const status = countStatus(value, keepFormatter)
+        if (status === 'missing') missingCounts.push(locale)
+        if (status === 'invalid')
+          throw new CatalogError('Check the source arguments for ' + locale + '.')
+      } else if (
+        !readInterpolation(value)?.matches(readInterpolation(binding.message)?.variables ?? [])
+      ) {
+        throw new CatalogError('Check the source arguments for ' + locale + '.')
+      }
     } else
       try {
         if (parse(value).some((node) => replace && node.type !== 0)) throw new Error()
@@ -68,6 +91,12 @@ export async function createTranslations(
       if (issue) throw new CatalogError(issue)
     }
   }
+  if (missingCounts.length)
+    throw new CatalogError(
+      'Use Insert number (#) in at least one plural form per language. The formatted count is missing in ' +
+        missingCounts.join(', ') +
+        '.',
+    )
   const catalogs = storage.prepareMany(key, values, existing)
   const { revision } = catalogs
   const before = source?.before ?? ''

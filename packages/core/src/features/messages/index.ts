@@ -45,7 +45,18 @@ export function readVariant(source: string, locale: string): VariantMessage | nu
     for (const [selector, branch] of Object.entries(options)) {
       if (
         !branch.location ||
-        branch.value.some((part) => part.type !== TYPE.literal && part.type !== TYPE.pound)
+        branch.value.some(
+          (part) =>
+            part.type !== TYPE.literal &&
+            part.type !== TYPE.pound &&
+            !(
+              variant.type === TYPE.plural &&
+              variant.pluralType === 'cardinal' &&
+              argument === 'count' &&
+              part.type === TYPE.argument &&
+              part.value === 'formattedCount'
+            ),
+        )
       )
         return null
       const { start, end } = branch.location
@@ -57,7 +68,15 @@ export function readVariant(source: string, locale: string): VariantMessage | nu
         : null
     const missing: string[] = rules ? missingCategories(rules, options) : []
     const formatter = new IntlMessageFormat(ast, locale)
-    const format = (value: string | number) => String(formatter.format({ [argument]: value }))
+    const format = (value: string | number) =>
+      String(
+        formatter.format({
+          ...(typeof value === 'number' && argument === 'count' && source.includes('formattedCount')
+            ? { formattedCount: new Intl.NumberFormat(locale).format(value) }
+            : {}),
+          [argument]: value,
+        }),
+      )
     const model: Forms = {
       argument,
       forms,

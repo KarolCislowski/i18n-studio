@@ -194,3 +194,82 @@ export const ColumnCenter = () => {
       .replace('Jobs', '{t("ui.nav.jobs")}'),
   )
 })
+
+it.each([
+  [
+    "'use client'\nimport {useTranslations as useCopy} from 'next-intl'\nexport function Header(){ const t=useCopy('nav');return <a>{t('home')}</a> }",
+    'export const Card = () => <b>Pay</b>',
+    'const t = useCopy()',
+  ],
+  [
+    "import {getTranslations as getCopy} from 'next-intl/server'\nexport async function generateMetadata(){const t=await getCopy('meta');return {title:t('title')}}",
+    'export default async function Page(){return <b>Pay</b>}',
+    'const t = await getCopy()',
+  ],
+  [
+    "import {useTranslations} from 'next-intl'",
+    'export function Card(){return <b>Pay</b>}',
+    'const t = useTranslations()',
+  ],
+])(
+  'recovers the missing translator without a duplicate import in %s',
+  (imports, component, binding) => {
+    const source = imports + '\n' + component
+    writeFileSync(file, source)
+    const target = {
+      ...location,
+      line: source.split('\n').length,
+      offset: source.indexOf('Pay'),
+      revision: createHash('sha256').update(source).digest('hex'),
+    }
+    const plan = prepareSource(root, target, 'cart.pay', true)
+    expect(plan.addsTranslator).toBe(true)
+    expect(plan.after).toContain(binding)
+    expect(plan.after).not.toContain('import ')
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    plan.apply(() => {})
+    const updated = readFileSync(file, 'utf8')
+    expect(updated.startsWith(imports + '\n')).toBe(true)
+    expect(updated.match(/\bimport\b/g)).toHaveLength(1)
+    expect(updated).toContain("<b>{t('cart.pay')}</b>")
+  },
+)
+it('adds the server factory when only a different next-intl helper is imported', () => {
+  const source =
+    "import {getLocale} from 'next-intl/server'\nexport async function Page(){const locale=await getLocale();return <b>Pay</b>}"
+  writeFileSync(file, source)
+  const plan = prepareSource(
+    root,
+    {
+      ...location,
+      offset: source.indexOf('Pay'),
+      revision: createHash('sha256').update(source).digest('hex'),
+    },
+    'cart.pay',
+    true,
+  )
+  expect(plan.file.to).toContain("import { getTranslations } from 'next-intl/server'")
+  expect(plan.file.to).toContain('const t = await getTranslations()')
+})
+it('scans and batches sibling components with a shared import and scoped local translators', async () => {
+  const { prepareBatch } = await import('./setup/copyBatch')
+  const { candidates } = await import('./setup/candidates')
+  const source =
+    "import {useTranslations as useCopy} from 'next-intl'\nexport function Header(){const nav=useCopy('nav');return <a>Pay</a>}\nexport function Card(){return <><b>Pay</b><i>Pay</i></>}"
+  writeFileSync(file, source)
+  const [header, ...items] = candidates('Card.tsx', source)
+  expect(header?.namespaces).toEqual(['nav'])
+  expect(header?.canIntroduce).toBeFalsy()
+  expect(items.map((item) => item.canIntroduce)).toEqual([true, true])
+  const revision = createHash('sha256').update(source).digest('hex')
+  const batch = prepareBatch(
+    root,
+    items.map((item, i) => ({ ...item, id: String(i), path: 'Card.tsx', revision })),
+    'cart.pay',
+  )
+  const updated = batch.files[0]!.to
+  expect(updated.match(/const t = useCopy\(\)/g)).toHaveLength(1)
+  expect(updated.match(/\bimport\b/g)).toHaveLength(1)
+  expect(updated.match(/t\('cart.pay'\)/g)).toHaveLength(2)
+  expect(updated).toContain('<a>Pay</a>')
+})

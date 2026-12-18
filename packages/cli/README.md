@@ -973,6 +973,32 @@ Turn on **Inspect** and click a marked label. For an unmarked component, click t
 
 Studio also recognizes simple template strings. It checks bindings within one source file. Project types from other modules may be unavailable. Review formatting and the suggested source before applying. Computed keys, arbitrary calls, side effects, nested markup and ambiguous expressions require manual integration. Source matching can produce multiple candidates. A visual match alone never authorizes an edit.
 
+### Trace a local label
+
+When a component renders a single identifier such as `<H4>{jobCountLabel}</H4>`, Studio looks for its local `const` declaration in the same function. The creator shows the declaration line and number of references. For a shared label, **Change scope** defaults to **Only this JSX usage**. Choose the definition to update all references, including uses outside the rendered heading. Review the full file before applying.
+
+For example, consider this label.
+
+```tsx
+const jobCountLabel = `${formatJobCount(getHeroJobCount(jobFilters))} jobs`
+```
+
+1. Click the heading with **Inspect**. For rendered text without a source marker, use **Find in project** and **Use source**.
+2. Check the count expression. If its type is unavailable locally, confirm it returns a number only after checking the implementation.
+3. Choose **Keep formatJobCount** or **Use locale formatting**. Enter plural forms with `#`, such as `# job` and `# jobs`. When keeping the formatter, include a number in at least one form per language. Use **Insert number** in every form that should display it. The sample uses locale formatting without executing project code.
+4. Choose **Preview changes**. Keeping the formatter replaces ICU number tokens with `{formattedCount}` in the catalogs. The original number selects the plural category. With locale formatting, `#` stays in the catalog.
+5. Check the source and translations before choosing **Apply changes**. For a single reference, the default rewrite keeps the original JSX.
+
+```tsx
+const jobCount = getHeroJobCount(jobFilters)
+const jobCountLabel = t('hero.jobs', {
+  count: jobCount,
+  formattedCount: formatJobCount(jobCount),
+})
+```
+
+Supported declarations include simple text, template literals and simple string concatenation. Formatter detection recognizes a single `format…` call around a simple numeric source or a `get…` call with simple arguments, followed by a text suffix. Confirm that the formatter preserves the quantity. A rounded or abbreviated display can differ from the raw count. Memoized labels, arbitrary call chains and cross-file definitions require manual review.
+
 ## Create and edit plural forms
 
 Choose **Add key** → **Plural forms**. Enter the default text for each language you want to include. **Insert number** places the count at the cursor. Pick a category or **Exact number**, then choose **Add form** and edit the copied default. **Remove** deletes an exception from the draft. The default is required. Blank languages are skipped. Switching to **Plain text** keeps both drafts until you submit or cancel.
@@ -1052,7 +1078,9 @@ Studio saves exclusion IDs in `i18n-studio.metadata.json`. Share this file with 
 
 Live inspection reuses one matching translator in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use a plain message unless **Component arguments** supplies the ICU arguments.
 
-For a first translation in a file without next-intl, Studio can propose a new translator in a named, exported, top-level function component. Studio recognizes function declarations and `const` arrow functions, including separate named and default exports. For example, `export const ColumnCenter = () => <a>Home</a>` becomes a block with a translator and an explicit return. Studio inserts the translator before any conditional rendering and skips nested callbacks. It adds `useTranslations()` for a synchronous component or `await getTranslations()` for an async server component. Review the import, local binding and JSX replacement, then choose **Apply changes**. The first insertion always requires review. This works independently of the setup wizard and requires a working next-intl configuration. The project text scan also previews eligible first bindings.
+When the current component has no translator in scope, Studio can propose one for a named, exported, top-level function component. A translator in a sibling component stays untouched. Studio reuses a single matching named import, including an alias such as `getTranslations as getCopy`, or adds the missing import. If the current component already has translators but the namespace is incompatible or ambiguous, check the key before continuing.
+
+Studio recognizes function declarations and `const` arrow functions, including separate named and default exports. For example, `export const ColumnCenter = () => <a>Home</a>` becomes a block with a translator and an explicit return. Studio inserts the translator before any conditional rendering and skips nested callbacks. It adds `useTranslations()` for a synchronous component or `await getTranslations()` for an async server component. Review the import, local binding and JSX replacement, then choose **Apply changes**. The first insertion always requires review. This works independently of the setup wizard and requires a working next-intl configuration. The project text scan also previews eligible first bindings.
 
 For dynamic namespaces, ambiguous bindings, nested callbacks or name conflicts, clear **Replace text in component**, choose **Create** and wire the key manually.
 

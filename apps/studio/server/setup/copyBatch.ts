@@ -41,7 +41,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
       let call = translatorFor(child, checker(), key)
       const additions: string[] = []
       if (!call) {
-        const insert = translatorInsertion(child, from)
+        const insert = translatorInsertion(child, from, checker)
         if (!insert)
           throw new CatalogError(
             'No matching translator in ' +
@@ -50,7 +50,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
               target.line +
               '. Check the namespace or deselect this occurrence.',
           )
-        if (!imports.has(insert.importLine)) {
+        if (insert.importLine && !imports.has(insert.importLine)) {
           additions.push(insert.importLine)
           edits.push({ start: insert.importAt, end: insert.importAt, text: insert.imports })
           imports.add(insert.importLine)

@@ -125,31 +125,41 @@ export function bindingFor(children: ts.JsxChild[], checker: Checker): Binding |
     )
       return conditional(first.expression, first, checker)
   }
+  const segments: (string | ts.Expression)[] = []
+  for (const child of children) {
+    if (ts.isJsxText(child)) segments.push(child.text)
+    else if (ts.isJsxExpression(child) && child.expression)
+      segments.push(...templateSegments(child.expression))
+    else return
+  }
+  return bindSegments(first, checker, segments)
+}
+
+export function templateSegments(node: ts.Expression): (string | ts.Expression)[] {
+  if (ts.isStringLiteralLike(node)) return [node.text]
+  if (ts.isTemplateExpression(node))
+    return [
+      node.head.text,
+      ...node.templateSpans.flatMap((span) => [span.expression, span.literal.text]),
+    ]
+  return [node]
+}
+
+export function bindSegments(
+  first: ts.JsxChild,
+  checker: Checker,
+  segments: (string | ts.Expression)[],
+): Binding | undefined {
   const parts = ['']
   const values: Value[] = []
-  function append(text: string) {
-    parts[parts.length - 1] += text
-  }
-  function add(node: ts.Expression) {
-    const value = reference(node, checker)
-    if (!value || values.some((v) => v.name === value.name)) return false
-    values.push(value)
-    parts.push('')
-    return true
-  }
-  for (const child of children) {
-    if (ts.isJsxText(child)) append(child.text)
-    else if (ts.isJsxExpression(child) && child.expression) {
-      const node = child.expression
-      if (ts.isTemplateExpression(node)) {
-        append(node.head.text)
-        for (const span of node.templateSpans) {
-          if (!add(span.expression)) return
-          append(span.literal.text)
-        }
-      } else if (ts.isStringLiteralLike(node)) append(node.text)
-      else if (!add(node)) return
-    } else return
+  for (const piece of segments) {
+    if (typeof piece === 'string') parts[parts.length - 1] += piece
+    else {
+      const value = reference(piece, checker)
+      if (!value || values.some((v) => v.name === value.name)) return
+      values.push(value)
+      parts.push('')
+    }
   }
   if (!values.length || !safeText(parts.join('')) || !/[\p{L}%]/u.test(parts.join(''))) return
   parts[0] = parts[0]!.trimStart()

@@ -5,9 +5,12 @@ import { ResultPages } from '../../shared/ResultPages'
 import type { CopyReport } from '../../../server/setup/copyReview'
 
 type Item = CopyReport['items'][number]
-function matchesSource(item: Item, text: string) {
+export function matchesSource(
+  item: Pick<Item, 'binding' | 'canIntroduce' | 'excluded' | 'namespaces' | 'text' | 'plain'>,
+  text: string,
+) {
   if (!item.binding || item.excluded || !(item.canIntroduce || item.namespaces.length)) return false
-  if (item.plain) return item.text === text
+  if (item.plain || item.binding.kind === 'plain') return item.text === text
   const { parts, kind } = item.binding
   if (!parts.length || !text.startsWith(parts[0]!) || !text.endsWith(parts.at(-1)!)) return false
   if (kind === 'plural')
@@ -54,7 +57,12 @@ export function SourceMatches({
         {(item) => (
           <button key={item.id} type="button" disabled={busy} onClick={() => choose(item.id)}>
             Use source · {item.path}:{item.line}:{item.column} ·{' '}
-            {item.binding?.args.map((arg) => arg.expression).join(', ')}
+            {[
+              item.binding?.origin?.name,
+              ...(item.binding?.args.map((arg) => arg.expression) ?? []),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </button>
         )}
       </ResultPages>

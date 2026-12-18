@@ -2868,8 +2868,10 @@ test('opens the creator for a selected rendered source and lets a literal count 
       .replace('<small>Free shipping</small>', '<CampaignHeadline>25 000 jobs</CampaignHeadline>') +
     '\nfunction CampaignHeadline({children}:{children:string}){return <small>{children}</small>}'
   try {
-    writeFileSync(file, source)
     const frame = await openCheckout(page)
+    await expect(frame.getByText('Free shipping', { exact: true })).toBeVisible()
+    writeFileSync(file, source)
+    await expect(frame.getByText('25 000 jobs', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Inspect translations' }).click()
     await page.getByRole('region', { name: 'Rendered text' }).getByText('25 000 jobs').click()
     await page.getByRole('button', { name: 'Find in project' }).click()
@@ -2918,6 +2920,63 @@ test('keeps sample values out of the generated variable call', async ({ page }) 
     await expect(dialog).not.toContainText('Chris')
     expect(readFileSync(file, 'utf8')).toBe(source)
     await dialog.getByRole('button', { name: 'Cancel' }).click()
+  } finally {
+    writeFileSync(file, original)
+  }
+})
+
+test('traces an unmarked formatted label and reviews the scope without changing the app', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/features/checkout/index.tsx'
+  const original = readFileSync(file, 'utf8')
+  const source =
+    original
+      .replace(
+        '  const t = createTranslator({ locale, messages })',
+        [
+          '  const t = createTranslator({ locale, messages })',
+          '  const jobFilters = 25000',
+          '  const jobCountLabel = `${formatJobCount(getHeroJobCount(jobFilters))} jobs`',
+        ].join('\n'),
+      )
+      .replace(
+        '<small>Free shipping</small>',
+        '<CampaignHeadline>{jobCountLabel}</CampaignHeadline><span hidden>{jobCountLabel}</span>',
+      ) +
+    '\nfunction CampaignHeadline({children}:{children:string}){return <small>{children}</small>}\nfunction getHeroJobCount(value:number){return value}\nfunction formatJobCount(value:number){return value.toLocaleString("sv-SE").replace(/\\s/g," ")}'
+  try {
+    const frame = await openCheckout(page)
+    await expect(frame.getByText('Free shipping', { exact: true })).toBeVisible()
+    writeFileSync(file, source)
+    await expect(frame.locator('small').filter({ hasText: '25 000 jobs' })).toBeVisible()
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    await page
+      .getByRole('region', { name: 'Rendered text' })
+      .getByText('25 000 jobs')
+      .first()
+      .click()
+    await page.getByRole('button', { name: 'Find in project' }).click()
+    await page
+      .getByRole('button', { name: /Use source.*checkout\/index.tsx/ })
+      .first()
+      .click()
+    const dialog = page.getByRole('dialog', { name: 'Add key' })
+    await expect(dialog.getByLabel('Change scope')).toHaveValue('usage')
+    await expect(dialog.getByLabel('Number formatting')).toHaveValue('keep')
+    await expect(dialog).toContainText('2 references')
+    await dialog.getByLabel('Key').fill('views.checkout.jobCount')
+    await dialog.getByRole('button', { name: 'Preview changes' }).click()
+    await expect(dialog).toContainText('formattedCount: formattedCount')
+    await expect(dialog).toContainText('{formattedCount} jobs')
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click()
+    await dialog.getByLabel('Change scope').selectOption('definition')
+    await dialog.getByLabel('Number formatting').selectOption('locale')
+    await dialog.getByRole('button', { name: 'Preview changes' }).click()
+    await expect(dialog).toContainText(
+      "const jobCountLabel = t('views.checkout.jobCount', { count: jobCount })",
+    )
+    expect(readFileSync(file, 'utf8')).toBe(source)
   } finally {
     writeFileSync(file, original)
   }

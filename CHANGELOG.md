@@ -4,6 +4,9 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 ## Unreleased
 
+- Recover a missing translator per component and reuse matching next-intl imports and aliases in individual and batch reviews.
+- Ignore contractions and comments when checking for translator name conflicts. Identify languages that omit the formatted count during extraction.
+- Trace local JSX labels to their definitions, review shared uses and preserve custom number formatting when creating plural translations.
 - Add the first translator to exported arrow components and components with separate exports, including shared navigation links.
 - Select shared workspace packages during setup or in Studio settings for source scans, inspection and component edits.
 - Bind plural counts and interpolation arguments directly from eligible JSX in the creator. Review the generated translation call and catalogs together before applying.

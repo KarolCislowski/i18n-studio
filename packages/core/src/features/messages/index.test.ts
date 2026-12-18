@@ -48,3 +48,10 @@ it('removes only the selected branch and protects the default', () => {
   expect(model?.remove('=0')).toBe('{n, plural, one {# book} other {# books}}')
   expect(() => model?.remove('other')).toThrow()
 })
+
+it('previews a preserved formatted count with a localized sample and edits the original token', () => {
+  const source = '{count, plural, one {{formattedCount} job} other {{formattedCount} jobs}}'
+  const message = readPlural(source, 'en')
+  expect(message?.preview(25000).text).toBe('25,000 jobs')
+  expect(message?.edit('one', '{formattedCount} role')).toBe(source.replace(' job}', ' role}'))
+})

@@ -299,3 +299,18 @@ dialog .exclude-copy {
 .source-arguments small {
   color: var(--muted);
 }
+
+.source-arguments .numeric-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.source-arguments .numeric-check input {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.source-arguments > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

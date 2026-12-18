@@ -1,7 +1,7 @@
 import type { Binding } from '../../../../packages/cli/src/location'
 import { uiLabels } from '../../../../packages/cli/src/uiLabels'
 import { copyContext } from './copyContext'
-import { translatorInsertion } from '../firstTranslator'
+import { hasIntlImport, translatorInsertion } from '../firstTranslator'
 import { occurrenceIds } from '../../../../packages/cli/src/occurrence'
 import { visitLabels, localTranslators } from '../../../../packages/cli/src/jsx'
 import ts from 'typescript'
@@ -165,21 +165,43 @@ export function candidates(path: string, source: string) {
         .filter((item) => item.plain || item.kind === 'Interpolation' || item.kind === 'Plural')
         .map((item) => [item.offset, item]),
     )
-    if (labels.size)
+    if (labels.size || /\{\s*[a-zA-Z_$][\w$]*\s*\}/.test(source))
       visitLabels(
         source,
         (_, child, checker, binding) => {
-          const label = labels.get(child.getStart())
+          let label = labels.get(child.getStart())
+          if (!label && binding?.origin) {
+            const offset = child.getStart()
+            const { line, character } = child.getSourceFile().getLineAndCharacterOfPosition(offset)
+            label = {
+              kind:
+                binding.kind === 'plural'
+                  ? 'Plural'
+                  : binding.kind === 'plain'
+                    ? 'JSX'
+                    : 'Interpolation',
+              plain: false,
+              occurrence: identify(child),
+              namespaces: [],
+              text: binding.parts.join('{…}'),
+              line: line + 1,
+              column: character + 1,
+              offset,
+            }
+            result.push(label)
+          }
           if (!label || (!label.plain && !binding)) return
           if (binding) {
             label.binding = binding
             label.occurrence = identify(child)
           }
-          if (!source.includes('next-intl')) {
-            label.canIntroduce = !!translatorInsertion(child, source)
+          const names = hasIntlImport(child.getSourceFile())
+            ? localTranslators(child, checker()).map((binding) => binding.namespace)
+            : []
+          if (!names.length) {
+            label.canIntroduce = !!translatorInsertion(child, source, checker)
             return
           }
-          const names = localTranslators(child, checker()).map((binding) => binding.namespace)
           label.namespaces = names.filter(
             (name) =>
               names.filter((prefix) => !prefix || prefix === name || name.startsWith(prefix + '.'))

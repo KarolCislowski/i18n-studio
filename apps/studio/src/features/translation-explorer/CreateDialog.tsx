@@ -1,4 +1,4 @@
-import { SourceArguments, previewCount } from './SourceArguments'
+import { SourceArguments, previewCount, initialArguments, preserveCount } from './SourceArguments'
 import { useModalDialog } from '../../shared/useModalDialog'
 import { FileReview } from '../file-review'
 import { TranslationMemory } from './TranslationMemory'
@@ -38,12 +38,10 @@ export function CreateDialog({
   const [key, setKey] = useState(initial.key)
   const location = initial.candidate?.location
   const binding = location?.binding
-  const [bindings, setBindings] = useState<Record<string, string>>(() =>
-    Object.fromEntries(binding?.args.map((arg) => [arg.name, arg.expression]) ?? []),
-  )
+  const [bindings, setBindings] = useState<Record<string, string>>(() => initialArguments(binding))
   const [drafts, setDrafts] = useState<Record<string, string>>({
     [initial.locale]:
-      binding?.kind === 'variables' ? binding.message : (initial.candidate?.text ?? ''),
+      binding && binding.kind !== 'plural' ? binding.message : (initial.candidate?.text ?? ''),
   })
   const [mode, setMode] = useState<'plain' | 'variables' | VariantKind>(binding?.kind ?? 'plain')
   const variantMode = mode === 'plain' || mode === 'variables' ? null : mode
@@ -136,9 +134,16 @@ export function CreateDialog({
             )
         }
       }
+      if (bound && binding.origin?.unverified && bindings.$numeric !== 'yes')
+        throw Error('Confirm that the count source returns a number before replacing this label.')
       const input = {
         key,
-        values,
+        values:
+          bound && bindings.$format === 'keep'
+            ? Object.fromEntries(
+                Object.entries(values).map(([code, text]) => [code, preserveCount(text)]),
+              )
+            : values,
         existing,
         ...(location && replace ? { location } : {}),
         ...(bound ? { bindings } : {}),
@@ -414,8 +419,8 @@ export function CreateDialog({
                 <h3>Component</h3>
                 {review.addsTranslator && (
                   <p>
-                    This component needs a translator. Review the new import and translator before
-                    applying.
+                    This component needs a translator. Review the proposed translator and any new
+                    import before applying.
                   </p>
                 )}
                 <pre>
@@ -429,7 +434,10 @@ export function CreateDialog({
                 <h3>{code}.json</h3>
                 <pre>
                   <ins>
-                    {key} = {JSON.stringify(text)}
+                    {key} ={' '}
+                    {JSON.stringify(
+                      bound && bindings.$format === 'keep' ? preserveCount(text) : text,
+                    )}
                   </ins>
                 </pre>
               </div>
