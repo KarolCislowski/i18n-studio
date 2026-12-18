@@ -1,14 +1,14 @@
 # i18n Studio
 
-i18n Studio is a local developer tool under development for inspecting and editing translations in a running Next.js app. Open a page, click a piece of text, and see the translation key, its value in the current language, and where that value is stored.
+i18n Studio is a local developer tool for inspecting and editing translations in a running Next.js app. Open a page, click a piece of text, and see the translation key, its value in the current language, and where that value is stored.
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
 
 ## Install in another project
 
-Install the [public beta](https://www.npmjs.com/package/dev-i18n-studio) with `yarn add -D dev-i18n-studio@beta` and start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-beta) for npm, pnpm and local archives.
+Install [i18n Studio](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application with `yarn add -D dev-i18n-studio@1.0.0`. Start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-stable-release) for npm and pnpm.
 
-This README describes the [1.0.0-rc.2 release candidate](packages/cli/README.md#install-the-release-candidate). See the [changelog](CHANGELOG.md) for differences from the public beta. To try unreleased features in an existing application, follow the [upgrade and rollback guide](packages/cli/README.md#upgrade-from-the-public-beta).
+For existing projects, see the [upgrade and rollback guide](packages/cli/README.md#upgrade-from-the-public-beta) and [changelog](CHANGELOG.md).
 
 ## Plan an i18n setup
 

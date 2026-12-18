@@ -104,7 +104,14 @@ The local build at `6f81632` passed `pnpm check` (754 tests) and `pnpm exec play
 
 The npm and Yarn 4.18.0 consumer builds and all three [shop migrations](package-compatibility.md#rehearse-a-migration) passed against one local archive. Production checks covered English and Polish on three routes. The shared workspace emitted no missing-message errors. This archive still carries the RC1 version and differs from the published RC1. Repeat the checks on the versioned RC2 archive and verify the hosted compatibility matrix before release.
 
+### 10.7 Published RC2
+
+The [merged RC2 build](https://github.com/KarolCislowski/i18n-studio/actions/runs/50367594847) passed all twelve consumer combinations. The npm archive for `1.0.0-rc.2` matched the verified build. Fresh installation, npm and Yarn consumer checks and all three shop migrations passed.
+
 ## 10. Stable · 1.0.0
+
+- [x] Verify wizard-generated language comparison, including the same route in two languages, ordinary product links and the original single-preview cookie.
+- [x] Run `pnpm check` (756 tests), all 113 Chromium scenarios, `pnpm test:rc`, all three migrations and the offline publish dry run on the 1.0.0 build.
 
 - [ ] Obtain publication approval, publish the verified archive and compare registry integrity.
 - [ ] Repeat external installation and app smoke checks against the published artifact.

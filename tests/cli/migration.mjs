@@ -268,6 +268,27 @@ async function migrate(cwd, env) {
     await expect(frame.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible({
       timeout: 15000,
     })
+    const compare = page.getByRole('button', { name: 'Compare languages' })
+    await expect(compare).toBeVisible()
+    const cookies = await page.context().cookies()
+    await compare.click()
+    const first = page.frameLocator('iframe[title="Preview 1"]')
+    const second = page.frameLocator('iframe[title="Preview 2"]')
+    await expect(first.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible()
+    await expect(second.getByRole('button', { name: 'Add to cart' })).toBeVisible()
+    if (shared) {
+      await expect(first.locator('a[href="/"]')).toHaveText('Strona sklepu')
+      await expect(second.locator('a[href="/"]')).toHaveText('Store home')
+    }
+    await second.getByRole('link', { name: 'Desk lamp' }).click()
+    await expect(page.getByRole('combobox', { name: 'Preview address' })).toHaveValue(
+      '/products/lamp',
+    )
+    await expect(first.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible()
+    await expect(second.getByRole('button', { name: 'Add to cart' })).toBeVisible()
+    await compare.click()
+    await expect(frame.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible()
+    assert.deepEqual(await page.context().cookies(), cookies)
     if (shared) assert.deepEqual([...missing], [], 'Missing messages during live extraction')
   } catch (error) {
     console.error((await page.locator('body').innerText()).slice(-1800))

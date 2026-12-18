@@ -170,6 +170,8 @@ Address suggestions combine up to ten distinct previous routes with configured v
 
 ## Comparison
 
+The CLI and wizard pass the app port to the development process. When Studio development rules are active, a Node HTTP diagnostics channel subscriber adds an internal `x-i18n-studio-frame` request header on this port for iframe and React Server Component requests. This lets a layout read the frame choice without access to page search parameters. The request helper prefers an explicit frame argument, checks locales against the application list and signals comparison support to the generated bridge. Invalid or repeated parameters fall back to the profile. A link that drops the frame parameter causes Studio to reload that pane with its own locale at the new route.
+
 The optional `comparison` capability enables a pair or grid of embedded views. Each URL carries a validated `__i18nLanguage` override. The page resolves its catalogs independently of cookies. The bridge sets the document language on mount and ignores cookie commands in those frames. Single preview and external mode retain their previous cookie behavior.
 
 Studio checks the app origin and matches the sending window against mounted frames. A selection must also match its pane's locale. The source pane drives the inspector. Other panes receive a silent `i18n:highlight` command to avoid selection loops. The bridge sends a normalized vertical position in `i18n:scroll` and ignores the scroll event caused by applying a remote position.

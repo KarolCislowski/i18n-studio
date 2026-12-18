@@ -1,3 +1,4 @@
+import { enableFrameLanguages } from './frameLanguage.js'
 import type { NextConfig } from 'next'
 
 export type StudioView = { name: string; path: string }
@@ -21,6 +22,7 @@ type Rules = NonNullable<NonNullable<NextConfig['turbopack']>['rules']>
 
 export function studioRules(): Rules {
   if (process.env.NODE_ENV !== 'development' || !process.env.I18N_STUDIO_ORIGIN) return {}
+  enableFrameLanguages()
   return {
     '*.{tsx,jsx}': {
       condition: { all: ['development', { not: 'foreign' }] },

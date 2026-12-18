@@ -10,28 +10,19 @@ Open the exact Studio URL printed by the CLI. The live editor requires the confi
 
 Use fictional server samples. Review URLs, logs and JSON reports before sharing them. Setup and batch recovery files under `~/.i18n-studio/` can contain original source and catalog text. Keep this directory private on the machine running the CLI.
 
-## Install the release candidate
+## Install the stable release
 
-This guide covers `1.0.0-rc.2`. For pre-publication testing, [install the local archive](#install-a-local-build). Once this version is available on npm, install it with one of the following commands in your Next.js application.
+Install [i18n Studio 1.0.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
 
 ```sh
-yarn add -D dev-i18n-studio@1.0.0-rc.2
-npm install -D dev-i18n-studio@1.0.0-rc.2
-pnpm add -D dev-i18n-studio@1.0.0-rc.2
+yarn add -D dev-i18n-studio@1.0.0
+npm install -D dev-i18n-studio@1.0.0
+pnpm add -D dev-i18n-studio@1.0.0
 ```
 
 For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
 
-## Install the beta
-
-Install the [beta from npm](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application and start the setup wizard.
-
-```sh
-yarn add -D dev-i18n-studio@beta
-yarn dev-i18n-studio init
-```
-
-With npm, run `npm install -D dev-i18n-studio@beta` followed by `npm exec --no -- dev-i18n-studio init`. With pnpm, use `pnpm add -D dev-i18n-studio@beta` and `pnpm exec dev-i18n-studio init`. Keep a version control checkpoint before applying setup changes.
+If you used a local comparison preview or RC2, stop Studio, run the install command above and restart your development script. The generated live preview supports **Compare** without another setup run.
 
 If Yarn reports that the release is quarantined, check `yarn config get npmMinimalAgeGate` and wait for the [minimum package age](https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate) to pass.
 
@@ -42,11 +33,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-1.0.0-rc.2.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.0.0.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.0.0-rc.2.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.0.0-rc.2.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.0.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.0.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 
@@ -54,11 +45,11 @@ If your project used the previous local archive, remove the old `i18n-studio` de
 
 ## Upgrade from the public beta
 
-These steps cover projects using `0.1.0-beta.0` or `0.1.0-beta.1`. The project checks and integration upgrades below require the [local build](#install-a-local-build) until a release containing them is published.
+These steps cover projects using `0.1.0-beta.0` or `0.1.0-beta.1`.
 
 1. Record the installed version with `yarn why dev-i18n-studio`, `npm ls dev-i18n-studio` or `pnpm list dev-i18n-studio`. Finish or undo pending wizard changes with the current CLI. Stop Studio and Next.js. Save the manifest, lockfile, source, configuration, catalogs and metadata together, including any untracked files.
 2. Check that the app uses Node.js 24+, Next.js 16 App Router, React 19 and next-intl 4. Install TypeScript for project checks. Keep the existing package imports, Studio configuration and catalogs.
-3. For a registry install, use the [release candidate](#install-the-release-candidate) when available and continue at step 4. For a local install, build the archive with `pnpm pack:cli` in the Studio repository. Record the printed integrity value. Copy the verified archive to a fresh path such as `./studio-candidate.tgz` in the application and install it with one package manager.
+3. For a registry install, use the [stable release](#install-the-stable-release) and continue at step 4. For a local install, build the archive with `pnpm pack:cli` in the Studio repository. Record the printed integrity value. Copy the verified archive to a fresh path such as `./studio-candidate.tgz` in the application and install it with one package manager.
 
    ```sh
    yarn add -D dev-i18n-studio@file:./studio-candidate.tgz
@@ -76,7 +67,7 @@ Undo any pending wizard changes with the new CLI before switching versions. Stop
 
 ## Run project checks
 
-Use the release candidate and install TypeScript in the project. Run the executable in the application directory. No browser, Next.js development server or SSH port forwarding is required.
+Install Studio and TypeScript in the project. Run the executable in the application directory. No browser, Next.js development server or SSH port forwarding is required.
 
 ```sh
 yarn dev-i18n-studio scan
@@ -790,9 +781,11 @@ Use **Back** and **Forward** to revisit addresses in the embedded preview. The h
 
 ## Compare languages
 
+With a wizard-generated live preview and at least two languages, choose **Compare** in the embedded preview toolbar. Select a language above each pane. Choose **Compare** again to return to the original single preview. Restart Studio and Next.js after upgrading. Existing generated layouts need no edits.
+
 The toolbar follows navigation inside connected previews. **Reload preview**, **Open externally** and **Compare** use the current application path, including query parameters and fragments. Studio hides its own language, pseudolocalization and region parameters. When you follow a link in a comparison pane, the other panes open the same path in their own languages.
 
-Keep the inspection bridge mounted on destination pages and preserve the Studio query parameters on internal links. Enable `comparison` on `<Inspection>` for pages that resolve the reserved `__i18nLanguage` query parameter. Read it only in Studio development. In a Next.js page, pass the raw value from `searchParams` to the third argument of `getStudioLanguage`.
+Keep the inspection bridge mounted on destination pages. Preserve the Studio query parameters on internal links to avoid a pane reload. For a custom integration, use the following approach. Enable `comparison` on `<Inspection>` for pages that resolve the reserved `__i18nLanguage` query parameter. Read it only in Studio development. In a Next.js page, pass the raw value from `searchParams` to the third argument of `getStudioLanguage`.
 
 ```tsx
 const frameLocale =

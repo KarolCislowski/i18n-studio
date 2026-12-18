@@ -1,6 +1,6 @@
 # Public package contract
 
-The release candidate freezes the following entry points of `dev-i18n-studio`. Keep imports on these paths. The generated server bundle, internal files, browser messages and temporary wizard endpoints are implementation details.
+Version 1.0.0 exposes the following entry points of `dev-i18n-studio`. Keep imports on these paths. The generated server bundle, internal files, browser messages and temporary wizard endpoints are implementation details.
 
 | Import                           | Public API                                                                                               |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -13,6 +13,8 @@ The release candidate freezes the following entry points of `dev-i18n-studio`. K
 | `dev-i18n-studio/inspection.css` | Inspection styles                                                                                        |
 
 The executable is `dev-i18n-studio`. Preserve the wizard's `init` command with optional `--port` and `--no-open`, the `dev -- <command> [args...]` launcher and the [project checks](../packages/cli/README.md#run-project-checks). Automation relies on the documented exit codes and version 1 JSON report and baseline formats. Keep human-readable diagnostics separate from the JSON report.
+
+The optional `comparison` field returned by `getStudioLanguage` lets the wizard bridge advertise independent frame languages. Existing callers can keep passing a third argument to override the frame locale explicitly.
 
 The development loader uses `useRefreshMessages(origin, locale, messages)` in the generated client module. Existing wizard installations only need a Studio and Next.js restart after upgrading. The loader accepts an optional `addDependency` callback to watch the preview module.
 
@@ -43,7 +45,7 @@ Run both dependency sets on Node.js 24 and 26 with npm bundled with Node, Yarn 4
 To reproduce one job, select the Node version, ensure the package manager is on PATH and pass the exact archive printed by `pnpm pack:cli`. A registry connection is required. The fixture disables dependency install scripts.
 
 ```sh
-node tests/cli/compatibility.mjs dist/dev-i18n-studio-1.0.0-rc.2.tgz yarn previous
+node tests/cli/compatibility.mjs dist/dev-i18n-studio-1.0.0.tgz yarn previous
 ```
 
 Refresh the workspace row and the test pins together when upgrading the playground. Check all jobs for the commit being released. A successful local run alone does not confirm the hosted result.
@@ -53,7 +55,7 @@ Refresh the workspace row and the test pins together when upgrading the playgrou
 The [lamp shop](../tests/cli/shop) starts as a standalone Next.js application without Studio, next-intl or catalogs. Use Node.js 24+, Yarn 4.18.0, a registry connection and the Chromium build installed by `pnpm exec playwright install chromium`. From the workspace root, run `pnpm pack:cli` and supply the resulting archive path.
 
 ```sh
-node tests/cli/migration.mjs dist/dev-i18n-studio-1.0.0-rc.2.tgz
+node tests/cli/migration.mjs dist/dev-i18n-studio-1.0.0.tgz
 ```
 
 The test copies the shop to a temporary directory, installs next-intl and the archive with Yarn and uses the wizard in Chromium. It links the catalog and product buttons to one key while keeping the cart label unchanged. It checks scan reuse, live inspection, a CI baseline with a deliberate regression and production HTML on all three routes. The temporary directory is removed on exit. To experiment manually, copy the shop outside the workspace before installing dependencies.
@@ -62,4 +64,4 @@ Append `--complex` to test a dynamic CommonJS export, the real `@next/bundle-ana
 
 Use `--workspace` instead of `--complex` to run the complex shop inside a Yarn monorepo. The test installs Studio in the app, creates the workspace structure and selects a shared UI package in the wizard. It links the application dependencies at the workspace root to simulate hoisting. Chromium checks the shared navigation, a label in a local data structure, a formatted plural count and the migration dashboard. The test fails if Fast Refresh reports missing messages for the two extracted navigation keys. Production checks cover English and Polish on the home, product and cart routes.
 
-Run all three variants against the same archive before preparing a candidate. Use a fresh output directory or record the archive integrity so an older build with the same version cannot be mistaken for the tested one.
+Run all three variants against the same archive before each release. Use a fresh output directory or record the archive integrity so an older build with the same version cannot be mistaken for the tested one.

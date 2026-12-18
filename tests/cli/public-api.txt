@@ -92,6 +92,7 @@ export declare function getStudioLanguage<L extends string>(profileLocale: L, lo
     origin: string | false | undefined;
     mode: "profile" | L;
     locale: L;
+    comparison?: boolean;
 }>;
 export { regionalPreview } from './regional.js';
 export { requestSamples } from './requestSamples.js';
