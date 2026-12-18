@@ -98,6 +98,12 @@ Local verification of `1.0.0-rc.1` passed `pnpm check` (598 tests), `pnpm test:r
 
 Verify the proposed commit in GitHub Actions before merging the reviewed pull request. With approval, publish the verified candidate from the merged code and check registry integrity. Repeat installation and migration against that candidate before preparing stable.
 
+### 10.6 Local regression before RC2
+
+The local build at `6f81632` passed `pnpm check` (754 tests) and `pnpm exec playwright test --workers=3` (113 Chromium scenarios) on Node.js 26.13.0. The [scale benchmark](../scripts/benchmark-project-scale.mjs) found 3,000 matches in 2.91 seconds and reused all 3,004 files on the next scan in 184 ms. It rejected a stale batch and updated 2,000 selected occurrences after a fresh review. Timings describe one local run.
+
+The npm and Yarn 4.18.0 consumer builds and all three [shop migrations](package-compatibility.md#rehearse-a-migration) passed against one local archive. Production checks covered English and Polish on three routes. The shared workspace emitted no missing-message errors. This archive still carries the RC1 version and differs from the published RC1. Repeat the checks on the versioned RC2 archive and verify the hosted compatibility matrix before release.
+
 ## 10. Stable · 1.0.0
 
 - [ ] Obtain publication approval, publish the verified archive and compare registry integrity.
