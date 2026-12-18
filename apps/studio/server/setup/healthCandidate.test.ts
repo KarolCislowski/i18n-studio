@@ -30,3 +30,23 @@ it('resolves only the scanned occurrence and rejects a later source edit', async
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+it('offers a verified binding for an app-specific component with a computed count', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'studio-bind-scan-'))
+  try {
+    const source = `import {Promotion} from '@app/ui'
+ export function Hero(){const jobsCount=25000;return <Promotion>{jobsCount.toLocaleString()} jobs</Promotion>}`
+    writeFileSync(join(root, 'Hero.tsx'), source)
+    const scan = await scanWithCatalog(root, ['en'], null, new Map(), new AbortController().signal)
+    const item = scan.report.items.find((row) => row.text.includes('jobs'))!
+    const { location } = scan.candidate(item.id)
+    expect(location.binding).toMatchObject({
+      kind: 'plural',
+      args: [{ name: 'count', expression: 'jobsCount' }],
+    })
+    const change = prepareSource(root, location, 'jobs', true, { count: 'jobsCount' })
+    expect(change.after).toContain("<Promotion>{t('jobs', { count: jobsCount })}</Promotion>")
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

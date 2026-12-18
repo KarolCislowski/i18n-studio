@@ -15,7 +15,7 @@ export default function instrument(this: LoaderContext | void, source: string) {
   const edits: { position: number; attribute: string }[] = []
   visitLabels(
     source,
-    (element, child) => {
+    (element, child, _, binding) => {
       const position = element.openingElement.tagName.end
       if (!path || path.startsWith('../') || isAbsolute(path)) {
         edits.push({ position, attribute: 'data-i18n-static=""' })
@@ -24,9 +24,10 @@ export default function instrument(this: LoaderContext | void, source: string) {
       revision ??= createHash('sha256').update(source).digest('hex')
       const offset = child.getStart()
       const line = child.getSourceFile().getLineAndCharacterOfPosition(offset).line + 1
-      const expected = /^[A-Z]/.test(element.openingElement.tagName.getText())
-        ? literalCopy(child).trim().replace(/\s+/gu, ' ')
-        : undefined
+      const expected =
+        !binding && /^[A-Z]/.test(element.openingElement.tagName.getText())
+          ? literalCopy(child).trim().replace(/\s+/gu, ' ')
+          : undefined
       const marker = JSON.stringify({
         path,
         line,
@@ -34,11 +35,13 @@ export default function instrument(this: LoaderContext | void, source: string) {
         revision,
         occurrence: identify(child),
         expected,
+        binding,
       })
       edits.push({ position, attribute: 'data-i18n-static={' + JSON.stringify(marker) + '}' })
     },
     (position, key, marker) =>
       edits.push({ position, attribute: marker + '={' + JSON.stringify(key) + '}' }),
+    path && !path.startsWith('../') && !isAbsolute(path) ? 'instrument' : 'preview',
   )
   for (const { position, attribute } of edits.reverse()) {
     source = source.slice(0, position) + ' ' + attribute + source.slice(position)

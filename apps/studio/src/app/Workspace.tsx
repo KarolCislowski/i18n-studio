@@ -152,6 +152,7 @@ export default function Workspace() {
       </div>
       {explorer.dialog && (
         <CreateDialog
+          key={explorer.dialog.candidate?.location?.occurrence}
           initial={explorer.dialog}
           onFindRepeated={findRepeated}
           onExclude={(id) => explorer.exclude(id, true)}
@@ -169,6 +170,10 @@ export default function Workspace() {
       {repeated !== undefined && (
         <RepeatedDialog
           initial={repeated}
+          onChoose={(candidate) => {
+            findRepeated(undefined)
+            explorer.setDialog({ key: '', locale: explorer.dialog?.locale ?? locale, candidate })
+          }}
           visible={
             new Set(
               preview.texts.flatMap((item) =>

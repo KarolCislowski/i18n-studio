@@ -112,7 +112,11 @@ export async function listCatalog(signal?: AbortSignal): Promise<CatalogRow[]> {
   if (!Array.isArray(data) || !data.every(isRow)) throw new Error('Invalid catalog response.')
   return data
 }
-export type Creation = CatalogRow & { existing: Record<string, string>; location?: SourceLocation }
+export type Creation = CatalogRow & {
+  existing: Record<string, string>
+  location?: SourceLocation
+  bindings?: Record<string, string>
+}
 function creationRequest(input: Creation) {
   return { operation: input.location ? 'extract' : 'createMany', ...input }
 }

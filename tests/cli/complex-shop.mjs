@@ -7,6 +7,10 @@ export function prepareComplexShop(cwd, yarn) {
     join(cwd, 'features/ui.tsx'),
     `
 import type {ComponentProps} from 'react'
+export function Opportunities(){
+ const jobsCount = 25000
+ return <h3>{jobsCount} jobs</h3>
+}
 export function BrandHero({children}: {children: string}) {return <p>{children}</p>}
 export function H1({sx, ...props}: ComponentProps<'h1'> & {sx: {mb:number}}) {return <h1 style={{marginBottom:sx.mb}} {...props}/>}
 export function Typography(props: ComponentProps<'h2'>) {return <h2 {...props}/>}
@@ -21,13 +25,13 @@ export function Button({children,...props}: ComponentProps<'button'>) {return <b
 import type {Metadata} from 'next'
 import {Suspense} from 'react'
 import Script from 'next/script'
-import {BrandHero, H1, Typography, Button} from '../features/ui'
+import {Opportunities, BrandHero, H1, Typography, Button} from '../features/ui'
 export function generateMetadata(): Metadata {return {title:'Shop'}}
 export default async function RootLayout({children,modal}:{children:React.ReactNode;modal:React.ReactNode}){
  const styles = {heroHeader:'hero'}
  const analytics=process.env.SHOP_ANALYTICS
  return <html lang="en" translate="no">{analytics && <Script src={analytics}/>}<body>
- <Suspense fallback={null}><div><BrandHero>Build your future</BrandHero><H1 className={styles.heroHeader} sx={{ mb: 2 }}>
+ <Suspense fallback={null}><div><Opportunities/><BrandHero>Build your future</BrandHero><H1 className={styles.heroHeader} sx={{ mb: 2 }}>
             Get Hired Faster
           </H1><Typography>Explore the collection</Typography><Button>Start shopping</Button>{children}{modal}</div></Suspense>
  </body></html>

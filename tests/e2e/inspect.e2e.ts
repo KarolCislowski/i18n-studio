@@ -2792,3 +2792,130 @@ test('inspects unmarked text nodes without wrapping content or assuming a source
   await expect(rendered).toHaveCount(0)
   expect(await host.evaluate(() => CSS.highlights.has('studio-rendered'))).toBe(false)
 })
+
+test('binds a count from JSX and previews a plural before updating the source and catalogs', async ({
+  page,
+}) => {
+  const root = 'apps/playground-next/.next-e2e/site/src/'
+  const file = root + 'features/checkout/index.tsx'
+  const paths = [file, root + 'shared/i18n/sv.json', root + 'shared/i18n/pl.json']
+  const before = paths.map((path) => readFileSync(path, 'utf8'))
+  const source = before[0]!
+    .replace(
+      '  const t = createTranslator',
+      '  const statistics = { jobs: { total: 25000 } }\n  const t = createTranslator',
+    )
+    .replace('Free shipping', '{statistics.jobs.total} jobs')
+  try {
+    writeFileSync(file, source)
+    const frame = await openCheckout(page)
+    await expect(page.getByRole('region', { name: 'Hardcoded text' })).toContainText('25000 jobs')
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    const label = frame.getByText('25000 jobs', { exact: true })
+    await expect(label).toHaveCSS('outline-style', 'dashed')
+    await label.click()
+    const dialog = page.getByRole('dialog', { name: 'Add key' })
+    await expect(dialog.getByRole('button', { name: 'Plural forms' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(dialog.getByLabel('Source expression for count')).toHaveValue(
+      'statistics.jobs.total',
+    )
+    await expect(dialog.getByLabel('Replace text in component')).toBeChecked()
+    const sv = dialog.getByRole('group', { name: 'Swedish' })
+    await expect(sv.getByLabel('Preview count')).toHaveValue('25000')
+    await expect(sv.getByRole('textbox', { name: 'other form' })).toHaveValue('# jobs')
+    await sv.getByRole('textbox', { name: 'other form' }).fill('# jobb')
+    const pl = dialog.getByRole('group', { name: 'Polish' })
+    await pl.getByRole('textbox', { name: 'other form' }).fill('# ofert pracy')
+    await dialog.getByLabel('Key').fill('views.checkout.jobCount')
+    await dialog.getByRole('button', { name: 'Create & replace' }).click()
+    await expect(dialog).toContainText(
+      "t('views.checkout.jobCount', { count: statistics.jobs.total })",
+    )
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    await dialog.getByRole('button', { name: 'Apply changes' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(frame.locator('[data-i18n-key="views.checkout.jobCount"]')).toHaveText(
+      /25\s?000 jobb/,
+    )
+    expect(readFileSync(file, 'utf8')).toContain(
+      "t('views.checkout.jobCount', { count: statistics.jobs.total })",
+    )
+    expect(JSON.parse(readFileSync(paths[2]!, 'utf8')).views.checkout.jobCount).toBe(
+      '{count, plural, other {# ofert pracy}}',
+    )
+  } finally {
+    paths.forEach((path, index) => writeFileSync(path, before[index]!))
+  }
+})
+
+test('opens the creator for a selected rendered source and lets a literal count use a local variable', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/features/checkout/index.tsx'
+  const original = readFileSync(file, 'utf8')
+  const source =
+    original
+      .replace(
+        '  const t = createTranslator',
+        '  const availableJobs = 17\n  const t = createTranslator',
+      )
+      .replace('<small>Free shipping</small>', '<CampaignHeadline>25 000 jobs</CampaignHeadline>') +
+    '\nfunction CampaignHeadline({children}:{children:string}){return <small>{children}</small>}'
+  try {
+    writeFileSync(file, source)
+    const frame = await openCheckout(page)
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    await page.getByRole('region', { name: 'Rendered text' }).getByText('25 000 jobs').click()
+    await page.getByRole('button', { name: 'Find in project' }).click()
+    await page.getByRole('button', { name: /Use source.*checkout\/index.tsx/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add key' })
+    const count = dialog.getByLabel('Source expression for count')
+    await expect(count).toHaveValue('25000')
+    await count.selectOption('availableJobs')
+    await dialog.getByLabel('Key').fill('views.checkout.jobCount')
+    await dialog.getByRole('button', { name: 'Preview changes' }).click()
+    await expect(dialog).toContainText("t('views.checkout.jobCount', { count: availableJobs })")
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(frame.getByText('25 000 jobs')).toBeVisible()
+  } finally {
+    writeFileSync(file, original)
+  }
+})
+
+test('keeps sample values out of the generated variable call', async ({ page }) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/features/checkout/index.tsx'
+  const original = readFileSync(file, 'utf8')
+  const source = original
+    .replace(
+      '  const t = createTranslator',
+      "  const user = { name: 'Alex' }\n  const t = createTranslator",
+    )
+    .replace('Free shipping', 'Hello {user.name}')
+  try {
+    writeFileSync(file, source)
+    const frame = await openCheckout(page)
+    await expect(page.getByRole('region', { name: 'Hardcoded text' })).toContainText('Hello Alex')
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    const label = frame.getByText('Hello Alex', { exact: true })
+    await expect(label).toHaveCSS('outline-style', 'dashed')
+    await label.click()
+    const dialog = page.getByRole('dialog', { name: 'Add key' })
+    await expect(dialog.getByLabel('Source expression for name')).toHaveValue('user.name')
+    await expect(dialog.getByLabel('Swedish translation')).toHaveValue('Hello {name}')
+    await dialog.getByLabel('Key').fill('views.checkout.welcome')
+    await dialog.getByLabel('Sample for name').fill('Chris')
+    await dialog.getByLabel('Polish translation').fill('Cześć {name}')
+    await expect(dialog.getByText('Cześć Chris')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Create & replace' }).click()
+    await expect(dialog).toContainText("t('views.checkout.welcome', { name: user.name })")
+    await expect(dialog).not.toContainText('Chris')
+    expect(readFileSync(file, 'utf8')).toBe(source)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+  } finally {
+    writeFileSync(file, original)
+  }
+})

@@ -1,3 +1,5 @@
+import { SourceMatches } from './SourceMatches'
+import type { Candidate } from '../../shared/candidate'
 import { useModalDialog } from '../../shared/useModalDialog'
 import { useProjectScan, ScanStatus } from './useProjectScan'
 import { ScanSummary } from './ScanSummary'
@@ -13,12 +15,14 @@ export function RepeatedDialog({
   locate,
   onClose,
   onSaved,
+  onChoose,
 }: {
   initial: string
   visible: Set<string>
   locate: (occurrence: string | null) => void
   onClose: () => void
   onSaved: () => void
+  onChoose: (candidate: Candidate) => void
 }) {
   const [located, setLocated] = useState<Item>()
   function show(row?: Item) {
@@ -60,6 +64,7 @@ export function RepeatedDialog({
       ) : report ? (
         <>
           <ScanSummary report={report} />
+          {initial && <SourceMatches text={initial} items={report.items} onChoose={onChoose} />}
           <RepeatedCopy
             initial={initial}
             visible={visible}

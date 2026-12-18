@@ -1,8 +1,9 @@
+import type { Binding } from '../../../../packages/cli/src/location'
 import { uiLabels } from '../../../../packages/cli/src/uiLabels'
 import { copyContext } from './copyContext'
 import { translatorInsertion } from '../firstTranslator'
 import { occurrenceIds } from '../../../../packages/cli/src/occurrence'
-import { visitReviewLabels, localTranslators } from '../../../../packages/cli/src/jsx'
+import { visitLabels, localTranslators } from '../../../../packages/cli/src/jsx'
 import ts from 'typescript'
 import { translatedAttributes } from '../../../../packages/cli/src/attributes'
 import { skipsStaticText } from '../../../../packages/cli/src/staticText'
@@ -16,6 +17,7 @@ export type Candidate = {
   line: number
   column: number
   offset: number
+  binding?: Binding
   plain: boolean
   namespaces: string[]
   role?: string
@@ -158,22 +160,35 @@ export function candidates(path: string, source: string) {
   }
   visit(file)
   if (/\.[jt]sx$/.test(path)) {
-    const labels = new Map(result.filter((item) => item.plain).map((item) => [item.offset, item]))
+    const labels = new Map(
+      result
+        .filter((item) => item.plain || item.kind === 'Interpolation' || item.kind === 'Plural')
+        .map((item) => [item.offset, item]),
+    )
     if (labels.size)
-      visitReviewLabels(source, (_, child, checker) => {
-        const label = labels.get(child.getStart())
-        if (!label) return
-        if (!source.includes('next-intl')) {
-          label.canIntroduce = !!translatorInsertion(child, source)
-          return
-        }
-        const names = localTranslators(child, checker()).map((binding) => binding.namespace)
-        label.namespaces = names.filter(
-          (name) =>
-            names.filter((prefix) => !prefix || prefix === name || name.startsWith(prefix + '.'))
-              .length === 1,
-        )
-      })
+      visitLabels(
+        source,
+        (_, child, checker, binding) => {
+          const label = labels.get(child.getStart())
+          if (!label || (!label.plain && !binding)) return
+          if (binding) {
+            label.binding = binding
+            label.occurrence = identify(child)
+          }
+          if (!source.includes('next-intl')) {
+            label.canIntroduce = !!translatorInsertion(child, source)
+            return
+          }
+          const names = localTranslators(child, checker()).map((binding) => binding.namespace)
+          label.namespaces = names.filter(
+            (name) =>
+              names.filter((prefix) => !prefix || prefix === name || name.startsWith(prefix + '.'))
+                .length === 1,
+          )
+        },
+        undefined,
+        'scan',
+      )
   }
   return result
 }

@@ -181,7 +181,14 @@ export async function scanWithCatalog(
     const location = item && locations.get(item.id)
     if (!item || !location || metadata.exclusions().includes(item.occurrence))
       throw new CatalogError('Occurrence unavailable. Scan again.')
-    return { text: item.text, location: { ...location, occurrence: item.occurrence } }
+    return {
+      text: item.text,
+      location: {
+        ...location,
+        occurrence: item.occurrence,
+        ...(item.binding ? { binding: item.binding } : {}),
+      },
+    }
   }
   return {
     candidate,

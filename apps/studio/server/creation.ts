@@ -1,5 +1,5 @@
 import type { Reviews } from './refactoring/reviews'
-import { richTextIssue } from '@i18n-studio/core'
+import { readInterpolation, readVariant, richTextIssue } from '@i18n-studio/core'
 import { createHmac } from 'node:crypto'
 import { CatalogError, RevisionConflict, type jsonCatalogs } from '@i18n-studio/adapter-json'
 import { parse } from '@formatjs/icu-messageformat-parser'
@@ -33,34 +33,58 @@ export async function createTranslations(
   }
   const entries = { ...existing, ...values }
   if (!Object.keys(entries).length) throw new CatalogError('Enter at least one translation.')
+  const { bindings } = body
+  if (bindings !== undefined && (!replace || !translations(bindings)))
+    throw new CatalogError('Invalid source arguments.')
+  const source = replace
+    ? (await import('./source.ts')).prepareSource(root, body.location, key, true, bindings)
+    : undefined
+  const binding = source?.binding
   for (const [locale, value] of Object.entries(entries)) {
     if (Object.hasOwn(values, locale) && !value.trim())
       throw new CatalogError('Empty translation for ' + locale + '.')
-    try {
-      if (parse(value).some((node) => replace && node.type !== 0)) throw new Error()
-    } catch {
-      throw new CatalogError(
-        replace
-          ? 'Use a plain ICU message without arguments for ' + locale + '.'
-          : 'Invalid ICU message for ' + locale + '.',
-      )
-    }
+    if (binding) {
+      const variant = readVariant(value, locale)
+      const valid =
+        binding.kind === 'plural'
+          ? variant?.kind === 'plural' &&
+            variant.argument === 'count' &&
+            variant.forms.every((form) => form.value.trim())
+          : readInterpolation(value)?.matches(readInterpolation(binding.message)?.variables ?? [])
+      if (!valid) throw new CatalogError('Check the source arguments for ' + locale + '.')
+    } else
+      try {
+        if (parse(value).some((node) => replace && node.type !== 0)) throw new Error()
+      } catch {
+        throw new CatalogError(
+          replace
+            ? 'Use a plain ICU message without arguments for ' + locale + '.'
+            : 'Invalid ICU message for ' + locale + '.',
+        )
+      }
     const tags = richTextTags[key]
     if (Array.isArray(tags)) {
       const issue = richTextIssue(value, value, tags)
       if (issue) throw new CatalogError(issue)
     }
   }
-  const source = replace
-    ? (await import('./source.ts')).prepareSource(root, body.location, key, true)
-    : undefined
   const catalogs = storage.prepareMany(key, values, existing)
   const { revision } = catalogs
   const before = source?.before ?? ''
   const after = source?.after ?? ''
   const token = createHmac('sha256', secret)
     .update(
-      JSON.stringify([operation, key, values, existing, body.location, revision, before, after]),
+      JSON.stringify([
+        operation,
+        key,
+        values,
+        existing,
+        body.location,
+        bindings,
+        revision,
+        before,
+        after,
+      ]),
     )
     .digest('hex')
   const batch = reviews?.stage(

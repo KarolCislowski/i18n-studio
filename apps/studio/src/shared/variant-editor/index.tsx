@@ -20,8 +20,9 @@ export default function VariantEditor({
   locale,
   onChange,
   source,
-}: Props & { source?: string }) {
-  const [sample, setSample] = useState(message.kind === 'select' ? 'other' : '1')
+  initialSample = '1',
+}: Props & { source?: string; initialSample?: string }) {
+  const [sample, setSample] = useState(message.kind === 'select' ? 'other' : initialSample)
   const count = Number(sample)
   const preview =
     message.kind === 'select'

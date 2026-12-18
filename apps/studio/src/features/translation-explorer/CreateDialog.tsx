@@ -1,3 +1,4 @@
+import { SourceArguments, previewCount } from './SourceArguments'
 import { useModalDialog } from '../../shared/useModalDialog'
 import { FileReview } from '../file-review'
 import { TranslationMemory } from './TranslationMemory'
@@ -35,14 +36,21 @@ export function CreateDialog({
 }) {
   const ref = useModalDialog('input[role="combobox"]')
   const [key, setKey] = useState(initial.key)
+  const location = initial.candidate?.location
+  const binding = location?.binding
+  const [bindings, setBindings] = useState<Record<string, string>>(() =>
+    Object.fromEntries(binding?.args.map((arg) => [arg.name, arg.expression]) ?? []),
+  )
   const [drafts, setDrafts] = useState<Record<string, string>>({
-    [initial.locale]: initial.candidate?.text ?? '',
+    [initial.locale]:
+      binding?.kind === 'variables' ? binding.message : (initial.candidate?.text ?? ''),
   })
-  const [mode, setMode] = useState<'plain' | 'variables' | VariantKind>('plain')
+  const [mode, setMode] = useState<'plain' | 'variables' | VariantKind>(binding?.kind ?? 'plain')
   const variantMode = mode === 'plain' || mode === 'variables' ? null : mode
   const variableMode = mode === 'variables'
   const [samples, setSamples] = useState<Samples>({})
   const [variables, setVariables] = useState<Variable[]>(() => {
+    if (binding?.kind === 'variables') return readInterpolation(binding.message)?.variables ?? []
     const row = rows.find((item) => item.key === initial.key)
     for (const text of Object.values(row?.values ?? {})) {
       const message = readInterpolation(text)
@@ -50,7 +58,9 @@ export function CreateDialog({
     }
     return []
   })
-  const [variants, setVariants] = useState<Partial<Record<VariantKind, Record<string, string>>>>({})
+  const [variants, setVariants] = useState<Partial<Record<VariantKind, Record<string, string>>>>(
+    binding?.kind === 'plural' ? { plural: { [initial.locale]: binding.message } } : {},
+  )
   const source = initial.key ? rows.find((row) => row.key === initial.key)?.values : undefined
   const reference = variantMode
     ? Object.entries(source ?? {})
@@ -60,8 +70,8 @@ export function CreateDialog({
   const argument = variantMode ? (reference?.argument ?? defaults[variantMode]) : ''
   const template = '{' + argument + ', ' + variantMode + ', other {}}'
   const translations = variantMode ? (variants[variantMode] ?? {}) : drafts
-  const location = initial.candidate?.location
   const [replace, setReplace] = useState(Boolean(location))
+  const bound = replace && !!binding
   const codes = initial.key
     ? [initial.locale]
     : [initial.locale, ...Object.keys(languages).filter((code) => code !== initial.locale)]
@@ -126,9 +136,15 @@ export function CreateDialog({
             )
         }
       }
-      const input = { key, values, existing, ...(location && replace ? { location } : {}) }
+      const input = {
+        key,
+        values,
+        existing,
+        ...(location && replace ? { location } : {}),
+        ...(bound ? { bindings } : {}),
+      }
       const plan = review ?? (await reviewChanges(input))
-      if (preview || (!review && plan.addsTranslator)) {
+      if (preview || (!review && (plan.addsTranslator || bound))) {
         setReview(plan)
         setBusy(false)
         return
@@ -166,7 +182,7 @@ export function CreateDialog({
             and review matching source files to replace text.
           </p>
         )}
-        {(location || initial.candidate?.rendered) && !review && initial.candidate && (
+        {!binding && (location || initial.candidate?.rendered) && !review && initial.candidate && (
           <button
             type="button"
             disabled={busy}
@@ -187,10 +203,14 @@ export function CreateDialog({
           </button>
         )}
         <fieldset disabled={busy || !!review}>
-          {!review && !replace && (
+          {!review && bound && (
+            <SourceArguments binding={binding} values={bindings} onChange={setBindings} />
+          )}
+          {!review && (!replace || bound) && (
             <div className="modes">
               <button
                 type="button"
+                disabled={bound}
                 aria-pressed={mode === 'plain'}
                 onClick={() => setMode('plain')}
               >
@@ -198,6 +218,7 @@ export function CreateDialog({
               </button>
               <button
                 type="button"
+                disabled={bound && binding.kind !== 'variables'}
                 aria-pressed={variableMode}
                 onClick={() => setMode('variables')}
               >
@@ -207,6 +228,7 @@ export function CreateDialog({
                 <button
                   type="button"
                   key={kind}
+                  disabled={bound && binding.kind !== kind}
                   aria-pressed={mode === kind}
                   onClick={() => setMode(kind)}
                 >
@@ -226,22 +248,31 @@ export function CreateDialog({
               {variableMode && (
                 <>
                   <p className="source-hint">
-                    Add the variables your component supplies. Insert each one in every translation.
+                    {bound
+                      ? 'Insert each component argument in every translation.'
+                      : 'Add the variables your component supplies. Insert each one in every translation.'}
                     Samples are only used for preview.
                   </p>
-                  <AddVariable
-                    variables={variables}
-                    onAdd={(variable) => setVariables([...variables, variable])}
-                  />
+                  {!bound && (
+                    <AddVariable
+                      variables={variables}
+                      onAdd={(variable) => setVariables([...variables, variable])}
+                    />
+                  )}
                   <VariableSamples
                     variables={variables}
                     samples={samples}
                     onChange={setSamples}
-                    onRemove={(name) => setVariables(variables.filter((v) => v.name !== name))}
+                    {...(bound
+                      ? {}
+                      : {
+                          onRemove: (name: string) =>
+                            setVariables(variables.filter((v) => v.name !== name)),
+                        })}
                   />
                 </>
               )}
-              {variantMode && (
+              {variantMode && !bound && (
                 <p className="source-hint">
                   Start with the default text, then add exceptions. Your component must supply a{' '}
                   {variantMode === 'select' ? 'string' : 'number'} named <strong>{argument}</strong>
@@ -255,6 +286,14 @@ export function CreateDialog({
               )}
               <div className="translation-fields">
                 {codes.map((code) => {
+                  if (bound && Object.hasOwn(existing, code))
+                    return (
+                      <p className="source-hint" key={code}>
+                        {languages[code]} · Saved
+                        <br />
+                        {existing[code]}
+                      </p>
+                    )
                   if (variableMode)
                     return (
                       <VariableField
@@ -285,6 +324,11 @@ export function CreateDialog({
                         {message ? (
                           <VariantEditor
                             key={variantMode}
+                            initialSample={
+                              binding?.kind === 'plural' && variantMode === 'plural'
+                                ? previewCount(initial.candidate?.text ?? '')
+                                : '1'
+                            }
                             message={message}
                             locale={code}
                             onChange={update}
@@ -350,10 +394,11 @@ export function CreateDialog({
               <input
                 type="checkbox"
                 checked={replace}
-                disabled={mode !== 'plain'}
+                disabled={binding ? mode !== binding.kind : mode !== 'plain'}
                 onChange={(event) => setReplace(event.target.checked)}
               />
-              Replace text in component{mode !== 'plain' && ' (requires a plain message)'}
+              Replace text in component
+              {!binding && mode !== 'plain' && ' (requires a plain message)'}
             </label>
           )}
         </fieldset>

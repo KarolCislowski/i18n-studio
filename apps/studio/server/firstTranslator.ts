@@ -84,7 +84,12 @@ export function translatorInsertion(child: ts.JsxChild, source: string) {
   return { quote, importAt, imports, start, binding, importLine, translator, newline }
 }
 
-function insertion(child: ts.JsxChild, source: string, key: string) {
+function insertion(
+  child: ts.JsxChild,
+  source: string,
+  key: string,
+  bindings?: Record<string, string>,
+) {
   const insert = translatorInsertion(child, source)
   if (!insert) return
   const { importAt, imports, start, binding, importLine, translator, newline } = insert
@@ -95,7 +100,12 @@ function insertion(child: ts.JsxChild, source: string, key: string) {
     source.slice(importAt, start) +
     binding +
     source.slice(start)
-  const change = replacement(prepared, child.getStart() + imports.length + binding.length, key)
+  const change = replacement(
+    prepared,
+    child.getStart() + imports.length + binding.length,
+    key,
+    bindings,
+  )
   if (!change) return
   return {
     ...change,
@@ -104,10 +114,20 @@ function insertion(child: ts.JsxChild, source: string, key: string) {
   }
 }
 
-export function firstTranslator(source: string, offset: number, key: string) {
+export function firstTranslator(
+  source: string,
+  offset: number,
+  key: string,
+  bindings?: Record<string, string>,
+) {
   let result: ReturnType<typeof insertion>
-  visitLabels(source, (_, child) => {
-    if (child.getStart() === offset) result = insertion(child, source, key)
-  })
+  visitLabels(
+    source,
+    (_, child) => {
+      if (child.getStart() === offset) result = insertion(child, source, key, bindings)
+    },
+    undefined,
+    bindings ? 'bound' : 'preview',
+  )
   return result
 }

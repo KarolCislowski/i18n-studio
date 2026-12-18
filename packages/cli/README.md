@@ -898,7 +898,7 @@ For a fixed currency, choose **Currency** and its code. Studio inserts a token s
 
 **Date** and **Time** insert `{day, date}` and `{clock, time, short}`. Enter the sample as a UTC date and time. Choose **Preview time zone** for each translation to see the local date and clock. For example, on March 29, 2026 in Europe/Warsaw, 00:30 and 01:30 UTC display as 01:30 and 03:30. This setting affects the formatted draft only. The application controls its runtime time zone.
 
-The inspector recognizes these variables and the standard short, medium, long and full date and time styles. Nested variants and custom formats stay in the source editor. When extracting a literal, clear **Replace text in component** to create a key with variables. Supply the actual arguments in the component before using it.
+The inspector recognizes these variables and the standard short, medium, long and full date and time styles. Nested variants and custom formats stay in the source editor. For recognized JSX arguments, use [Component arguments](#bind-component-arguments). For unsupported expressions, clear **Replace text in component** and supply the arguments manually.
 
 ## Show samples in the embedded app
 
@@ -934,11 +934,31 @@ Choose **Add key** → **Select options** when the text depends on a named value
 
 For positions such as 1st, 2nd and 3rd, choose **Ordinal forms**. Enter the default, then use **Add form** for locale-specific categories or exact numbers. **Insert number** inserts the formatted position. New keys expect a number named `position`, for example `t('deliveryDay', { position: 2 })`. Each mode keeps separate drafts until you submit or cancel.
 
+## Bind component arguments
+
+Turn on **Inspect** and click a marked label. For an unmarked component, click the rendered words, choose **Find in project** and check **Possible source matches**. Select **Use source** for the intended file and line. You can also start from **Project health** → **Hardcoded text** → **Translate** for eligible labels.
+
+1. Review **Component arguments**. For `25 000 jobs`, the proposed count is the constant `25000`. Select a numeric variable in scope if the count should change at runtime. For `{statistics.jobs.total} jobs`, Studio keeps the source expression when its numeric type is known locally.
+2. Enter a key such as `hero.jobs`. Check the suggested **Plural forms** or **Variables** draft. Provide the translations and add the needed plural forms for each language. A default such as `# jobs` still needs the singular `# job` in English. **Preview count** changes only the sample.
+3. Keep **Replace text in component** selected. Choose **Create & replace** or **Use existing key** and check the proposed call, for example `t('hero.jobs', { count: statistics.jobs.total })`. Only **Apply changes** writes these changes. Existing translations must accept the same arguments.
+
+| JSX content                         | Suggested draft                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `{jobsCount.toLocaleString()} jobs` | Plural with the original number when a local numeric type is available |
+| `Hello {user.name}`                 | `Hello {name}`                                                         |
+| `Page {page} of {total}`            | `Page {page, number} of {total, number}` for numeric values            |
+| `{price} SEK`                       | `{price, number, ::currency/SEK}` for a numeric price                  |
+| `{discount}%`                       | `{discount, number}%` for a number already in percentage points        |
+| `Joined {date}`                     | `Joined {date, date}` for a Date                                       |
+| `{count === 1 ? 'job' : 'jobs'}`    | Exact `=1` and default forms, preserving the condition                 |
+
+Studio also recognizes simple template strings. It checks bindings within one source file. Project types from other modules may be unavailable. Review formatting and the suggested source before applying. Computed keys, arbitrary calls, side effects, nested markup and ambiguous expressions require manual integration. Source matching can produce multiple candidates. A visual match alone never authorizes an edit.
+
 ## Create and edit plural forms
 
 Choose **Add key** → **Plural forms**. Enter the default text for each language you want to include. **Insert number** places the count at the cursor. Pick a category or **Exact number**, then choose **Add form** and edit the copied default. **Remove** deletes an exception from the draft. The default is required. Blank languages are skipped. Switching to **Plain text** keeps both drafts until you submit or cancel.
 
-New plural keys use the `count` argument. Pass a number from your component, for example `t('cart.books', { count: books.length })`. When extracting a literal, clear **Replace text in component** to create a plural key and wire the argument manually.
+New plural keys use the `count` argument. Pass a number from your component, for example `t('cart.books', { count: books.length })`. If Studio detects a count, use **Component arguments** to connect it. Otherwise create a catalog key and wire the count manually.
 
 Select a key containing a cardinal plural such as `{count, plural, =0 {Empty} one {# item} other {# items}}`. The sample stays in the inspector until you choose **Show in app**.
 
@@ -991,7 +1011,7 @@ The **Views** list scrolls independently. With more than eight views, expand a s
 
 ## Find hardcoded text
 
-The same rule detects text like `<button>Continue</button>` or `<p>{'Free shipping'}</p>` even in files without a translator. It checks a single literal child of a native element or supported text control. Mixed content, dynamic expressions, attributes, code blocks, editable regions and numeric prices such as `99 SEK` are skipped. Use `translate="no"` on a subtree to exclude intentional literals such as brand names. Studio treats `translate="no"` on the document’s `<html>` as a browser preference and leaves it in place. The setup scan covers source files across routes. Live inspection only shows eligible elements rendered and visible in the current preview.
+The same rule detects text like `<button>Continue</button>` or `<p>{'Free shipping'}</p>` even in files without a translator. It checks a single literal child of a native element or supported text control. It also recognizes [simple expressions](#bind-component-arguments). Nested markup, unsupported expressions, attributes, code blocks, editable regions and numeric prices such as `99 SEK` are skipped. Use `translate="no"` on a subtree to exclude intentional literals such as brand names. Studio treats `translate="no"` on the document’s `<html>` as a browser preference and leaves it in place. The setup scan covers source files across routes. Live inspection only shows eligible elements rendered and visible in the current preview.
 
 Studio recognizes local and imported `H1` through `H6` headings. It also recognizes named imports (including aliases) and matching default import names for `Typography`, `Text`, `Heading`, `Title`, `Subtitle`, `Paragraph`, `Button`, `Link`, `Label`, `FormLabel`, `InputLabel`, `DialogTitle`, `DialogContentText`, `ListItemText`, `MenuItem` and `TableCell`. For direct source mapping, the component must forward the Studio `data-*` props to its rendered HTML element. A static label must match the text rendered there after whitespace normalization. A decorative empty child is fine. Use **Rendered text** for other components, including ones that drop those props.
 
@@ -1003,7 +1023,7 @@ Choose **Find in project** to check exact JSX matches, including a single match.
 
 **Hardcoded text** lists visible candidates by source location. Repeated renders of one location share a row. Turn on **Inspect** for dashed amber outlines. Select a row or click an outlined element, enter a full key and fill in one or more languages. The active language starts with the original text.
 
-- **Create & replace** adds the key in each filled language and replaces the literal in the component. The preview is optional.
+- **Create & replace** adds the key in each filled language and replaces the literal in the component. Preview is required for argument bindings and new translator imports.
 - **Use existing key** appears when all supplied values are already saved. Saved values are read-only. You can also supply missing languages while connecting the key.
 - Clear **Replace text in component** and choose **Create** to save just the catalog entries.
 - **Preview changes** shows the JSX before and after the edit, plus each proposed catalog entry. **Apply changes** writes the component and the affected catalogs. Use **Back** to edit the draft or **Cancel** to discard it.
@@ -1011,7 +1031,7 @@ Choose **Find in project** to check exact JSX matches, including a single match.
 
 Studio saves exclusion IDs in `i18n-studio.metadata.json`. Share this file with your team through version control. The component and translation files stay unchanged. Identical text at other locations remains available. Changing the literal, moving the file or rearranging the surrounding code can make Studio suggest the text again.
 
-Live inspection reuses one matching translator in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use plain messages without ICU arguments.
+Live inspection reuses one matching translator in scope. For example, with `const copy = useTranslations('cart')`, the key `cart.shipping` produces `{copy('shipping')}`. Use a plain message unless **Component arguments** supplies the ICU arguments.
 
 For a first translation in a file without next-intl, Studio can propose a new translator in a named, exported, top-level function component. It adds `useTranslations()` for a synchronous component or `await getTranslations()` for an async server component. Review the import, local binding and JSX replacement, then choose **Apply changes**. The first insertion always requires review. This works independently of the setup wizard and requires a working next-intl configuration. The project text scan also previews eligible first bindings.
 

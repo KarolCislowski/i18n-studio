@@ -130,7 +130,27 @@ async function migrate(cwd, env) {
         .getByRole('region', { name: 'Translation inspector' })
         .getByText('actions.add', { exact: true }),
     ).toBeVisible()
+    if (complex) {
+      await frame.getByText('25000 jobs', { exact: true }).click()
+      const creator = page.getByRole('dialog', { name: 'Add key' })
+      await expect(creator.getByLabel('Source expression for count')).toHaveValue('jobsCount')
+      await creator.getByLabel('Key').fill('hero.jobs')
+      await creator
+        .getByRole('group', { name: 'pl' })
+        .getByRole('textbox', { name: 'other form' })
+        .fill('# ofert pracy')
+      await click('Create & replace')
+      await expect(creator).toContainText("t('hero.jobs', { count: jobsCount })")
+      await click('Apply changes')
+      await expect(frame.locator('[data-i18n-key="hero.jobs"]')).toHaveText('25,000 jobs', {
+        timeout: 15000,
+      })
+    }
     await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+    if (complex)
+      await expect(frame.locator('[data-i18n-key="hero.jobs"]')).toHaveText(/25\s000 ofert pracy/, {
+        timeout: 15000,
+      })
     await expect(frame.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible({
       timeout: 15000,
     })
@@ -172,6 +192,7 @@ async function verifyProduction(cwd, env) {
         if (complex) {
           if (route === '/') assert.equal(response.headers.get('x-shop'), 'active')
           assert.match(html, /<title>Shop<\/title>/)
+          assert.match(html, locale === 'en' ? /25,000 jobs/ : /25\s000 ofert pracy/)
           assert.ok(html.includes('lang="' + locale + '"'))
         }
         assert.doesNotMatch(html, /data-i18n-|i18n:select|__i18nSample/)

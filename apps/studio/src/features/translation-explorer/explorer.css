@@ -283,3 +283,19 @@ dialog .exclude-copy {
   border: 1px solid var(--line);
   padding: 6px 10px;
 }
+.source-arguments {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--tint);
+  border-radius: 8px;
+}
+.source-arguments select {
+  max-width: 100%;
+  width: 100%;
+  font-family: ui-monospace, monospace;
+}
+.source-arguments small {
+  color: var(--muted);
+}

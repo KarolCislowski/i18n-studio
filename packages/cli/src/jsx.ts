@@ -1,3 +1,5 @@
+import { bindingFor, selectedArguments } from './bindings.js'
+import type { Binding } from './location.js'
 import { uiLabels } from './uiLabels.js'
 import { translatedAttributes } from './attributes.js'
 import ts from 'typescript'
@@ -88,7 +90,7 @@ function translationKey(expression: ts.Expression, checker: ts.TypeChecker) {
   if (namespace !== undefined) return namespace ? namespace + '.' + key : key
 }
 
-function onlyChild(element: ts.JsxElement, labels: Set<string>) {
+function labelChildren(element: ts.JsxElement, labels: Set<string>) {
   const { tagName, attributes } = element.openingElement
   if (!ts.isIdentifier(tagName) || (!/^\p{Ll}/u.test(tagName.text) && !labels.has(tagName.text)))
     return
@@ -101,7 +103,7 @@ function onlyChild(element: ts.JsxElement, labels: Set<string>) {
   )
     return
   const children = element.children.filter((child) => !ts.isJsxText(child) || child.text.trim())
-  return children.length === 1 ? children[0] : undefined
+  return children
 }
 
 function visitAttributes(
@@ -136,9 +138,15 @@ export function visitReviewLabels(source: string, callback: Parameters<typeof vi
 
 export function visitLabels(
   source: string,
-  staticChild: (element: ts.JsxElement, child: ts.JsxChild, checker: () => ts.TypeChecker) => void,
+  staticChild: (
+    element: ts.JsxElement,
+    child: ts.JsxChild,
+    checker: () => ts.TypeChecker,
+    binding?: Binding,
+    last?: ts.JsxChild,
+  ) => void,
   translated?: (position: number, key: string, marker: string) => void,
-  mode: 'review' | 'preview' = 'preview',
+  mode: 'review' | 'preview' | 'bound' | 'instrument' | 'scan' = 'preview',
 ) {
   const file = ts.createSourceFile(
     'component.tsx',
@@ -148,7 +156,10 @@ export function visitLabels(
     ts.ScriptKind.TSX,
   )
   let checker: ts.TypeChecker | undefined
-  const labels = uiLabels(file, mode)
+  const labels = uiLabels(
+    file,
+    mode === 'bound' || mode === 'scan' || mode === 'review' ? 'review' : 'preview',
+  )
   const hasTranslator = translated && source.includes('next-intl')
   function visit(node: ts.Node, skipStatic = false) {
     if (
@@ -162,9 +173,19 @@ export function visitLabels(
     if (ts.isJsxElement(node)) {
       const opening = node.openingElement
       skipStatic = skipStatic || skipsStaticText(opening)
-      const child = onlyChild(node, labels)
+      const children = labelChildren(node, labels)
+      const child = children?.length === 1 ? children[0] : undefined
+      const getChecker = () => (checker ??= localChecker(file))
+      const binding =
+        !skipStatic &&
+        children?.length &&
+        (mode === 'instrument' || mode === 'bound' || mode === 'scan')
+          ? bindingFor(children, getChecker)
+          : undefined
       const position = opening.tagName.end
-      if (child && !skipStatic && isStaticCopy(child)) {
+      if (binding && children?.[0]) {
+        staticChild(node, children[0], getChecker, binding, children.at(-1))
+      } else if (mode !== 'bound' && child && !skipStatic && isStaticCopy(child)) {
         staticChild(node, child, () => (checker ??= localChecker(file)))
       } else if (hasTranslator && child && ts.isJsxExpression(child) && child.expression) {
         const key = translationKey(child.expression, (checker ??= localChecker(file)))
@@ -196,12 +217,17 @@ export function localTranslators(child: ts.JsxChild, checker: ts.TypeChecker) {
   return matches
 }
 
-export function translatorFor(child: ts.JsxChild, checker: ts.TypeChecker, key: string) {
+export function translatorFor(
+  child: ts.JsxChild,
+  checker: ts.TypeChecker,
+  key: string,
+  args?: string,
+) {
   const matches = []
   for (const { namespace, name } of localTranslators(child, checker)) {
     if (namespace && !key.startsWith(namespace + '.')) continue
     const localKey = namespace ? key.slice(namespace.length + 1) : key
-    matches.push(translatorCall(name, localKey, sourceQuote(child.getSourceFile())))
+    matches.push(translatorCall(name, localKey, sourceQuote(child.getSourceFile()), args))
   }
   return matches.length === 1 ? matches[0] : undefined
 }
@@ -218,35 +244,51 @@ export function sourceQuote(file: ts.SourceFile) {
   return "'"
 }
 
-export function translatorCall(name: string, key: string, quote = "'") {
-  if (quote === '"') return '{' + name + '(' + JSON.stringify(key) + ')}'
-  const escaped = JSON.stringify(key).slice(1, -1).replaceAll("'", "\\'")
-  return '{' + name + "('" + escaped + "')}"
+export function translatorCall(name: string, key: string, quote = "'", args?: string) {
+  const quoted =
+    quote === '"'
+      ? JSON.stringify(key)
+      : "'" + JSON.stringify(key).slice(1, -1).replaceAll("'", "\\'") + "'"
+  return '{' + name + '(' + quoted + (args ? ', ' + args : '') + ')}'
 }
 
 export function labelEnd(child: ts.JsxChild) {
   return ts.isJsxText(child) ? child.getStart() + child.getText().trimEnd().length : child.end
 }
 
-export function replacement(source: string, offset: number, key: string) {
-  let result: { updated: string; before: string; after: string; line: number } | undefined
-  visitLabels(source, (element, child, checker) => {
-    if (child.getStart() === offset) {
-      const call = translatorFor(child, checker(), key)
-      if (call) {
-        const end = labelEnd(child)
-        const updated = source.slice(0, offset) + call + source.slice(end)
-        const before = element.getText()
-        const after =
-          source.slice(element.getStart(), offset) + call + source.slice(end, element.end)
-        result = {
-          updated,
-          before,
-          after,
-          line: child.getSourceFile().getLineAndCharacterOfPosition(offset).line + 1,
+export function replacement(
+  source: string,
+  offset: number,
+  key: string,
+  bindings?: Record<string, string>,
+) {
+  let result:
+    { updated: string; before: string; after: string; line: number; binding?: Binding } | undefined
+  visitLabels(
+    source,
+    (element, child, checker, binding, last) => {
+      if (child.getStart() === offset) {
+        const args = binding && bindings && selectedArguments(binding, bindings)
+        if (bindings && !args) return
+        const call = translatorFor(child, checker(), key, args)
+        if (call) {
+          const end = labelEnd(last ?? child)
+          const updated = source.slice(0, offset) + call + source.slice(end)
+          const before = element.getText()
+          const after =
+            source.slice(element.getStart(), offset) + call + source.slice(end, element.end)
+          result = {
+            ...(binding ? { binding } : {}),
+            updated,
+            before,
+            after,
+            line: child.getSourceFile().getLineAndCharacterOfPosition(offset).line + 1,
+          }
         }
       }
-    }
-  })
+    },
+    undefined,
+    bindings ? 'bound' : 'preview',
+  )
   return result
 }

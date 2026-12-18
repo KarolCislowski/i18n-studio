@@ -210,3 +210,46 @@ export function Hero(){
     )
   },
 )
+
+it.each([
+  ['25 000 jobs', '25000', '{count, plural, other {# jobs}}'],
+  ['{stats.total} jobs', 'stats.total', '{count, plural, other {# jobs}}'],
+  ['{jobs.toLocaleString()} jobs', 'jobs', '{count, plural, other {# jobs}}'],
+  ['Hello {user.name}', 'user.name', 'Hello {name}'],
+  ['Page {page} of {total}', 'page', 'Page {page, number} of {total, number}'],
+  ['{price} SEK', 'price', '{price, number, ::currency/SEK}'],
+  ['{discount}%', 'discount', '{discount, number}%'],
+  ['Joined {date}', 'date', 'Joined {date, date}'],
+  ["{jobs === 1 ? 'job' : 'jobs'}", 'jobs', '{count, plural, =1 {job} other {jobs}}'],
+  ['{`Welcome ${user.name}`}', 'user.name', 'Welcome {name}'],
+])('attaches source bindings for %s without changing children', (jsx, expression, message) => {
+  const source = `export function Hero({jobs,stats,user,page,total,price,discount,date}:{jobs:number,stats:{total:number},user:{name:string},page:number,total:number,price:number,discount:number,date:Date}){return <H1>${jsx}</H1>}`
+  const result = instrument.call(
+    { resourcePath: '/app/Hero.tsx', getOptions: () => ({ root: '/app' }) },
+    source,
+  )
+  const marker = result.match(/data-i18n-static=\{(".*?")\}>/)?.[1]
+  expect(marker).toBeDefined()
+  const location = JSON.parse(JSON.parse(marker!))
+  expect(location.binding.message).toBe(message)
+  expect(location.binding.args[0].expression).toBe(expression)
+  expect(result).toContain('>' + jsx + '</H1>')
+  expect(instrument(result)).toBe(result)
+})
+
+it.each([
+  '{run()} jobs',
+  '{user.name.toLocaleString()} jobs',
+  '{jobs++} jobs',
+  '{data[index]} jobs',
+  '{jobs} <b>jobs</b>',
+  '{jobs.toLocaleString("pl")} jobs',
+])('does not auto-bind %s', (jsx) => {
+  const source = `function Hero(jobs:number,user:{name:string}){return <h1>${jsx}</h1>}`
+  expect(
+    instrument.call(
+      { resourcePath: '/app/Hero.tsx', getOptions: () => ({ root: '/app' }) },
+      source,
+    ),
+  ).not.toContain('binding')
+})

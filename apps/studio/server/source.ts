@@ -51,6 +51,7 @@ export function prepareSource(
   location: unknown,
   key: string,
   allowFirstTranslator = false,
+  bindings?: Record<string, string>,
 ) {
   if (!isLocation(location)) throw new CatalogError('Invalid source location.')
   const { path, offset, revision, line } = location
@@ -63,15 +64,17 @@ export function prepareSource(
   const original = readFileSync(sourceFile(root, path), 'utf8')
   if (createHash('sha256').update(original).digest('hex') !== revision)
     throw new CatalogError('Source changed. Reload the preview.')
-  const existing = replacement(original, offset, key)
+  const existing = replacement(original, offset, key, bindings)
   const change =
-    existing ?? (allowFirstTranslator ? firstTranslator(original, offset, key) : undefined)
+    existing ??
+    (allowFirstTranslator ? firstTranslator(original, offset, key, bindings) : undefined)
   if (!change || change.line !== line)
     throw new CatalogError(
       'No unambiguous translator matches this key here. Create the catalog entry only or check the namespace.',
     )
   const { before, after, updated } = change
   return {
+    binding: change.binding,
     file: { path, from: original, to: updated },
     addsTranslator: !existing,
     before,
