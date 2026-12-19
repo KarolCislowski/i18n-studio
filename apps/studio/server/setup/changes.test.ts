@@ -2303,3 +2303,123 @@ it('keeps recovery of missing translations separate from language additions', ()
   expect(manage.info().reason).toMatch(/missing/i)
   expect(() => manage.review('de')).toThrow()
 })
+
+it.each(['always', 'as-needed'])(
+  'adds a live %s prefix and verifies the route inventory again at apply',
+  (prefix) => {
+    const root = liveFixture()
+    writeFileSync(join(root, 'app/page.tsx'), pageSource)
+    const session = setupChanges(root)
+    session.apply({
+      migration: session.migration({ ...routing, prefix, livePreview: true, basePath: '/shop' }).id,
+    })
+    session.keep()
+    const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+    const plan = manager.review('de')
+    expect(plan.files.map((file) => file.path)).toContain('shared/i18n/routing.ts')
+    manager.apply(plan.id)
+    expect(setupChanges(root).configured?.locales).toEqual(['en', 'pl', 'de'])
+    manager.finish('undo', plan.id)
+    const stale = manager.review('de')
+    mkdirSync(join(root, 'app/[locale]/de'))
+    writeFileSync(join(root, 'app/[locale]/de/page.tsx'), pageSource)
+    expect(() => manager.apply(stale.id)).toThrow()
+    expect(manager.handle('review', 'de')).toMatchObject({
+      id: null,
+      steps: expect.arrayContaining([expect.stringContaining('app/[locale]/de/page.tsx')]),
+    })
+    expect(setupChanges(root).configured?.locales).toEqual(['en', 'pl'])
+  },
+)
+
+it('identifies custom project conflicts in app catalogs and lists feature destinations', () => {
+  const root = liveFixture()
+  const directory = join(root, 'src/messages')
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(join(directory, 'DE.json'), '{"keep":"value"}')
+  const manager = languageManager(root, ['en'], stateDirectory(root), {
+    directory,
+    featureCatalogs: { cart: join(root, 'cart/messages') },
+  })
+  expect(manager.info().manual).toBe(true)
+  const guide = manager.handle('review', 'de')
+  expect(guide).toMatchObject({
+    id: null,
+    steps: expect.arrayContaining([
+      expect.stringContaining('src/messages/DE.json'),
+      expect.stringContaining('cart/messages/de.json'),
+    ]),
+  })
+  expect(() => manager.apply(null)).toThrow()
+  expect(readFileSync(join(directory, 'DE.json'), 'utf8')).toContain('value')
+  expect(readdirSync(directory)).toEqual(['DE.json'])
+})
+
+it('explains profile storage checks and never offers to overwrite a profile writer', () => {
+  const root = liveFixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, strategy: 'profile', livePreview: true })
+  session.keep()
+  writeFileSync(join(root, 'shared/i18n/saveProfileLocale.ts'), 'custom')
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  expect(manager.handle('review', 'sv')).toMatchObject({
+    id: null,
+    steps: expect.arrayContaining([expect.stringContaining('saveProfileLocale.ts')]),
+  })
+  expect(() => manager.apply(null)).toThrow()
+})
+
+it('points to mixed rules and keeps the existing default', () => {
+  const root = liveFixture()
+  mkdirSync(join(root, 'app/projects'), { recursive: true })
+  for (const name of ['app/page.tsx', 'app/projects/page.tsx'])
+    writeFileSync(join(root, name), pageSource)
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration({ ...mixed, livePreview: true }).id })
+  session.keep()
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  expect(manager.info()).toMatchObject({ manual: true, defaultLocale: 'pl' })
+  expect(manager.handle('review', 'de')).toMatchObject({
+    id: null,
+    steps: expect.arrayContaining([expect.stringContaining('routePolicy.ts')]),
+  })
+})
+
+it('preserves a customized routing module and reports conflicts with public assets', () => {
+  const root = liveFixture()
+  writeFileSync(join(root, 'app/page.tsx'), pageSource)
+  const session = setupChanges(root)
+  session.apply({ migration: session.migration({ ...routing, livePreview: true }).id })
+  session.keep()
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const plan = manager.review('de')
+  mkdirSync(join(root, 'public'), { recursive: true })
+  writeFileSync(join(root, 'public/de'), 'asset')
+  expect(() => manager.apply(plan.id)).toThrow()
+  expect(manager.handle('review', 'de')).toMatchObject({
+    id: null,
+    steps: expect.arrayContaining([expect.stringContaining('public/de')]),
+  })
+  rmSync(join(root, 'public/de'))
+  writeFileSync(join(root, 'shared/i18n/routing.ts'), 'custom')
+  expect(manager.handle('review', 'sv')).toMatchObject({
+    id: null,
+    steps: expect.arrayContaining([expect.stringContaining('shared/i18n/routing.ts')]),
+  })
+})
+
+it('invalidates an old plan when a feature catalog appears under a different casing', () => {
+  const root = liveFixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, livePreview: true, features: ['cart'] })
+  session.keep()
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const plan = manager.review('sv')
+  writeFileSync(join(root, 'features/cart/i18n/SV.json'), '{}')
+  expect(() => manager.apply(plan.id)).toThrow()
+  expect(manager.handle('review', 'sv')).toMatchObject({
+    id: null,
+    steps: expect.arrayContaining([expect.stringContaining('features/cart/i18n/SV.json')]),
+  })
+  expect(readdirSync(join(root, 'shared/i18n'))).not.toContain('sv.json')
+})

@@ -3048,3 +3048,20 @@ test('reviews an inactive conditional label from the rendered branch', async ({ 
     writeFileSync(file, original)
   }
 })
+
+test('guides manual language integration in a custom project without offering writes', async ({
+  page,
+}) => {
+  await openCheckout(page)
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  await dialog.getByRole('button', { name: 'Languages' }).click()
+  await dialog.getByRole('button', { name: 'Plan language' }).click()
+  await dialog.getByRole('searchbox').fill('de-AT')
+  await dialog.getByRole('button', { name: /de-AT/ }).click()
+  await dialog.getByRole('button', { name: 'Review changes' }).click()
+  await expect(dialog.getByRole('heading', { name: 'Manual integration' })).toBeVisible()
+  await expect(dialog).toContainText('src/shared/i18n/de-AT.json')
+  await expect(dialog).toContainText('i18n-studio.config.ts')
+  await expect(dialog.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
+})

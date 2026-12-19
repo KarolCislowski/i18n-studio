@@ -18,7 +18,10 @@ export async function serveStudio(root: string, project: ReturnType<typeof resol
     client.richTextTags,
     project.featureCatalogs,
     undefined,
-    languageManager(root, locales).handle,
+    languageManager(root, locales, undefined, {
+      directory,
+      featureCatalogs: project.featureCatalogs,
+    }).handle,
   )
   const assets = studioAssets('index.html', (html) => projectHtml(html, client))
   const server = createServer((req, res) => {

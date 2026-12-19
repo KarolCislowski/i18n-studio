@@ -290,6 +290,10 @@ async function migrate(cwd, env) {
     await expect(frame.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible()
     assert.deepEqual(await page.context().cookies(), cookies)
     if (shared) {
+      const sibling = resolve(cwd, '../../packages/ui/shared/i18n/de-AT.json')
+      mkdirSync(resolve(sibling, '..'), { recursive: true })
+      const original = '{"home":"Startseite"}'
+      writeFileSync(sibling, original)
       await click('Settings')
       await click('Languages')
       const settings = page.getByRole('dialog', { name: 'Settings' })
@@ -308,7 +312,9 @@ async function migrate(cwd, env) {
       await click('Apply changes')
       await expect(settings.getByText('Language added')).toBeVisible()
       assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), {})
+      assert.equal(readFileSync(sibling, 'utf8'), original)
       await click('Undo changes')
+      assert.equal(readFileSync(sibling, 'utf8'), original)
       await expect(settings.getByRole('button', { name: 'Add language' })).toBeVisible()
       assert.equal(existsSync(file), false)
       await click('Close settings')

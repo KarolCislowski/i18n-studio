@@ -145,3 +145,15 @@
   background: #f0efff;
   border-radius: 5px;
 }
+.language-manager .language-steps {
+  padding-left: 22px;
+  overflow-wrap: anywhere;
+}
+.language-manager .language-steps li {
+  padding: 8px 0 8px 4px;
+  border-top: 1px solid #e6e9f4;
+}
+.language-manager .language-steps li::marker {
+  color: #4937b3;
+  font-weight: 600;
+}

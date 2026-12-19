@@ -1,3 +1,4 @@
+import { LanguageConflict, catalogConflict, checkPrefix } from './languageChecks'
 import { integrationUpgrades } from './upgrades'
 import { studioConfig } from '../../src/features/setup-wizard/livePreview'
 import { lstatSync, readFileSync } from 'node:fs'
@@ -51,7 +52,16 @@ function describe(root: string, report: ProjectReport) {
       defaultLocale: policy.defaultLocale,
       missing,
       routed,
-      canAdd: !routed && !writer,
+      mixed: 'routeRules' in policy,
+      writer: !!writer,
+      canAdd:
+        !writer &&
+        (!routed ||
+          (policy.livePreview === true &&
+            !('routeRules' in policy) &&
+            !missing.length &&
+            !upgrades.manual.length &&
+            !upgrades.files.length)),
     },
   }
 }
@@ -89,6 +99,7 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
       : candidate.strategy === 'url'
         ? prefixPolicy(candidate)
         : validatedPolicy(candidate)
+  if (add.length && next.strategy === 'url' && !('routeRules' in next)) checkPrefix(root, next, add)
   const before = templates(policy)
   const after = templates(next)
   const files: FileProposal[] = []
@@ -104,7 +115,10 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
       continue
     }
     const original = readFileSync(projectFile(root, path), 'utf8')
-    if (original.replaceAll('\r\n', '\n') !== before[name]) throw Error('Modified template')
+    if (original.replaceAll('\r\n', '\n') !== before[name])
+      throw new LanguageConflict(
+        'Preserve local edits in ' + path + ' and merge the new language manually.',
+      )
     if (before[name] !== content)
       files.push({
         path,
@@ -120,7 +134,13 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
       throw Error('Review customized Studio config')
     files.push({ path, action: 'Update', before: original, content: studioConfig(directory, next) })
   }
-  if (add.length) files.push(...catalogFiles(directory, { ...next, locales: add }))
+  if (add.length) {
+    for (const file of catalogFiles(directory, { ...next, locales: add })) {
+      const conflict = catalogConflict(root, file.path)
+      if (conflict) throw new LanguageConflict(conflict)
+      files.push(file)
+    }
+  }
   return prepare(root, files, input, current.settings)
 }
 

@@ -36,9 +36,9 @@ function LanguageList({
     <>
       <div className="language-heading">
         <h3>Project languages ({locales.length})</h3>
-        {!info.reason && (
+        {(!info.reason || info.manual) && (
           <button type="button" className="primary" onClick={onAdd}>
-            <Plus size={15} /> Add language
+            <Plus size={15} /> {info.manual ? 'Plan language' : 'Add language'}
           </button>
         )}
       </div>
@@ -72,12 +72,14 @@ function LanguageList({
 }
 
 function LanguagePicker({
+  manual,
   locales,
   busy,
   onReview,
   back,
 }: {
   locales: string[]
+  manual: boolean
   busy: boolean
   onReview: (code: string) => void
   back: () => void
@@ -88,7 +90,7 @@ function LanguagePicker({
   const exact = localeCode(query)
   return (
     <>
-      <h3>Add language</h3>
+      <h3>{manual ? 'Plan language' : 'Add language'}</h3>
       <label>
         Language or regional code
         <input
@@ -119,7 +121,11 @@ function LanguagePicker({
         ))}
         {!options.length && <p>No available languages match. Try a language code such as pt-BR.</p>}
       </div>
-      <p>The language will be active with empty catalogs. Add translations before deploying.</p>
+      <p>
+        {manual
+          ? 'Review manual steps for this language. Studio will not write files.'
+          : 'The language will be active with empty catalogs. Add translations before deploying.'}
+      </p>
       <footer>
         <button type="button" disabled={busy} onClick={back}>
           Back
@@ -209,6 +215,22 @@ export function LanguageManager({
             </button>
           </footer>
         </>
+      ) : plan?.id === null ? (
+        <>
+          <h3>Manual integration</h3>
+          <LanguageLabel code={plan.code} />
+          <p>These steps are for the current app. Studio will not write any files.</p>
+          <ol className="language-steps">
+            {plan.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <footer>
+            <button type="button" onClick={() => review(undefined)}>
+              Back
+            </button>
+          </footer>
+        </>
       ) : plan ? (
         <>
           <h3>Review changes</h3>
@@ -241,6 +263,7 @@ export function LanguageManager({
         </>
       ) : adding ? (
         <LanguagePicker
+          manual={!!info?.manual}
           locales={locales}
           busy={busy}
           back={() => {

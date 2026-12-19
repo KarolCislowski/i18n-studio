@@ -148,14 +148,18 @@ Open **Settings → Languages** to see the configured languages and the share of
 3. Choose **Apply changes**. The language becomes active with empty catalogs. The default language and existing translations stay unchanged.
 4. Choose **Undo changes** before editing any affected file, or **Keep changes** and restart Studio and Next.js. Translate the new language before deploying.
 
-Automatic additions require a recognized wizard-generated live setup with browser or profile selection and no profile writer. For URL routing or profile writes, check routes or storage rules manually. If Studio closes with a pending change, run `init` in the same project to review recovery.
+Automatic additions support recognized wizard-generated live setups with browser selection, profile selection without a writer, or standard URL prefixes (`always` and `as-needed`). For prefixes, Studio checks the route inventory, extensionless public assets and generated proxy again before writing. Review custom rewrites, redirects and external routes separately.
+
+For custom integrations, mixed routing or profile writes, choose **Plan language** and select a locale. **Manual integration** lists the steps for that app, including its shared and feature catalogs. No changes are written. A conflict during automatic review also opens this guide. Preserve any existing catalog, including filenames differing only in case. In workspaces, selecting shared packages for source editing does not add their catalogs to the app.
+
+If Studio closes with a pending change, run `init` in the same project to review recovery.
 
 ### Repair or update a generated installation
 
 After **Keep changes**, choose **Check existing setup** to manage a recognized App Router installation. The wizard shows the languages, default and any missing files it can recreate.
 
 - Change the default language for browser, profile, prefix or mixed-rule setups. For URL-based policies, review redirects and previously published addresses.
-- Add language codes to browser or profile setups without a profile writer. Each new language starts with empty shared and feature catalogs. Add translations before publishing. Adding languages to routed projects or projects with a writer requires reviewing route conflicts or storage constraints manually.
+- Add language codes to browser or profile setups without a profile writer. Each new language starts with empty shared and feature catalogs. Add translations before publishing. Standard live prefix setups also support additions after route checks. Mixed rules and profile writers require manual review.
 - Restore missing catalog files, `resolveLanguage.ts` or prefix `routing.ts` when their templates can be determined. **Empty JSON files cannot recover lost translations.** Restore a backup before reviewing changes if one is available.
 
 Choose **Review setup updates**, inspect the file diffs, confirm and choose **Apply setup updates**. Existing translation values are preserved. Reopening `init` lets you undo this update or keep it. Undo stops if a file in the update has since changed. Removing languages, changing strategy, repairing custom templates and reconstructing session code remain manual. If recognition fails, check your saved configuration and backups before proceeding.

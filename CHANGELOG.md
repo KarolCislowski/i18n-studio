@@ -6,6 +6,8 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 - View catalog coverage and add a language or regional variant from **Settings → Languages** in supported live projects. Review the file changes and keep or undo the addition.
 
+- Check prefix collisions before adding languages in generated live URL projects. Show manual steps for custom integrations, mixed routing, profile writes and conflicting catalog files.
+
 ## 1.0.0
 
 - First stable release for Next.js 16 App Router and next-intl 4. Includes the setup wizard, live inspection, shared workspace packages and migration tools from the release candidates.
