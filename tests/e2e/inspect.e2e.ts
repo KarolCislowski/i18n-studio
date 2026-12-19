@@ -3065,3 +3065,69 @@ test('guides manual language integration in a custom project without offering wr
   await expect(dialog).toContainText('i18n-studio.config.ts')
   await expect(dialog.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
 })
+
+test('filters the translation table, reviews a batch and opens a cell by keyboard @a11y', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/i18n-studio.metadata.json'
+  const before = existsSync(file) ? readFileSync(file) : null
+  try {
+    await openCheckout(page)
+    const open = page.getByRole('button', { name: 'Translation table', exact: true })
+    await open.click({ timeout: 4000 })
+    const table = page.getByRole('dialog', { name: 'Translation table' })
+    await table.getByLabel('Namespace').selectOption('ui')
+    await table.getByLabel('Review language').selectOption('sv')
+    await expect(table.getByRole('row')).toHaveCount(3)
+    await checkAccessibility(page, 'Translation table')
+    await table.getByLabel('Select page').check()
+    await table.getByLabel('Set status').selectOption('Approved')
+    await table.getByRole('button', { name: 'Review 2 changes' }).click()
+    await table.getByRole('button', { name: 'Apply changes' }).click()
+    await expect(table.getByRole('status')).toContainText('Updated 2')
+    await table.getByLabel('Filter status').selectOption('Approved')
+    await table.getByRole('searchbox').fill('zapłać')
+    await expect(table.getByRole('row')).toHaveCount(3)
+    await table.getByRole('button', { name: 'Key usage for ui.checkout.pay' }).click()
+    const usage = page.getByRole('dialog', { name: 'Key usage' })
+    await expect(usage.getByRole('searchbox')).toHaveValue('ui.checkout.pay')
+    await page.keyboard.press('Escape')
+    await expect(table).toBeVisible()
+    const cell = table.getByRole('button', { name: 'Edit ui.checkout.pay in sv' })
+    await cell.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(table.getByRole('button', { name: 'Edit ui.common.pay in sv' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('region', { name: 'Translation inspector' })).toContainText(
+      'ui.common.pay',
+    )
+  } finally {
+    if (before) writeFileSync(file, before)
+    else if (existsSync(file)) unlinkSync(file)
+  }
+})
+
+test('opens a missing translation from the translation table without changing preview language', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/sv.json'
+  const original = readFileSync(file, 'utf8')
+  try {
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(original), tableExample: 'Exempel' }))
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Translation table', exact: true }).click()
+    const table = page.getByRole('dialog', { name: 'Translation table' })
+    await table.getByLabel('Review language').selectOption('pl')
+    await table.getByLabel('Filter status').selectOption('Missing')
+    await table.getByRole('searchbox').fill('tableExample')
+    await expect(table.getByLabel('Select page')).toBeDisabled()
+    await table.getByRole('button', { name: 'Edit tableExample in pl' }).click()
+    await expect(page.getByRole('dialog').getByLabel('Key', { exact: true })).toHaveValue(
+      'tableExample',
+    )
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('combobox', { name: 'Preview language' })).toHaveValue('profile')
+  } finally {
+    writeFileSync(file, original)
+  }
+})

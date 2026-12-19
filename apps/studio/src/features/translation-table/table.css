@@ -1,0 +1,165 @@
+dialog.translation-table {
+  width: min(1180px, 96vw);
+  padding: 20px;
+  color: #202538;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.translation-table[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.translation-table::backdrop {
+  background: #16193366;
+}
+.translation-table :is(p, h3) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.translation-table section {
+  display: grid;
+  min-height: 0;
+  gap: 14px;
+}
+.table-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 12px;
+}
+.table-controls label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  min-width: 0;
+}
+.translation-table :is(input[type='search'], select) {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #bec5d8;
+  border-radius: 7px;
+  padding: 8px;
+  background: white;
+  font-weight: 400;
+}
+.translation-table input[type='checkbox'] {
+  accent-color: var(--purple);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.translation-table footer,
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.table-actions {
+  color: #4d5570;
+  min-height: 42px;
+}
+.table-actions select {
+  width: auto;
+}
+.translation-table footer span,
+.table-actions strong {
+  margin-right: auto;
+}
+.translation-table .primary {
+  background: var(--purple);
+  color: white;
+  padding: 10px 16px;
+}
+.translation-table .primary:hover:not(:disabled) {
+  background: #403298;
+}
+.translation-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  scroll-padding-top: 50px;
+}
+.translation-scroll p {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.translation-table table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.translation-table :is(th, td) {
+  min-width: 210px;
+  max-width: 380px;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.translation-table th {
+  background: #f8f9fd;
+}
+.translation-table thead th {
+  position: sticky;
+  top: 0;
+  background: #eeebff;
+  z-index: 1;
+}
+.translation-table th label {
+  display: flex;
+  gap: 6px;
+  align-items: start;
+}
+.translation-table th button {
+  color: var(--purple);
+  font-size: 12px;
+  margin-left: 20px;
+}
+.translation-table td button {
+  width: 100%;
+  display: block;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.translation-table td small {
+  display: block;
+  color: #525c73;
+  margin-top: 6px;
+}
+.translation-table small[data-state='Approved'] {
+  color: #02694f;
+}
+.translation-table small:is([data-state='Missing'], [data-state='Needs review']) {
+  color: #91410a;
+}
+.translation-table [role='alert'] {
+  color: #ad1d28;
+}
+.translation-table [role='status'] {
+  color: #02694f;
+}
+.translation-table :focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 1px;
+}
+.translation-table label {
+  margin: 0;
+}
+.translation-table p {
+  color: inherit;
+}
+.table-actions label {
+  display: flex;
+  align-items: center;
+}
+.cell-action {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -82,13 +82,15 @@ export function metadataStore(root: string) {
   function read(key: string, locale: string, translation: string) {
     return session(parse(contents(file)), key, locale, translation)
   }
+  function reviewStatus(data: Data, key: string, locale: string, translation: string): Status {
+    const stored = get(get(data.reviews, key) ?? {}, locale)
+    return stored?.status === 'Approved' && stored.hash !== hash(translation)
+      ? 'Needs review'
+      : (stored?.status ?? 'Unreviewed')
+  }
   function session(data: Data, key: string, locale: string, translation: string) {
     const context = get(data.messages, key) ?? { description: '', usage: '', tone: '', limit: null }
-    const stored = get(get(data.reviews, key) ?? {}, locale)
-    const review =
-      stored?.status === 'Approved' && stored.hash !== hash(translation)
-        ? 'Needs review'
-        : (stored?.status ?? 'Unreviewed')
+    const review = reviewStatus(data, key, locale, translation)
     const value: Metadata = { ...context, review, terms: get(data.glossary, locale) ?? [] }
     return { value, revision: hash(JSON.stringify([key, locale, translation, value])) }
   }
@@ -144,7 +146,51 @@ export function metadataStore(root: string) {
     persist(before, data)
     return data.exclusions
   }
-  return { read, save, exclusions, setExcluded }
+  function table(rows: import('@i18n-studio/adapter-json').CatalogRow[], input?: unknown) {
+    const before = contents(file)
+    const data = parse(before)
+    const revision = () => hash(JSON.stringify([rows, data]))
+    if (input !== undefined) {
+      if (
+        !record(input) ||
+        !Array.isArray(input.keys) ||
+        !input.keys.length ||
+        typeof input.locale !== 'string' ||
+        !isStatus(input.status)
+      )
+        throw new CatalogError('Select translations and a review status.')
+      if (input.revision !== revision()) throw new MetadataConflict()
+      const index = new Map(rows.map((row) => [row.key, row.values]))
+      const { locale, status } = input
+      for (const key of input.keys) {
+        if (typeof key !== 'string') throw new CatalogError('Invalid review key.')
+        const values = index.get(key)
+        const text = values && get(values, locale)
+        if (!text?.trim())
+          throw new CatalogError('Only existing nonblank translations can be reviewed.')
+        Object.defineProperty(data.reviews, key, {
+          enumerable: true,
+          configurable: true,
+          writable: true,
+          value: { ...get(data.reviews, key), [locale]: { status, hash: hash(text) } },
+        })
+      }
+      persist(before, data)
+    }
+    return {
+      revision: revision(),
+      rows: rows.map((row) => ({
+        ...row,
+        reviews: Object.fromEntries(
+          Object.entries(row.values).map(([locale, text]) => [
+            locale,
+            reviewStatus(data, row.key, locale, text),
+          ]),
+        ),
+      })),
+    }
+  }
+  return { read, save, exclusions, setExcluded, table }
 }
 
 export function keyContexts(root: string, key: string, target: string) {

@@ -115,3 +115,47 @@ it.each(['', '\t'])('keeps metadata formatting during a move using indent %j', (
   writeFileSync(file, from)
   expect(metadataKeyEdit(root, 'pay', 'confirm')?.to).toBe(from.replace('"pay"', '"confirm"'))
 })
+
+const rows = [
+  { key: 'ui.pay', values: { sv: 'Betala', pl: 'Zapłać' } },
+  { key: 'ui.buy', values: { sv: 'Köp', pl: ' ' } },
+]
+it('reviews selected translations in one language without replacing notes or other languages', () => {
+  const { store } = setup()
+  store.save('ui.pay', 'sv', 'Betala', value, store.read('ui.pay', 'sv', 'Betala').revision)
+  const snapshot = store.table(rows)
+  expect(snapshot.rows[0]?.reviews.sv).toBe('Approved')
+  const result = store.table(rows, {
+    revision: snapshot.revision,
+    keys: ['ui.pay', 'ui.buy'],
+    locale: 'sv',
+    status: 'Needs review',
+  })
+  expect(result.rows.map((row) => row.reviews.sv)).toEqual(['Needs review', 'Needs review'])
+  expect(store.read('ui.pay', 'sv', 'Betala').value).toEqual({ ...value, review: 'Needs review' })
+  expect(store.read('ui.pay', 'pl', 'Zapłać').value.review).toBe('Unreviewed')
+})
+it('refuses the whole review batch on blank, absent, invalid or stale input', () => {
+  const { store, file } = setup()
+  const action = {
+    revision: store.table(rows).revision,
+    keys: ['ui.pay', 'ui.buy'],
+    locale: 'sv',
+    status: 'Approved',
+  }
+  for (const change of [
+    { locale: 'pl' },
+    { keys: ['ui.pay', 'absent'] },
+    { keys: [] },
+    { status: 'invalid' },
+    { locale: 'constructor' },
+  ]) {
+    expect(() => store.table(rows, { ...action, ...change })).toThrow()
+  }
+  expect(() => store.table([rows[0]!, { key: 'ui.buy', values: { sv: 'Ny' } }], action)).toThrow(
+    /changed/,
+  )
+  expect(existsSync(file)).toBe(false)
+  store.table(rows, action)
+  expect(() => store.table(rows, { ...action, status: 'Unreviewed' })).toThrow(/changed/)
+})

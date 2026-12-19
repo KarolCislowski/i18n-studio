@@ -255,6 +255,14 @@ return <button>Pay</button>
 
 If a source or catalog changed, scan again and review the current files. For a reviewed replacement, use a single plain text child of a native element or named component declared or imported in the JSX or TSX file. Review mixed markup, attributes, dynamic expressions, validation and notifications manually.
 
+#### Review translations in a table
+
+Open **Translation table** in the sidebar. Search across keys and raw translations or choose a nested namespace. **Review language** controls the status filter and the checkboxes. **Missing** includes blank entries and absent translations, even when the preview uses a fallback.
+
+Choose a translation cell or use the arrow keys within a page and press Enter. Studio opens the existing editor for that language or the creation form for an absent entry. In live Studio, choose **Key usage** under a key to find its source locations. Press Escape to return to the table.
+
+Select individual rows or **Select page** to review nonblank translations. Selections carry across pages and clear when filters change. Choose **Unreviewed**, **Needs review** or **Approved**, review the selected keys and values, then choose **Apply changes**. This updates review metadata only. If catalogs or metadata changed since loading, reload the table and review the selection again.
+
 #### Check where keys are used
 
 Choose **Key usage** in the live Studio sidebar. This read-only scan covers the project beyond the current preview. Search by key, component or path and use **Show results** to narrow the list. Each direct reference includes a file, line, column and the enclosing component when available. Choose **Scan again** after source or catalog changes. Closing the dialog cancels a running scan.

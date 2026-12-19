@@ -2,7 +2,8 @@ import WorkspaceSettings from '../features/workspace-settings'
 import ProjectHealth from '../features/project-health'
 import type { CatalogRow } from '../shared/catalog'
 import { FileHistory } from '../features/file-review'
-import KeyUsage from '../features/key-usage'
+import TranslationTable from '../features/translation-table'
+import KeyUsage, { UsageDialog } from '../features/key-usage'
 import { RepeatedDialog } from '../features/repeated-copy'
 import FormatPlayground from '../features/format-playground'
 import { project, catalogOnly } from '../shared/project'
@@ -96,6 +97,24 @@ export default function Workspace() {
                 Find repeated text
               </button>
             )}
+            <TranslationTable
+              edit={edit}
+              sources={
+                catalogOnly
+                  ? undefined
+                  : (key, close, changed) => (
+                      <UsageDialog
+                        initialKey={key}
+                        close={close}
+                        saved={(name, mergedInto) => {
+                          changed()
+                          explorer.refresh()
+                          preview.keyChanged(name, mergedInto)
+                        }}
+                      />
+                    )
+              }
+            />
             <ProjectHealth
               preview={preview.language && !preview.comparing ? visibleSources : undefined}
               locale={locale}

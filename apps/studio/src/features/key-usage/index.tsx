@@ -21,7 +21,11 @@ export default function KeyUsage({ saved }: Props) {
   )
 }
 
-function UsageDialog({ close, saved }: Props & { close: () => void }) {
+export function UsageDialog({
+  close,
+  saved,
+  initialKey = '',
+}: Props & { close: () => void; initialKey?: string }) {
   const [selected, select] = useState<string>()
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
@@ -82,7 +86,7 @@ function UsageDialog({ close, saved }: Props & { close: () => void }) {
         <>
           {error && <p role="alert">{error}</p>}
           {message && <p role="status">{message}</p>}
-          {report && <Results report={report} manage={select} />}
+          {report && <Results initialKey={initialKey} report={report} manage={select} />}
           <button
             type="button"
             onClick={() => {

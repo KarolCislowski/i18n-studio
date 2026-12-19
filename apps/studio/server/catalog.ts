@@ -205,6 +205,24 @@ export function catalogApi(
         }
         throw new CatalogError('Unknown project text action.')
       }
+      if (body && typeof body === 'object' && 'operation' in body && body.operation === 'table') {
+        const signTable = (revision: string) =>
+          createHmac('sha256', secret)
+            .update('table:' + revision)
+            .digest('hex')
+        if (
+          'input' in body &&
+          (!('token' in body) ||
+            !body.input ||
+            typeof body.input !== 'object' ||
+            !('revision' in body.input) ||
+            typeof body.input.revision !== 'string' ||
+            body.token !== signTable(body.input.revision))
+        )
+          return reply(403, { error: 'Invalid review session. Reload before saving.' })
+        const result = metadata.table(storage.list(), 'input' in body ? body.input : undefined)
+        return reply(200, { ...result, token: signTable(result.revision) })
+      }
       if (body && typeof body === 'object' && 'operation' in body && body.operation === 'list') {
         return reply(200, storage.list())
       }

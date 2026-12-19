@@ -1,6 +1,6 @@
 import type { SplitSelection } from '../../server/keyUsage/split'
 import type { Comparison, MergeDecision } from '../../server/keyUsage/merge'
-import { isMetadata, record, type Metadata } from './metadata'
+import { isStatus, isMetadata, record, type Metadata } from './metadata'
 import { isCandidate, isOccurrence, type SourceLocation } from './candidate'
 export type Entry = { value: string; revision: string; token: string }
 
@@ -204,4 +204,31 @@ export const languageSettings = {
     request({ operation: 'languages', action, value }) as Promise<
       import('../../server/languageManager').LanguageInfo
     >,
+}
+
+export type TableRow = CatalogRow & { reviews: Record<string, import('./metadata').Status> }
+export type TableSnapshot = { rows: TableRow[]; revision: string; token: string }
+export async function translationTable(
+  signal?: AbortSignal,
+  change?: {
+    token: string
+    input: { revision: string; locale: string; keys: string[]; status: import('./metadata').Status }
+  },
+): Promise<TableSnapshot> {
+  const result = await request({ operation: 'table', ...change }, signal)
+  if (
+    !record(result) ||
+    typeof result.token !== 'string' ||
+    typeof result.revision !== 'string' ||
+    !Array.isArray(result.rows) ||
+    !result.rows.every(
+      (row: unknown): row is TableRow =>
+        isRow(row) &&
+        'reviews' in row &&
+        record(row.reviews) &&
+        Object.values(row.reviews).every(isStatus),
+    )
+  )
+    throw Error('Invalid translation table response.')
+  return { rows: result.rows, token: result.token, revision: result.revision }
 }

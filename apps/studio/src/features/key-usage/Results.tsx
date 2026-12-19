@@ -11,11 +11,13 @@ function location(use: UsageLocation) {
 export function Results({
   report,
   manage,
+  initialKey,
 }: {
+  initialKey: string
   report: UsageReport
   manage: (name: string) => void
 }) {
-  const [query, filter] = useState('')
+  const [query, filter] = useState(initialKey)
   const [mode, show] = useState('all')
   const { keys, dynamic, scanned, skipped, ignoredDirectories } = report
   const search = query.trim().toLowerCase()
