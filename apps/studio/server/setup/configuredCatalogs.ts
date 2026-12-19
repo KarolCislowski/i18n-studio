@@ -20,6 +20,7 @@ import {
 } from '../../src/features/setup-wizard/integrationPlan'
 import type { ProjectReport } from './analyze'
 import { projectFile } from './fileChanges'
+import { readPolicy } from './lifecycle'
 import { validatedPolicy } from './policy'
 
 export function generatedInstallation(root: string, report: ProjectReport) {
@@ -44,7 +45,8 @@ export function generatedInstallation(root: string, report: ProjectReport) {
     return { file, stat }
   }
   function catalogs<P extends SetupPolicy>(policy: P) {
-    const { locales, features } = policy
+    const locales = [...policy.locales, ...(policy.lifecycle?.drafts ?? [])]
+    const { features } = policy
     const featureCatalogs = featureDirectories(directory, features)
     for (const dir of [directory, ...Object.values(featureCatalogs)])
       for (const locale of locales) required(dir + '/' + locale + '.json')
@@ -111,7 +113,7 @@ export function generatedInstallation(root: string, report: ProjectReport) {
   if (!match?.[1]) return null
   const raw = JSON.parse(match[1])
   if (raw.prefix) {
-    const policy = prefixPolicy(raw)
+    const policy = readPolicy(raw, prefixPolicy)
     if (
       request !== urlRequest(policy) ||
       ![urlConfig(directory, policy), urlConfig(directory, policy, true)].some((template) =>
@@ -126,7 +128,7 @@ export function generatedInstallation(root: string, report: ProjectReport) {
     regular(directory + '/navigation.ts')
     return catalogs(policy)
   }
-  const policy = validatedPolicy(raw)
+  const policy = readPolicy(raw, validatedPolicy)
   if (
     request !== requestSource(policy) ||
     !matchesConfig(source('next.config.ts'), nextConfigSource(directory, policy.livePreview)) ||

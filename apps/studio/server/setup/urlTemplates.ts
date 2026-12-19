@@ -11,6 +11,7 @@ import { pluginSource } from '../../src/features/setup-wizard/integrationPlan'
 import type { PrefixPolicy } from '../../src/features/setup-wizard/resolveLanguage'
 
 export type PrefixSetup = {
+  lifecycle?: import('../../src/features/setup-wizard/catalogPlan').CatalogPlan['lifecycle']
   strategy: 'url'
   livePreview?: true
   launch?: Launch
@@ -52,7 +53,7 @@ const catalogs = {
 ${catalogLoaders(policy)}
 }
 
-${policy.livePreview ? previewLoader(true) + '\n' : ''}export default getRequestConfig(async ({requestLocale}) => {
+${policy.livePreview ? previewLoader(true, policy) + '\n' : ''}export default getRequestConfig(async ({requestLocale}) => {
   const requested = await requestLocale
   const locale = requested && Object.hasOwn(catalogs, requested) ? requested : policy.defaultLocale
 ${policy.livePreview ? routePreviewOverride(true) : ''}  const load = catalogs[locale as keyof typeof catalogs]

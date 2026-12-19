@@ -7,6 +7,13 @@ import { coverage, describeLanguage, languageOptions } from './languages'
 import type { LanguageInfo, LanguageReview } from '../../../server/languageManager'
 import './languages.css'
 
+type Selection = Parameters<typeof languageSettings.review>[0]
+const labels = {
+  draft: 'Draft created',
+  archive: 'Language archived',
+  activate: 'Language activated',
+}
+
 function LanguageLabel({ code }: { code: string }) {
   const { english, native } = describeLanguage(code)
   return (
@@ -26,33 +33,53 @@ function LanguageList({
   rows,
   info,
   onAdd,
+  onReview,
+  busy,
 }: {
   locales: string[]
   rows: CatalogRow[]
   info: LanguageInfo
   onAdd: () => void
+  onReview: (selection: Selection) => void
+  busy: boolean
 }) {
+  const codes = [
+    ...new Set([...locales, ...(info.archived ?? []), ...(info.added ? [info.added] : [])]),
+  ]
   return (
     <>
       <div className="language-heading">
-        <h3>Project languages ({locales.length})</h3>
-        {(!info.reason || info.manual) && (
-          <button type="button" className="primary" onClick={onAdd}>
+        <h3>Project languages ({codes.length})</h3>
+        {codes.length < 100 && (!info.reason || info.manual) && (
+          <button type="button" className="primary" disabled={busy} onClick={onAdd}>
             <Plus size={15} /> {info.manual ? 'Plan language' : 'Add language'}
           </button>
         )}
       </div>
       <p>Coverage counts nonblank translations across all catalog keys.</p>
       <ul className="language-list">
-        {locales.map((code) => {
+        {codes.map((code) => {
+          const archived = info.archived?.includes(code)
+          const draft = info.drafts?.includes(code)
+          const canChange = !info.reason && code !== info.defaultLocale
           const { count, total, percent } = coverage(rows, code)
           return (
             <li key={code}>
               <LanguageLabel code={code} />
-              {code === info.defaultLocale && <span className="default-language">Default</span>}
+              <span className="default-language">
+                {code === info.defaultLocale
+                  ? 'Default'
+                  : archived
+                    ? 'Archived'
+                    : draft
+                      ? 'Draft'
+                      : 'Active'}
+              </span>
               <span className="language-coverage">
                 {code === info.added ? (
                   'Restart required'
+                ) : archived ? (
+                  'Saved'
                 ) : percent === null ? (
                   'No keys'
                 ) : (
@@ -62,6 +89,28 @@ function LanguageList({
                   </>
                 )}
               </span>
+              {canChange && (
+                <div className="language-actions">
+                  {(draft || archived) && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onReview({ action: 'activate', code })}
+                    >
+                      {archived ? 'Reactivate' : 'Activate'}
+                    </button>
+                  )}
+                  {!archived && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onReview({ action: 'archive', code })}
+                    >
+                      Archive
+                    </button>
+                  )}
+                </div>
+              )}
             </li>
           )
         })}
@@ -72,6 +121,7 @@ function LanguageList({
 }
 
 function LanguagePicker({
+  archived,
   manual,
   locales,
   busy,
@@ -79,14 +129,17 @@ function LanguagePicker({
   back,
 }: {
   locales: string[]
+  archived: string[]
   manual: boolean
   busy: boolean
-  onReview: (code: string) => void
+  onReview: (code: Selection) => void
   back: () => void
 }) {
   const [query, search] = useState('')
   const [code, select] = useState('')
-  const options = languageOptions(query, locales)
+  const [status, setStatus] = useState('draft')
+  const [source, setSource] = useState('')
+  const options = languageOptions(query, [...locales, ...archived])
   const exact = localeCode(query)
   return (
     <>
@@ -121,10 +174,44 @@ function LanguagePicker({
         ))}
         {!options.length && <p>No available languages match. Try a language code such as pt-BR.</p>}
       </div>
+      {!manual && (
+        <div className="language-start">
+          <label>
+            Language status
+            <select
+              disabled={busy}
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="draft">Draft · Studio only</option>
+              <option value="active">Active · Public</option>
+            </select>
+          </label>
+          {status === 'draft' && (
+            <label>
+              Start from
+              <select
+                disabled={busy}
+                value={source}
+                onChange={(event) => setSource(event.target.value)}
+              >
+                <option value="">Empty catalogs</option>
+                {locales.map((locale) => (
+                  <option key={locale} value={locale}>
+                    {describeLanguage(locale).english} ({locale})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <p>
         {manual
           ? 'Review manual steps for this language. Studio will not write files.'
-          : 'The language will be active with empty catalogs. Add translations before deploying.'}
+          : status === 'draft'
+            ? 'Only Studio can preview this language. Copied messages will be marked Needs review.'
+            : 'The language will be active with empty catalogs. Add translations before deploying.'}
       </p>
       <footer>
         <button type="button" disabled={busy} onClick={back}>
@@ -134,7 +221,13 @@ function LanguagePicker({
           type="button"
           className="primary"
           disabled={!code || busy}
-          onClick={() => onReview(code)}
+          onClick={() =>
+            onReview(
+              manual || status === 'active'
+                ? code
+                : { code, action: 'draft', ...(source ? { copyFrom: source } : {}) },
+            )
+          }
         >
           Review changes
         </button>
@@ -173,13 +266,13 @@ export function LanguageManager({
       active = false
     }
   }, [])
-  async function run(action: 'review' | 'apply' | 'keep' | 'undo', value: string) {
+  async function run(action: 'review' | 'apply' | 'keep' | 'undo', value: Selection) {
     wait(true)
     fail('')
     try {
       if (action === 'review') review(await languageSettings.review(value))
       else {
-        setInfo(await languageSettings.state(action, value))
+        if (typeof value === 'string') setInfo(await languageSettings.state(action, value))
         review(undefined)
         add(false)
       }
@@ -195,11 +288,11 @@ export function LanguageManager({
     <div role="region" className="language-manager" aria-label="Project languages" aria-busy={busy}>
       {pending ? (
         <>
-          <h3>Language added</h3>
+          <h3>{pending.action ? labels[pending.action] : 'Language added'}</h3>
           <LanguageLabel code={pending.code} />
           <p>
-            Keep this change and restart Studio and Next.js to load the new language. Undo is
-            available until you keep changes or edit the generated files.
+            Keep this change and restart Studio and Next.js to load the updated language settings.
+            Undo is available until you keep changes or edit the generated files.
           </p>
           <footer>
             <button type="button" disabled={busy} onClick={() => run('undo', pending.id)}>
@@ -236,8 +329,17 @@ export function LanguageManager({
           <h3>Review changes</h3>
           <LanguageLabel code={plan.code} />
           <p>
-            This enables the language with empty catalogs. Existing translations and the default
-            language stay unchanged.
+            {plan.action === 'archive'
+              ? 'This removes the language from preview and active selection. All catalogs are retained. Check previously published URLs.'
+              : plan.action === 'activate'
+                ? 'This enables the language in the app with its saved catalogs. Check translations before deploying.'
+                : plan.action === 'draft'
+                  ? plan.copyFrom
+                    ? 'Copy ' +
+                      plan.copyFrom +
+                      ' into a Studio-only draft. Copied messages will be marked Needs review.'
+                    : 'Create empty catalogs for a Studio-only draft.'
+                  : 'This enables the language with empty catalogs. Existing translations and the default language stay unchanged.'}
           </p>
           {plan.files.map((file) => (
             <details key={file.path}>
@@ -263,6 +365,7 @@ export function LanguageManager({
         </>
       ) : adding ? (
         <LanguagePicker
+          archived={info?.archived ?? []}
           manual={!!info?.manual}
           locales={locales}
           busy={busy}
@@ -274,7 +377,9 @@ export function LanguageManager({
         />
       ) : info && rows ? (
         <LanguageList
-          locales={info.added ? [...locales, info.added] : locales}
+          locales={locales}
+          busy={busy}
+          onReview={(selection) => run('review', selection)}
           info={info}
           rows={rows}
           onAdd={() => add(true)}

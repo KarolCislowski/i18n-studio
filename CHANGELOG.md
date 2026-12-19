@@ -8,6 +8,8 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 - Check prefix collisions before adding languages in generated live URL projects. Show manual steps for custom integrations, mixed routing, profile writes and conflicting catalog files.
 
+- Create Studio-only drafts, optionally copy an existing language with per-message review flags, and activate, archive or reactivate languages without discarding translations. New languages default to draft in live Settings.
+
 ## 1.0.0
 
 - First stable release for Next.js 16 App Router and next-intl 4. Includes the setup wizard, live inspection, shared workspace packages and migration tools from the release candidates.

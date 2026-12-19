@@ -196,7 +196,7 @@ export type WithPreviewMessage = <T>(
 ) => Promise<T>
 
 export const languageSettings = {
-  review: (code: string) =>
+  review: (code: string | import('../../server/setup/lifecycle').LanguageOperation) =>
     request({ operation: 'languages', action: 'review', value: code }) as Promise<
       import('../../server/languageManager').LanguageReview
     >,

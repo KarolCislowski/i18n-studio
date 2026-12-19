@@ -1,3 +1,4 @@
+import { validCopyUndo } from './copyLanguage'
 import { validUpgradeUndo } from './upgrades'
 import { validConfigUndo } from './customConfig'
 import { validLayoutUndo } from './customLayout'
@@ -66,8 +67,10 @@ function validMigrationChange(change: Change, changes: Change[]) {
 }
 
 function validChanges(changes: Change[]) {
+  const copy = validCopyUndo(changes)
   return changes.every(
     (change) =>
+      (copy && change.path.endsWith('.json')) ||
       validChange(change) ||
       validMigrationChange(change, changes) ||
       validTemplateUpdate(change, changes) ||

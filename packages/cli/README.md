@@ -144,9 +144,13 @@ This catalog-only connection works with App Router, Pages Router and mixed proje
 Open **Settings → Languages** to see the configured languages and the share of catalog keys with a nonblank value. Hardcoded text is outside this count.
 
 1. Choose **Add language**. Search by English or native name, or enter a locale code such as `de-AT`. Select the exact variant.
-2. Choose **Review changes** and expand the files to check the configuration and new shared and feature catalogs.
-3. Choose **Apply changes**. The language becomes active with empty catalogs. The default language and existing translations stay unchanged.
-4. Choose **Undo changes** before editing any affected file, or **Keep changes** and restart Studio and Next.js. Translate the new language before deploying.
+2. Leave **Language status** set to **Draft** for Studio-only preview. Under **Start from**, choose empty catalogs or copy an existing language. Each copied message starts with **Needs review**, even when the source was approved. Copying preserves the original message text, including ICU forms. Check plural categories for the target language.
+3. Choose **Review changes** and expand the proposed configuration, catalogs and review metadata. **Apply changes** writes the plan. **Undo changes** restores the previous files until you keep changes or edit an affected file.
+4. Choose **Keep changes**, restart Studio and Next.js, then select the draft in **Preview language**. Translate the messages and compare the result with another language. Drafts are included in Studio catalog checks but excluded from normal app language selection and public URL prefixes.
+
+Use **Activate** to enable the saved catalogs in the app. Check translations before activation. Incomplete translations and outstanding reviews do not block it. For immediate activation when adding a new language, select **Active** instead of **Draft**. This creates empty public catalogs.
+
+**Archive** removes a language from Studio preview and active app selection while keeping its catalogs and review history. Review published links before archiving a routed language. Change the default in the wizard before archiving the current default. **Reactivate** makes an archived language active again. Review, apply, keep and restart after each change.
 
 Automatic additions support recognized wizard-generated live setups with browser selection, profile selection without a writer, or standard URL prefixes (`always` and `as-needed`). For prefixes, Studio checks the route inventory, extensionless public assets and generated proxy again before writing. Review custom rewrites, redirects and external routes separately.
 

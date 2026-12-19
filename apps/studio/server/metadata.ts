@@ -209,3 +209,22 @@ export function metadataKeyEdit(
   }
   if (changed) return { path, from, to: serialize(data, from) }
 }
+
+export function copiedReviews(
+  before: string | undefined,
+  locale: string,
+  entries: Map<string, string>,
+) {
+  const data = parse(before)
+  for (const [key, text] of entries) {
+    const row = get(data.reviews, key) ?? {}
+    if (get(row, locale))
+      throw new CatalogError('Review metadata already exists for ' + locale + '.')
+    Object.defineProperty(data.reviews, key, {
+      enumerable: true,
+      configurable: true,
+      value: { ...row, [locale]: { status: 'Needs review', hash: hash(text) } },
+    })
+  }
+  return serialize(data, before)
+}

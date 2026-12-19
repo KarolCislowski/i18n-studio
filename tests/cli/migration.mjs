@@ -175,7 +175,10 @@ async function migrate(cwd, env) {
       const heading = frame.getByRole('heading', { name: 'Lighting' })
       const candidates = page.getByRole('region', { name: 'Hardcoded text' })
       for (const label of ['Explore the collection', 'Start shopping', 'Get Hired Faster']) {
-        const node = frame.getByText(label, { exact: true })
+        const node =
+          label === 'Get Hired Faster'
+            ? frame.getByRole('heading', { name: label, exact: true })
+            : frame.getByText(label, { exact: true })
         await expect(node).toBeVisible()
         await expect(candidates.getByRole('button', { name: new RegExp(label) })).toBeVisible()
         await expect(node).toHaveCSS('outline-style', 'dashed')
@@ -303,6 +306,8 @@ async function migrate(cwd, env) {
         await panel.evaluate((node) => node.clientWidth / node.parentElement.clientWidth),
       ).toBeGreaterThan(0.85)
       await click('Add language')
+      await expect(settings.getByLabel('Language status')).toHaveValue('draft')
+      await settings.getByLabel('Language status').selectOption('active')
       await settings.getByRole('searchbox').fill('Deutsch')
       await settings.getByRole('button', { name: /de-AT/ }).click()
       await click('Review changes')
@@ -317,12 +322,82 @@ async function migrate(cwd, env) {
       assert.equal(readFileSync(sibling, 'utf8'), original)
       await expect(settings.getByRole('button', { name: 'Add language' })).toBeVisible()
       assert.equal(existsSync(file), false)
+      await click('Add language')
+      await settings.getByRole('searchbox').fill('de-AT')
+      await settings.getByRole('button', { name: /de-AT/ }).click()
+      await settings.getByLabel('Start from').selectOption('pl')
+      await click('Review changes')
+      await expect(settings).toContainText('Needs review')
+      await click('Apply changes')
+      await expect(settings.getByText('Draft created')).toBeVisible()
+      await click('Keep changes')
+      await expect(settings).toContainText('Restart required')
+      assert.equal(JSON.parse(readFileSync(file, 'utf8')).nav.home, 'Strona sklepu')
       await click('Close settings')
     }
     if (shared) assert.deepEqual([...missing], [], 'Missing messages during live extraction')
   } catch (error) {
     console.error((await page.locator('body').innerText()).slice(-1800))
     throw error
+  } finally {
+    child.kill('SIGINT')
+    await exit
+    await browser.close()
+  }
+}
+
+async function verifyDraft(cwd, env) {
+  const config = JSON.parse(
+    readFileSync(resolve(cwd, 'i18n-studio.config.ts'), 'utf8').replace('export default ', ''),
+  )
+  const origin = 'http://localhost:' + config.studioPort
+  const browser = await chromium.launch()
+  const child = spawn(
+    process.execPath,
+    [
+      'node_modules/dev-i18n-studio/bin/dev-i18n-studio.mjs',
+      'dev',
+      '--',
+      process.execPath,
+      'node_modules/next/dist/bin/next',
+      'dev',
+      '--hostname',
+      'localhost',
+      '--port',
+      new URL(config.appOrigin).port,
+    ],
+    { cwd, env: { ...env, HOME: cwd, USERPROFILE: cwd }, stdio: 'inherit' },
+  )
+  const exit = once(child, 'exit')
+  try {
+    await expect
+      .poll(
+        () =>
+          fetch(config.appOrigin).then(
+            (r) => r.status,
+            () => 0,
+          ),
+        { timeout: 30000 },
+      )
+      .toBe(200)
+    const page = await browser.newPage()
+    await page.goto(origin)
+    const frame = page.frameLocator('iframe[title="Application preview"]')
+    const link = frame.locator('[data-i18n-key="nav.home"]')
+    await expect(link).toHaveText('Store home', { timeout: 30000 })
+    await page.getByRole('combobox', { name: 'Preview language' }).selectOption('de-AT')
+    await expect(link).toHaveText('Strona sklepu', { timeout: 20000 })
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Settings' })
+    await dialog.getByRole('button', { name: 'Languages' }).click()
+    const draft = dialog.getByRole('listitem').filter({ hasText: 'de-AT' })
+    await expect(draft).toContainText('Draft')
+    await draft.getByRole('button', { name: 'Activate' }).click()
+    await expect(dialog).toContainText('saved catalogs')
+    await dialog.getByRole('button', { name: 'Apply changes' }).click()
+    await expect(dialog.getByText('Language activated')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Undo changes' }).click()
+    await expect(draft).toContainText('Draft')
   } finally {
     child.kill('SIGINT')
     await exit
@@ -350,6 +425,13 @@ async function verifyProduction(cwd, env) {
         { timeout: 20000 },
       )
       .toBe(200)
+    if (shared) {
+      const result = await fetch(origin, {
+        headers: { 'accept-language': 'de-AT', cookie: 'NEXT_LOCALE=de-AT' },
+      })
+      assert.equal(result.status, 200)
+      assert.match(await result.text(), /lang="en"/)
+    }
     for (const route of ['/', '/products/lamp', '/cart']) {
       for (const locale of ['en', 'pl']) {
         const response = await fetch(origin + route, { headers: { 'accept-language': locale } })
@@ -455,6 +537,7 @@ try {
     )
   }
   await migrate(cwd, env)
+  if (shared) await verifyDraft(cwd, env)
   console.log(cli('doctor'))
   const report = JSON.parse(cli('report', '--format', 'json'))
   assert.equal(report.complete, true)

@@ -157,3 +157,30 @@
   color: #4937b3;
   font-weight: 600;
 }
+.language-manager .language-actions,
+.language-manager .language-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.language-manager .language-actions button {
+  padding: 6px 9px;
+  color: #4937b3;
+}
+.language-manager .language-start {
+  margin-top: 14px;
+}
+.language-manager .language-start label {
+  flex: 1;
+  min-width: 155px;
+}
+.language-manager .language-start select {
+  display: block;
+  margin-top: 5px;
+  padding: 8px;
+  width: 100%;
+  border: 1px solid #bec5dd;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+}

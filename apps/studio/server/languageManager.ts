@@ -2,10 +2,17 @@ import { languageGuide, localCatalogs, type CatalogLocations } from './languageG
 import { LanguageConflict } from './setup/languageChecks'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import { localeCode } from '../src/shared/localeCode'
+import { operation, type LanguageOperation } from './setup/lifecycle'
 import { setupChanges } from './setup/changes'
 
 type Setup = ReturnType<typeof setupChanges>
-type Change = { session: Setup; defaultLocale: string; id: string; code: string }
+type Change = {
+  session: Setup
+  defaultLocale: string
+  id: string
+  code: string
+  action?: LanguageOperation['action'] | undefined
+}
 const manual = 'This project uses a custom integration. Choose a language to see the manual steps.'
 const recovery = 'Finish or undo pending setup changes in init first.'
 const restart = 'Restart Studio and Next.js to load the updated languages.'
@@ -47,11 +54,17 @@ export function languageManager(
       }
     return {
       defaultLocale,
-      reason: locales.length >= 100 ? 'This setup already has 100 languages.' : null,
+      drafts: installation.drafts,
+      archived: installation.archived,
+      reason: null,
     }
   }
   function info(): LanguageInfo {
-    if (applied) return { pending: { code: applied.code, id: applied.id }, reason: null }
+    if (applied)
+      return {
+        pending: { code: applied.code, id: applied.id, action: applied.action },
+        reason: null,
+      }
     if (kept) return kept
     try {
       return inspect(setupChanges(root, stateDirectory))
@@ -63,11 +76,12 @@ export function languageManager(
   }
   function review(value: unknown) {
     reviewed = undefined
-    const code = localeCode(value)
+    const update = typeof value === 'object' ? operation(value) : undefined
+    const code = update?.code ?? localeCode(value)
     if (
       !code ||
-      code !== value ||
-      locales.some((item) => item.toLowerCase() === code.toLowerCase())
+      (!update &&
+        (code !== value || locales.some((item) => item.toLowerCase() === code.toLowerCase())))
     )
       throw new CatalogError('Choose a valid language that is not already enabled.')
     if (kept || applied) throw new CatalogError(kept ? restart : recovery)
@@ -80,17 +94,27 @@ export function languageManager(
         (current ? [current.directory, ...Object.values(current.featureCatalogs ?? {})] : [])
       return languageGuide(root, code, paths, session.existing().installation ?? {}, conflict)
     }
-    if (status.manual) return guide(code)
+    if (status.manual && !update) return guide(code)
+    if (!update && status.archived?.includes(code))
+      throw new CatalogError('Reactivate the archived language instead.')
     if (status.reason || !status.defaultLocale) throw new CatalogError(status.reason ?? manual)
     let plan
     try {
-      plan = session.maintenance({ defaultLocale: status.defaultLocale, add: [code] })
+      plan = session.maintenance(
+        update ? { language: update } : { defaultLocale: status.defaultLocale, add: [code] },
+      )
     } catch (error) {
-      if (error instanceof LanguageConflict) return guide(code, error.message)
+      if (!update && error instanceof LanguageConflict) return guide(code, error.message)
       throw error
     }
-    reviewed = { session, defaultLocale: status.defaultLocale, id: plan.id, code }
-    return { ...plan, code }
+    reviewed = {
+      session,
+      defaultLocale: status.defaultLocale,
+      id: plan.id,
+      code,
+      action: update?.action,
+    }
+    return { ...plan, code, action: update?.action, copyFrom: update?.copyFrom }
   }
   function apply(id: unknown) {
     if (!reviewed || reviewed.id !== id) throw new CatalogError('Review the language change again.')
@@ -106,7 +130,14 @@ export function languageManager(
     if (action === 'undo') applied.session.undo()
     else {
       applied.session.keep()
-      kept = { defaultLocale: applied.defaultLocale, added: applied.code, reason: restart }
+      const current = applied.session.existing().installation
+      kept = {
+        drafts: current?.drafts ?? [],
+        archived: current?.archived ?? [],
+        defaultLocale: applied.defaultLocale,
+        added: applied.code,
+        reason: restart,
+      }
     }
     applied = undefined
     return info()
@@ -141,10 +172,12 @@ export function languageManager(
 }
 
 export type LanguageInfo = {
+  drafts?: string[]
+  archived?: string[]
   manual?: boolean
   added?: string
   defaultLocale?: string
   reason: string | null
-  pending?: { code: string; id: string }
+  pending?: { code: string; id: string; action?: LanguageOperation['action'] | undefined }
 }
 export type LanguageReview = ReturnType<ReturnType<typeof languageManager>['review']>

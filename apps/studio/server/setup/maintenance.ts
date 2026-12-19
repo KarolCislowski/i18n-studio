@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto'
+import { jsonCatalogs } from '@i18n-studio/adapter-json'
+
+import { copyLanguage } from './copyLanguage'
 import { LanguageConflict, catalogConflict, checkPrefix } from './languageChecks'
 import { integrationUpgrades } from './upgrades'
 import { studioConfig } from '../../src/features/setup-wizard/livePreview'
@@ -7,11 +11,12 @@ import { catalogFiles } from '../../src/features/setup-wizard/catalogPlan'
 import { requestSource, type FileProposal } from '../../src/features/setup-wizard/integrationPlan'
 import resolver from '../../src/features/setup-wizard/resolveLanguage.ts?raw'
 import type { ProjectReport } from './analyze'
-import { generatedInstallation } from './configuredCatalogs'
+import { catalogPaths, generatedInstallation } from './configuredCatalogs'
 import { projectFile, verifyDestinations } from './fileChanges'
 import { mixedPolicy, prefixPolicy } from './urlMigration'
 import { mixedRequest, policySource } from './mixedFiles'
 import { urlRequest, routingSource } from './urlTemplates'
+import { readPolicy, operation, transition } from './lifecycle'
 import { validatedPolicy } from './policy'
 import type { Change } from './recovery'
 
@@ -49,6 +54,8 @@ function describe(root: string, report: ProjectReport) {
     settings: {
       upgrade: { paths: upgrades.files.map((file) => file.path), manual: upgrades.manual },
       locales: [...policy.locales],
+      drafts: policy.lifecycle?.drafts ?? [],
+      archived: policy.lifecycle?.archived ?? [],
       defaultLocale: policy.defaultLocale,
       missing,
       routed,
@@ -80,11 +87,15 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
       throw Error('Review integration files first')
     return prepare(root, current.upgrades.files, input, current.settings)
   }
-  const { defaultLocale, add } = input as Record<string, unknown>
+  const update = 'language' in input ? operation(input.language) : undefined
+  const { defaultLocale, add } = update
+    ? { defaultLocale: current.settings.defaultLocale, add: [] }
+    : (input as Record<string, unknown>)
   if (
-    !isDeepStrictEqual(input, { defaultLocale, add }) ||
+    !isDeepStrictEqual(input, update ? { language: update } : { defaultLocale, add }) ||
     !Array.isArray(add) ||
-    (!current.settings.canAdd && add.length)
+    (!current.settings.canAdd && (add.length || update)) ||
+    (update && (current.settings.missing.length || !current.found.project.livePreview))
   )
     throw Error('Invalid settings')
   const {
@@ -92,14 +103,29 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
     missing,
     project: { directory },
   } = current.found
-  const candidate = { ...policy, defaultLocale, locales: [...policy.locales, ...add] }
+  const candidate = update
+    ? transition(policy, update)
+    : { ...policy, defaultLocale, locales: [...policy.locales, ...add] }
   const next =
     'routeRules' in candidate
       ? mixedPolicy(candidate)
       : candidate.strategy === 'url'
-        ? prefixPolicy(candidate)
-        : validatedPolicy(candidate)
-  if (add.length && next.strategy === 'url' && !('routeRules' in next)) checkPrefix(root, next, add)
+        ? readPolicy(candidate, prefixPolicy)
+        : readPolicy(candidate, validatedPolicy)
+  const activating = update?.action === 'activate' ? [update.code] : add
+  if (activating.length && next.strategy === 'url' && !('routeRules' in next))
+    checkPrefix(root, next, activating)
+  const fingerprints: string[] = []
+  if (update?.action === 'activate') {
+    const paths = catalogPaths(root, current.found.project)
+    for (const file of catalogFiles(directory, { ...next, locales: activating })) {
+      const path = projectFile(root, file.path)
+      const stat = lstatSync(path)
+      if (!stat.isFile() || stat.nlink !== 1) throw Error('Missing language catalog')
+      fingerprints.push(createHash('sha256').update(readFileSync(path)).digest('hex'))
+    }
+    jsonCatalogs(paths.shared, activating, paths.features).list()
+  }
   const before = templates(policy)
   const after = templates(next)
   const files: FileProposal[] = []
@@ -134,14 +160,20 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
       throw Error('Review customized Studio config')
     files.push({ path, action: 'Update', before: original, content: studioConfig(directory, next) })
   }
-  if (add.length) {
-    for (const file of catalogFiles(directory, { ...next, locales: add })) {
+  const createLocales = update?.action === 'draft' ? [update.code] : add
+  if (createLocales.length) {
+    const catalogs = catalogFiles(directory, { ...next, locales: createLocales })
+    for (const file of catalogs) {
       const conflict = catalogConflict(root, file.path)
       if (conflict) throw new LanguageConflict(conflict)
-      files.push(file)
     }
+    files.push(
+      ...(update?.copyFrom
+        ? copyLanguage(root, current.found.project, update.copyFrom, update.code, catalogs)
+        : catalogs),
+    )
   }
-  return prepare(root, files, input, current.settings)
+  return { ...prepare(root, files, input, current.settings), fingerprints }
 }
 
 function prepare(
@@ -182,8 +214,8 @@ export function validTemplateUpdate(change: Change, changes: Change[]) {
         const policy = mixed
           ? mixedPolicy(raw)
           : raw.prefix
-            ? prefixPolicy(raw)
-            : validatedPolicy(raw)
+            ? readPolicy(raw, prefixPolicy)
+            : readPolicy(raw, validatedPolicy)
         return (
           policy.livePreview &&
           change[side] ===
@@ -213,7 +245,7 @@ export function validTemplateUpdate(change: Change, changes: Change[]) {
       const data = request && /const policy = (\{[\s\S]*?\n\}) as const/.exec(request)?.[1]
       if (!data) return false
       const raw = JSON.parse(data)
-      const policy = raw.prefix ? prefixPolicy(raw) : validatedPolicy(raw)
+      const policy = raw.prefix ? readPolicy(raw, prefixPolicy) : readPolicy(raw, validatedPolicy)
       return text === templates(policy)[name + '.ts']
     })
   } catch {

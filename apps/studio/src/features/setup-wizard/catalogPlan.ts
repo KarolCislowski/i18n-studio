@@ -1,4 +1,8 @@
-export type CatalogPlan = { locales: readonly string[]; features?: readonly string[] }
+export type CatalogPlan = {
+  lifecycle?: { drafts: string[]; archived: string[] } | undefined
+  locales: readonly string[]
+  features?: readonly string[]
+}
 
 export function namespaceError(names: readonly string[]) {
   if (names.length > 32) return 'Choose up to 32 feature namespaces.'

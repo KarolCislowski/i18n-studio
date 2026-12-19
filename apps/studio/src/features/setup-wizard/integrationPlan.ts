@@ -48,6 +48,7 @@ export function requestSource({
   livePreview,
   launch,
   viewPaths,
+  lifecycle,
 }: SetupPolicy) {
   const profile = strategy === 'profile'
   const profileImport = profile ? "import { getProfileLocale } from './getProfileLocale'\n" : ''
@@ -58,7 +59,7 @@ export function requestSource({
 import { getRequestConfig } from 'next-intl/server'
 ${profileImport}import { resolveLanguage } from './resolveLanguage'
 
-const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview, launch, viewPaths }, null, 2)} as const
+const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview, launch, viewPaths, lifecycle }, null, 2)} as const
 
 const catalogs = {
 ${loaders}
@@ -69,7 +70,7 @@ ${lookup}  const { locale } = resolveLanguage(policy, {
 ${preference}    cookie: (await cookies()).get('NEXT_LOCALE')?.value ?? '',
     browser: (await headers()).get('accept-language') ?? '',
   })
-${livePreview ? '  return locale\n}\n\n' + previewRequest : ''}  const load = catalogs[locale as keyof typeof catalogs]
+${livePreview ? '  return locale\n}\n\n' + previewRequest({ locales, lifecycle, ...(features ? { features } : {}) }) : ''}  const load = catalogs[locale as keyof typeof catalogs]
   return { locale, messages: (await load()).default }
 })
 `

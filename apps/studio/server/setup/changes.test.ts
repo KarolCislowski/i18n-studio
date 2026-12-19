@@ -2423,3 +2423,119 @@ it('invalidates an old plan when a feature catalog appears under a different cas
   })
   expect(readdirSync(join(root, 'shared/i18n'))).not.toContain('sv.json')
 })
+
+it.each(['browser', 'url'])(
+  'keeps %s drafts out of active locales, archives and restores catalogs',
+  (strategy) => {
+    const root = liveFixture()
+    const session = setupChanges(root)
+    if (strategy === 'url') {
+      writeFileSync(join(root, 'app/page.tsx'), pageSource)
+      session.apply({
+        migration: session.migration({ ...routing, livePreview: true, features: ['cart'] }).id,
+      })
+    } else session.apply({ ...policy, livePreview: true, features: ['cart'] })
+    session.keep()
+    const open = (codes: string[]) => languageManager(root, codes, stateDirectory(root))
+    const request = () => readFileSync(join(root, 'shared/i18n/request.ts'), 'utf8')
+    const active = () => setupChanges(root).existing().installation?.locales
+    const change = (codes: string[], action: string) => {
+      const m = open(codes)
+      const plan = m.review({ action, code: 'de' })
+      expect(plan.id).toBeTruthy()
+      m.apply(plan.id)
+      m.finish('keep', plan.id)
+    }
+    const original = ['en', 'pl']
+    const all = [...original, 'de']
+    change(original, 'draft')
+    expect(active()).toEqual(original)
+    expect(setupChanges(root).configured?.locales).toEqual(all)
+    expect(open(all).info()).toMatchObject({ drafts: ['de'] })
+    expect(request().split('export const preview')[0]).not.toContain('de.json')
+    expect(request()).toContain("import('../../features/cart/i18n/de.json')")
+    if (strategy === 'url')
+      expect(readFileSync(join(root, 'shared/i18n/routing.ts'), 'utf8')).not.toContain('"de"')
+    const file = join(root, 'features/cart/i18n/de.json')
+    writeFileSync(file, '{"save":"Speichern"}')
+    expect(() => open(all).review({ code: 'pl', action: 'archive' })).toThrow()
+    change(all, 'activate')
+    expect(active()).toEqual(all)
+    change(all, 'archive')
+    expect(active()).toEqual(original)
+    expect(request()).not.toContain('de.json')
+    expect(open(original).info()).toMatchObject({ archived: ['de'] })
+    expect(() => open(original).review('de')).toThrow()
+    change(original, 'activate')
+    expect(active()).toEqual(all)
+    expect(readFileSync(file, 'utf8')).toContain('Speichern')
+  },
+)
+
+it('copies a reviewed draft with per-key reviews and rolls back all files together', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true, features: ['cart'] })
+  setup.keep()
+  const source = join(root, 'shared/i18n/en.json')
+  writeFileSync(source, '{"ui":{"home":"Home"}}')
+  writeFileSync(join(root, 'features/cart/i18n/en.json'), '{"save":"Save"}')
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const input = { action: 'draft', code: 'sv', copyFrom: 'en' }
+  const stale = manager.review(input)
+  writeFileSync(source, '{"ui":{"home":"Start"}}')
+  expect(() => manager.apply(stale.id)).toThrow()
+  const plan = manager.review(input)
+  manager.apply(plan.id)
+  const meta = join(root, 'i18n-studio.metadata.json')
+  const reviews = JSON.parse(readFileSync(meta, 'utf8')).reviews
+  expect(reviews['ui.home'].sv.status).toBe('Needs review')
+  expect(reviews['cart.save'].sv.status).toBe('Needs review')
+  expect(readFileSync(join(root, 'shared/i18n/sv.json'), 'utf8')).toContain('Start')
+  setupChanges(root).undo()
+  expect(readdirSync(root)).not.toContain('i18n-studio.metadata.json')
+  expect(readdirSync(join(root, 'features/cart/i18n'))).not.toContain('sv.json')
+})
+
+it('rejects activation after a draft edit and preserves existing review metadata on undo', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true })
+  setup.keep()
+  const source = join(root, 'shared/i18n/en.json')
+  writeFileSync(source, '{"home":"Home"}')
+  const meta = join(root, 'i18n-studio.metadata.json')
+  const original =
+    '{"version":1,"messages":{},"reviews":{"home":{"en":{"hash":"old","status":"Approved"}}},"glossary":{}}'
+  writeFileSync(meta, original)
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const input = { action: 'draft', code: 'sv', copyFrom: 'en' }
+  const first = manager.review(input)
+  writeFileSync(meta, original + '\n')
+  expect(() => manager.apply(first.id)).toThrow()
+  const second = manager.review(input)
+  manager.apply(second.id)
+  manager.finish('undo', second.id)
+  expect(readFileSync(meta, 'utf8')).toBe(original + '\n')
+  const draft = manager.review(input)
+  manager.apply(draft.id)
+  manager.finish('keep', draft.id)
+  const fresh = languageManager(root, ['en', 'pl', 'sv'], stateDirectory(root))
+  const plan = fresh.review({ action: 'activate', code: 'sv' })
+  writeFileSync(join(root, 'shared/i18n/sv.json'), '{"home":"Hem"}')
+  expect(() => fresh.apply(plan.id)).toThrow()
+})
+
+it('stops a conflicting draft without suggesting public registration or accepting a stale token', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true })
+  setup.keep()
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const plan = manager.review({ action: 'draft', code: 'de' })
+  writeFileSync(join(root, 'shared/i18n/SV.json'), '{}')
+  expect(() => manager.handle('review', { action: 'draft', code: 'sv' })).toThrow(/SV.json/)
+  expect(() => manager.apply(plan.id)).toThrow()
+  expect(() => manager.review({ code: 'de', action: 'draft', copyFrom: '../en' })).toThrow()
+  expect(() => manager.review({ code: 'de', action: 'activate' })).toThrow()
+})

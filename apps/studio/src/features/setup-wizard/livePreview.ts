@@ -1,7 +1,7 @@
 import { appOrigin, type Launch } from './launch'
 import { matchRoute, type RouteRule } from './routeRules'
 import { mount, publicPath, type UrlPolicy } from './urlPath'
-import { featureDirectories, type CatalogPlan } from './catalogPlan'
+import { catalogLoaders, featureDirectories, type CatalogPlan } from './catalogPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 
 export function supportsLivePreview(project: ProjectReport) {
@@ -47,7 +47,9 @@ export function studioSettings(directory: string, policy: CatalogPlan & ViewPoli
     ...(policy.launch ? { studioPort: policy.launch.studioPort } : {}),
     messages: directory,
     ...(features ? { featureCatalogs: featureDirectories(directory, features) } : {}),
-    languages: Object.fromEntries(locales.map((code) => [code, code])),
+    languages: Object.fromEntries(
+      [...locales, ...(policy.lifecycle?.drafts ?? [])].map((code) => [code, code]),
+    ),
     views,
     groups: {},
   }
@@ -78,12 +80,19 @@ export function previewLayout(localized = false) {
 export const previewElement =
   '{Inspection && inspection?.origin ? <Inspection {...inspection} origin={inspection.origin} /> : null}'
 
-export function previewLoader(localized = false) {
+export function previewLoader(localized = false, plan?: CatalogPlan) {
+  const drafts = plan?.lifecycle?.drafts
+  const extra = drafts?.length
+    ? `  const previewCatalogs = { ...catalogs,
+${catalogLoaders({ ...plan, locales: drafts })}
+  }
+`
+    : ''
   const parameter = localized ? 'profileLocale: string' : ''
   return `export const preview = cache(async (${parameter}) => {
 ${localized ? '' : '  const profileLocale = await preference()\n'}  const { getStudioLanguage } = await import('dev-i18n-studio/next')
-  const state = await getStudioLanguage(profileLocale, policy.locales)
-  const entries = await Promise.all(Object.entries(catalogs).map(async ([code, load]) =>
+${extra}  const state = await getStudioLanguage(profileLocale, ${extra ? 'Object.keys(previewCatalogs)' : 'policy.locales'})
+  const entries = await Promise.all(Object.entries(${extra ? 'previewCatalogs' : 'catalogs'}).map(async ([code, load]) =>
     [code, (await load()).default] as const
   ))
   return { ...state, profileLocale, catalogs: Object.fromEntries(entries) }
@@ -91,7 +100,7 @@ ${localized ? '' : '  const profileLocale = await preference()\n'}  const { getS
 `
 }
 
-export const previewRequest = `${previewLoader()}
+export const previewRequest = (plan: CatalogPlan) => `${previewLoader(false, plan)}
 export default getRequestConfig(async () => {
   if (process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN) {
     const {locale, catalogs} = await preview()
