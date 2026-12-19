@@ -95,3 +95,10 @@ it('embeds the preview settings as inert JSON and preserves HTML-like language l
   expect(content).not.toBeNull()
   expect(JSON.parse(content![1]!)).toEqual(client)
 })
+
+it('passes validated fallback chains to the inspector', () => {
+  const fallbacks = { de: 'en' }
+  expect(resolveProject('/tmp/demo', { ...input, fallbacks }).client.fallbacks).toEqual(fallbacks)
+  for (const invalid of [{ en: 'en' }, { en: 'de', de: 'en' }, { fr: 'en' }, { de: 'fr' }])
+    expect(() => resolveProject('/tmp/demo', { ...input, fallbacks: invalid })).toThrow()
+})

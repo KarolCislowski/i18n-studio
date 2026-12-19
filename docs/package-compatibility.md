@@ -18,6 +18,12 @@ The optional `comparison` field returned by `getStudioLanguage` lets the wizard 
 
 The development loader uses `useRefreshMessages(origin, locale, messages)` in the generated client module. Existing wizard installations only need a Studio and Next.js restart after upgrading. The loader accepts an optional `addDependency` callback to watch the preview module.
 
+## Fallback preview additions for 1.1
+
+The optional `ClientConfig.fallbacks` field maps each language to its next fallback. The inspector follows these links when reading original values. The optional `Connection.renderedCatalog` field supplies the effective messages to `connectStudio` and `Inspection` for rendered text detection. Keep `catalogs` unchanged so missing translations remain editable.
+
+Existing callers can omit both fields. Wizard-generated live projects can opt in through [language settings](../packages/cli/README.md#configure-fallback-languages). Custom integrations must resolve messages in their own request loader before passing the effective catalog. No entry points or required properties changed.
+
 ## Reviewing changes
 
 The [archive test](../tests/cli/consumer.mjs) compares the installed package with the [reviewed contract](../tests/cli/public-api.txt). It checks the package identity, module format, binary, entry points, engine and peer requirements, and TypeScript declarations including relative imports and re-exports. Package versions and compiled implementation code may change independently. A compiler update can change declaration formatting. Review the diff before accepting any change.

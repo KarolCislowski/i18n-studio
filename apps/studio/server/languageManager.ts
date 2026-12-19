@@ -54,6 +54,7 @@ export function languageManager(
       }
     return {
       defaultLocale,
+      fallbacks: installation.fallbacks,
       drafts: installation.drafts,
       archived: installation.archived,
       reason: null,
@@ -77,7 +78,10 @@ export function languageManager(
   function review(value: unknown) {
     reviewed = undefined
     const update = typeof value === 'object' ? operation(value) : undefined
-    const code = update?.code ?? localeCode(value)
+    const code =
+      update?.action === 'fallback'
+        ? Object.keys(update.changes)[0]
+        : (update?.code ?? localeCode(value))
     if (
       !code ||
       (!update &&
@@ -114,7 +118,13 @@ export function languageManager(
       code,
       action: update?.action,
     }
-    return { ...plan, code, action: update?.action, copyFrom: update?.copyFrom }
+    return {
+      ...plan,
+      code,
+      action: update?.action,
+      copyFrom: update?.copyFrom,
+      changes: update?.action === 'fallback' ? update.changes : undefined,
+    }
   }
   function apply(id: unknown) {
     if (!reviewed || reviewed.id !== id) throw new CatalogError('Review the language change again.')
@@ -132,10 +142,11 @@ export function languageManager(
       applied.session.keep()
       const current = applied.session.existing().installation
       kept = {
+        fallbacks: current?.fallbacks ?? {},
         drafts: current?.drafts ?? [],
         archived: current?.archived ?? [],
         defaultLocale: applied.defaultLocale,
-        added: applied.code,
+        ...(applied.action === 'fallback' ? {} : { added: applied.code }),
         reason: restart,
       }
     }
@@ -172,6 +183,7 @@ export function languageManager(
 }
 
 export type LanguageInfo = {
+  fallbacks?: Record<string, string>
   drafts?: string[]
   archived?: string[]
   manual?: boolean

@@ -5,6 +5,7 @@ export type StudioView = { name: string; path: string }
 export type ClientConfig = {
   appOrigin: string
   languages: Record<string, string>
+  fallbacks?: Record<string, string>
   views: [StudioView, ...StudioView[]]
   groups: Record<string, string[]>
   richTextTags?: Record<string, string[]>

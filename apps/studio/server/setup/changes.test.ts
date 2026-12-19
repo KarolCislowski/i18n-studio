@@ -2539,3 +2539,62 @@ it('stops a conflicting draft without suggesting public registration or acceptin
   expect(() => manager.review({ code: 'de', action: 'draft', copyFrom: '../en' })).toThrow()
   expect(() => manager.review({ code: 'de', action: 'activate' })).toThrow()
 })
+
+it.each(['browser', 'url', 'profile'])(
+  'reviews, restores and clears transitive %s message fallbacks',
+  (strategy) => {
+    const root = liveFixture()
+    const session = setupChanges(root)
+    const locales = ['en', 'de', 'de-AT']
+    const settings = { locales, defaultLocale: 'en', livePreview: true, features: ['cart'] }
+    if (strategy === 'url') {
+      writeFileSync(join(root, 'app/page.tsx'), pageSource)
+      session.apply({ migration: session.migration({ ...routing, ...settings }).id })
+    } else session.apply({ ...settings, strategy })
+    session.keep()
+    const open = () => languageManager(root, locales, stateDirectory(root))
+    const request = () => readFileSync(join(root, 'shared/i18n/request.ts'), 'utf8')
+    const original = request()
+    function save(changes: Record<string, string | null>) {
+      const manager = open()
+      const plan = manager.review({ action: 'fallback', changes })
+      expect(plan.files.map((file) => file.path).sort()).toEqual([
+        'i18n-studio.config.ts',
+        'shared/i18n/request.ts',
+      ])
+      manager.apply(plan.id)
+      manager.finish('keep', plan.id)
+    }
+    save({ de: 'en', 'de-AT': 'de' })
+    expect(open().info()).toMatchObject({ fallbacks: { de: 'en', 'de-AT': 'de' } })
+    expect(request()).toContain('fallbackMessages')
+    expect(() => open().review({ action: 'fallback', changes: { en: 'de-AT' } })).toThrow(/cycle/i)
+    expect(() => open().review({ action: 'fallback', changes: { de: 'xx' } })).toThrow()
+    expect(() => open().review({ action: 'archive', code: 'de' })).toThrow(/fallback/i)
+    const manager = open()
+    const plan = manager.review({ action: 'fallback', changes: { 'de-AT': null } })
+    manager.apply(plan.id)
+    setupChanges(root).undo()
+    expect(open().info().fallbacks).toEqual({ de: 'en', 'de-AT': 'de' })
+    save({ 'de-AT': null, de: null })
+    expect(request()).toBe(original)
+  },
+)
+
+it('allows draft previews to inherit active messages but never exposes drafts as targets', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true })
+  setup.keep()
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const create = manager.review({ action: 'draft', code: 'sv' })
+  manager.apply(create.id)
+  manager.finish('keep', create.id)
+  const next = languageManager(root, ['en', 'pl', 'sv'], stateDirectory(root))
+  expect(() => next.review({ action: 'fallback', changes: { pl: 'sv' } })).toThrow()
+  const plan = next.review({ action: 'fallback', changes: { sv: 'en' } })
+  next.apply(plan.id)
+  next.finish('keep', plan.id)
+  expect(setupChanges(root).existing().installation?.locales).toEqual(['en', 'pl'])
+  expect(setupChanges(root).existing().installation?.fallbacks).toEqual({ sv: 'en' })
+})

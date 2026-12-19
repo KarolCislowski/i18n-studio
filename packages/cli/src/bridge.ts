@@ -6,7 +6,12 @@ import { isSampleRequest } from './preview.js'
 import { createSampleText } from './sampleText.js'
 import { isOccurrence, isLocation, type Candidate } from './location.js'
 import { studioWindow } from './studioWindow.js'
-export type Connection = { origin: string; locale: string; catalogs: Record<string, unknown> }
+export type Connection = {
+  origin: string
+  locale: string
+  catalogs: Record<string, unknown>
+  renderedCatalog?: unknown
+}
 function readValues(key: string, catalogs: Connection['catalogs']) {
   const values: Record<string, string> = {}
   for (const [locale, messages] of Object.entries(catalogs)) {
@@ -59,10 +64,10 @@ function staticCopy(node: HTMLElement): Candidate | undefined {
   if (!node.childElementCount) return { text }
 }
 
-export function connectStudio({ origin, locale, catalogs }: Connection) {
+export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Connection) {
   const studio = studioWindow()
   if (!studio) return
-  const rendered = renderedText(catalogs[locale])
+  const rendered = renderedText(renderedCatalog ?? catalogs[locale])
   const host = studio
   const route = watchRoute(host, origin)
   const samples = host === window.parent ? createSampleText() : null

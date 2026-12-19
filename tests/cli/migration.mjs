@@ -346,7 +346,7 @@ async function migrate(cwd, env) {
   }
 }
 
-async function verifyDraft(cwd, env) {
+async function verifyDraft(cwd, env, fallback = false) {
   const config = JSON.parse(
     readFileSync(resolve(cwd, 'i18n-studio.config.ts'), 'utf8').replace('export default ', ''),
   )
@@ -385,6 +385,20 @@ async function verifyDraft(cwd, env) {
     const frame = page.frameLocator('iframe[title="Application preview"]')
     const link = frame.locator('[data-i18n-key="nav.home"]')
     await expect(link).toHaveText('Store home', { timeout: 30000 })
+    if (fallback) {
+      await page.getByRole('combobox', { name: 'Preview language' }).selectOption('de-AT')
+      await expect(frame.locator('a[href="/sales"]')).toHaveText('Wyprzedaż', { timeout: 15000 })
+      await expect(link).toHaveText('Store home')
+      await page.getByRole('button', { name: 'Inspect translations' }).click()
+      await link.click()
+      const inspector = page.getByRole('region', { name: 'Translation inspector' })
+      await expect(inspector).toContainText('Fallback from en')
+      await expect(inspector).toContainText('de-AT → pl → en')
+      await expect(inspector.getByRole('button', { name: 'Add de-AT translation' })).toBeVisible()
+      await inspector.getByLabel('Editing language').selectOption('en')
+      await expect(inspector).toContainText('Fallback from en')
+      return
+    }
     await page.getByRole('combobox', { name: 'Preview language' }).selectOption('de-AT')
     await expect(link).toHaveText('Strona sklepu', { timeout: 20000 })
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
@@ -398,6 +412,19 @@ async function verifyDraft(cwd, env) {
     await expect(dialog.getByText('Language activated')).toBeVisible()
     await dialog.getByRole('button', { name: 'Undo changes' }).click()
     await expect(draft).toContainText('Draft')
+    await dialog.getByRole('button', { name: 'Fallbacks' }).click()
+    await dialog.getByLabel('Fallback for pl').selectOption('en')
+    await expect(dialog).toContainText('pl → en')
+    await expect(dialog.getByLabel('Fallback for en').locator('option[value="pl"]')).toBeDisabled()
+    await dialog.getByLabel('Fallback for de-AT').selectOption('pl')
+    await expect(dialog).toContainText('de-AT → pl → en')
+    await dialog.getByRole('button', { name: 'Review changes' }).click()
+    await dialog.getByRole('button', { name: 'Back' }).click()
+    await expect(dialog).toContainText('de-AT → pl → en')
+    await dialog.getByRole('button', { name: 'Review changes' }).click()
+    await dialog.getByRole('button', { name: 'Apply changes' }).click()
+    await dialog.getByRole('button', { name: 'Keep changes' }).click()
+    await expect(dialog.getByRole('status')).toContainText('Restart Studio and Next.js')
   } finally {
     child.kill('SIGINT')
     await exit
@@ -441,7 +468,7 @@ async function verifyProduction(cwd, env) {
           if (route === '/') assert.equal(response.headers.get('x-shop'), 'active')
           assert.match(html, /<title>Shop<\/title>/)
           if (shared) assert.match(html, locale === 'en' ? /Shop sales/ : /Wyprzedaż/)
-          if (shared) assert.match(html, locale === 'en' ? /Store home/ : /Strona sklepu/)
+          if (shared) assert.match(html, /Store home/)
           assert.match(
             html,
             locale === 'en' ? (shared ? /25 000 jobs/ : /25,000 jobs/) : /25\s000 ofert pracy/,
@@ -550,6 +577,15 @@ try {
   assert.throws(check, (error) => error.status === 1 && error.stdout.includes('Back to shop'))
   writeFileSync(cart, read('features/cart.tsx'))
   console.log(check())
+  if (shared) {
+    for (const code of ['pl', 'de-AT']) {
+      const path = resolve(cwd, 'shared/i18n/' + code + '.json')
+      const data = JSON.parse(readFileSync(path, 'utf8'))
+      delete data.nav.home
+      writeFileSync(path, JSON.stringify(data))
+    }
+    await verifyDraft(cwd, env, true)
+  }
   yarn('build')
   await verifyProduction(cwd, env)
   console.log('Shop migration passed')

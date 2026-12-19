@@ -9,6 +9,7 @@ export function Inspection({
   mode,
   profileLocale,
   catalogs,
+  renderedCatalog,
   pseudolocalization = false,
   localeSimulator = false,
   comparison = false,
@@ -31,6 +32,9 @@ export function Inspection({
     comparison,
     requestSampleKeys,
   )
-  useEffect(() => connectStudio({ origin, locale, catalogs }), [origin, locale, catalogs])
+  useEffect(
+    () => connectStudio({ origin, locale, catalogs, renderedCatalog }),
+    [origin, locale, catalogs, renderedCatalog],
+  )
   return null
 }

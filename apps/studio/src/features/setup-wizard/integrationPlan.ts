@@ -7,6 +7,8 @@ import {
   previewElement,
   previewClient,
   previewRequest,
+  fallbackRuntime,
+  productionFallback,
   studioConfig,
 } from './livePreview'
 import { catalogFiles, catalogLoaders, type CatalogPlan } from './catalogPlan'
@@ -59,7 +61,7 @@ export function requestSource({
 import { getRequestConfig } from 'next-intl/server'
 ${profileImport}import { resolveLanguage } from './resolveLanguage'
 
-const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview, launch, viewPaths, lifecycle }, null, 2)} as const
+${fallbackRuntime({ lifecycle })}const policy = ${JSON.stringify({ locales, defaultLocale, strategy, features, livePreview, launch, viewPaths, lifecycle }, null, 2)} as const
 
 const catalogs = {
 ${loaders}
@@ -70,8 +72,12 @@ ${lookup}  const { locale } = resolveLanguage(policy, {
 ${preference}    cookie: (await cookies()).get('NEXT_LOCALE')?.value ?? '',
     browser: (await headers()).get('accept-language') ?? '',
   })
-${livePreview ? '  return locale\n}\n\n' + previewRequest({ locales, lifecycle, ...(features ? { features } : {}) }) : ''}  const load = catalogs[locale as keyof typeof catalogs]
-  return { locale, messages: (await load()).default }
+${livePreview ? '  return locale\n}\n\n' + previewRequest({ locales, lifecycle, ...(features ? { features } : {}) }) : ''}${
+    lifecycle?.fallbacks
+      ? productionFallback
+      : `  const load = catalogs[locale as keyof typeof catalogs]
+  return { locale, messages: (await load()).default }`
+  }
 })
 `
 }

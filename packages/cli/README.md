@@ -158,6 +158,18 @@ For custom integrations, mixed routing or profile writes, choose **Plan language
 
 If Studio closes with a pending change, run `init` in the same project to review recovery.
 
+### Configure fallback languages
+
+Open **Settings → Languages → Fallbacks** in a supported live installation. Choose an active language for each missing or blank translation. For example, set Austrian German to German and German to English. Studio shows `de-AT → de → en`. Choose **None** to end a chain. A draft can use active languages as fallbacks. Cycles and links to drafts or archived languages are blocked.
+
+Review all changes together, choose **Apply changes**, then **Keep changes** and restart Studio and Next.js. You can undo the reviewed changes before keeping them. Remove incoming links before archiving a language. Archiving also clears its outgoing link.
+
+The generated request module uses the first nonblank message for each key, including nested feature keys. The requested locale still controls formatting and plural selection. An ICU message is inherited as a whole. If no language supplies a value, the original missing or blank state remains.
+
+Inspect a label to see **Preview source** and the path to the message. **Editing file** follows the language selected for editing. Inherited text never fills a catalog entry or increases translation coverage. A missing key remains available to add in its own language.
+
+In custom integrations, `fallbacks` in the Studio configuration describes the links for the inspector. Implement the same resolution in your application and supply original catalog values to inspection. Automatic changes are limited to recognized wizard-generated integrations.
+
 ### Repair or update a generated installation
 
 After **Keep changes**, choose **Check existing setup** to manage a recognized App Router installation. The wizard shows the languages, default and any missing files it can recreate.

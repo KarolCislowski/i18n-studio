@@ -56,6 +56,7 @@ function describe(root: string, report: ProjectReport) {
       locales: [...policy.locales],
       drafts: policy.lifecycle?.drafts ?? [],
       archived: policy.lifecycle?.archived ?? [],
+      fallbacks: policy.lifecycle?.fallbacks ?? {},
       defaultLocale: policy.defaultLocale,
       missing,
       routed,

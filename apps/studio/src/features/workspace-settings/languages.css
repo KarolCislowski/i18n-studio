@@ -184,3 +184,25 @@
   background: white;
   color: inherit;
 }
+.language-manager .fallback-list select {
+  max-width: 100%;
+  width: 48%;
+  min-width: 148px;
+  padding: 8px;
+  border: 1px solid #bec5dd;
+  color: inherit;
+  background: white;
+  border-radius: 8px;
+}
+.language-manager .fallback-path {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f3f1ff;
+  color: #4937b3;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.language-manager .fallback-list select:disabled {
+  opacity: 0.6;
+}

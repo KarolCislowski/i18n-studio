@@ -4,6 +4,8 @@ import {
   previewElement,
   previewLayout,
   previewLoader,
+  fallbackRuntime,
+  productionFallback,
   routePreviewOverride,
 } from '../../src/features/setup-wizard/livePreview'
 import { catalogLoaders } from '../../src/features/setup-wizard/catalogPlan'
@@ -47,7 +49,7 @@ export function urlConfig(
 export function urlRequest(policy: PrefixSetup) {
   return `${policy.livePreview ? "import { cache } from 'react'\n" : ''}import { getRequestConfig } from 'next-intl/server'
 
-const policy = ${JSON.stringify(policy, null, 2)} as const
+${fallbackRuntime(policy)}const policy = ${JSON.stringify(policy, null, 2)} as const
 
 const catalogs = {
 ${catalogLoaders(policy)}
@@ -56,8 +58,12 @@ ${catalogLoaders(policy)}
 ${policy.livePreview ? previewLoader(true, policy) + '\n' : ''}export default getRequestConfig(async ({requestLocale}) => {
   const requested = await requestLocale
   const locale = requested && Object.hasOwn(catalogs, requested) ? requested : policy.defaultLocale
-${policy.livePreview ? routePreviewOverride(true) : ''}  const load = catalogs[locale as keyof typeof catalogs]
-  return {locale, messages: (await load()).default}
+${policy.livePreview ? routePreviewOverride(true, !!policy.lifecycle?.fallbacks) : ''}${
+    policy.lifecycle?.fallbacks
+      ? productionFallback
+      : `  const load = catalogs[locale as keyof typeof catalogs]
+  return {locale, messages: (await load()).default}`
+  }
 })
 `
 }

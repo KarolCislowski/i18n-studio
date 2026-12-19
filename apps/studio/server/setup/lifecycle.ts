@@ -1,14 +1,32 @@
+import { fallbackPolicy } from './fallbackPolicy'
+import { LanguageConflict } from './languageChecks'
 import { localeCode } from '../../src/shared/localeCode'
 import { record } from '../../src/shared/metadata'
 import type { CatalogPlan } from '../../src/features/setup-wizard/catalogPlan'
 
-export type LanguageOperation = {
-  code: string
-  action: 'draft' | 'activate' | 'archive'
-  copyFrom?: string
-}
+export type LanguageOperation =
+  | { action: 'fallback'; changes: Record<string, string | null>; copyFrom?: never }
+  | { action: 'draft' | 'activate' | 'archive'; code: string; copyFrom?: string }
 
 export function operation(input: unknown): LanguageOperation {
+  if (
+    record(input) &&
+    input.action === 'fallback' &&
+    record(input.changes) &&
+    Object.keys(input).length === 2
+  ) {
+    const entries = Object.entries(input.changes)
+    if (
+      !entries.length ||
+      entries.length > 100 ||
+      entries.some(
+        ([code, target]) =>
+          localeCode(code) !== code || (target !== null && typeof target !== 'string'),
+      )
+    )
+      throw new LanguageConflict('Check fallback language codes.')
+    return { action: 'fallback', changes: input.changes as Record<string, string | null> }
+  }
   if (
     !record(input) ||
     !input.code ||
@@ -51,14 +69,43 @@ export function readPolicy<P extends Policy>(
     throw Error('Invalid language list')
   return {
     ...policy,
-    lifecycle: { drafts: lifecycle.drafts as string[], archived: lifecycle.archived as string[] },
+    lifecycle: {
+      drafts: lifecycle.drafts as string[],
+      archived: lifecycle.archived as string[],
+      ...('fallbacks' in lifecycle
+        ? { fallbacks: fallbackPolicy(lifecycle.fallbacks, policy.locales, lifecycle.drafts) }
+        : {}),
+    },
   }
 }
 
 export function transition<P extends Policy>(policy: P, change: LanguageOperation) {
-  const { code, action, copyFrom } = change
   const { drafts = [], archived = [] } = policy.lifecycle ?? {}
   const active = policy.locales
+  const links = { ...policy.lifecycle?.fallbacks }
+  if (change.action === 'fallback') {
+    for (const [code, target] of Object.entries(change.changes)) {
+      if (!active.includes(code) && !drafts.includes(code))
+        throw new LanguageConflict('Choose an active or draft language.')
+      if (target === null) delete links[code]
+      else links[code] = target
+    }
+    const lifecycle = {
+      drafts,
+      archived,
+      ...(Object.keys(links).length ? { fallbacks: links } : {}),
+    }
+    return {
+      ...policy,
+      lifecycle: drafts.length || archived.length || lifecycle.fallbacks ? lifecycle : undefined,
+    }
+  }
+  const { code, action, copyFrom } = change
+  if (action === 'archive') {
+    if (Object.values(links).includes(code))
+      throw new LanguageConflict('Remove fallback links to ' + code + ' before archiving it.')
+    delete links[code]
+  }
   const exists = [...active, ...drafts, ...archived].includes(code)
   if (
     !policy.livePreview ||
@@ -74,10 +121,14 @@ export function transition<P extends Policy>(policy: P, change: LanguageOperatio
   const lifecycle = {
     drafts: next(drafts, action === 'draft'),
     archived: next(archived, action === 'archive'),
+    ...(Object.keys(links).length ? { fallbacks: links } : {}),
   }
   return {
     ...policy,
     locales: next(active, action === 'activate'),
-    lifecycle: lifecycle.drafts.length || lifecycle.archived.length ? lifecycle : undefined,
+    lifecycle:
+      lifecycle.drafts.length || lifecycle.archived.length || lifecycle.fallbacks
+        ? lifecycle
+        : undefined,
   }
 }

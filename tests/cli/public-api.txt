@@ -34,13 +34,14 @@ export type Connection = {
     origin: string;
     locale: string;
     catalogs: Record<string, unknown>;
+    renderedCatalog?: unknown;
 };
-export declare function connectStudio({ origin, locale, catalogs }: Connection): (() => void) | undefined;
+export declare function connectStudio({ origin, locale, catalogs, renderedCatalog }: Connection): (() => void) | undefined;
 
 dist/client.d.ts
 export { useRefreshMessages } from './refresh.js';
 import { type Connection } from './bridge.js';
-export declare function Inspection({ origin, locale, mode, profileLocale, catalogs, pseudolocalization, localeSimulator, comparison, requestSampleKeys, }: Connection & {
+export declare function Inspection({ origin, locale, mode, profileLocale, catalogs, renderedCatalog, pseudolocalization, localeSimulator, comparison, requestSampleKeys, }: Connection & {
     mode: string;
     profileLocale: string;
     pseudolocalization?: boolean;
@@ -58,6 +59,7 @@ export type StudioView = {
 export type ClientConfig = {
     appOrigin: string;
     languages: Record<string, string>;
+    fallbacks?: Record<string, string>;
     views: [StudioView, ...StudioView[]];
     groups: Record<string, string[]>;
     richTextTags?: Record<string, string[]>;

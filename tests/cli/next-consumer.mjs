@@ -45,6 +45,24 @@ export function buildNextConsumer(dir, name, { installed = false } = {}) {
   `,
   )
   writeFileSync(
+    join(dir, 'app/FallbackPreview.tsx'),
+    `
+    import {defineConfig} from '${name}'
+    import {Inspection} from '${name}/client'
+    import type {Connection} from '${name}/bridge'
+    const config=defineConfig({
+      appOrigin:'http://localhost:3000',messages:'messages',
+      languages:{en:'English',pl:'Polish'},fallbacks:{pl:'en'},
+      views:[{name:'Home',path:'/'}],groups:{}
+    })
+    export function FallbackPreview({origin}:{origin:string}){
+      const catalogs={en:{home:'Home'},pl:{}}
+      const connection:Connection={origin,locale:'pl',catalogs,renderedCatalog:catalogs.en}
+      return <Inspection {...connection} profileLocale={config.fallbacks!.pl} mode="pl" />
+    }
+    `,
+  )
+  writeFileSync(
     join(dir, 'app/page.tsx'),
     `
     ${installed ? "import {createTranslator} from 'next-intl'; import messages from '../messages/en.json'" : ''}

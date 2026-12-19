@@ -1,5 +1,6 @@
 export type CatalogPlan = {
-  lifecycle?: { drafts: string[]; archived: string[] } | undefined
+  lifecycle?:
+    { drafts: string[]; archived: string[]; fallbacks?: Record<string, string> } | undefined
   locales: readonly string[]
   features?: readonly string[]
 }

@@ -1,3 +1,4 @@
+import { FallbackEditor } from './FallbackEditor'
 import { useEffect, useState } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { languageSettings, listCatalog, type CatalogRow } from '../../shared/catalog'
@@ -10,6 +11,7 @@ import './languages.css'
 type Selection = Parameters<typeof languageSettings.review>[0]
 const labels = {
   draft: 'Draft created',
+  fallback: 'Fallbacks updated',
   archive: 'Language archived',
   activate: 'Language activated',
 }
@@ -33,6 +35,7 @@ function LanguageList({
   rows,
   info,
   onAdd,
+  onFallbacks,
   onReview,
   busy,
 }: {
@@ -40,6 +43,7 @@ function LanguageList({
   rows: CatalogRow[]
   info: LanguageInfo
   onAdd: () => void
+  onFallbacks: () => void
   onReview: (selection: Selection) => void
   busy: boolean
 }) {
@@ -50,6 +54,11 @@ function LanguageList({
     <>
       <div className="language-heading">
         <h3>Project languages ({codes.length})</h3>
+        {!info.reason && locales.length > 1 && (
+          <button type="button" disabled={busy} onClick={onFallbacks}>
+            Fallbacks
+          </button>
+        )}
         {codes.length < 100 && (!info.reason || info.manual) && (
           <button type="button" className="primary" disabled={busy} onClick={onAdd}>
             <Plus size={15} /> {info.manual ? 'Plan language' : 'Add language'}
@@ -248,6 +257,7 @@ export function LanguageManager({
   const [info, setInfo] = useState<LanguageInfo>()
   const [rows, setRows] = useState<CatalogRow[]>()
   const [adding, add] = useState(false)
+  const [fallbacks, setFallbacks] = useState<Record<string, string>>()
   const [plan, review] = useState<LanguageReview>()
   const [error, fail] = useState('')
   useEffect(() => {
@@ -275,6 +285,7 @@ export function LanguageManager({
         if (typeof value === 'string') setInfo(await languageSettings.state(action, value))
         review(undefined)
         add(false)
+        setFallbacks(undefined)
       }
     } catch (reason) {
       fail(reason instanceof Error ? reason.message : 'Language update failed.')
@@ -289,7 +300,7 @@ export function LanguageManager({
       {pending ? (
         <>
           <h3>{pending.action ? labels[pending.action] : 'Language added'}</h3>
-          <LanguageLabel code={pending.code} />
+          {pending.action !== 'fallback' && <LanguageLabel code={pending.code} />}
           <p>
             Keep this change and restart Studio and Next.js to load the updated language settings.
             Undo is available until you keep changes or edit the generated files.
@@ -327,19 +338,31 @@ export function LanguageManager({
       ) : plan ? (
         <>
           <h3>Review changes</h3>
-          <LanguageLabel code={plan.code} />
+          {plan.changes ? (
+            <ul className="language-steps">
+              {Object.entries(plan.changes).map(([code, target]) => (
+                <li key={code}>
+                  {code} → {target ?? 'None'}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <LanguageLabel code={plan.code} />
+          )}
           <p>
-            {plan.action === 'archive'
-              ? 'This removes the language from preview and active selection. All catalogs are retained. Check previously published URLs.'
-              : plan.action === 'activate'
-                ? 'This enables the language in the app with its saved catalogs. Check translations before deploying.'
-                : plan.action === 'draft'
-                  ? plan.copyFrom
-                    ? 'Copy ' +
-                      plan.copyFrom +
-                      ' into a Studio-only draft. Copied messages will be marked Needs review.'
-                    : 'Create empty catalogs for a Studio-only draft.'
-                  : 'This enables the language with empty catalogs. Existing translations and the default language stay unchanged.'}
+            {plan.action === 'fallback'
+              ? 'Missing and blank messages follow these links. Catalog entries stay unchanged.'
+              : plan.action === 'archive'
+                ? 'This removes the language from preview and active selection. All catalogs are retained. Check previously published URLs.'
+                : plan.action === 'activate'
+                  ? 'This enables the language in the app with its saved catalogs. Check translations before deploying.'
+                  : plan.action === 'draft'
+                    ? plan.copyFrom
+                      ? 'Copy ' +
+                        plan.copyFrom +
+                        ' into a Studio-only draft. Copied messages will be marked Needs review.'
+                      : 'Create empty catalogs for a Studio-only draft.'
+                    : 'This enables the language with empty catalogs. Existing translations and the default language stay unchanged.'}
           </p>
           {plan.files.map((file) => (
             <details key={file.path}>
@@ -363,6 +386,20 @@ export function LanguageManager({
             </button>
           </footer>
         </>
+      ) : fallbacks && info ? (
+        <FallbackEditor
+          locales={locales}
+          drafts={info.drafts ?? []}
+          links={info.fallbacks ?? {}}
+          next={fallbacks}
+          change={setFallbacks}
+          busy={busy}
+          back={() => {
+            setFallbacks(undefined)
+            fail('')
+          }}
+          review={(changes) => run('review', { action: 'fallback', changes })}
+        />
       ) : adding ? (
         <LanguagePicker
           archived={info?.archived ?? []}
@@ -383,6 +420,7 @@ export function LanguageManager({
           info={info}
           rows={rows}
           onAdd={() => add(true)}
+          onFallbacks={() => setFallbacks(info.fallbacks ?? {})}
         />
       ) : (
         !error && <p role="status">Loading languages…</p>

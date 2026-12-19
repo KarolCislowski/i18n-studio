@@ -10,6 +10,10 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 - Create Studio-only drafts, optionally copy an existing language with per-message review flags, and activate, archive or reactivate languages without discarding translations. New languages default to draft in live Settings.
 
+- Configure fallback chains in live language settings, review multiple links together and see which locale supplied a message in the inspector. Inherited messages leave catalog coverage unchanged.
+
+- Add optional `fallbacks` to Studio configuration and `renderedCatalog` to `Inspection` and `connectStudio`. Existing integrations can omit both fields.
+
 ## 1.0.0
 
 - First stable release for Next.js 16 App Router and next-intl 4. Includes the setup wizard, live inspection, shared workspace packages and migration tools from the release candidates.

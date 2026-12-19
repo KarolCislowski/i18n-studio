@@ -1,3 +1,4 @@
+import { fallbackPolicy } from './setup/fallbackPolicy'
 import { validateFeatureCatalogs } from '@i18n-studio/adapter-json'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { realpathSync } from 'node:fs'
@@ -80,6 +81,8 @@ export function resolveProject(root: string, input: unknown) {
     namespaces[name] = values
   }
   const client: ClientConfig = { appOrigin, languages: labels, views: routes, groups: namespaces }
+  if (input.fallbacks !== undefined)
+    client.fallbacks = fallbackPolicy(input.fallbacks, Object.keys(labels))
   if (input.richTextTags !== undefined) {
     if (!record(input.richTextTags)) throw new Error('Expected rich text tag lists by key.')
     client.richTextTags = {}

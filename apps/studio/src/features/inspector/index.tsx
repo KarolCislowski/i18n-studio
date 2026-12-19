@@ -1,3 +1,4 @@
+import { fallbackChain, messageOrigin } from '../../shared/fallbacks'
 import type { SampleProps } from '../../shared/SamplePreview'
 import { useEditors, type EditorId } from './useEditors'
 import { catalogOnly, project } from '../../shared/project'
@@ -128,6 +129,8 @@ function SelectedEntry({
   edit: (locale: string) => void
   unsaved: string[]
 }) {
+  const origin = messageOrigin(selection.locale, project.fallbacks ?? {}, selection.values)
+  const chain = fallbackChain(selection.locale, project.fallbacks ?? {})
   const structured =
     Array.isArray(project.richTextTags?.[selection.key]) ||
     Object.entries(selection.values).some(
@@ -156,7 +159,22 @@ function SelectedEntry({
             ))}
           </select>
         </dd>
-        <dt>Source</dt>
+        {chain.length > 1 && (
+          <>
+            <dt>Preview source</dt>
+            <dd className="preview-source">
+              {!origin
+                ? 'No translation found'
+                : origin === selection.locale
+                  ? 'Direct · ' + origin
+                  : 'Fallback from ' + origin}
+              <small>
+                {chain.slice(0, origin ? chain.indexOf(origin) + 1 : chain.length).join(' → ')}
+              </small>
+            </dd>
+          </>
+        )}
+        <dt>Editing file</dt>
         <dd>{editing}.json</dd>
       </dl>
       {unsaved.length > 0 && (

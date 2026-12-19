@@ -119,10 +119,10 @@ test('tracks same-document navigation without resetting filters or exposing Stud
   await page.getByRole('button', { name: 'Coffee shop', exact: true }).click()
   const shop = page.frameLocator('iframe[title="Application preview"]')
   const toolbar = page.getByRole('combobox', { name: 'Preview address' })
-  await shop.getByRole('button', { name: 'Espresso', exact: true }).click()
-  // Wait for both the hydrated filter and Studio's connection before pushing a history entry.
-  await expect(shop.getByRole('article')).toHaveCount(2)
+  // Wait for the preview connection before clicking the server-rendered filter.
   await expect(page.getByRole('button', { name: 'views.shop.catalog.title' })).toBeVisible()
+  await shop.getByRole('button', { name: 'Espresso', exact: true }).click()
+  await expect(shop.getByRole('article')).toHaveCount(2)
   const heading = shop.getByRole('heading', { name: 'Vårt kaffe' })
   await heading.evaluate(() =>
     history.pushState(null, '', '?tag=dark&__i18nStudio=rtl&tag=light#beans'),
@@ -149,6 +149,7 @@ test('moves back and forward through preview routes and branches from the curren
   await expect(back).toBeDisabled()
   await expect(forward).toBeDisabled()
   await button('Coffee shop').click()
+  await expect(button('views.shop.catalog.title')).toBeVisible()
   await shop.getByRole('link', { name: /Duna/ }).click()
   await expect(toolbar).toHaveValue('/shop/duna')
   await shop.getByRole('link', { name: /Varukorg/ }).click()
