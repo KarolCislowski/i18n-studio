@@ -1,6 +1,20 @@
 # Roadmap
 
-Follow the [1.0 delivery order](release-1.0.md) for active milestones.
+## 1.1.0 delivery order
+
+The [1.0 delivery order](release-1.0.md) is complete. The following stages are planned for 1.1.0. Verify each stage before moving to the next.
+
+1. Manage languages in live Settings. Search languages and variants, check catalog coverage, review files, apply and undo additions in supported generated projects.
+2. Expand integration support and conflict guidance for custom configurations, URL routing, profile storage and workspaces.
+3. Manage draft, active and archived languages. Allow starting from a copy flagged for review.
+4. Configure fallback chains with cycle detection and show where each displayed value came from.
+5. Edit a translation table with keyboard navigation, filters, bulk actions and links to source.
+6. Flag translations for review when their source changes and show the differences.
+7. Import and export JSON, CSV and XLSX with scope selection, ICU validation and conflict review.
+8. Check coverage, reviews, variables, ICU messages and routes before activation.
+9. Verify the release with regression tests, packaged consumers and production builds.
+
+## Project history
 
 The workspace includes a React view catalog, a Next.js checkout fixture and a core package. Inspection, language preview and creating and editing JSON messages work inside the Studio workspace or with an external preview tab.
 

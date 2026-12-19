@@ -46,6 +46,7 @@ export function catalogApi(
   richTextTags: Record<string, string[]> = {},
   featureCatalogs: Record<string, string> = {},
   setup?: { isCurrent: () => boolean },
+  languageSettings?: ReturnType<typeof import('./languageManager').languageManager>['handle'],
 ) {
   const reviews = fileReviews(root)
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
@@ -78,6 +79,17 @@ export function catalogApi(
     }
     try {
       const body = await readBody(request)
+      if (
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'languages' &&
+        'action' in body
+      ) {
+        if (!languageSettings)
+          return reply(200, { reason: 'Open the live Studio CLI to manage languages.' })
+        return reply(200, languageSettings(body.action, 'value' in body ? body.value : undefined))
+      }
       if (
         body &&
         typeof body === 'object' &&

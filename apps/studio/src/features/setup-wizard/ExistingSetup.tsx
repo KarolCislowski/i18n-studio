@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { setupChanges } from '../../../server/setup/changes'
 import { request, type Session } from './setupRequest'
 import { languageName, parseLanguages } from './languages'
-import FileDiff from './FileDiff'
+import FileDiff from '../../shared/FileDiff'
 
 type Service = ReturnType<typeof setupChanges>
 type Inspection = ReturnType<Service['existing']>

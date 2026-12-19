@@ -289,6 +289,30 @@ async function migrate(cwd, env) {
     await compare.click()
     await expect(frame.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible()
     assert.deepEqual(await page.context().cookies(), cookies)
+    if (shared) {
+      await click('Settings')
+      await click('Languages')
+      const settings = page.getByRole('dialog', { name: 'Settings' })
+      await expect(settings.getByText('Default', { exact: true })).toBeVisible()
+      const panel = settings.getByRole('region', { name: 'Project languages' })
+      expect(
+        await panel.evaluate((node) => node.clientWidth / node.parentElement.clientWidth),
+      ).toBeGreaterThan(0.85)
+      await click('Add language')
+      await settings.getByRole('searchbox').fill('Deutsch')
+      await settings.getByRole('button', { name: /de-AT/ }).click()
+      await click('Review changes')
+      const file = resolve(cwd, 'shared/i18n/de-AT.json')
+      await expect(settings).toContainText('shared/i18n/de-AT.json')
+      assert.equal(existsSync(file), false)
+      await click('Apply changes')
+      await expect(settings.getByText('Language added')).toBeVisible()
+      assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), {})
+      await click('Undo changes')
+      await expect(settings.getByRole('button', { name: 'Add language' })).toBeVisible()
+      assert.equal(existsSync(file), false)
+      await click('Close settings')
+    }
     if (shared) assert.deepEqual([...missing], [], 'Missing messages during live extraction')
   } catch (error) {
     console.error((await page.locator('body').innerText()).slice(-1800))

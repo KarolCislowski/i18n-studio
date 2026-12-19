@@ -1,4 +1,4 @@
-import type { FileProposal } from './integrationPlan'
+type FileProposal = { action: string; before?: string; content: string; summary?: boolean }
 
 function lines(source: string) {
   return source ? source.replace(/\r?\n$/, '').split(/\r?\n/) : []

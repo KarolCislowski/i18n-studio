@@ -2,6 +2,10 @@
 
 This log covers the public betas of `dev-i18n-studio` and work since the last beta. Version numbers in the delivery plan are targets.
 
+## Unreleased
+
+- View catalog coverage and add a language or regional variant from **Settings → Languages** in supported live projects. Review the file changes and keep or undo the addition.
+
 ## 1.0.0
 
 - First stable release for Next.js 16 App Router and next-intl 4. Includes the setup wizard, live inspection, shared workspace packages and migration tools from the release candidates.

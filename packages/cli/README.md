@@ -139,6 +139,17 @@ The wizard checks `messages`, `locales`, `translations`, `i18n`, `i18n/messages`
 
 This catalog-only connection works with App Router, Pages Router and mixed projects. It leaves application routing, dependencies, hooks and source files alone. Check message semantics before editing catalogs from another library. There is no automatic conversion of i18next interpolation, locale subdirectories, YAML or remote storage. For other JSON paths or feature mappings, use [Studio configuration](#configure-feature-catalogs) with `dev`.
 
+### Add a language in live Studio
+
+Open **Settings → Languages** to see the configured languages and the share of catalog keys with a nonblank value. Hardcoded text is outside this count.
+
+1. Choose **Add language**. Search by English or native name, or enter a locale code such as `de-AT`. Select the exact variant.
+2. Choose **Review changes** and expand the files to check the configuration and new shared and feature catalogs.
+3. Choose **Apply changes**. The language becomes active with empty catalogs. The default language and existing translations stay unchanged.
+4. Choose **Undo changes** before editing any affected file, or **Keep changes** and restart Studio and Next.js. Translate the new language before deploying.
+
+Automatic additions require a recognized wizard-generated live setup with browser or profile selection and no profile writer. For URL routing or profile writes, check routes or storage rules manually. If Studio closes with a pending change, run `init` in the same project to review recovery.
+
 ### Repair or update a generated installation
 
 After **Keep changes**, choose **Check existing setup** to manage a recognized App Router installation. The wizard shows the languages, default and any missing files it can recreate.

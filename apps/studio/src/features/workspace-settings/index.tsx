@@ -1,3 +1,4 @@
+import { LanguageManager } from './LanguageManager'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Settings, X, Package } from 'lucide-react'
@@ -6,7 +7,7 @@ import { workspaceRequest } from '../../shared/catalog'
 import './settings.css'
 
 type Scope = ReturnType<typeof import('../../../server/workspaces').workspaceSettings>
-type Props = { setupRequest?: (input: object) => Promise<unknown> }
+type Props = { locales?: string[]; setupRequest?: (input: object) => Promise<unknown> }
 export default function WorkspaceSettings(props: Props) {
   const [open, setOpen] = useState(false)
   return (
@@ -25,8 +26,9 @@ export default function WorkspaceSettings(props: Props) {
 async function load(request: (input: object) => Promise<unknown>, input: object) {
   return (await request(input)) as Scope
 }
-function Picker({ setupRequest, close }: Props & { close: () => void }) {
+function Picker({ locales, setupRequest, close }: Props & { close: () => void }) {
   const ref = useModalDialog()
+  const [languages, showLanguages] = useState(false)
   const [scope, setScope] = useState<Scope>()
   const [chosen, select] = useState<string[]>([])
   const [error, fail] = useState('')
@@ -82,7 +84,7 @@ function Picker({ setupRequest, close }: Props & { close: () => void }) {
     <dialog
       ref={ref}
       className="workspace-picker"
-      aria-label="Shared packages"
+      aria-label={setupRequest ? 'Shared packages' : 'Settings'}
       onCancel={(event) => {
         event.preventDefault()
         if (!saving) close()
@@ -90,79 +92,109 @@ function Picker({ setupRequest, close }: Props & { close: () => void }) {
     >
       <header>
         <Package size={20} />
-        <h2>Shared packages</h2>
+        <h2>{setupRequest ? 'Shared packages' : 'Settings'}</h2>
         <button type="button" aria-label="Close settings" disabled={saving} onClick={close}>
           <X size={18} />
         </button>
       </header>
-      {!scope && !error && <p role="status">Finding workspace packages…</p>}
-      {scope && (
+      {locales && (
+        <div className="settings-sections">
+          <button
+            type="button"
+            disabled={saving}
+            aria-pressed={!languages}
+            onClick={() => showLanguages(false)}
+          >
+            Shared packages
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            aria-pressed={languages}
+            onClick={() => showLanguages(true)}
+          >
+            Languages
+          </button>
+        </div>
+      )}
+      {languages && locales ? (
+        <LanguageManager locales={locales} busy={saving} wait={wait} />
+      ) : (
         <>
-          <p>
-            Select packages to scan and edit alongside this app. Changes to shared components can
-            affect other apps. Check their translations and providers before editing.
-          </p>
-          {scope.entries.length > 6 && (
-            <input
-              type="search"
-              aria-label="Filter packages"
-              placeholder="Filter by package name or path"
-              value={filter}
-              onChange={(event) => search(event.target.value)}
-            />
-          )}
-          <div className="package-options">
-            {entries.map(({ path, name }) => (
-              <label key={path}>
-                <input
-                  type="checkbox"
-                  checked={chosen.includes(path)}
-                  disabled={saving}
-                  onChange={(event) => {
-                    select(
-                      event.target.checked ? [...chosen, path] : chosen.filter((p) => p !== path),
-                    )
-                    done(false)
-                  }}
-                />
-                <span>
-                  {name}
-                  <small>{path}</small>
-                </span>
-              </label>
-            ))}
-            {!entries.length && (
+          {!scope && !error && <p role="status">Finding workspace packages…</p>}
+          {scope && (
+            <>
               <p>
-                {filter
-                  ? 'No matching packages.'
-                  : 'No other packages detected. Open Studio from an app listed in the workspace configuration.'}
+                Select packages to scan and edit alongside this app. Changes to shared components
+                can affect other apps. Check their translations and providers before editing.
               </p>
-            )}
-          </div>
-          {scope.selected.some((path) => !scope.entries.some((entry) => entry.path === path)) && (
-            <p role="alert">
-              Some saved packages are unavailable. Saving removes them from the selection.
-            </p>
+              {scope.entries.length > 6 && (
+                <input
+                  type="search"
+                  aria-label="Filter packages"
+                  placeholder="Filter by package name or path"
+                  value={filter}
+                  onChange={(event) => search(event.target.value)}
+                />
+              )}
+              <div className="package-options">
+                {entries.map(({ path, name }) => (
+                  <label key={path}>
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(path)}
+                      disabled={saving}
+                      onChange={(event) => {
+                        select(
+                          event.target.checked
+                            ? [...chosen, path]
+                            : chosen.filter((p) => p !== path),
+                        )
+                        done(false)
+                      }}
+                    />
+                    <span>
+                      {name}
+                      <small>{path}</small>
+                    </span>
+                  </label>
+                ))}
+                {!entries.length && (
+                  <p>
+                    {filter
+                      ? 'No matching packages.'
+                      : 'No other packages detected. Open Studio from an app listed in the workspace configuration.'}
+                  </p>
+                )}
+              </div>
+              {scope.selected.some(
+                (path) => !scope.entries.some((entry) => entry.path === path),
+              ) && (
+                <p role="alert">
+                  Some saved packages are unavailable. Saving removes them from the selection.
+                </p>
+              )}
+              <p>
+                Save separately to <code>i18n-studio.workspaces.json</code> in this app. Setup undo
+                does not change this file.
+              </p>
+              {saved && (
+                <p role="status">
+                  Shared packages saved. Run a new scan.
+                  {!setupRequest && ' Restart Studio and Next.js to update live inspection.'}
+                </p>
+              )}
+              <footer>
+                <span>{chosen.length} selected</span>
+                <button type="button" disabled={!changed || saving} onClick={save}>
+                  Save packages
+                </button>
+              </footer>
+            </>
           )}
-          <p>
-            Save separately to <code>i18n-studio.workspaces.json</code> in this app. Setup undo does
-            not change this file.
-          </p>
-          {saved && (
-            <p role="status">
-              Shared packages saved. Run a new scan.
-              {!setupRequest && ' Restart Studio and Next.js to update live inspection.'}
-            </p>
-          )}
-          <footer>
-            <span>{chosen.length} selected</span>
-            <button type="button" disabled={!changed || saving} onClick={save}>
-              Save packages
-            </button>
-          </footer>
+          {error && <p role="alert">{error}</p>}
         </>
       )}
-      {error && <p role="alert">{error}</p>}
     </dialog>
   )
 }

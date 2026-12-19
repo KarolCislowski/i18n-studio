@@ -1,3 +1,4 @@
+import { languageManager } from './languageManager'
 import { acceptLocalRequest } from './localRequest'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
@@ -8,13 +9,16 @@ import { projectHtml, type resolveProject } from './project'
 export async function serveStudio(root: string, project: ReturnType<typeof resolveProject>) {
   const { origin, directory, client, studioPort } = project
   const host = new URL(origin).hostname
+  const locales = Object.keys(client.languages)
   const catalog = catalogApi(
     directory,
     origin,
-    Object.keys(client.languages),
+    locales,
     root,
     client.richTextTags,
     project.featureCatalogs,
+    undefined,
+    languageManager(root, locales).handle,
   )
   const assets = studioAssets('index.html', (html) => projectHtml(html, client))
   const server = createServer((req, res) => {

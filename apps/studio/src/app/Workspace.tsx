@@ -104,7 +104,7 @@ export default function Workspace() {
               exclude={explorer.exclude}
               repeat={findRepeated}
             />
-            <WorkspaceSettings />
+            <WorkspaceSettings locales={locales} />
             <FileHistory
               changed={() => {
                 explorer.refresh()

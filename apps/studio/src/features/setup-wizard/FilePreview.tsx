@@ -1,5 +1,5 @@
 import DependencyReview, { RefreshDependencies } from './DependencyReview'
-import FileDiff from './FileDiff'
+import FileDiff from '../../shared/FileDiff'
 import { canApply, canCreateOnly } from './integrationPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import type { SetupPolicy } from './integrationPlan'

@@ -3,7 +3,7 @@ import type { MigrationReview } from '../../../server/setup/urlMigration'
 import type { SetupPolicy } from './integrationPlan'
 import type { RouteRule } from './routeRules'
 import type { UrlOptions } from './urlPath'
-import FileDiff from './FileDiff'
+import FileDiff from '../../shared/FileDiff'
 
 export default function UrlMigration({
   policy,

@@ -194,3 +194,14 @@ export type WithPreviewMessage = <T>(
   values: Record<string, string>,
   save: () => Promise<T>,
 ) => Promise<T>
+
+export const languageSettings = {
+  review: (code: string) =>
+    request({ operation: 'languages', action: 'review', value: code }) as Promise<
+      import('../../server/languageManager').LanguageReview
+    >,
+  state: (action: 'info' | 'apply' | 'keep' | 'undo', value?: string) =>
+    request({ operation: 'languages', action, value }) as Promise<
+      import('../../server/languageManager').LanguageInfo
+    >,
+}

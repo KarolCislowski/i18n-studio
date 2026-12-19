@@ -1,3 +1,4 @@
+import { languageManager } from '../languageManager'
 import { afterEach, expect, it } from 'vitest'
 import {
   mkdtempSync,
@@ -2235,4 +2236,70 @@ it('blocks restart after a partial reset or a new edit after verification', () =
   expect(() => session.restart()).toThrow()
   expect(readFileSync(join(root, 'next.config.ts'), 'utf8')).toBe('custom')
   expect(setupChanges(root).applied).toBe(true)
+})
+
+it('reviews one active regional language across live catalogs and protects undo', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true, features: ['cart'] })
+  const manage = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  expect(manage.info().reason).toMatch(/setup/i)
+  setup.keep()
+  const en = join(root, 'shared/i18n/en.json')
+  writeFileSync(en, '{"hello":"Hello"}')
+  expect(manage.info()).toMatchObject({ defaultLocale: 'pl', reason: null })
+  const plan = manage.review('de-AT')
+  expect(plan.files.map((file) => file.path)).toEqual(
+    expect.arrayContaining([
+      'i18n-studio.config.ts',
+      'shared/i18n/request.ts',
+      'shared/i18n/de-AT.json',
+      'features/cart/i18n/de-AT.json',
+    ]),
+  )
+  expect(setupChanges(root).configured?.locales).toEqual(['en', 'pl'])
+  expect(() => manage.apply('fake')).toThrow()
+  manage.apply(plan.id)
+  expect(setupChanges(root).configured?.locales).toEqual(['en', 'pl', 'de-AT'])
+  expect(readFileSync(en, 'utf8')).toBe('{"hello":"Hello"}')
+  expect(() => manage.finish('undo', 'fake')).toThrow()
+  manage.finish('undo', plan.id)
+  expect(setupChanges(root).configured?.locales).toEqual(['en', 'pl'])
+  const next = manage.review('sv')
+  manage.apply(next.id)
+  writeFileSync(join(root, 'shared/i18n/sv.json'), '{"hello":"Hej"}')
+  expect(() => manage.finish('undo', next.id)).toThrow()
+  manage.finish('keep', next.id)
+  expect(setupChanges(root).applied).toBe(false)
+  expect(setupChanges(root).existing().installation?.defaultLocale).toBe('pl')
+  expect(manage.info()).toMatchObject({ defaultLocale: 'pl', added: 'sv' })
+  expect(manage.info().reason).toMatch(/restart/i)
+})
+
+it('rejects duplicate, invalid and stale additions and never adopts another setup record', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true })
+  setup.keep()
+  const manage = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  for (const code of ['EN', 'en', '../sv', 'zz-ZZ', 'profile', 'de,fr', null])
+    expect(() => manage.review(code)).toThrow()
+  const plan = manage.review('de')
+  const file = join(root, 'shared/i18n/de.json')
+  writeFileSync(file, '{"edited":"Ja"}')
+  expect(() => manage.apply(plan.id)).toThrow()
+  expect(readFileSync(file, 'utf8')).toContain('Ja')
+  expect(() => manage.finish('undo', plan.id)).toThrow()
+  expect(() => languageManager(root, ['fr'], stateDirectory(root)).review('sv')).toThrow()
+})
+
+it('keeps recovery of missing translations separate from language additions', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true })
+  setup.keep()
+  rmSync(join(root, 'shared/i18n/pl.json'))
+  const manage = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  expect(manage.info().reason).toMatch(/missing/i)
+  expect(() => manage.review('de')).toThrow()
 })

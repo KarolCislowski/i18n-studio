@@ -113,8 +113,8 @@ The [merged RC2 build](https://github.com/KarolCislowski/i18n-studio/actions/run
 - [x] Verify wizard-generated language comparison, including the same route in two languages, ordinary product links and the original single-preview cookie.
 - [x] Run `pnpm check` (756 tests), all 113 Chromium scenarios, `pnpm test:rc`, all three migrations and the offline publish dry run on the 1.0.0 build.
 
-- [ ] Obtain publication approval, publish the verified archive and compare registry integrity.
-- [ ] Repeat external installation and app smoke checks against the published artifact.
+- [x] Obtain publication approval, publish the verified archive and compare registry integrity.
+- [x] Repeat external installation and app smoke checks against the published artifact.
 
 ## Outside 1.0
 
