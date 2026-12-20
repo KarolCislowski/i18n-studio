@@ -1,8 +1,8 @@
 # Changelog
 
-This log covers the public betas of `dev-i18n-studio` and work since the last beta. Version numbers in the delivery plan are targets.
+This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## Unreleased
+## 1.1.0 (unreleased)
 
 - Check translation coverage, approvals, ICU, variables, tags and routing before activating a language in Settings. Expand each issue group to see affected keys.
 

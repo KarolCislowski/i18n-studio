@@ -86,7 +86,7 @@ test(
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
     assert.equal(manifest.name, 'dev-i18n-studio')
     assert.equal(manifest.version, source.version)
-    assert.equal(manifest.version, '1.0.0')
+    assert.equal(manifest.version, '1.1.0')
     assert.deepEqual(manifest.publishConfig, { access: 'public', tag: 'latest' })
     assert.equal(manifest.license, 'MIT')
     const license = readFileSync(join(installed, 'LICENSE'), 'utf8')

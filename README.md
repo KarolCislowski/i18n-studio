@@ -6,7 +6,7 @@ The idea borrows from Storybook. Each entry opens a real application route in a 
 
 ## Install in another project
 
-Install [i18n Studio](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application with `yarn add -D dev-i18n-studio@1.0.0`. Start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-stable-release) for npm and pnpm.
+Install [i18n Studio](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application with `yarn add -D dev-i18n-studio@latest`. Start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-stable-release) for npm and pnpm.
 
 For existing projects, see the [upgrade and rollback guide](packages/cli/README.md#upgrade-from-the-public-beta) and [changelog](CHANGELOG.md).
 

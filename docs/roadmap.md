@@ -2,7 +2,7 @@
 
 ## 1.1.0 delivery order
 
-The [1.0 delivery order](release-1.0.md) is complete. The following stages are planned for 1.1.0. Verify each stage before moving to the next.
+The [1.0 delivery order](release-1.0.md) is complete. The following stages define the scope of 1.1.0.
 
 1. Manage languages in live Settings. Search languages and variants, check catalog coverage, review files, apply and undo additions in supported generated projects.
 2. Expand integration support and conflict guidance for custom configurations, URL routing, profile storage and workspaces.

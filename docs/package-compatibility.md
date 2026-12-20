@@ -1,6 +1,6 @@
 # Public package contract
 
-Version 1.0.0 exposes the following entry points of `dev-i18n-studio`. Keep imports on these paths. The generated server bundle, internal files, browser messages and temporary wizard endpoints are implementation details.
+Version 1.1.0 exposes the following entry points of `dev-i18n-studio`. Keep imports on these paths. The generated server bundle, internal files, browser messages and temporary wizard endpoints are implementation details.
 
 | Import                           | Public API                                                                                               |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -51,7 +51,7 @@ Run both dependency sets on Node.js 24 and 26 with npm bundled with Node, Yarn 4
 To reproduce one job, select the Node version, ensure the package manager is on PATH and pass the exact archive printed by `pnpm pack:cli`. A registry connection is required. The fixture disables dependency install scripts.
 
 ```sh
-node tests/cli/compatibility.mjs dist/dev-i18n-studio-1.0.0.tgz yarn previous
+node tests/cli/compatibility.mjs dist/dev-i18n-studio-1.1.0.tgz yarn previous
 ```
 
 Refresh the workspace row and the test pins together when upgrading the playground. Check all jobs for the commit being released. A successful local run alone does not confirm the hosted result.
@@ -61,13 +61,23 @@ Refresh the workspace row and the test pins together when upgrading the playgrou
 The [lamp shop](../tests/cli/shop) starts as a standalone Next.js application without Studio, next-intl or catalogs. Use Node.js 24+, Yarn 4.18.0, a registry connection and the Chromium build installed by `pnpm exec playwright install chromium`. From the workspace root, run `pnpm pack:cli` and supply the resulting archive path.
 
 ```sh
-node tests/cli/migration.mjs dist/dev-i18n-studio-1.0.0.tgz
+node tests/cli/migration.mjs dist/dev-i18n-studio-1.1.0.tgz
 ```
 
 The test copies the shop to a temporary directory, installs next-intl and the archive with Yarn and uses the wizard in Chromium. It links the catalog and product buttons to one key while keeping the cart label unchanged. It checks scan reuse, live inspection, a CI baseline with a deliberate regression and production HTML on all three routes. The temporary directory is removed on exit. To experiment manually, copy the shop outside the workspace before installing dependencies.
 
 Append `--complex` to test a dynamic CommonJS export, the real `@next/bundle-analyzer` package (installed only in the temporary shop), runtime metadata and a parallel modal slot. This variant also checks the custom response header, title and HTML language on the production server.
 
-Use `--workspace` instead of `--complex` to run the complex shop inside a Yarn monorepo. The test installs Studio in the app, creates the workspace structure and selects a shared UI package in the wizard. It links the application dependencies at the workspace root to simulate hoisting. Chromium checks the shared navigation, a label in a local data structure, a formatted plural count and the migration dashboard. The test fails if Fast Refresh reports missing messages for the two extracted navigation keys. Production checks cover English and Polish on the home, product and cart routes.
+Use `--workspace` instead of `--complex` to run the complex shop inside a Yarn monorepo. The test installs Studio in the app, creates the workspace structure and selects a shared UI package in the wizard. It links the application dependencies at the workspace root to simulate hoisting. Chromium checks the shared navigation, a label in a local data structure, a formatted plural count and the migration dashboard. The test fails if Fast Refresh reports missing messages for the two extracted navigation keys. The workspace rehearsal also edits a draft in Austrian German, compares it with English, checks readiness, activates the draft and undoes activation before testing fallbacks. Production checks cover English and Polish on the home, product and cart routes.
 
 Run all three variants against the same archive before each release. Use a fresh output directory or record the archive integrity so an older build with the same version cannot be mistaken for the tested one.
+
+## Rehearse an upgrade from 1.0.0
+
+Use a disposable Yarn 4.18.0 application with the node-modules linker, an existing Studio configuration and a nonempty catalog. Keep a copy of the original `package.json` and `yarn.lock` outside the app. Record checksums for the configuration and catalogs before testing.
+
+1. Install the 1.0.0 archive and run `yarn dev-i18n-studio doctor`. Save this installed manifest and lockfile as the rollback point.
+2. Run `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.1.0.tgz` and repeat the check.
+3. Restore the 1.0.0 manifest and lockfile, run `yarn install --immutable` and repeat the check.
+
+At each step verify the installed version in `node_modules/dev-i18n-studio/package.json` and compare the checksums. This tests a package-only rollback. Undo any changes made through language settings separately before downgrading.

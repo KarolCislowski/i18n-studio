@@ -12,12 +12,12 @@ Use fictional server samples. Review URLs, logs and JSON reports before sharing 
 
 ## Install the stable release
 
-Install [i18n Studio 1.0.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
+Install [i18n Studio 1.1.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
 
 ```sh
-yarn add -D dev-i18n-studio@1.0.0
-npm install -D dev-i18n-studio@1.0.0
-pnpm add -D dev-i18n-studio@1.0.0
+yarn add -D dev-i18n-studio@1.1.0
+npm install -D dev-i18n-studio@1.1.0
+pnpm add -D dev-i18n-studio@1.1.0
 ```
 
 For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
@@ -33,11 +33,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-1.0.0.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.1.0.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.0.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.0.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.1.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.1.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 
