@@ -8,6 +8,7 @@ export default [
   {
     ignores: [
       '**/dist/**',
+      'apps/docs/out/**',
       '**/.next/**',
       '**/.next-e2e/**',
       '**/next-env.d.ts',

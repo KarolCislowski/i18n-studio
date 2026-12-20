@@ -1,6 +1,6 @@
 # Documentation map for i18n Studio 1.1.0
 
-This is an editorial plan against [the 1.1.0 release](../CHANGELOG.md#110). Paths in code spans are proposed site destinations. The links in the inventory open existing evidence. The guides, recordings and screenshots are pending.
+This is an editorial plan against [the 1.1.0 release](../CHANGELOG.md#110). Paths in code spans are proposed site destinations. The links in the inventory open existing evidence. The [local handbook](../CONTRIBUTING.md#documentation-site) includes a sample of the guides. Full tutorials, recordings and screenshots are pending.
 
 ## How readers enter
 

@@ -7,3 +7,4 @@ coverage/
 
 .github/modernize/.runtime/
 **/.next-e2e/
+apps/docs/out/

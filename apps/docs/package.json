@@ -1,0 +1,17 @@
+{
+  "name": "@i18n-studio/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname localhost --port 4402",
+    "build": "next build",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.2.8",
+    "lucide-react": "^1.91.0",
+    "next": "^16",
+    "react": "^19",
+    "react-dom": "^19"
+  }
+}

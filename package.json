@@ -9,6 +9,8 @@
     "dev": "pnpm --filter dev-i18n-studio build:integration && pnpm --filter @i18n-studio/playground-next dev",
     "setup:demo": "pnpm build:studio && pnpm --filter @i18n-studio/playground-next exec dev-i18n-studio init",
     "dev:studio": "pnpm --filter @i18n-studio/studio dev",
+    "dev:docs": "pnpm --filter @i18n-studio/docs dev",
+    "test:docs": "pnpm --filter @i18n-studio/docs build && playwright test --config tests/documentation/playwright.config.ts",
     "dev:i18n": "pnpm build:studio && pnpm --filter @i18n-studio/playground-next dev:i18n",
     "test": "vitest run",
     "test:watch": "vitest",

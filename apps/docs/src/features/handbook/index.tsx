@@ -1,0 +1,159 @@
+import './style.css'
+import { ArrowUpRight, ArrowRight, ChevronRight, List, Info } from 'lucide-react'
+import { Header, Side } from './Navigation'
+import { Art, Commands, Outline } from './Controls'
+import { Icon } from './Icon'
+import {
+  commands,
+  pages,
+  intro,
+  install,
+  first,
+  guides,
+  explore,
+  learn,
+  type Article,
+} from './catalog'
+export { pages, intro }
+function Card({ item, label, summary }: { item: Article; label?: string; summary?: string }) {
+  return (
+    <a className="card" href={item.path}>
+      <span className="badge">
+        <Icon name={item.icon} size={21} />
+      </span>
+      <ArrowUpRight size={18} />
+      <strong>{label ?? item.title}</strong>
+      <span>{summary ?? item.description}</span>
+    </a>
+  )
+}
+function Details({ page, id }: { page: Article; id: string }) {
+  if (page === intro && id === 'start')
+    return (
+      <div className="cards">
+        <Card item={install} summary="Add Studio to your Next.js project." />
+        <Card item={first} summary="Make your first translation in minutes." />
+      </div>
+    )
+  if (page === intro && id === 'next')
+    return (
+      <a className="more" href={explore.path}>
+        Explore features <ArrowRight size={16} />
+      </a>
+    )
+  if (page === install && id === 'package') return <Commands />
+  if (page === install && id === 'init')
+    return (
+      <aside className="tip">
+        <Info size={19} />
+        Run the second command above after installation. Review the proposed changes before writing
+        any files.
+      </aside>
+    )
+  if (id === 'draft')
+    return (
+      <aside className="tip">
+        <Info size={19} />A draft is visible in Studio. Visitors can choose the language only after
+        activation and deployment.
+      </aside>
+    )
+  if (id === 'checks')
+    return (
+      <table>
+        <thead>
+          <tr>
+            <th>Command</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          {commands.map(([cmd, purpose]) => (
+            <tr key={cmd}>
+              <td>
+                <code>{cmd}</code>
+              </td>
+              <td>{purpose}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  return null
+}
+export function Handbook({ page }: { page: Article }) {
+  const gallery = page === explore
+  const links =
+    page === learn
+      ? [install, first, ...guides.filter((a) => a.path === '/docs/workspace/compare/')]
+      : guides
+  const next = pages[pages.indexOf(page) + 1] ?? intro
+  return (
+    <>
+      <a className="skip" href="#overview">
+        Skip to content
+      </a>
+      <Header path={page.path} />
+      <div className="frame">
+        <aside className="rail">
+          <Side path={page.path} />
+        </aside>
+        <main id="overview">
+          <div className="crumb">
+            <span>{page.group}</span>
+            <ChevronRight size={14} />
+            {page.title}
+          </div>
+          <h1>{page.title}</h1>
+          <p className="lead">{page.description}</p>
+          {page === intro && <Art />}
+          {!gallery && (
+            <details className="compact-outline">
+              <summary>On this page</summary>
+              {page.sections.map((s) => (
+                <a key={s.id} href={'#' + s.id}>
+                  {s.title}
+                </a>
+              ))}
+            </details>
+          )}
+          {page.sections.map((s) => (
+            <section key={s.id} id={s.id}>
+              <h2>{s.title}</h2>
+              {s.text && <p>{s.text}</p>}
+              <Details page={page} id={s.id} />
+            </section>
+          ))}
+          {(gallery || page === learn) && (
+            <div className="cards gallery">
+              {links.map((a) => (
+                <Card key={a.path} item={a} />
+              ))}
+            </div>
+          )}
+          {page !== intro && (
+            <a className="next" href={next.path}>
+              Next{' '}
+              <span>
+                {next.title} <ArrowRight size={16} />
+              </span>
+            </a>
+          )}
+        </main>
+        <aside className="outline">
+          {!gallery && (
+            <>
+              <h2>
+                <List size={16} />
+                On this page
+              </h2>
+              <Outline items={page.sections} />
+            </>
+          )}
+          <a className="feedback" href="https://github.com/KarolCislowski/i18n-studio/issues/new">
+            Give feedback <ArrowUpRight size={14} />
+          </a>
+        </aside>
+      </div>
+    </>
+  )
+}

@@ -8,6 +8,8 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 | ---------------------- | ------------------------------------------------------------------- |
 | `pnpm dev`             | Start the Next.js playground on localhost port 3000                 |
 | `pnpm dev:studio`      | Start the React and Vite view catalog on localhost port 4400        |
+| `pnpm dev:docs`        | Start the documentation site on localhost port 4402                 |
+| `pnpm test:docs`       | Build and test the exported documentation in Chromium               |
 | `pnpm dev:i18n`        | Build and run the CLI with the Next.js playground                   |
 | `pnpm dev:workspace`   | Run both development servers with Vite hot reload for Studio        |
 | `pnpm build:studio`    | Build the CLI, browser integration and editor                       |
@@ -21,8 +23,16 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 | `pnpm lint`            | Check TypeScript and import boundaries with ESLint                  |
 | `pnpm format`          | Apply Prettier                                                      |
 | `pnpm format:check`    | Verify formatting without editing files                             |
-| `pnpm build`           | Build both apps and the core package                                |
+| `pnpm build`           | Build all workspace apps and packages                               |
 | `pnpm check`           | Run tests, type checks, lint, formatting checks and builds          |
+
+## Documentation site
+
+Run `pnpm dev:docs` and open [the local handbook](http://localhost:4402/). The [documentation map](docs/documentation-map.md) covers the planned content. The site currently includes sample guides, Explore and Learn. The published package README remains the complete reference.
+
+Use `apps/docs/src/features/handbook/catalog.ts` for guide metadata and sections. The catalog drives static routes, sidebar links and client-side search. Keep paths stable and include relevant control names and command flags. Use `pnpm --filter @i18n-studio/docs build` for a static export in `apps/docs/out/`. The current build assumes deployment at the origin root with directory index support.
+
+After installing Chromium as described below, run `pnpm test:docs` separately from `pnpm check`. The tests use Python 3 to serve only the export on loopback port 4412. Verify keyboard navigation, anchor links, zoom, copy controls, phone layouts and both color schemes. Use synthetic data for examples and retain the original colors of product screenshots.
 
 ## Verify an npm archive
 
