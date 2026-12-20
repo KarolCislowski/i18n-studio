@@ -1,5 +1,9 @@
 # Roadmap
 
+## Documentation before 1.2.0
+
+The [documentation map](documentation-map.md) connects product tours and tutorials to the planned guides, source material and test scenarios for 1.1.0.
+
 ## 1.1.0 delivery order
 
 The [1.0 delivery order](release-1.0.md) is complete. The following stages define the scope of 1.1.0.
