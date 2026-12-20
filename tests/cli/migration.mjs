@@ -1,3 +1,4 @@
+import axe from 'axe-core'
 import { prepareComplexShop } from './complex-shop.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
@@ -408,6 +409,35 @@ async function verifyDraft(cwd, env, fallback = false) {
     await expect(draft).toContainText('Draft')
     await draft.getByRole('button', { name: 'Activate' }).click()
     await expect(dialog).toContainText('saved catalogs')
+    const report = dialog.getByRole('region', { name: 'Activation readiness' })
+    await expect(report).toContainText('4 / 4 translated')
+    await expect(report).toContainText('0 / 4 approved')
+    expect(
+      await report.evaluate((node) => node.clientWidth / node.parentElement.clientWidth),
+    ).toBeGreaterThan(0.9)
+    expect(
+      await report
+        .getByRole('progressbar')
+        .evaluate((node) => node.clientWidth / node.parentElement.clientWidth),
+    ).toBeGreaterThan(0.85)
+    await expect(report).toContainText('Browser preference')
+    const issues = report.getByText('Needs review (4)', { exact: true })
+    await issues.press('Enter')
+    await expect(report).toContainText('nav.home')
+    await page.evaluate(axe.source)
+    const violations = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          iframes: false,
+          runOnly: {
+            type: 'tag',
+            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+          },
+        })
+      ).violations.map((v) => v.id),
+    )
+    assert.deepEqual(violations, [])
+    await issues.press('Enter')
     await dialog.getByRole('button', { name: 'Apply changes' }).click()
     await expect(dialog.getByText('Language activated')).toBeVisible()
     await dialog.getByRole('button', { name: 'Undo changes' }).click()

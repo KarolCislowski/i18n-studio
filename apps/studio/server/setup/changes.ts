@@ -148,7 +148,11 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       const plan = maintenancePlan(root, report, input)
       const id = randomUUID()
       maintenance = { id, plan }
-      return { id, files: plan.files }
+      return {
+        id,
+        files: plan.files,
+        readiness: 'readiness' in plan ? plan.readiness?.report : undefined,
+      }
     },
     connect(input: unknown) {
       const selection = this.existing().catalogs.find((row) => isDeepStrictEqual(input, row))

@@ -1,3 +1,4 @@
+import { metadataStore } from '../metadata'
 import { languageManager } from '../languageManager'
 import { afterEach, expect, it } from 'vitest'
 import {
@@ -2442,6 +2443,17 @@ it.each(['browser', 'url'])(
     const change = (codes: string[], action: string) => {
       const m = open(codes)
       const plan = m.review({ action, code: 'de' })
+      if (action === 'activate')
+        expect(plan).toMatchObject({
+          readiness: {
+            total: 1,
+            filled: 1,
+            routes:
+              strategy === 'url'
+                ? { strategy: 'url', prefix: 'as-needed', pages: 1 }
+                : { strategy: 'browser' },
+          },
+        })
       expect(plan.id).toBeTruthy()
       m.apply(plan.id)
       m.finish('keep', plan.id)
@@ -2597,4 +2609,118 @@ it('allows draft previews to inherit active messages but never exposes drafts as
   next.finish('keep', plan.id)
   expect(setupChanges(root).existing().installation?.locales).toEqual(['en', 'pl'])
   expect(setupChanges(root).existing().installation?.fallbacks).toEqual({ sv: 'en' })
+})
+
+it('reviews active catalogs and features before activation and rechecks approvals and source text', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true, features: ['cart'] })
+  setup.keep()
+  const source = join(root, 'shared/i18n/en.json')
+  writeFileSync(
+    source,
+    JSON.stringify({
+      name: 'Hi {name}',
+      tag: '<b>Buy</b>',
+      title: 'Shop',
+      empty: 'Empty',
+      bad: 'Valid',
+      absent: 'Missing',
+    }),
+  )
+  writeFileSync(join(root, 'features/cart/i18n/en.json'), '{"save":"Save"}')
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const add = manager.review({ action: 'draft', code: 'sv', copyFrom: 'en' })
+  manager.apply(add.id)
+  manager.finish('keep', add.id)
+  writeFileSync(
+    join(root, 'shared/i18n/sv.json'),
+    JSON.stringify({
+      name: 'Hej {user}',
+      tag: 'Köp',
+      title: 'Butik',
+      empty: '  ',
+      bad: '{bad',
+      extra: 'Nytt',
+    }),
+  )
+  const fresh = languageManager(root, ['en', 'pl', 'sv'], stateDirectory(root))
+  const input = { action: 'activate', code: 'sv' }
+  const plan = fresh.review(input)
+  expect(plan).toMatchObject({
+    readiness: {
+      total: 8,
+      filled: 6,
+      approved: 0,
+      routes: { strategy: 'browser' },
+      issues: {
+        missing: [{ key: 'absent' }, { key: 'empty' }],
+        icu: [{ key: 'bad' }],
+        mismatches: [{ key: 'name' }, { key: 'tag' }],
+        unreviewed: [{ key: 'extra' }],
+        needsReview: expect.arrayContaining([{ key: 'cart.save' }, { key: 'title' }]),
+      },
+    },
+  })
+  writeFileSync(source, readFileSync(source, 'utf8').replace('Shop', 'Store'))
+  expect(() => fresh.apply(plan.id)).toThrow()
+  const next = fresh.review(input)
+  const file = join(root, 'i18n-studio.metadata.json')
+  const data = JSON.parse(readFileSync(file, 'utf8'))
+  delete data.reviews.title.sv
+  writeFileSync(file, JSON.stringify(data))
+  expect(() => fresh.apply(next.id)).toThrow()
+  expect(fresh.info().drafts).toEqual(['sv'])
+})
+it('includes an explicit empty readiness report on direct additions and counts only active keys', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true })
+  setup.keep()
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  expect(manager.review('sv')).toMatchObject({ readiness: { filled: 0, total: 0 } })
+  const draft = manager.review({ action: 'draft', code: 'sv' })
+  manager.apply(draft.id)
+  manager.finish('keep', draft.id)
+  writeFileSync(join(root, 'shared/i18n/sv.json'), '{"draftOnly":"Hej"}')
+  writeFileSync(join(root, 'shared/i18n/en.json'), '{"active":"Hello"}')
+  const fresh = languageManager(root, ['en', 'pl', 'sv'], stateDirectory(root))
+  expect(fresh.review('fr')).toMatchObject({
+    readiness: { filled: 0, total: 1, issues: { missing: [{ key: 'active' }] } },
+  })
+})
+it('reports profile drafts using direct approvals and excludes fallback-only messages', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, strategy: 'profile', livePreview: true })
+  setup.keep()
+  const source = join(root, 'shared/i18n/en.json')
+  writeFileSync(source, '{"pay":"Pay","title":"Shop"}')
+  const first = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const add = first.review({ action: 'draft', code: 'sv' })
+  first.apply(add.id)
+  first.finish('keep', add.id)
+  const open = () => languageManager(root, ['en', 'pl', 'sv'], stateDirectory(root))
+  const manager = open()
+  const links = manager.review({ action: 'fallback', changes: { sv: 'en' } })
+  manager.apply(links.id)
+  manager.finish('keep', links.id)
+  writeFileSync(join(root, 'shared/i18n/sv.json'), '{"pay":"Betala"}')
+  const store = metadataStore(root, { locale: 'en', read: () => 'Pay' })
+  const session = store.read('pay', 'sv', 'Betala')
+  store.save('pay', 'sv', 'Betala', { ...session.value, review: 'Approved' }, session.revision)
+  const review = () => open().review({ action: 'activate', code: 'sv' })
+  expect(review()).toMatchObject({
+    readiness: {
+      total: 2,
+      filled: 1,
+      approved: 1,
+      issues: { missing: [{ key: 'title' }] },
+      routes: { strategy: 'profile' },
+    },
+  })
+  writeFileSync(source, '{"pay":"Pay now","title":"Shop"}')
+  expect(review()).toMatchObject({
+    readiness: { approved: 0, issues: { needsReview: [{ key: 'pay', detail: 'Source changed' }] } },
+  })
 })

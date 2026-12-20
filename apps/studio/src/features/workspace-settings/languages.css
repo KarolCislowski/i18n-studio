@@ -206,3 +206,42 @@
 .language-manager .fallback-list select:disabled {
   opacity: 0.6;
 }
+.activation-report {
+  width: 100%;
+  margin: 14px 0;
+  border: 1px solid #dfe3ef;
+  background: #f8f9fd;
+  border-radius: 12px;
+  padding: 14px;
+}
+.activation-report h4 {
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+.activation-counts {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.activation-report progress {
+  max-width: none;
+  width: 100%;
+  accent-color: var(--purple);
+}
+.activation-report details {
+  border-top: 1px solid #dfe3ef;
+}
+.activation-report summary {
+  color: #4937b3;
+  font-weight: 600;
+}
+.activation-key {
+  padding: 8px 0 0 16px;
+}
+.activation-report .repeat-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}

@@ -4,6 +4,8 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 ## Unreleased
 
+- Check translation coverage, approvals, ICU, variables, tags and routing before activating a language in Settings. Expand each issue group to see affected keys.
+
 - Import and export JSON, CSV and XLSX from the translation table. Scope transfers by language and namespace, fill missing values, review individual replacements and undo imports in File history.
 
 - Flag translations for review when their source changes. Compare previous and current source text in the table or editor, and capture a first baseline for existing projects.

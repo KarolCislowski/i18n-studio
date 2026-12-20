@@ -1,3 +1,4 @@
+import { activationReadiness } from './activationReadiness'
 import { createHash } from 'node:crypto'
 import { jsonCatalogs } from '@i18n-studio/adapter-json'
 
@@ -114,8 +115,16 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
         ? readPolicy(candidate, prefixPolicy)
         : readPolicy(candidate, validatedPolicy)
   const activating = update?.action === 'activate' ? [update.code] : add
-  if (activating.length && next.strategy === 'url' && !('routeRules' in next))
-    checkPrefix(root, next, activating)
+  const routes =
+    next.strategy === 'url'
+      ? activating.length && !('routeRules' in next)
+        ? {
+            strategy: 'url' as const,
+            prefix: next.prefix,
+            pages: checkPrefix(root, next, activating),
+          }
+        : undefined
+      : { strategy: next.strategy }
   const fingerprints: string[] = []
   if (update?.action === 'activate') {
     const paths = catalogPaths(root, current.found.project)
@@ -174,7 +183,18 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
         : catalogs),
     )
   }
-  return { ...prepare(root, files, input, current.settings), fingerprints }
+  const readiness =
+    routes && activating.length === 1 && current.found.project.livePreview && !missing.length
+      ? activationReadiness(
+          root,
+          catalogPaths(root, current.found.project),
+          [...policy.locales],
+          activating[0]!,
+          update?.action === 'activate',
+          routes,
+        )
+      : undefined
+  return { ...prepare(root, files, input, current.settings), fingerprints, readiness }
 }
 
 function prepare(

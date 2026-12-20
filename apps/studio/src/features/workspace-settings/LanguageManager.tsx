@@ -1,3 +1,4 @@
+import { ActivationReadiness } from './ActivationReadiness'
 import { FallbackEditor } from './FallbackEditor'
 import { useEffect, useState } from 'react'
 import { Check, Plus } from 'lucide-react'
@@ -364,6 +365,7 @@ export function LanguageManager({
                       : 'Create empty catalogs for a Studio-only draft.'
                     : 'This enables the language with empty catalogs. Existing translations and the default language stay unchanged.'}
           </p>
+          {plan.readiness && <ActivationReadiness report={plan.readiness} />}
           {plan.files.map((file) => (
             <details key={file.path}>
               <summary>

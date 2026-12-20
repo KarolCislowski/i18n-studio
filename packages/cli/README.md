@@ -148,7 +148,7 @@ Open **Settings → Languages** to see the configured languages and the share of
 3. Choose **Review changes** and expand the proposed configuration, catalogs and review metadata. **Apply changes** writes the plan. **Undo changes** restores the previous files until you keep changes or edit an affected file.
 4. Choose **Keep changes**, restart Studio and Next.js, then select the draft in **Preview language**. Translate the messages and compare the result with another language. Drafts are included in Studio catalog checks but excluded from normal app language selection and public URL prefixes.
 
-Use **Activate** to enable the saved catalogs in the app. Check translations before activation. Incomplete translations and outstanding reviews do not block it. For immediate activation when adding a new language, select **Active** instead of **Draft**. This creates empty public catalogs.
+Use **Activate** to enable the saved catalogs in the app. Check the activation report before applying changes. For immediate activation when adding a new language, select **Active** instead of **Draft**. This creates empty public catalogs.
 
 **Archive** removes a language from Studio preview and active app selection while keeping its catalogs and review history. Review published links before archiving a routed language. Change the default in the wizard before archiving the current default. **Reactivate** makes an archived language active again. Review, apply, keep and restart after each change.
 
@@ -157,6 +157,16 @@ Automatic additions support recognized wizard-generated live setups with browser
 For custom integrations, mixed routing or profile writes, choose **Plan language** and select a locale. **Manual integration** lists the steps for that app, including its shared and feature catalogs. No changes are written. A conflict during automatic review also opens this guide. Preserve any existing catalog, including filenames differing only in case. In workspaces, selecting shared packages for source editing does not add their catalogs to the app.
 
 If Studio closes with a pending change, run `init` in the same project to review recovery.
+
+### Check activation readiness
+
+In **Settings → Languages**, choose **Activate** for a draft or **Reactivate** for an archived language. The review also appears when adding a language directly as **Active**. Review the report and proposed file changes before choosing **Apply changes**.
+
+- **Translated** counts nonblank values saved in this language. **Approved** counts current approvals. The total is the union of keys in the active catalogs and the candidate, including feature catalogs. Other drafts and fallback values do not contribute. Use **Project health** separately to check source references.
+- Expand an issue category to find affected keys. Studio checks missing or blank messages, ICU syntax, variables, tags and review status. **Source issues** identifies missing or invalid reference text. The same key can appear in several categories.
+- For standard URL prefixes, Studio checks page routes, public assets and the generated proxy. Review custom rewrites, redirects and external routes separately. Browser and profile selection keep existing URLs.
+
+Translation issues are advisory. Choose **Back** to address them in the [translation table](#review-translations-in-a-table) or proceed with a partial rollout. Routing conflicts still prevent automatic activation. Studio rechecks catalogs, reviews and routing before writing. If the project changes, review the plan again.
 
 ### Configure fallback languages
 

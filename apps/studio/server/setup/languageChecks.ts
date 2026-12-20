@@ -72,4 +72,5 @@ export function checkPrefix(root: string, policy: PrefixSetup, added: string[]) 
     readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== proxySource(paths, publicAssets, policy)
   )
     throw new LanguageConflict('Review ' + proxy + ' against the current routes and public assets.')
+  return paths.length
 }
