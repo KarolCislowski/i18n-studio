@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { insertMessage } from './insert.ts'
+import { insertMessage, patchMessages } from './insert.ts'
 import { parseTree, type ParseError, type Node } from 'jsonc-parser'
 
 export class CatalogError extends Error {}
@@ -445,4 +445,53 @@ export function catalogKeyEdits(
     edits: edits.filter((edit) => edit.from !== edit.to),
     values: merge?.values ?? row.values,
   }
+}
+
+// Import a single locale. Resolve every file from the configured catalog owners.
+export function catalogImport(
+  directory: string,
+  locale: string,
+  features: Record<string, string>,
+  entries: readonly (readonly [string, string])[],
+) {
+  if (!/^[-A-Za-z0-9_]+$/.test(locale)) throw new CatalogError('Unsupported locale.')
+  validateFeatureCatalogs(directory, features)
+  const groups = new Map<string, [string[], string][]>()
+  for (const [key, text] of entries) {
+    const path = key.split('.')
+    if (
+      key.length > 512 ||
+      path.length > 32 ||
+      path.some(
+        (part) =>
+          !part ||
+          part.trim() !== part ||
+          /\p{Cc}/u.test(part) ||
+          ['__proto__', 'constructor', 'prototype'].includes(part),
+      )
+    )
+      throw new CatalogError('Invalid translation key: ' + key)
+    let folder = directory
+    if (Object.hasOwn(features, path[0]!)) {
+      folder = features[path.shift()!]!
+      if (!path.length) throw new CatalogError('Expected a key inside ' + key)
+    }
+    const file = join(folder, locale + '.json')
+    if (!groups.has(file)) groups.set(file, [])
+    groups.get(file)!.push([path, text])
+  }
+  return Array.from(groups, ([file, updates]) => {
+    const stat = lstatSync(file)
+    if (!stat.isFile() || stat.nlink !== 1 || realpathSync(file) !== resolve(file))
+      throw new CatalogError('Expected a regular catalog file.')
+    const from = readFileSync(file, 'utf8')
+    let to: string
+    try {
+      to = patchMessages(from, parseCatalog(from), updates)
+    } catch (error) {
+      throw new CatalogError(error instanceof Error ? error.message : 'Invalid catalog import.')
+    }
+    parseCatalog(to)
+    return { file, from, to }
+  })
 }

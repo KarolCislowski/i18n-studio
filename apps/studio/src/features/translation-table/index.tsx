@@ -1,5 +1,5 @@
 import { SourceComparison } from '../../shared/SourceChange'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Table2, X } from 'lucide-react'
 import { translationTable, type CatalogRow, type TableSnapshot } from '../../shared/catalog'
@@ -10,7 +10,9 @@ import { Grid } from './Grid'
 import { namespaces, filterRows } from './rows'
 import './table.css'
 
+const TransferDialog = lazy(() => import('./transfer/TransferDialog'))
 type Props = {
+  changed: () => void
   edit: (row: CatalogRow, locale: string) => void
   sources: ((key: string, close: () => void, changed: () => void) => ReactNode) | undefined
 }
@@ -28,7 +30,7 @@ export default function TranslationTable(props: Props) {
 }
 
 const size = 20
-function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
+function TableDialog({ edit, sources, close, changed }: Props & { close: () => void }) {
   const dialog = useModalDialog('input[type="search"]')
   const [data, setData] = useState<TableSnapshot>()
   const [error, setError] = useState('')
@@ -43,6 +45,7 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
   const [target, setTarget] = useState<Status>('Needs review')
   const [review, confirm] = useState<'baseline' | 'status' | null>(null)
   const [saving, setSaving] = useState(false)
+  const [transfer, openTransfer] = useState(false)
   const [source, show] = useState('')
   useEffect(() => {
     const controller = new AbortController()
@@ -115,6 +118,7 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
       <div className="repeat-title">
         <Table2 />
         <h2>Translation table</h2>
+        {data && !review && <button onClick={() => openTransfer(true)}>Import &amp; export</button>}
         <button aria-label="Close translation table" disabled={saving} onClick={close}>
           <X />
         </button>
@@ -127,7 +131,7 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
           </button>
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && (data || error) && <p role="status">{notice}</p>}
       {!data && !error && <p role="status">Loading translations…</p>}
       {review === 'baseline' ? (
         <section>
@@ -296,6 +300,25 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
           )}
         </>
       )}
+      {transfer &&
+        data &&
+        createPortal(
+          <Suspense fallback={<p role="status">Loading file tools…</p>}>
+            <TransferDialog
+              rows={data.rows}
+              locale={locale}
+              namespace={namespace}
+              close={() => openTransfer(false)}
+              saved={(count) => {
+                openTransfer(false)
+                reload()
+                changed()
+                setNotice('Imported ' + count + ' · ' + locale)
+              }}
+            />
+          </Suspense>,
+          document.body,
+        )}
       {source &&
         sources &&
         createPortal(

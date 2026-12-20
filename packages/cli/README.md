@@ -263,6 +263,22 @@ Choose a translation cell or use the arrow keys within a page and press Enter. S
 
 Select individual rows or **Select page** to review nonblank translations. Selections carry across pages and clear when filters change. Choose **Unreviewed**, **Needs review** or **Approved**, review the selected keys and values, then choose **Apply changes**. This updates review metadata only. If catalogs or metadata changed since loading, reload the table and review the selection again.
 
+#### Import or export translations
+
+In **Translation table**, choose the **Review language** and optionally a **Namespace**, then **Import & export**. Each file covers one configured language. Export includes all keys in scope, with blank values for missing entries. It ignores search and status filters and never substitutes fallback text.
+
+Choose **Export format** and **Download** for a template. To start with empty catalogs, prepare a file using these conventions.
+
+- **JSON** accepts a nested catalog such as `{"shop":{"cart":"Cart"}}` or dotted keys with string values.
+- **CSV** uses UTF-8, commas and the header `key,translation`. Quote multiline fields and double embedded quotes. Studio prefixes formula-like text and leading apostrophes with an apostrophe on export and removes that escape on import.
+- **XLSX** uses one worksheet with two text columns named `key` and `translation`. Use plain text cells. Formulas and typed numbers are rejected. The workbook is for catalog values only. Keep the original file if you need other workbook features.
+
+Use full paths such as `shop.cart` even for a scoped import. Studio routes each key to its configured shared or feature catalog. Split large files by namespace. Limits are 4 MiB per file, 8 MiB of selected workbook XML and 1 MiB per decoded import request.
+
+Choose a file and **Review import**. **Missing only** fills absent or blank translations. Clear it to review existing text alongside proposed replacements. Replacements start unchecked. Blank input never deletes an entry. Duplicate keys, namespace conflicts, invalid ICU and incompatible variables or tags block the import. Fix the file and review again.
+
+Apply the selected changes together. If the catalogs changed after review, go back and repeat the review. Use **File history → Undo batch** to restore the previous files. Review statuses, glossary entries and notes are outside the transfer format.
+
 #### Track source changes
 
 Studio uses the first language in the project language list as the source, matching the setup wizard. Switching the preview or review language does not change it. When you approve a translation in **Context & glossary** or the table, Studio records the raw source text and locale for that key and target language in `i18n-studio.metadata.json`. Include this file in version control to share reviews across the team. It can contain previous wording even after a catalog edit.

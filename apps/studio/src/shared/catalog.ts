@@ -270,3 +270,19 @@ export async function translationTable(
   if (change) reviewEvents.dispatchEvent(new Event('saved'))
   return { rows: result.rows, token: result.token, revision: result.revision }
 }
+
+export async function previewImport(input: {
+  locale: string
+  namespace: string
+  missingOnly: boolean
+  entries: string[][]
+}) {
+  const payload = { operation: 'catalogImport', action: 'review', input }
+  if (new TextEncoder().encode(JSON.stringify(payload)).length > 1024 * 1024)
+    throw Error('Import exceeds 1 MiB of decoded data. Split the file into smaller sections.')
+  return (await request(payload)) as import('../../server/catalogImport').ImportPreview
+}
+export async function applyImport(token: string, keys: string[]) {
+  await request({ operation: 'catalogImport', action: 'apply', input: { token, keys } })
+  reviewEvents.dispatchEvent(new Event('saved'))
+}

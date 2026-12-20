@@ -1,0 +1,72 @@
+dialog.transfer {
+  width: min(640px, 95vw);
+  overflow-wrap: anywhere;
+}
+.transfer p {
+  color: #51596f;
+}
+.transfer p[role='alert'] {
+  color: #a72936;
+}
+.transfer fieldset {
+  margin: 18px 0;
+  padding: 16px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.transfer legend {
+  font-weight: 700;
+}
+.transfer input {
+  min-width: 0;
+}
+.transfer button {
+  border: 1px solid var(--line);
+  color: var(--purple);
+  font-weight: 600;
+  padding: 9px 14px;
+}
+.transfer .primary {
+  background: var(--purple);
+  color: white;
+}
+.transfer .primary:hover:not(:disabled) {
+  background: #403298;
+}
+.transfer .transfer-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.transfer-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--purple);
+}
+.transfer-rows {
+  max-height: 42dvh;
+  overflow: auto;
+  margin: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.transfer-rows label {
+  padding: 10px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.transfer-rows :is(del, ins) {
+  white-space: pre-wrap;
+  padding: 6px 10px;
+  font-weight: 400;
+  border-radius: 4px;
+}
+.transfer-rows del {
+  background: #ffedef;
+  color: #8f243c;
+}
+.transfer-rows ins {
+  background: #e5f8ee;
+  color: #075f41;
+  text-decoration: none;
+}

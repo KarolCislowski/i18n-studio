@@ -3186,3 +3186,65 @@ test('compares changed source text and accepts the current wording for one langu
     else if (existsSync(file)) unlinkSync(file)
   }
 })
+
+test('transfers translations through scoped files and applies only selected changes @a11y', async ({
+  page,
+}) => {
+  const file = 'apps/playground-next/.next-e2e/site/src/shared/i18n/pl.json'
+  const original = readFileSync(file, 'utf8')
+  try {
+    await openCheckout(page)
+    await page.getByRole('button', { name: 'Translation table', exact: true }).click()
+    const table = page.getByRole('dialog', { name: 'Translation table' })
+    await table.getByLabel('Namespace').selectOption('ui')
+    await table.getByLabel('Review language').selectOption('pl')
+    await table.getByRole('button', { name: 'Import & export' }).click({ timeout: 3000 })
+    const transfer = page.getByRole('dialog', { name: 'Import & export' })
+    const upload = transfer.getByLabel('Translation file')
+    await checkAccessibility(page, 'Catalog transfer')
+    for (const format of ['json', 'csv', 'xlsx']) {
+      await transfer.getByLabel('Export format').selectOption(format)
+      const download = page.waitForEvent('download')
+      await transfer.getByRole('button', { name: 'Download' }).click()
+      const result = await download
+      const buffer = readFileSync(await result.path())
+      if (format === 'json')
+        expect(JSON.parse(buffer.toString())).toEqual({ ui: JSON.parse(original).ui })
+      await upload.setInputFiles({
+        name: result.suggestedFilename(),
+        mimeType: 'application/octet-stream',
+        buffer,
+      })
+      await transfer.getByRole('button', { name: 'Review import' }).click()
+      await expect(transfer).toContainText('No changes · 2 skipped')
+      await transfer.getByRole('button', { name: 'Back' }).click()
+    }
+    await upload.setInputFiles({
+      name: 'pl.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({ ui: { checkout: { pay: 'Kup teraz' }, new: 'Nowy' }, outside: 'Inny' }),
+      ),
+    })
+    await expect(transfer.getByLabel('Missing only')).toBeChecked()
+    await transfer.getByLabel('Missing only').uncheck()
+    await transfer.getByRole('button', { name: 'Review import' }).click()
+    await expect(transfer).toContainText('Kup teraz')
+    await expect(transfer.getByLabel('Import ui.checkout.pay')).not.toBeChecked()
+    await checkAccessibility(page, 'Review import')
+    await transfer.getByRole('button', { name: 'Apply 1 change', exact: true }).click()
+    await expect(table.getByRole('status')).toContainText('Imported 1')
+    const saved = JSON.parse(readFileSync(file, 'utf8'))
+    expect(saved.ui.new).toBe('Nowy')
+    expect(saved.ui.checkout.pay).toBe('Zapłać')
+    expect(saved.outside).toBeUndefined()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'File history' }).click()
+    const history = page.getByRole('dialog', { name: 'File history' })
+    await history.getByLabel('Applied change').selectOption({ index: 1 })
+    await history.getByRole('button', { name: 'Undo batch' }).click()
+    await expect.poll(() => readFileSync(file, 'utf8')).toBe(original)
+  } finally {
+    writeFileSync(file, original)
+  }
+})

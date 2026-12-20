@@ -98,6 +98,10 @@ export default function Workspace() {
               </button>
             )}
             <TranslationTable
+              changed={() => {
+                explorer.refresh()
+                preview.filesChanged()
+              }}
               edit={edit}
               sources={
                 catalogOnly

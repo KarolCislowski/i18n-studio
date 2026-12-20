@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, afterEach, beforeEach, expect, it } from 'vitest'
-import { jsonCatalogs } from './index'
+import { catalogImport, jsonCatalogs } from './index'
 
 const original = '{\r\n  "ui": { "save" : "Same", "other":"Same" }\r\n}\r\n'
 let dir: string
@@ -223,4 +223,35 @@ it('looks up an optional source in owned catalogs without masking file errors', 
   expect(storage.lookup('pl', 'shop.none')).toBeUndefined()
   writeFileSync(join(feature, 'pl.json'), '{')
   expect(() => storage.lookup('pl', 'shop.title')).toThrow()
+})
+it('previews grouped imports for shared and feature catalogs without changing disk', () => {
+  const feature = join(dir, 'shop')
+  mkdirSync(feature)
+  writeFileSync(join(feature, 'pl.json'), '{}')
+  const edits = catalogImport(dir, 'pl', { shop: feature }, [
+    ['shop.nav.home', 'Start'],
+    ['ui.save', 'Zapisz'],
+  ])
+  expect(edits.map((e) => JSON.parse(e.to))).toEqual([
+    { nav: { home: 'Start' } },
+    { ui: { save: 'Zapisz', other: 'Same' } },
+  ])
+  expect(edits[1]?.to).toContain('\r\n')
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  for (const key of ['shop', 'ui.save.more', 'ui', '__proto__.polluted', 'a..b'])
+    expect(() => catalogImport(dir, 'pl', { shop: feature }, [[key, 'Bad']])).toThrow()
+})
+it('preserves unrelated catalog bytes while replacing and inserting nested siblings', () => {
+  const changes = catalogImport(dir, 'pl', {}, [
+    ['ui.save', 'Zapisz'],
+    ['ui.action.new', 'Nowy'],
+    ['ui.action.old', 'Stary'],
+    ['cart.pay', 'Kup'],
+  ])
+  const text = changes[0]!.to
+  expect(text).toContain('"ui": { "save" : "Zapisz", "other":"Same"')
+  expect(JSON.parse(text)).toEqual({
+    ui: { save: 'Zapisz', other: 'Same', action: { new: 'Nowy', old: 'Stary' } },
+    cart: { pay: 'Kup' },
+  })
 })

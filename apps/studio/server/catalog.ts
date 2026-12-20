@@ -1,3 +1,4 @@
+import { importSession } from './catalogImport'
 import { workspaceSettings } from './workspaces'
 import { fileReviews } from './refactoring/reviews'
 import { reviewBodyLimit, selectionSize } from './reviewSize'
@@ -28,6 +29,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   }
   if (size > 65536) {
     const review = body as Record<string, unknown> | null
+    if (review?.operation === 'catalogImport') return body
     if (
       review?.operation !== 'projectText' ||
       review.action !== 'review' ||
@@ -49,6 +51,7 @@ export function catalogApi(
   languageSettings?: ReturnType<typeof import('./languageManager').languageManager>['handle'],
 ) {
   const reviews = fileReviews(root)
+  const imports = importSession(root, directory, locales, featureCatalogs, richTextTags, reviews)
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
   let usage: ReturnType<typeof import('./keyUsage/report').usageScanner> | undefined
   let changes: ReturnType<typeof import('./keyUsage/changes').keyChanges> | undefined
@@ -210,6 +213,22 @@ export function catalogApi(
           return reply(200, {})
         }
         throw new CatalogError('Unknown project text action.')
+      }
+      if (
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'catalogImport' &&
+        'action' in body &&
+        'input' in body
+      ) {
+        if (body.action === 'review') return reply(200, imports.review(body.input))
+        if (body.action === 'apply') {
+          const result = imports.apply(body.input)
+          scan = undefined
+          return reply(200, result)
+        }
+        throw new CatalogError('Unknown import action.')
       }
       if (body && typeof body === 'object' && 'operation' in body && body.operation === 'table') {
         const signTable = (revision: string) =>

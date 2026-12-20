@@ -4,6 +4,8 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 ## Unreleased
 
+- Import and export JSON, CSV and XLSX from the translation table. Scope transfers by language and namespace, fill missing values, review individual replacements and undo imports in File history.
+
 - Flag translations for review when their source changes. Compare previous and current source text in the table or editor, and capture a first baseline for existing projects.
 
 - Browse translation catalogs side by side in **Translation table**. Filter by namespace and review status, jump to source references, open a language editor with the keyboard and review selected translations together.
