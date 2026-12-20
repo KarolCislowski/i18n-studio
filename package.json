@@ -11,6 +11,8 @@
     "dev:studio": "pnpm --filter @i18n-studio/studio dev",
     "dev:docs": "pnpm --filter @i18n-studio/docs dev",
     "test:docs": "pnpm --filter @i18n-studio/docs build && playwright test --config tests/documentation/playwright.config.ts",
+    "docs:screenshots": "pnpm build:studio && playwright test --config tests/documentation/screenshots.config.ts --update-snapshots=all",
+    "docs:screenshots:check": "pnpm build:studio && playwright test --config tests/documentation/screenshots.config.ts --update-snapshots=none",
     "dev:i18n": "pnpm build:studio && pnpm --filter @i18n-studio/playground-next dev:i18n",
     "test": "vitest run",
     "test:watch": "vitest",

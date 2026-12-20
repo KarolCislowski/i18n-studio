@@ -1,7 +1,7 @@
 import './style.css'
 import { ArrowUpRight, ArrowRight, ChevronRight, List, Info } from 'lucide-react'
 import { Header, Side } from './Navigation'
-import { Art, Commands, Outline } from './Controls'
+import { Art, Commands, Outline, ZoomImage } from './Controls'
 import { Icon } from './Icon'
 import {
   commands,
@@ -120,6 +120,20 @@ export function Handbook({ page }: { page: Article }) {
             <section key={s.id} id={s.id}>
               <h2>{s.title}</h2>
               {s.text && <p>{s.text}</p>}
+              {page.figure?.section === s.id && (
+                <figure className="capture" style={{ maxWidth: page.figure.width }}>
+                  <ZoomImage
+                    label="screenshot"
+                    picture={{
+                      src: '/screenshots/' + page.figure.file,
+                      alt: page.figure.alt,
+                      width: page.figure.width,
+                      height: page.figure.height,
+                    }}
+                  />
+                  <figcaption>{page.figure.caption}</figcaption>
+                </figure>
+              )}
               <Details page={page} id={s.id} />
             </section>
           ))}

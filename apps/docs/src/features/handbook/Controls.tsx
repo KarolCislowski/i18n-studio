@@ -49,39 +49,64 @@ function Command({ value }: { value: string }) {
     </div>
   )
 }
-export function Art() {
+type Picture = { src: string; alt: string; width: number; height: number }
+
+export function ZoomImage({
+  picture,
+  label,
+}: {
+  picture: Picture
+  label: 'illustration' | 'screenshot'
+}) {
   const zoom = useRef<HTMLDialogElement>(null)
-  const image = (
-    <img
-      width="840"
-      height="292"
-      src="/languages.svg"
-      alt="A stack of translation layers surrounded by greetings in four languages"
-    />
-  )
+  const image = <img {...picture} loading="lazy" />
   return (
     <>
       <button
         className="art"
-        aria-label="Enlarge illustration"
+        aria-label={'Enlarge ' + label}
+        aria-description={picture.alt}
         onClick={() => zoom.current?.showModal()}
       >
         {image}
-        <Maximize2 size={16} />
+        {label === 'screenshot' ? (
+          <span className="image-action">
+            <Maximize2 size={15} />
+            Enlarge screenshot
+          </span>
+        ) : (
+          <Maximize2 size={16} />
+        )}
       </button>
-      <dialog className="zoom" aria-label="Translation layers" ref={zoom}>
+      <dialog className="zoom" aria-label={picture.alt} ref={zoom}>
         <button
           className="square close"
-          aria-label="Close illustration"
+          aria-label={'Close ' + label}
           onClick={() => zoom.current?.close()}
         >
           <X />
         </button>
-        {image}
+        <div className="image-scroll" tabIndex={0} role="region" aria-label="Image preview">
+          {image}
+        </div>
       </dialog>
     </>
   )
 }
+export function Art() {
+  return (
+    <ZoomImage
+      label="illustration"
+      picture={{
+        width: 840,
+        height: 292,
+        src: '/languages.svg',
+        alt: 'A stack of translation layers surrounded by greetings in four languages',
+      }}
+    />
+  )
+}
+
 export function Outline({ items }: { items: Article['sections'] }) {
   const [current, mark] = useState('overview')
   useEffect(() => {

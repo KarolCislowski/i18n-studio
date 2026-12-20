@@ -663,11 +663,6 @@ body:has(dialog[open]) {
   .zoom img {
     min-width: 700px;
   }
-  .zoom .close {
-    position: sticky;
-    left: calc(100% - 44px);
-    top: 4px;
-  }
 }
 .art,
 .zoom {
@@ -698,4 +693,70 @@ body:has(dialog[open]) {
     display: block;
     padding: 9px 16px;
   }
+}
+.zoom {
+  overflow: hidden;
+  max-height: 94dvh;
+  max-width: 96vw;
+}
+.image-scroll {
+  overflow: auto;
+  max-height: 92dvh;
+}
+.zoom .close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  border: 1px solid var(--line);
+}
+.capture {
+  margin: 22px auto 0;
+}
+.capture .art {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: white;
+}
+.image-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 10px;
+  background: var(--soft);
+  color: var(--purple);
+  border-top: 1px solid var(--line);
+}
+.art:hover .image-action {
+  background: var(--wash);
+}
+.art .image-action svg {
+  position: static;
+  color: inherit;
+}
+.capture .zoom {
+  width: fit-content;
+  background: var(--paper);
+  padding-top: 54px;
+}
+.capture .image-scroll {
+  max-height: calc(92dvh - 54px);
+}
+.capture .zoom img {
+  width: auto;
+  min-width: 450px;
+}
+.capture figcaption {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 10px 0;
+}
+.image-scroll:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: -3px;
 }

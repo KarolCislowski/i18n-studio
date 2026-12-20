@@ -1,8 +1,10 @@
 import project from '../../apps/playground-next/i18n-studio.config.ts'
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const root = 'apps/playground-next'
-const target = root + '/.next-e2e/site'
+const docs = process.argv.includes('--docs')
+const target = root + (docs ? '/.next-e2e/docs' : '/.next-e2e/site')
+if (docs) rmSync(target, { recursive: true, force: true })
 mkdirSync(target, { recursive: true })
 for (const path of ['src', 'next.config.ts', 'package.json']) {
   cpSync(root + '/' + path, target + '/' + path, { recursive: true })
@@ -15,5 +17,9 @@ writeFileSync(target + '/tsconfig.json', JSON.stringify(config))
 writeFileSync(
   target + '/i18n-studio.config.ts',
   'export default ' +
-    JSON.stringify({ ...project, appOrigin: 'http://localhost:3011', studioPort: 4411 }),
+    JSON.stringify({
+      ...project,
+      appOrigin: docs ? 'http://localhost:3013' : 'http://localhost:3011',
+      studioPort: docs ? 4413 : 4411,
+    }),
 )

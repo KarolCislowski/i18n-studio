@@ -14,6 +14,14 @@ export type Article = {
   icon: IconName
   sections: Section[]
   keywords?: string
+  figure?: {
+    section: string
+    file: string
+    width: number
+    height: number
+    alt: string
+    caption: string
+  }
 }
 function section(id: string, title: string, text: string) {
   return { id, title, text }
@@ -91,6 +99,15 @@ export const first: Article = {
 export const guides: Article[] = [
   {
     path: '/docs/workspace/tour/',
+    figure: {
+      section: 'views',
+      file: 'workspace/overview.png',
+      width: 1600,
+      height: 1000,
+      alt: 'Swedish coffee catalog between the Views sidebar and the Inspector.',
+      caption:
+        'Selecting Coffee shop opens the storefront. The View filter lists the keys detected on this page.',
+    },
     group: 'Studio workspace',
     title: 'Workspace overview',
     icon: 'PanelsTopLeft',
@@ -115,6 +132,15 @@ export const guides: Article[] = [
   },
   {
     path: '/docs/workspace/inspect/',
+    figure: {
+      section: 'text',
+      file: 'workspace/inspector.png',
+      width: 1600,
+      height: 1000,
+      alt: 'The selected Swedish cart button on the Duna product page and its translation in the Inspector.',
+      caption:
+        'The highlighted button uses views.shop.product.add. Check the editing language before changing the text.',
+    },
     group: 'Studio workspace',
     title: 'Inspector',
     icon: 'MousePointer2',
@@ -139,6 +165,15 @@ export const guides: Article[] = [
   },
   {
     path: '/docs/workspace/compare/',
+    figure: {
+      section: 'pair',
+      file: 'workspace/compare.png',
+      width: 1600,
+      height: 1000,
+      alt: 'Two previews of Duna coffee, Swedish on the left and Polish on the right.',
+      caption:
+        'Compare the cart button and product details at the same width. Collapse both side panels to give the previews more space.',
+    },
     group: 'Studio workspace',
     title: 'Compare languages',
     icon: 'Columns2',
@@ -194,6 +229,15 @@ export const guides: Article[] = [
   },
   {
     path: '/docs/translations/table/',
+    figure: {
+      section: 'filter',
+      file: 'translations/table.png',
+      width: 1180,
+      height: 582,
+      alt: 'Translation table filtered to three navigation keys with Swedish and Polish columns.',
+      caption:
+        'Choose views.shop.nav to isolate the navigation labels. Swedish is the review language in this example.',
+    },
     group: 'Translations',
     title: 'Translation table',
     icon: 'Table2',
@@ -219,6 +263,15 @@ export const guides: Article[] = [
   },
   {
     path: '/docs/messages/plurals/',
+    figure: {
+      section: 'sample',
+      file: 'messages/plurals.png',
+      width: 343,
+      height: 720,
+      alt: 'Polish quantity editor showing 22 produkty in the few form and examples for zero, one, many and other.',
+      caption:
+        'For 22, Polish uses the few form. Compare it with 5 in the many row and 1.5 in the other row.',
+    },
     group: 'Translations',
     title: 'Plural forms',
     icon: 'ListTree',

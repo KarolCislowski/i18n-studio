@@ -109,3 +109,49 @@ test('all public destinations load at phone width without clipped content', asyn
     ).toBeLessThanOrEqual(320)
   }
 })
+
+for (const guide of [
+  'workspace/tour',
+  'workspace/inspect',
+  'workspace/compare',
+  'messages/plurals',
+  'translations/table',
+]) {
+  test(`shows a captioned Studio screenshot on ${guide}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/docs/' + guide + '/')
+    const figure = page.locator('figure')
+    const enlarge = figure.getByRole('button', { name: /Enlarge/ })
+    const image = enlarge.getByRole('img')
+    await expect(image).toHaveAttribute('alt', /.{20,}/)
+    await expect(figure.locator('figcaption')).toHaveText(/.{20,}/)
+    await image.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => image.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(200)
+    const imageBox = await image.boundingBox()
+    const iconBox = await enlarge.locator('svg').boundingBox()
+    if (!imageBox || !iconBox) throw new Error('Missing screenshot or zoom control')
+    expect(iconBox.y).toBeGreaterThanOrEqual(imageBox.y + imageBox.height)
+    const width = await image.evaluate((el) => el.clientWidth)
+    await enlarge.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('img')).toHaveAttribute(
+      'src',
+      (await image.getAttribute('src')) ?? '',
+    )
+    expect(await dialog.getByRole('img').evaluate((el) => el.clientWidth)).toBeGreaterThan(width)
+    const viewport = dialog.getByRole('region', { name: 'Image preview' })
+    await dialog.getByRole('button', { name: /Close/ }).focus()
+    await page.keyboard.press('Tab')
+    await expect(viewport).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => viewport.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
+    await checkAccessibility(page, 'zoomed ' + guide)
+    await expect(dialog.getByRole('button', { name: /Close/ })).toBeInViewport()
+    await page.keyboard.press('Escape')
+    await expect(enlarge).toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  })
+}

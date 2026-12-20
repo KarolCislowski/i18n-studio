@@ -4,27 +4,29 @@
 
 Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-scripts` from the workspace root. See the [roadmap](docs/roadmap.md) for milestones.
 
-| Command                | Purpose                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| `pnpm dev`             | Start the Next.js playground on localhost port 3000                 |
-| `pnpm dev:studio`      | Start the React and Vite view catalog on localhost port 4400        |
-| `pnpm dev:docs`        | Start the documentation site on localhost port 4402                 |
-| `pnpm test:docs`       | Build and test the exported documentation in Chromium               |
-| `pnpm dev:i18n`        | Build and run the CLI with the Next.js playground                   |
-| `pnpm dev:workspace`   | Run both development servers with Vite hot reload for Studio        |
-| `pnpm build:studio`    | Build the CLI, browser integration and editor                       |
-| `pnpm benchmark:scale` | Build and measure scans, review and rollback in a temporary project |
-| `pnpm pack:cli`        | Build and verify an npm archive in `dist/`                          |
-| `pnpm test:rc`         | Verify one release archive with npm and Yarn 4                      |
-| `pnpm test:cli`        | Install the packed CLI offline and exercise a separate project      |
-| `pnpm test:watch`      | Run Vitest in watch mode                                            |
-| `pnpm test`            | Run all tests once                                                  |
-| `pnpm typecheck`       | Generate Next.js route types and check all workspaces               |
-| `pnpm lint`            | Check TypeScript and import boundaries with ESLint                  |
-| `pnpm format`          | Apply Prettier                                                      |
-| `pnpm format:check`    | Verify formatting without editing files                             |
-| `pnpm build`           | Build all workspace apps and packages                               |
-| `pnpm check`           | Run tests, type checks, lint, formatting checks and builds          |
+| Command                       | Purpose                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`                    | Start the Next.js playground on localhost port 3000                     |
+| `pnpm dev:studio`             | Start the React and Vite view catalog on localhost port 4400            |
+| `pnpm dev:docs`               | Start the documentation site on localhost port 4402                     |
+| `pnpm docs:screenshots`       | Regenerate Studio images in the documentation site                      |
+| `pnpm docs:screenshots:check` | Compare current Studio views with existing images without updating them |
+| `pnpm test:docs`              | Build and test the exported documentation in Chromium                   |
+| `pnpm dev:i18n`               | Build and run the CLI with the Next.js playground                       |
+| `pnpm dev:workspace`          | Run both development servers with Vite hot reload for Studio            |
+| `pnpm build:studio`           | Build the CLI, browser integration and editor                           |
+| `pnpm benchmark:scale`        | Build and measure scans, review and rollback in a temporary project     |
+| `pnpm pack:cli`               | Build and verify an npm archive in `dist/`                              |
+| `pnpm test:rc`                | Verify one release archive with npm and Yarn 4                          |
+| `pnpm test:cli`               | Install the packed CLI offline and exercise a separate project          |
+| `pnpm test:watch`             | Run Vitest in watch mode                                                |
+| `pnpm test`                   | Run all tests once                                                      |
+| `pnpm typecheck`              | Generate Next.js route types and check all workspaces                   |
+| `pnpm lint`                   | Check TypeScript and import boundaries with ESLint                      |
+| `pnpm format`                 | Apply Prettier                                                          |
+| `pnpm format:check`           | Verify formatting without editing files                                 |
+| `pnpm build`                  | Build all workspace apps and packages                                   |
+| `pnpm check`                  | Run tests, type checks, lint, formatting checks and builds              |
 
 ## Documentation site
 
@@ -33,6 +35,18 @@ Run `pnpm dev:docs` and open [the local handbook](http://localhost:4402/). The [
 Use `apps/docs/src/features/handbook/catalog.ts` for guide metadata and sections. The catalog drives static routes, sidebar links and client-side search. Keep paths stable and include relevant control names and command flags. Use `pnpm --filter @i18n-studio/docs build` for a static export in `apps/docs/out/`. The current build assumes deployment at the origin root with directory index support.
 
 After installing Chromium as described below, run `pnpm test:docs` separately from `pnpm check`. The tests use Python 3 to serve only the export on loopback port 4412. Verify keyboard navigation, anchor links, zoom, copy controls, phone layouts and both color schemes. Use synthetic data for examples and retain the original colors of product screenshots.
+
+### Capture documentation screenshots
+
+Install the workspace dependencies and Playwright Chromium. From the repository root, run `pnpm docs:screenshots` to replace the reference PNGs in `apps/docs/public/screenshots/`. Review the changes before committing. Then run `pnpm docs:screenshots:check` for a fresh comparison and `pnpm test:docs` to check the exported articles. A failed generation can leave some updated images. Inspect the complete run before accepting any changes.
+
+Both commands build the CLI, start Studio on localhost port 4413 and run the playground on port 3013. They recreate the disposable `apps/playground-next/.next-e2e/docs` directory. Keep both ports free. Run one capture process at a time. Use a clean playground checkout with synthetic data. The generator copies local components, then replaces the Swedish and Polish catalogs with [test fixtures](tests/e2e/fixtures). Inspect every new image for sensitive content.
+
+The [capture scenarios](tests/documentation/studio.capture.ts) use Chromium at a fixed scale with US English browser settings, UTC, a fixed browser clock and reduced motion. The Studio preview uses Swedish and Polish. Use the same OS, installed fonts and Playwright version when comparing pixels. Review differences under `test-results/docs-captures/` before regenerating a baseline. To isolate one scene, append a filter such as `-g "coffee shop"` to either command.
+
+1. Add a scene with an explicit view, a stable UI assertion and a feature-relative PNG path. Capture the page for context or a visible locator for a focused crop.
+2. In [the guide catalog](apps/docs/src/features/handbook/catalog.ts), set the figure section ID, file path, native dimensions, descriptive alternative text and a caption explaining the visible result.
+3. Include the route in the [article checks](tests/documentation/site.docs.ts). Verify both themes, keyboard zoom and phone scrolling. Keep screenshot colors independent of the documentation theme.
 
 ## Verify an npm archive
 
