@@ -760,3 +760,16 @@ body:has(dialog[open]) {
   outline: 3px solid var(--purple);
   outline-offset: -3px;
 }
+.frame main {
+  overflow-wrap: anywhere;
+}
+.snippet {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}

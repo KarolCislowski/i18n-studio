@@ -1,0 +1,142 @@
+import { test, expect, type Page } from '@playwright/test'
+import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdirSync, cpSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { resolve } from 'node:path'
+
+test('install the archive and launch the lamp shop through setup', async ({ page }) => {
+  const cwd = mkdtempSync(resolve(tmpdir(), 'studio-docs-'))
+  const archive = resolve('dist/dev-i18n-studio-1.1.0.tgz')
+  const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', YARN_ENABLE_SCRIPTS: '0' }
+  const yarn = (...args: string[]) => execFileSync('yarn', args, { cwd, env, stdio: 'inherit' })
+  try {
+    cpSync(resolve('tests/cli/shop'), cwd, { recursive: true })
+    writeFileSync(resolve(cwd, '.yarnrc.yml'), 'nodeLinker: node-modules\n')
+    yarn('add', '-D', 'dev-i18n-studio@file:' + archive)
+    await withWizard(
+      page,
+      cwd,
+      'node_modules/dev-i18n-studio/bin/dev-i18n-studio.mjs',
+      async () => {
+        const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+        const capture = async (name: string, selector: string) => {
+          await page.mouse.move(0, 0)
+          await page.evaluate(async () => {
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+            await document.fonts.ready
+          })
+          await expect(page.locator(selector)).toHaveScreenshot(['setup', name + '.png'])
+        }
+        await expect(page.getByRole('heading', { name: 'lamp-shop' })).toBeVisible()
+        await capture('project', 'form')
+        await click('Continue')
+        await page.getByLabel('Source language').fill('en')
+        await page.getByLabel('Additional languages').fill('pl')
+        await capture('languages', 'form')
+        await click('Review plan')
+        await capture('dependency', '.file-preview > .dependency-review')
+        yarn('add', 'next-intl@4.17.2')
+        await click('Check dependencies again')
+        await expect(page.getByText('Keep next-intl 4.17.2')).toBeVisible()
+        await click('Back')
+        await page.getByText('Route rules', { exact: true }).click()
+        await page.getByLabel('Starter preset').selectOption('Store')
+        await capture('presets', '.starter-rules')
+        await click('Add suggested rules')
+        await page.getByLabel('Language switcher 2').selectOption('adaptive')
+        await click('Review plan')
+        await page.getByLabel('Visit path').fill('/checkout')
+        await page.getByLabel('Switch language').selectOption('pl')
+        await click('Simulate switch')
+        await expect(page.getByLabel('Remembered language')).toHaveValue('pl')
+        await capture('switcher', '.simulator')
+        await page.reload()
+        await click('Continue')
+        await page.getByLabel('Additional languages').fill('pl')
+        await page.getByRole('radio', { name: /URL prefix/ }).check()
+        await page.getByLabel('Base path').fill('/store')
+        await page.getByLabel('Site domain').fill('shop.example')
+        await capture('addresses', 'section.url-settings')
+        await click('Review plan')
+        await page.getByLabel('Preview language').selectOption('pl')
+        await page.getByLabel('Test request path').fill('/store/pl/products/lamp?color=blue')
+        await capture('proxy', '.proxy-preview')
+        await capture('prefixes', '.route-list')
+        await page.locator('.route-list summary').filter({ hasText: '/products/lamp' }).click()
+        await capture('navigation', '.page-publishing')
+        await page.reload()
+        await click('Continue')
+        await page.getByLabel('Additional languages').fill('pl')
+        await click('Review plan')
+        await page.getByLabel('Set up live preview').check()
+        await page.getByLabel('Next.js port').fill('3014')
+        await page.getByLabel('Studio port').fill('4414')
+        await page.getByLabel('Add dev:i18n to package.json').check()
+        await expect(page.getByText('http://localhost:3014/cart', { exact: true })).toBeVisible()
+        await capture('views', '.view-selection')
+        await page.locator('details summary').filter({ hasText: 'en.json' }).click()
+        await capture('review', '.file-preview:has(> details)')
+        await click('Apply changes')
+        await expect(page.getByRole('button', { name: 'Keep changes' })).toBeVisible()
+        await capture('checks', '.integration-checks')
+        await click('Keep changes')
+        await click('Forget undo history')
+        await expect(page.getByText('Already configured')).toBeVisible()
+        await capture('launch', '.live-launch')
+        await click('Launch Studio')
+        await page.waitForURL('http://localhost:4414/', { timeout: 60000 })
+        const frame = page.frameLocator('iframe[title="Application preview"]')
+        await expect(frame.getByRole('heading', { name: 'Lighting' })).toBeVisible({
+          timeout: 30000,
+        })
+        await expect(page.getByText('Connected', { exact: true })).toBeVisible()
+        await capture('connected', 'body')
+      },
+    )
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('connect existing messages in a Pages Router project', async ({ page }) => {
+  const cwd = mkdtempSync(resolve(tmpdir(), 'studio-pages-'))
+  try {
+    mkdirSync(resolve(cwd, 'pages'))
+    mkdirSync(resolve(cwd, 'messages'))
+    writeFileSync(resolve(cwd, 'messages/en.json'), '{"title":"Lighting"}')
+    writeFileSync(resolve(cwd, 'messages/pl.json'), '{"title":"Oświetlenie"}')
+    writeFileSync(resolve(cwd, 'package.json'), '{"name":"old-shop","dependencies":{"next":"^15"}}')
+    await withWizard(page, cwd, resolve('packages/cli/bin/dev-i18n-studio.mjs'), async () => {
+      await page.getByRole('button', { name: 'Check existing setup' }).click()
+      const connect = page.getByRole('button', { name: 'Connect messages' })
+      await expect(connect).toBeVisible()
+      await page.mouse.move(0, 0)
+      await expect(page.locator('.existing-setup')).toHaveScreenshot(['setup', 'existing.png'])
+      await connect.click()
+      await expect(page.getByRole('button', { name: 'title', exact: true })).toBeVisible()
+    })
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+async function withWizard(page: Page, cwd: string, cli: string, run: () => Promise<void>) {
+  const child = spawn(process.execPath, [cli, 'init', '--no-open'], {
+    cwd,
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', HOME: cwd, USERPROFILE: cwd },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  const exit = once(child, 'exit')
+  try {
+    const [message] = await Promise.race([once(child.stdout, 'data'), exit])
+    child.stdout.resume()
+    const url = String(message).trim().split(' ').at(-1)
+    if (!url?.startsWith('http://')) throw Error('Wizard did not report a local URL')
+    await page.goto(url)
+    await run()
+  } finally {
+    child.kill('SIGINT')
+    await exit
+  }
+}

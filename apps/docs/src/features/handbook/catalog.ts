@@ -1,3 +1,5 @@
+import { setup, upgrade, first } from './setup'
+export { first }
 import type { IconName } from './Icon'
 export const commands = [
   ['scan', 'Find hardcoded text'],
@@ -5,7 +7,7 @@ export const commands = [
   ['check', 'Check for regressions'],
   ['report --format json', 'Export project health'],
 ] as const
-export type Section = { id: string; title: string; text: string }
+export type Section = { id: string; title: string; text: string; code?: string }
 export type Article = {
   path: string
   group: string
@@ -53,47 +55,30 @@ export const install: Article = {
   group: intro.group,
   title: 'Installation',
   icon: 'Download',
-  description: 'Install the development tool in the workspace that runs your Next.js app.',
+  description:
+    'Open a terminal beside the Next.js app’s package.json. In a monorepo, use that workspace even when the header lives in a shared package.',
   sections: [
     section(
       'package',
       'Install the package',
-      'Run this command beside the app’s package.json. In a monorepo, choose the application workspace that owns the preview.',
+      'For live inspection, use Node.js 24 or later, Next.js 16 App Router, React 19 and TypeScript. Check node --version and the versions in package.json. The runtime needs next-intl 4. You can add it during setup. Commit or back up your files first.',
     ),
     section(
       'init',
       'Start the wizard',
-      'Run the local executable from the same directory. Open the URL printed in your terminal. Review the project scan and choose the source, default and supported languages.',
+      'Check that dev-i18n-studio appears in devDependencies and review the lockfile. Run the second command above from the same directory. Open the local URL printed by the CLI and keep the terminal running. Append --no-open if you prefer to open it yourself.',
     ),
     section(
       'launch',
       'Open Studio',
       'On Review, select Set up live preview if available. Check the proposed files, apply the changes and keep them. Choose Launch Studio with the app and Studio ports free.',
     ),
-  ],
-}
-export const first: Article = {
-  path: '/docs/start/first-run/',
-  group: intro.group,
-  title: 'Quick start',
-  icon: 'Zap',
-  description: 'Make your first edit in a running Studio preview.',
-  sections: [
-    section(
-      'choose',
-      'Choose a page',
-      'After setup, open a page under Views. Choose a language from Preview language and wait for the connected status.',
-    ),
-    section(
-      'inspect',
-      'Inspect a label',
-      'Turn on Inspect. Click a translated button in the preview and check the key and file shown in the Inspector.',
-    ),
-    section(
-      'edit',
-      'Save and verify',
-      'Change the translation, then choose Save changes. Check the button in the preview and review the catalog diff in your project.',
-    ),
+    {
+      id: 'archive',
+      title: 'Install a local archive instead',
+      text: 'For a local build, run pnpm pack:cli in the Studio repository. Verify the printed integrity value and copy the archive next to your app manifest. Choose just one command below, then run init as above. Keep the archive available to teammates and CI. A file dependency requires manual runtime installation.',
+      code: 'npm install -D ./dev-i18n-studio-1.1.0.tgz\nyarn add -D dev-i18n-studio@file:./dev-i18n-studio-1.1.0.tgz\npnpm add -D ./dev-i18n-studio-1.1.0.tgz',
+    },
   ],
 }
 export const guides: Article[] = [
@@ -428,7 +413,7 @@ export const learn: Article = {
     ),
   ],
 }
-export const menu = [intro, install, first, ...guides]
+export const menu = [intro, install, upgrade, first, ...setup, ...guides]
 export const pages = [...menu, explore, learn]
 export const top = [
   { title: 'Documentation', path: intro.path },

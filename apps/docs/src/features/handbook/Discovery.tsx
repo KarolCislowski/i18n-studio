@@ -128,10 +128,8 @@ const tasks = (
       'existing-app',
       'Migration',
       'Migrate a running app',
-      'start/install',
+      'setup/review',
       'Check dependencies and preview the files the setup wizard will change.',
-      'Next.js → next-intl',
-      '+ request.ts  + en.json',
     ],
     [
       'first-component',

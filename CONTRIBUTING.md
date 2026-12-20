@@ -38,6 +38,12 @@ Keep the tour and gallery in [Discovery](apps/docs/src/features/handbook/Discove
 
 After installing Chromium as described below, run `pnpm test:docs` separately from `pnpm check`. The tests use Python 3 to serve only the export on loopback port 4412. Verify keyboard navigation, anchor links, zoom, copy controls, phone layouts and both color schemes. Use synthetic data for examples and retain the original colors of product screenshots.
 
+### Capture the setup wizard
+
+Run `pnpm pack:cli` to prepare the verified 1.1.0 archive and build the local CLI. Keep ports 3014 and 4414 free. Install Chromium and make Yarn 4.18.0 available through Corepack. Run `pnpm docs:setup:check` to compare all 15 wizard images. Use `pnpm docs:setup` to regenerate them deliberately, inspect the results and repeat the check. These commands use the same rendering settings as the playground captures below.
+
+The [walkthrough](tests/documentation/setup.walkthrough.ts) copies the lamp shop into a temporary directory, installs the archive and next-intl with Yarn, previews route choices, applies browser preferences and launches the app. Yarn may download dependencies. The second scenario uses a separate Pages Router fixture and the built CLI. Both isolate recovery records and clean up their temporary projects. Review the PNGs under `apps/docs/public/screenshots/setup/` and update [the setup guides](apps/docs/src/features/handbook/setup.ts) if dimensions or behavior change.
+
 ### Capture documentation screenshots
 
 Install the workspace dependencies and Playwright Chromium. From the repository root, run `pnpm docs:screenshots` to replace the reference PNGs in `apps/docs/public/screenshots/`. Review the changes before committing. Then run `pnpm docs:screenshots:check` for a fresh comparison and `pnpm test:docs` to check the exported articles. A failed generation can leave some updated images. Inspect the complete run before accepting any changes.

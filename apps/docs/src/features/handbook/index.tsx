@@ -35,7 +35,7 @@ function Details({ page, id }: { page: Article; id: string }) {
     return (
       <div className="cards">
         <Card item={install} summary="Add Studio to your Next.js project." />
-        <Card item={first} summary="Make your first translation in minutes." />
+        <Card item={first} summary="Open the shop in a connected preview." />
       </div>
     )
   if (page === intro && id === 'next')
@@ -44,13 +44,19 @@ function Details({ page, id }: { page: Article; id: string }) {
         Explore features <ArrowRight size={16} />
       </a>
     )
+  if (page === install && id === 'launch')
+    return (
+      <a className="more" href={first.path}>
+        Follow the shop walkthrough <ArrowRight size={16} />
+      </a>
+    )
   if (page === install && id === 'package') return <Commands />
   if (page === install && id === 'init')
     return (
       <aside className="tip">
         <Info size={19} />
-        Run the second command above after installation. Review the proposed changes before writing
-        any files.
+        Launch Studio runs application code. Use a trusted checkout and review the proposed changes
+        before writing any files.
       </aside>
     )
   if (id === 'draft')
@@ -119,6 +125,11 @@ export function Handbook({ page }: { page: Article }) {
             <section key={s.id} id={s.id}>
               <h2>{s.title}</h2>
               {s.text && <p>{s.text}</p>}
+              {s.code && (
+                <pre className="snippet">
+                  <code>{s.code}</code>
+                </pre>
+              )}
               {page.figure?.section === s.id && (
                 <figure className="capture" style={{ maxWidth: page.figure.width }}>
                   <ZoomImage
