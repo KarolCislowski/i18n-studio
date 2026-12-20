@@ -1,24 +1,10 @@
-import { readFileSync, writeFileSync, unlinkSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { button, checkout, capture } from './captureTools'
 
-const root = 'apps/playground-next/.next-e2e/docs/'
+import { root, isolated } from './demoFiles'
 const component = root + 'src/features/checkout/index.tsx'
 const catalogs = ['sv', 'pl'].map((code) => root + 'src/shared/i18n/' + code + '.json')
-async function isolated(files: string[], run: () => Promise<void>) {
-  const before = files.map((file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined))
-  try {
-    await run()
-  } finally {
-    files.forEach((file, index) => {
-      const original = before[index]
-      if (original === undefined) {
-        if (existsSync(file)) unlinkSync(file)
-      } else if (!existsSync(file) || readFileSync(file, 'utf8') !== original)
-        writeFileSync(file, original)
-    })
-  }
-}
 async function shot(page: Page, name: string) {
   await page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()

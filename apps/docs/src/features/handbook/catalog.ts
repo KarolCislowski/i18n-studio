@@ -1,3 +1,6 @@
+import { languages } from './languages'
+import { changes, transfer } from './handoff'
+import { quality } from './quality'
 import { migration } from './migration'
 import { messages } from './messages'
 import { setup, upgrade, first } from './setup'
@@ -69,37 +72,6 @@ export const guides: Article[] = [
   ...workspace,
   ...editing,
   {
-    path: '/docs/languages/add/',
-    group: 'Translations',
-    title: 'Add a language',
-    icon: 'Languages',
-    keywords: 'draft locale Settings Languages',
-    description:
-      'Prepare an Austrian German draft in a supported wizard-generated project before enabling it for visitors.',
-    sections: [
-      section(
-        'select',
-        'Choose a language',
-        'Open Settings → Languages → Add language. Search for German and select de-AT. Check the region before continuing.',
-      ),
-      section(
-        'draft',
-        'Start a draft',
-        'Keep Language status set to Draft. Start with empty catalogs or copy an existing language. Copied messages are marked Needs review.',
-      ),
-      section(
-        'review',
-        'Review the files',
-        'Choose Review changes. Expand the configuration and catalog entries, then choose Apply changes. Use Undo changes to restore unchanged files or Keep changes to finish.',
-      ),
-      section(
-        'preview',
-        'Preview and activate',
-        'Restart Studio and Next.js. Choose de-AT in Preview language and compare it with English. After translating, return to Languages, select Activate and check the readiness report before applying.',
-      ),
-    ],
-  },
-  {
     path: '/docs/translations/table/',
     figure: {
       section: 'filter',
@@ -119,12 +91,17 @@ export const guides: Article[] = [
       section(
         'filter',
         'Filter the table',
-        'Open Translation table. Set Review language, then filter by namespace or status. Missing includes both absent keys and blank values.',
+        'Open Translation table. Set Review language, then filter by namespace or status. Choose views.shop.nav to inspect three navigation keys. Missing includes both absent keys and blank values, even if the app displays a fallback.',
       ),
       section(
         'open',
         'Edit a cell',
-        'Move with the arrow keys and press Enter to edit the selected translation. Save before marking a message as approved.',
+        'Move with the arrow keys and press Enter. An absent value opens the creator and a blank value opens the editor. Save the translation, then reopen the table. Use Key usage under a key to inspect its source locations in live Studio. Escape returns to the table.',
+      ),
+      section(
+        'batch',
+        'Approve a selection',
+        'Check individual nonblank values or use Select page. Paging preserves selections and changing filters clears them. Choose Approved under Set status and review the proposed count, keys and values. Apply changes updates review metadata and leaves the translated words intact.',
       ),
       section(
         'transfer',
@@ -133,27 +110,12 @@ export const guides: Article[] = [
       ),
     ],
   },
+  changes,
   ...migration,
   ...messages,
-  {
-    path: '/docs/quality/health/',
-    group: 'Reference',
-    title: 'Project health',
-    icon: 'Activity',
-    description: 'Check catalog coverage and spot text that still lives in source files.',
-    sections: [
-      section(
-        'coverage',
-        'Review coverage',
-        'Open Project health and select a language. Follow Missing to a key, or investigate ICU errors and mismatched variables or tags.',
-      ),
-      section(
-        'migration',
-        'Check migration progress',
-        'Review Hardcoded text separately. A project can have hundreds of hardcoded labels and zero missing catalog keys. Rescan after source edits.',
-      ),
-    ],
-  },
+  ...languages,
+  ...transfer,
+  ...quality,
   {
     path: '/docs/reference/cli/',
     group: 'Reference',

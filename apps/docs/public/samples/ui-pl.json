@@ -1,0 +1,10 @@
+{
+  "ui": {
+    "checkout": {
+      "pay": "Zapłać"
+    },
+    "common": {
+      "pay": "Zapłać"
+    }
+  }
+}

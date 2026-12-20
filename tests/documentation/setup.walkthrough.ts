@@ -1,3 +1,4 @@
+import { languageWalkthrough } from './languageWalkthrough'
 import { test, expect, type Page } from '@playwright/test'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -115,6 +116,7 @@ test('install the archive and launch the lamp shop through setup', async ({ page
         await capture('connected', 'body')
       },
     )
+    await languageWalkthrough(page, cwd)
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

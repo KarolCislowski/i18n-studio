@@ -781,3 +781,20 @@ body:has(dialog[open]) {
   line-height: 1.65;
   white-space: pre-wrap;
 }
+.sample-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+.sample-files a {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.sample-files a:hover {
+  background: var(--wash);
+}

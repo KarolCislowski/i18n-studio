@@ -172,8 +172,6 @@ const tasks = (
       'Catch layout and catalog defects',
       'quality/health',
       'Check key coverage and review missing translations before release.',
-      'English   24 / 24',
-      'Swedish   23 / 24',
     ],
     [
       'monorepo',

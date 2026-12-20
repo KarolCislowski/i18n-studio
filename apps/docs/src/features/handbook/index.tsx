@@ -2,7 +2,7 @@ import './style.css'
 import './discovery.css'
 import { Gallery } from './Discovery'
 export { Landing } from './Discovery'
-import { ArrowUpRight, ArrowRight, ChevronRight, List, Info } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, ChevronRight, List, Info, Download } from 'lucide-react'
 import { Header, Side } from './Navigation'
 import { Art, Commands, Outline, ZoomImage } from './Controls'
 import { Icon } from './Icon'
@@ -31,6 +31,18 @@ function Card({ item, label, summary }: { item: Article; label?: string; summary
   )
 }
 function Details({ page, id }: { page: Article; id: string }) {
+  if (page.path === '/docs/transfer/export/' && id === 'files')
+    return (
+      <ul className="sample-files">
+        {['json', 'csv', 'xlsx'].map((format) => (
+          <li key={format}>
+            <a className="more" download href={'/samples/ui-pl.' + format}>
+              <Download size={16} aria-hidden="true" /> Download {format.toUpperCase()}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
   if (page === intro && id === 'start')
     return (
       <div className="cards">
