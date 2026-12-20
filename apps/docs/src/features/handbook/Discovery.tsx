@@ -136,9 +136,7 @@ const tasks = (
       'Migration',
       'Find hardcoded text',
       'migration/detect',
-      'Trace a button to its JSX and preview the replacement.',
-      'Add to cart',
-      '→ t(“cart.add”)',
+      'Trace Free shipping to its component and choose a key.',
     ],
     [
       'shared-copy',
@@ -146,8 +144,6 @@ const tasks = (
       'One key for several buttons',
       'migration/repeated',
       'Link two product buttons and leave the cart alone.',
-      '✓ Read more   ✓ Read more',
-      'product.readMore',
     ],
     [
       'cart',

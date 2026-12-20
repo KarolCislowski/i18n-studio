@@ -1,25 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { test, expect, type Page, type Locator } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 
-async function open(page: Page, name: string) {
-  await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'))
-  await page.goto('/')
-  await page.getByRole('button', { name, exact: true }).click()
-  return page.frameLocator('iframe[title="Application preview"]')
-}
-async function capture(page: Page, name: string, crop?: Locator) {
-  await expect(page.getByText('Connected', { exact: true })).toBeVisible()
-  await page.mouse.move(0, 0)
-  for (const frame of page.frames()) {
-    await frame.evaluate(async () => {
-      await document.fonts.ready
-      await Promise.all(Array.from(document.images, (img) => img.decode()))
-    })
-  }
-  const path = name.split('/')
-  if (crop) await expect(crop).toHaveScreenshot(path)
-  else await expect(page).toHaveScreenshot(path)
-}
+import { open, button, panel, checkout, capture } from './captureTools'
 test('coffee shop overview', async ({ page }) => {
   const shop = await open(page, 'Coffee shop')
   await expect(shop.getByRole('article')).toHaveCount(6)
@@ -82,17 +64,6 @@ test('shop navigation translations', async ({ page }) => {
   await capture(page, 'translations/table.png', dialog)
 })
 
-function button(page: Page, name: string) {
-  return page.getByRole('button', { name, exact: true })
-}
-function panel(page: Page) {
-  return page.getByRole('region', { name: 'Translation inspector' })
-}
-async function checkout(page: Page) {
-  const frame = await open(page, 'Checkout')
-  await expect(frame.getByRole('heading', { name: 'Din varukorg' })).toBeVisible()
-  return frame
-}
 test('workspace address suggestions', async ({ page }) => {
   const frame = await open(page, 'Coffee shop')
   await expect(frame.getByRole('article')).toHaveCount(6)

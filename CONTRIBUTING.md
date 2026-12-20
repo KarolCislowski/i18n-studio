@@ -40,9 +40,9 @@ After installing Chromium as described below, run `pnpm test:docs` separately fr
 
 ### Capture the setup wizard
 
-Run `pnpm pack:cli` to prepare the verified 1.1.0 archive and build the local CLI. Keep ports 3014 and 4414 free. Install Chromium and make Yarn 4.18.0 available through Corepack. Run `pnpm docs:setup:check` to compare all 15 wizard images. Use `pnpm docs:setup` to regenerate them deliberately, inspect the results and repeat the check. These commands use the same rendering settings as the playground captures below.
+Run `pnpm pack:cli` to prepare the verified 1.1.0 archive and build the local CLI. Keep ports 3014 and 4414 free. Install Chromium and make Yarn 4.18.0 available through Corepack. Run `pnpm docs:setup:check` to compare all 17 wizard images. Use `pnpm docs:setup` to regenerate them deliberately, inspect the results and repeat the check. These commands use the same rendering settings as the playground captures below.
 
-The [walkthrough](tests/documentation/setup.walkthrough.ts) copies the lamp shop into a temporary directory, installs the archive and next-intl with Yarn, previews route choices, applies browser preferences and launches the app. Yarn may download dependencies. The second scenario uses a separate Pages Router fixture and the built CLI. Both isolate recovery records and clean up their temporary projects. Review the PNGs under `apps/docs/public/screenshots/setup/` and update [the setup guides](apps/docs/src/features/handbook/setup.ts) if dimensions or behavior change.
+The [walkthrough](tests/documentation/setup.walkthrough.ts) copies the lamp shop into a temporary directory, installs the archive and next-intl with Yarn, scans the source, previews route choices, applies browser preferences and launches the app. It reviews two “Add to cart” buttons while leaving the third occurrence unchecked. The repeated replacements are previewed only. Yarn may download dependencies. The second scenario uses a separate Pages Router fixture and the built CLI. Both isolate recovery records and clean up their temporary projects. Review the PNGs under `apps/docs/public/screenshots/setup/` and update [the setup guides](apps/docs/src/features/handbook/setup.ts) if dimensions or behavior change.
 
 ### Capture documentation screenshots
 
@@ -51,6 +51,8 @@ Install the workspace dependencies and Playwright Chromium. From the repository 
 Both commands build the CLI, start Studio on localhost port 4413 and run the playground on port 3013. They recreate the disposable `apps/playground-next/.next-e2e/docs` directory. Keep both ports free. Run one capture process at a time. Use a clean playground checkout with synthetic data. The generator copies local components, then replaces the Swedish and Polish catalogs with [test fixtures](tests/e2e/fixtures). Inspect every new image for sensitive content.
 
 The [capture scenarios](tests/documentation/studio.capture.ts) use Chromium at a fixed scale with US English browser settings, UTC, a fixed browser clock and reduced motion. The Studio preview uses Swedish and Polish. Use the same OS, installed fonts and Playwright version when comparing pixels. Review differences under `test-results/docs-captures/` before regenerating a baseline. To isolate one scene, append a filter such as `-g "coffee shop"` to either command.
+
+The [migration scenarios](tests/documentation/migration.capture.ts) use temporary components for formatted counts and key refactoring. The [message scenarios](tests/documentation/messages.capture.ts) use fictional arguments and check preview resets and renderer validation. Keep [shared capture helpers](tests/documentation/captureTools.ts) independent of any one scene.
 
 The editing and recovery scenarios change files only in the disposable copy. They test an external edit, a rejected save, version history and stale batch protection. Use the configured server and keep a single capture worker. The external preview also opens a local browser tab.
 

@@ -1,3 +1,5 @@
+import { migration } from './migration'
+import { messages } from './messages'
 import { setup, upgrade, first } from './setup'
 export { first }
 import { workspace } from './workspace'
@@ -131,34 +133,8 @@ export const guides: Article[] = [
       ),
     ],
   },
-  {
-    path: '/docs/messages/plurals/',
-    figure: {
-      section: 'sample',
-      file: 'messages/plurals.png',
-      width: 343,
-      height: 720,
-      alt: 'Polish quantity editor showing 22 produkty in the few form and examples for zero, one, many and other.',
-      caption:
-        'For 22, Polish uses the few form. Compare it with 5 in the many row and 1.5 in the other row.',
-    },
-    group: 'Translations',
-    title: 'Plural forms',
-    icon: 'ListTree',
-    description: 'Write natural quantities for each language with the form editor.',
-    sections: [
-      section(
-        'forms',
-        'Add a form',
-        'Choose Plural forms in the creator. Add a one form and keep the default other form. Use Insert number wherever the count belongs.',
-      ),
-      section(
-        'sample',
-        'Test the count',
-        'Try 1 and 2 in English. For Polish, check 1, 2, 5 and 22. Add an exact zero form if you want a separate empty state. Preview counts stay out of the catalog.',
-      ),
-    ],
-  },
+  ...migration,
+  ...messages,
   {
     path: '/docs/quality/health/',
     group: 'Reference',
@@ -195,44 +171,6 @@ export const guides: Article[] = [
         'privacy',
         'Local access',
         'Use a trusted checkout. Inspect reports for private text before sharing them. Keep recovery data on the machine that runs Studio.',
-      ),
-    ],
-  },
-  {
-    path: '/docs/migration/detect/',
-    group: 'Migration',
-    title: 'Find hardcoded text',
-    icon: 'MousePointer2',
-    description: 'Turn a label written directly in JSX into a reusable message.',
-    sections: [
-      section(
-        'find',
-        'Find a label',
-        'Open Project health and choose Hardcoded text under Project sources. Look for a button such as “Add to cart”. The count includes files outside the current view. An empty translation catalog can still have hundreds of source labels.',
-      ),
-      section(
-        'replace',
-        'Check the component',
-        'Open the page that shows the button. Turn on Inspect and select the label. Enter a key such as cart.add and its translations. With Replace text in component selected, choose Preview changes. Check the source file and the proposed translator call before applying. If only catalogs appear, the component still needs a manual edit.',
-      ),
-    ],
-  },
-  {
-    path: '/docs/migration/repeated/',
-    group: 'Migration',
-    title: 'Link repeated text',
-    icon: 'ListTree',
-    description: 'Use one key for two product buttons and leave the cart button alone.',
-    sections: [
-      section(
-        'find',
-        'Compare occurrences',
-        'Choose Find repeated text and select an exact phrase such as “Read more”. Check each role, component and source location. Show in current view highlights a visible match. A button rendered in a loop counts as one source occurrence.',
-      ),
-      section(
-        'select',
-        'Choose the two buttons',
-        'Check just the two product rows. Choose the original language, enter product.readMore or reuse a compatible key and supply every language. Review both JSX edits before applying. Future edits to that key now reach both buttons.',
       ),
     ],
   },
