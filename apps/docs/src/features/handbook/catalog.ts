@@ -1,3 +1,6 @@
+import { integrations } from './integrations'
+import { reference } from './reference'
+import { troubleshooting } from './troubleshooting'
 import { languages } from './languages'
 import { changes, transfer } from './handoff'
 import { quality } from './quality'
@@ -9,12 +12,7 @@ import { workspace } from './workspace'
 import { editing } from './editing'
 import { section, type Article } from './guide'
 export type { Article, Section } from './guide'
-export const commands = [
-  ['scan', 'Find hardcoded text'],
-  ['doctor', 'Check project configuration'],
-  ['check', 'Check for regressions'],
-  ['report --format json', 'Export project health'],
-] as const
+export { commands } from './reference'
 export const intro: Article = {
   path: '/docs/',
   group: 'Getting started',
@@ -116,65 +114,9 @@ export const guides: Article[] = [
   ...languages,
   ...transfer,
   ...quality,
-  {
-    path: '/docs/reference/cli/',
-    group: 'Reference',
-    title: 'CLI commands',
-    keywords: commands.flat().join(' '),
-    icon: 'Terminal',
-    description: 'Run project checks from your application directory.',
-    sections: [
-      section(
-        'checks',
-        'Available commands',
-        'Use the locally installed dev-i18n-studio executable with TypeScript installed in the app.',
-      ),
-      section(
-        'privacy',
-        'Local access',
-        'Use a trusted checkout. Inspect reports for private text before sharing them. Keep recovery data on the machine that runs Studio.',
-      ),
-    ],
-  },
-  {
-    path: '/docs/integrations/workspaces/',
-    group: 'Integrations',
-    title: 'Shared packages',
-    icon: 'PanelsTopLeft',
-    description: 'Include a navigation component that lives outside your app workspace.',
-    sections: [
-      section(
-        'select',
-        'Choose a package',
-        'Run Studio in the app workspace. In the wizard, open Project → Shared packages. For an existing setup, open Settings in the sidebar. Select the package that owns the header and choose Save packages.',
-      ),
-      section(
-        'verify',
-        'Verify the source path',
-        'Inspect the navigation label and check that its path points into the shared package. The app stays in scope. Review i18n-studio.workspaces.json separately because undoing setup leaves these choices intact.',
-      ),
-    ],
-  },
-  {
-    path: '/docs/integrations/ssh/',
-    group: 'Integrations',
-    title: 'Studio over SSH',
-    icon: 'Terminal',
-    description:
-      'Keep the project on the remote machine and open the preview in your local browser.',
-    sections: [
-      section(
-        'wizard',
-        'Forward the wizard',
-        'In the remote app directory, run yarn dev-i18n-studio init --port 4401 --no-open. In VS Code Remote SSH, privately forward port 4401 to the same local port. Open http://localhost:4401 on your computer.',
-      ),
-      section(
-        'preview',
-        'Connect the preview',
-        'Forward the chosen Next.js and Studio ports too. For example, use 3010 and 4410 on both machines. Keep the tunnel open. If a local port is busy, choose a free port on both ends and update the wizard before applying.',
-      ),
-    ],
-  },
+  ...integrations,
+  ...reference,
+  ...troubleshooting,
 ]
 export const explore: Article = {
   path: '/explore/',

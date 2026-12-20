@@ -179,8 +179,6 @@ const tasks = (
       'Reach shared UI packages',
       'integrations/workspaces',
       'Include the package that owns your navigation bar in the project scan.',
-      'apps/store',
-      '↳ packages/header',
     ],
     [
       'remote',

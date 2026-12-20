@@ -78,6 +78,32 @@ function Details({ page, id }: { page: Article; id: string }) {
         activation and deployment.
       </aside>
     )
+  if (page.path === '/docs/reference/api/' && id === 'matrix')
+    return (
+      <table>
+        <thead>
+          <tr>
+            <th>Dependency</th>
+            <th>Previous</th>
+            <th>Workspace</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            ['Next.js', '16.4.6', '16.5.1'],
+            ['React and React DOM', '19.2.9', '19.3.1'],
+            ['next-intl', '4.16.4', '4.17.2'],
+            ['TypeScript', '5.9.3', '6.0.3'],
+          ].map(([label, previous, current]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{previous}</td>
+              <td>{current}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
   if (id === 'checks')
     return (
       <table>
@@ -144,6 +170,12 @@ export function Handbook({ page }: { page: Article }) {
               )}
               <Illustration page={page} id={s.id} />
               <Details page={page} id={s.id} />
+              {s.related && (
+                <a className="more" href={s.related}>
+                  {pages.find((item) => item.path === s.related)?.title}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </a>
+              )}
             </section>
           ))}
           {page === learn && (

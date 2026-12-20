@@ -643,6 +643,11 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 580px) {
+  #matrix :is(th, td) {
+    padding: 10px 6px;
+    font-size: 13px;
+    overflow-wrap: normal;
+  }
   .cards {
     grid-template-columns: 1fr;
     gap: 12px;

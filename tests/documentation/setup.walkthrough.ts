@@ -163,3 +163,103 @@ async function withWizard(page: Page, cwd: string, cli: string, run: () => Promi
     await exit
   }
 }
+
+test('workspace, profile adapters and manual merge guidance', async ({ page }) => {
+  const repo = mkdtempSync(resolve(tmpdir(), 'studio-handbook-'))
+  const cwd = resolve(repo, 'apps/store')
+  const put = (name: string, text: string) => {
+    const file = resolve(repo, name)
+    mkdirSync(resolve(file, '..'), { recursive: true })
+    writeFileSync(file, text)
+  }
+  try {
+    put('package.json', JSON.stringify({ private: true, workspaces: ['apps/*', 'packages/*'] }))
+    put('packages/ui/package.json', '{"name":"@shop/ui"}')
+    put('packages/ui/src/Nav.tsx', 'export function Nav(){return <a href="/">Store home</a>}')
+    put(
+      'apps/store/package.json',
+      JSON.stringify({ name: 'store', dependencies: { next: '16', 'next-intl': '^4' } }),
+    )
+    put('apps/store/tsconfig.json', '{}')
+    put('apps/store/next.config.ts', 'export default wrap({})')
+    put('apps/store/app/layout.tsx', 'export default function Layout(){return null}')
+    put(
+      'apps/store/server/session.ts',
+      'export async function getUserLocale():Promise<string|null>{return null}\nexport async function saveUserLocale(locale:string):Promise<boolean>{return false}',
+    )
+    await withWizard(page, cwd, resolve('packages/cli/bin/dev-i18n-studio.mjs'), async () => {
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+      const shot = async (name: string, selector: string) => {
+        await page.mouse.move(0, 0)
+        await page.evaluate(async () => {
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+          await document.fonts.ready
+        })
+        await expect(page.locator(selector)).toHaveScreenshot(name.split('/'))
+      }
+      await click('Shared packages')
+      await page.getByRole('checkbox', { name: /@shop\/ui/ }).check()
+      await shot('integrations/workspaces.png', '[role="dialog"],dialog[open]')
+      await click('Save packages')
+      await expect(page.getByText(/Shared packages saved/)).toBeVisible()
+      await click('Close settings')
+      await click('Scan project text')
+      await expect(page.getByText(/@workspace.*Nav.tsx/).first()).toBeVisible()
+      await shot('integrations/source.png', '.project-scan')
+      await click('Continue')
+      await page.getByRole('radio', { name: /User profile/ }).check()
+      await page
+        .getByLabel('Profile language function')
+        .selectOption({ label: 'getUserLocale · server/session.ts' })
+      await page
+        .getByLabel('Save profile language')
+        .selectOption({ label: 'saveUserLocale · server/session.ts' })
+      await shot('integrations/profiles.png', '.profile-lookup')
+      await page.reload()
+      await click('Continue')
+      await click('Review plan')
+      await expect(page.getByText('Manual integration needed')).toBeVisible()
+      await shot('troubleshooting/merge.png', '.file-preview')
+      await click('Create new files only')
+      await page.reload()
+      await expect(page.getByText('Finish the integration')).toBeVisible()
+      await shot('troubleshooting/finish.png', 'form')
+    })
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+test('previous setup review after restarting the wizard', async ({ page }) => {
+  const cwd = mkdtempSync(resolve(tmpdir(), 'studio-recovery-'))
+  const cli = resolve('packages/cli/bin/dev-i18n-studio.mjs')
+  try {
+    mkdirSync(resolve(cwd, 'app'))
+    writeFileSync(
+      resolve(cwd, 'package.json'),
+      JSON.stringify({ name: 'store', dependencies: { next: '^16', 'next-intl': '^4' } }),
+    )
+    writeFileSync(resolve(cwd, 'tsconfig.json'), '{}')
+    writeFileSync(
+      resolve(cwd, 'app/layout.tsx'),
+      'export default function Layout({children}:{children:React.ReactNode}) {return <html lang="en"><body>{children}</body></html>}',
+    )
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    await withWizard(page, cwd, cli, async () => {
+      await click('Continue')
+      await page.getByLabel('Additional languages').fill('pl')
+      await click('Review plan')
+      await click('Apply changes')
+      await expect(page.getByRole('button', { name: 'Undo changes' })).toBeVisible()
+    })
+    await withWizard(page, cwd, cli, async () => {
+      await expect(page.getByRole('heading', { name: 'Previous setup found' })).toBeVisible()
+      await expect(page.getByText('shared/i18n/pl.json', { exact: true })).toBeVisible()
+      await page.mouse.move(0, 0)
+      await expect(page.locator('form')).toHaveScreenshot(['troubleshooting', 'previous.png'])
+      await click('Undo changes')
+      await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+    })
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

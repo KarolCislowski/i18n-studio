@@ -1,5 +1,5 @@
 import type { IconName } from './Icon'
-export type Section = { id: string; title: string; text: string; code?: string }
+export type Section = { id: string; title: string; text: string; code?: string; related?: string }
 export type Article = {
   path: string
   group: string
