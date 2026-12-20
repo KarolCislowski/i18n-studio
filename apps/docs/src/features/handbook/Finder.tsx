@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react'
 import { Search, X } from 'lucide-react'
-import { pages } from './catalog'
+import { pages, type Article } from './catalog'
 import { Icon } from './Icon'
 export function Finder({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
   const [query, change] = useState('')
@@ -12,9 +12,13 @@ export function Finder({ dialog }: { dialog: RefObject<HTMLDialogElement | null>
       .toLowerCase()
       .includes(q),
   )
-  const weight = (s: string) =>
-    s.toLowerCase().startsWith(q) ? 0 : s.toLowerCase().includes(q) ? 1 : 2
-  results.sort((a, b) => weight(a.title) - weight(b.title))
+  function weight(article: Article) {
+    const title = article.title.toLowerCase()
+    if (title.startsWith(q)) return 0
+    if (title.includes(q)) return 1
+    return article.keywords?.toLowerCase().includes(q) ? 2 : 3
+  }
+  results.sort((a, b) => weight(a) - weight(b))
   return (
     <dialog
       className="finder"

@@ -130,20 +130,7 @@ export function Handbook({ page }: { page: Article }) {
                   <code>{s.code}</code>
                 </pre>
               )}
-              {page.figure?.section === s.id && (
-                <figure className="capture" style={{ maxWidth: page.figure.width }}>
-                  <ZoomImage
-                    label="screenshot"
-                    picture={{
-                      src: '/screenshots/' + page.figure.file,
-                      alt: page.figure.alt,
-                      width: page.figure.width,
-                      height: page.figure.height,
-                    }}
-                  />
-                  <figcaption>{page.figure.caption}</figcaption>
-                </figure>
-              )}
+              <Illustration page={page} id={s.id} />
               <Details page={page} id={s.id} />
             </section>
           ))}
@@ -176,5 +163,27 @@ export function Handbook({ page }: { page: Article }) {
         </aside>
       </div>
     </>
+  )
+}
+
+function Illustration({ page, id }: { page: Article; id: string }) {
+  const figure =
+    page.figure?.section === id
+      ? page.figure
+      : page.additionalFigures?.find((item) => item.section === id)
+  if (!figure) return null
+  return (
+    <figure className="capture" style={{ maxWidth: figure.width }}>
+      <ZoomImage
+        label="screenshot"
+        picture={{
+          src: '/screenshots/' + figure.file,
+          alt: figure.alt,
+          width: figure.width,
+          height: figure.height,
+        }}
+      />
+      <figcaption>{figure.caption}</figcaption>
+    </figure>
   )
 }

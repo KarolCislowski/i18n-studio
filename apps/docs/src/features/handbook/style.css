@@ -565,7 +565,15 @@ body:has(dialog[open]) {
   padding: 22px;
   border-radius: 0;
 }
+.drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.drawer .side {
+  overflow-y: auto;
+}
 .drawer .tabs {
+  flex-shrink: 0;
   display: flex;
   margin: 38px 0 32px;
   gap: 18px;

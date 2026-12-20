@@ -1,15 +1,5 @@
-import type { Article, Section } from './catalog'
-
-function shot(
-  section: string,
-  name: string,
-  width: number,
-  height: number,
-  alt: string,
-  caption: string,
-) {
-  return { section, file: 'setup/' + name + '.png', width, height, alt, caption }
-}
+import { screenshots, type Article, type Section, type Guide } from './guide'
+const shot = screenshots('setup')
 function step(id: string, title: string, text: string, code?: string): Section {
   return { id, title, text, ...(code && { code }) }
 }
@@ -91,10 +81,6 @@ export const first: Article = {
   ),
 }
 
-type Guide = Pick<Article, 'title' | 'description' | 'sections' | 'icon'> & {
-  slug: string
-  figure: NonNullable<Article['figure']>
-}
 const wizard: Guide[] = [
   {
     slug: 'detect',

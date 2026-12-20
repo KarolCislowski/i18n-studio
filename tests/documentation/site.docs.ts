@@ -121,7 +121,7 @@ for (const guide of [
     await page.setViewportSize({ width: 390, height: 844 })
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/docs/' + guide + '/')
-    const figure = page.locator('figure')
+    const figure = page.locator('figure').first()
     const enlarge = figure.getByRole('button', { name: /Enlarge/ })
     const image = enlarge.getByRole('img')
     await expect(image).toHaveAttribute('alt', /.{20,}/)

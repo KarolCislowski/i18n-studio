@@ -52,9 +52,11 @@ Both commands build the CLI, start Studio on localhost port 4413 and run the pla
 
 The [capture scenarios](tests/documentation/studio.capture.ts) use Chromium at a fixed scale with US English browser settings, UTC, a fixed browser clock and reduced motion. The Studio preview uses Swedish and Polish. Use the same OS, installed fonts and Playwright version when comparing pixels. Review differences under `test-results/docs-captures/` before regenerating a baseline. To isolate one scene, append a filter such as `-g "coffee shop"` to either command.
 
+The editing and recovery scenarios change files only in the disposable copy. They test an external edit, a rejected save, version history and stale batch protection. Use the configured server and keep a single capture worker. The external preview also opens a local browser tab.
+
 1. Add a scene with an explicit view, a stable UI assertion and a feature-relative PNG path. Capture the page for context or a visible locator for a focused crop.
-2. In [the guide catalog](apps/docs/src/features/handbook/catalog.ts), set the figure section ID, file path, native dimensions, descriptive alternative text and a caption explaining the visible result.
-3. Include the route in the [article checks](tests/documentation/site.docs.ts). Verify both themes, keyboard zoom and phone scrolling. Keep screenshot colors independent of the documentation theme.
+2. Set the figure section ID, file path, native dimensions, descriptive alternative text and a caption explaining the visible result. Keep the primary figure for the tour or gallery. Add screenshots for other sections via `additionalFigures`. See [workspace](apps/docs/src/features/handbook/workspace.ts) and [editing](apps/docs/src/features/handbook/editing.ts).
+3. Include the route in the [article checks](tests/documentation/site.docs.ts) or [workspace checks](tests/documentation/workspace.docs.ts). Verify both themes, keyboard zoom and phone scrolling. Keep screenshot colors independent of the documentation theme.
 
 ## Verify an npm archive
 

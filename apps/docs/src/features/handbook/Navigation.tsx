@@ -51,9 +51,16 @@ function Tabs({ path }: { path: string }) {
     </nav>
   )
 }
+function revealArticle(container: HTMLElement | null) {
+  container?.querySelector('.side a[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
+}
 export function Side({ path }: { path: string }) {
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    revealArticle(nav.current)
+  }, [path])
   return (
-    <nav aria-label="Documentation" className="side">
+    <nav ref={nav} aria-label="Documentation" className="side">
       {Array.from(new Set(menu.map((a) => a.group))).map((group) => (
         <div key={group}>
           <h2>{group}</h2>
@@ -93,7 +100,10 @@ export function Header({ path }: { path: string }) {
         <button
           className="square hamburger"
           aria-label="Open navigation"
-          onClick={() => drawer.current?.showModal()}
+          onClick={() => {
+            drawer.current?.showModal()
+            revealArticle(drawer.current)
+          }}
         >
           <Menu />
         </button>

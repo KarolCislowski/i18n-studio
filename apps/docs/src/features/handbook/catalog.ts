@@ -1,33 +1,15 @@
 import { setup, upgrade, first } from './setup'
 export { first }
-import type { IconName } from './Icon'
+import { workspace } from './workspace'
+import { editing } from './editing'
+import { section, type Article } from './guide'
+export type { Article, Section } from './guide'
 export const commands = [
   ['scan', 'Find hardcoded text'],
   ['doctor', 'Check project configuration'],
   ['check', 'Check for regressions'],
   ['report --format json', 'Export project health'],
 ] as const
-export type Section = { id: string; title: string; text: string; code?: string }
-export type Article = {
-  path: string
-  group: string
-  title: string
-  description: string
-  icon: IconName
-  sections: Section[]
-  keywords?: string
-  figure?: {
-    section: string
-    file: string
-    width: number
-    height: number
-    alt: string
-    caption: string
-  }
-}
-function section(id: string, title: string, text: string) {
-  return { id, title, text }
-}
 export const intro: Article = {
   path: '/docs/',
   group: 'Getting started',
@@ -82,105 +64,8 @@ export const install: Article = {
   ],
 }
 export const guides: Article[] = [
-  {
-    path: '/docs/workspace/tour/',
-    figure: {
-      section: 'views',
-      file: 'workspace/overview.png',
-      width: 1600,
-      height: 1000,
-      alt: 'Swedish coffee catalog between the Views sidebar and the Inspector.',
-      caption:
-        'Selecting Coffee shop opens the storefront. The View filter lists the keys detected on this page.',
-    },
-    group: 'Studio workspace',
-    title: 'Workspace overview',
-    icon: 'PanelsTopLeft',
-    description: 'Navigate the same routes and layouts your visitors use.',
-    sections: [
-      section(
-        'views',
-        'Browse views',
-        'Filter Views by name or URL, then open a route. Use the address bar to visit a path that is missing from the list.',
-      ),
-      section(
-        'preview',
-        'Test the layout',
-        'Switch between desktop, tablet and phone widths. Use Back and Forward to retrace your steps in the preview.',
-      ),
-      section(
-        'keys',
-        'Find visible keys',
-        'Choose View under Translations to focus on keys detected on the current page. All includes keys from other pages too.',
-      ),
-    ],
-  },
-  {
-    path: '/docs/workspace/inspect/',
-    figure: {
-      section: 'text',
-      file: 'workspace/inspector.png',
-      width: 1600,
-      height: 1000,
-      alt: 'The selected Swedish cart button on the Duna product page and its translation in the Inspector.',
-      caption:
-        'The highlighted button uses views.shop.product.add. Check the editing language before changing the text.',
-    },
-    group: 'Studio workspace',
-    title: 'Inspector',
-    icon: 'MousePointer2',
-    description: 'Trace a visible label back to its translation key.',
-    sections: [
-      section(
-        'text',
-        'Select text',
-        'Turn on Inspect and select a translated element. Use the key path to distinguish two buttons with the same wording.',
-      ),
-      section(
-        'attribute',
-        'Edit an attribute',
-        'Select an input with a translated placeholder. Choose the placeholder in the Inspector and check the editing language before saving.',
-      ),
-      section(
-        'source',
-        'Find hardcoded text',
-        'An amber outline indicates a candidate for extraction. Choose a key and review the source match. Clear Replace text in component to create catalog entries only.',
-      ),
-    ],
-  },
-  {
-    path: '/docs/workspace/compare/',
-    figure: {
-      section: 'pair',
-      file: 'workspace/compare.png',
-      width: 1600,
-      height: 1000,
-      alt: 'Two previews of Duna coffee, Swedish on the left and Polish on the right.',
-      caption:
-        'Compare the cart button and product details at the same width. Collapse both side panels to give the previews more space.',
-    },
-    group: 'Studio workspace',
-    title: 'Compare languages',
-    icon: 'Columns2',
-    description: 'Review the same page in two languages side by side.',
-    sections: [
-      section(
-        'pair',
-        'Choose a pair',
-        'With a connected live preview and two configured languages, choose Compare in the preview toolbar. Set a different language above each pane.',
-      ),
-      section(
-        'review',
-        'Check both layouts',
-        'Navigate from either pane. Compare wrapping and spacing, then inspect a label to see its matching translation.',
-      ),
-      section(
-        'return',
-        'Return to one page',
-        'Choose Compare again to return to the single preview. Your app’s profile language stays unchanged.',
-      ),
-    ],
-  },
+  ...workspace,
+  ...editing,
   {
     path: '/docs/languages/add/',
     group: 'Translations',

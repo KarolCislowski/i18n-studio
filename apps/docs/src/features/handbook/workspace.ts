@@ -1,0 +1,278 @@
+import { screenshots, section, type Guide } from './guide'
+
+const shot = screenshots('workspace')
+const topics: Guide[] = [
+  {
+    slug: 'tour',
+    title: 'Workspace overview',
+    icon: 'PanelsTopLeft',
+    description:
+      'Start with the page your visitors see. These examples use a Swedish coffee shop with Polish translations and a separate checkout demo.',
+    sections: [
+      section(
+        'views',
+        'Browse views',
+        'Open Coffee shop in Views and wait for Connected. The storefront in the middle runs the app. Follow a product link with Inspect off. The address above the preview changes with the page. Return with the arrow beside the address.',
+      ),
+      section(
+        'keys',
+        'Find visible keys',
+        'Look below Views for Translations. Choose View to list keys detected on the current page. Select a key to highlight its matching element. The Inspector on the right shows the catalog values and the file you would edit.',
+      ),
+      section(
+        'preview',
+        'Test the layout',
+        'Choose Preview language in the top bar to see another translation. Use the desktop, tablet and phone controls directly above the preview to change its width. Look for navigation labels that wrap or cover a neighboring button.',
+      ),
+      section(
+        'panels',
+        'Make room for the app',
+        'Use Toggle catalog to hide the left panel and Toggle inspector to hide the right one. Select the same controls to bring them back. Hiding the Inspector preserves unfinished edits in this tab. On a narrow display, work with one panel at a time.',
+      ),
+    ],
+    figure: shot(
+      'views',
+      'overview',
+      1600,
+      1000,
+      'Swedish coffee catalog between the Views sidebar and the Inspector.',
+      'Selecting Coffee shop opens the storefront. The View filter lists the keys detected on this page.',
+    ),
+  },
+  {
+    slug: 'routes',
+    title: 'Navigate views and history',
+    icon: 'ListTree',
+    description:
+      'Open a configured view or try an application address without adding a permanent entry.',
+    sections: [
+      section(
+        'filter',
+        'Find a saved view',
+        'In a large project, expand a group such as /shop in Views. Scroll the route list independently of Translations. Enter coffee in Filter views to match a name, or /shop/duna to find Product details by path. Clear the filter to see the selected route in its group.',
+      ),
+      section(
+        'address',
+        'Navigate with the keyboard',
+        'Focus Preview address. Recent addresses appear before configured views. Type shop, use the arrow keys to highlight a suggestion and press Enter. Escape cancels the edit. The current tab remembers up to ten distinct previous addresses, including their queries and fragments. Reloading Studio clears recent suggestions.',
+      ),
+      section(
+        'direct',
+        'Try an unsaved address',
+        'Enter /shop/luna?size=250#notes and press Enter without highlighting a suggestion. You can also paste a URL with the same protocol, host and port as the configured app. Studio opens the path without changing Views. The field is read-only in external mode.',
+      ),
+      section(
+        'history',
+        'Branch from a previous page',
+        'Open Coffee shop, follow a product link and choose Back. Forward returns to the product. Go Back once more and open Shopping cart. This starts a new branch and clears Forward. Revisiting a page can reset unsaved form input.',
+      ),
+    ],
+    figure: shot(
+      'address',
+      'routes',
+      1600,
+      1000,
+      'Preview address filtered by shop with a highlighted suggestion above the coffee catalog.',
+      'Use the arrow keys to choose a matching view before pressing Enter.',
+    ),
+  },
+  {
+    slug: 'preview',
+    title: 'Change the preview',
+    icon: 'PanelsTopLeft',
+    description:
+      'Test a translation at phone width, then inspect the same page in its own browser tab.',
+    sections: [
+      section(
+        'language',
+        'Override the preview language',
+        'Open Coffee shop and choose Polish under Preview language. Check that the address stays on /shop. Select Profile to return to the language the app chose. A preview override leaves the saved profile preference intact.',
+      ),
+      section(
+        'width',
+        'Check a small screen',
+        'Choose Mobile preview to see the shop in a 390-pixel frame when space permits. Check the header, filters and product cards. Compare Tablet preview and Desktop preview. These controls change the available width inside Studio.',
+      ),
+      section(
+        'external',
+        'Open the app separately',
+        'Choose Open externally and allow the new tab if the browser blocks it. Keep Studio open, turn on Inspect there and select a translated label in the app tab. Return to Studio to read its key. Use the browser’s own navigation controls in the external tab.',
+      ),
+      section(
+        'return',
+        'Bring the page back',
+        'Choose Return to embedded preview in Studio. Wait for Connected before inspecting again. If the external tab was closed, this control lets you resume in the embedded workspace.',
+      ),
+    ],
+    figure: shot(
+      'width',
+      'preview',
+      1600,
+      1000,
+      'Coffee shop in the narrow mobile frame with the Studio panels visible.',
+      'The same storefront stacks its products vertically at phone width.',
+    ),
+    additionalFigures: [
+      shot(
+        'external',
+        'external',
+        1000,
+        780,
+        'Swedish coffee shop in the separate browser tab without Studio panels.',
+        'The external tab contains the app. Controls and translations stay in Studio.',
+      ),
+    ],
+  },
+  {
+    slug: 'inspect',
+    title: 'Inspector',
+    icon: 'MousePointer2',
+    description:
+      'Identify the key behind a label, even when several buttons have the same wording.',
+    sections: [
+      section(
+        'text',
+        'Select text',
+        'Open Product details and turn on Inspect. Hover over the Swedish cart button and click the highlighted label. Check the key, Editing language and Editing file before typing. Press Escape to return to normal interaction.',
+      ),
+      section(
+        'duplicates',
+        'Tell identical labels apart',
+        'With Swedish selected, open Checkout and turn on Inspect. The first Betala button uses ui.checkout.pay in View UI. The second uses ui.common.pay in Shared UI. The server and client components render the same word, but an edit to one key leaves the other alone.',
+      ),
+      section(
+        'attribute',
+        'Edit an attribute',
+        'Click the Rabattkod input. Label selects views.checkout.discountLabel. Choose Placeholder for views.checkout.discountHint and check that Ange kod appears in Swedish and Wpisz kod in Polish. The input still accepts typing. Make translation changes in the Inspector.',
+      ),
+      section(
+        'source',
+        'Find hardcoded text',
+        'An amber outline indicates a candidate for extraction. If the text has no key, review the source match before replacing it. Clear Replace text in component to create catalog entries only. Missing translation metadata can also prevent a match, so check the component before adding a duplicate key.',
+      ),
+    ],
+    figure: shot(
+      'text',
+      'inspector',
+      1600,
+      1000,
+      'The selected Swedish cart button on the Duna product page and its translation in the Inspector.',
+      'The highlighted button uses views.shop.product.add. Check the editing language before changing the text.',
+    ),
+    additionalFigures: [
+      shot(
+        'attribute',
+        'attribute',
+        384,
+        673,
+        'Inspector with Placeholder selected for the Swedish checkout input and both catalog values visible.',
+        'Label and Placeholder belong to the same input but use separate keys.',
+      ),
+    ],
+  },
+  {
+    slug: 'compare',
+    title: 'Compare languages',
+    icon: 'Columns2',
+    description: 'Check two layouts side by side and inspect the same message in both languages.',
+    sections: [
+      section(
+        'pair',
+        'Choose a pair',
+        'Open Product details in the embedded preview. With a connected comparison-enabled integration and at least two languages, choose Compare above the app. Set Swedish on the left and Polish on the right. Hide both side panels for more space.',
+      ),
+      section(
+        'review',
+        'Check both layouts',
+        'Scroll down in either pane. The other follows the relative vertical position, so sections can differ when a translation wraps. Turn on Inspect and select the cart button. Look for the matching key across panes. Turn Inspect off and follow a link. Both panes navigate to the new path in their own languages.',
+      ),
+      section(
+        'grid',
+        'Expand the comparison',
+        'Projects with more than two languages offer Grid layout. Choose it to show up to four previews. Set each language above its pane. Choose Grid layout again to return to the pair. The two-language coffee shop opens in split view.',
+      ),
+      section(
+        'return',
+        'Return to one page',
+        'Choose Compare again to restore the single preview. If a custom integration lacks Compare, check that each page enables comparison and resolves its own preview language. Restart Studio and Next.js after upgrading.',
+      ),
+    ],
+    figure: shot(
+      'pair',
+      'compare',
+      1600,
+      1000,
+      'Two previews of Duna coffee, Swedish on the left and Polish on the right.',
+      'Compare the cart button and product details at the same width. Collapse both side panels to give the previews more space.',
+    ),
+  },
+  {
+    slug: 'regional',
+    title: 'Simulate regional settings',
+    icon: 'Compass',
+    description:
+      'Keep Polish messages and test how a visitor in Sweden sees local times, prices and text direction.',
+    sections: [
+      section(
+        'preset',
+        'Separate language from region',
+        'Open Checkout and select Polish in Preview language. Choose Locale in the embedded toolbar and select Swedish (Sweden) under Regional preset. Check Europe/Stockholm, the 24-hour clock and SEK. Cancel leaves the current page unchanged.',
+      ),
+      section(
+        'apply',
+        'Check the clock change',
+        'Reopen Locale, select the same preset and choose Apply settings. The route reloads. The heading stays Twój koszyk. The two checkout times show 01:30 and 03:30 because the local clock skips an hour at the spring transition. The sample price reads 99,00 kr.',
+      ),
+      section(
+        'reset',
+        'Return to application settings',
+        'Try UTC under Time zone to compare the same instants. Use Reset settings to remove the override. Only values wired to the simulator respond. If Locale is absent, check that the embedded route enables localeSimulator. A currency setting changes formatting and does not convert an amount.',
+      ),
+    ],
+    figure: shot(
+      'preset',
+      'regional',
+      476,
+      590,
+      'Locale simulator with the sv-SE preset, Europe/Stockholm time zone, SEK currency and left-to-right direction.',
+      'Review the regional choices before applying them. The preview language remains Polish.',
+    ),
+  },
+  {
+    slug: 'formats',
+    title: 'Compare number and date formats',
+    icon: 'Table2',
+    description:
+      'Use the Formats playground to compare sample values without changing messages, catalogs or the app preview.',
+    sections: [
+      section(
+        'currency',
+        'Compare one price',
+        'Open Formats in the top bar. Choose Currency under Format preset. Enter 12345.6 for Amount and USD for Currency code. Type en-US in Additional locale and select Add locale. Compare the separators and the position of the currency symbol.',
+      ),
+      section(
+        'dates',
+        'Compare dates and times',
+        'Choose a date or time preset. Enter a sample instant in UTC and change the display time zone. Try a time close to midnight to see whether the local date changes. The selected zone controls display.',
+      ),
+      section(
+        'reset',
+        'Clear your experiment',
+        'Try a percentage using 12.5 for 12.5%. If an invalid currency code hides the results, correct the code or choose Reset sample. Closing Formats discards extra locales and samples. Your unfinished translation remains in the Inspector.',
+      ),
+    ],
+    figure: shot(
+      'currency',
+      'formats',
+      740,
+      498,
+      'Format playground comparing 12345.6 USD in Swedish, Polish and US English.',
+      'The US result is $12,345.60. All three rows use the same amount.',
+    ),
+  },
+]
+export const workspace = topics.map(({ slug, ...content }) => ({
+  ...content,
+  path: '/docs/workspace/' + slug + '/',
+  group: 'Studio workspace',
+}))
