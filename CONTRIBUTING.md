@@ -11,9 +11,10 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 | `pnpm dev:docs`               | Start the documentation site on localhost port 4402                     |
 | `pnpm docs:screenshots`       | Regenerate Studio images in the documentation site                      |
 | `pnpm docs:screenshots:check` | Compare current Studio views with existing images without updating them |
+| `pnpm test:help`              | Follow contextual links from Studio and setup to the exported handbook  |
 | `pnpm test:docs`              | Build and test the exported documentation in Chromium                   |
 | `pnpm dev:i18n`               | Build and run the CLI with the Next.js playground                       |
-| `pnpm dev:workspace`          | Run both development servers with Vite hot reload for Studio            |
+| `pnpm dev:workspace`          | Run the playground, Studio with hot reload and the linked handbook      |
 | `pnpm build:studio`           | Build the CLI, browser integration and editor                           |
 | `pnpm benchmark:scale`        | Build and measure scans, review and rollback in a temporary project     |
 | `pnpm pack:cli`               | Build and verify an npm archive in `dist/`                              |
@@ -37,6 +38,21 @@ Use `apps/docs/src/features/handbook/catalog.ts` for guide metadata and sections
 Keep the tour and gallery in [Discovery](apps/docs/src/features/handbook/Discovery.tsx) aligned with the documentation map. Reference an existing guide slug for every example. Tour scenes require a guide figure. Gallery cards reuse the same figures or show illustrative examples when no capture exists.
 
 After installing Chromium as described below, run `pnpm test:docs` separately from `pnpm check`. The tests use Python 3 to serve only the export on loopback port 4412. Verify keyboard navigation, anchor links, zoom, copy controls, phone layouts and both color schemes. Use synthetic data for examples and retain the original colors of product screenshots.
+
+### Contextual help
+
+The development workspace connects Studio to the handbook at `http://localhost:4402`. Run `pnpm dev:workspace` and open Checkout in Studio. Select `views.checkout.itemCount`, enter 22 and follow **How plural forms work**. Close the article to return to the same sample.
+
+To use the locally built CLI separately, run `pnpm dev:docs` in one terminal and one of the following commands in another. Restart the CLI after changing the origin. This setting applies to the current source checkout and is absent from the published 1.1.0 package.
+
+```sh
+I18N_STUDIO_DOCS_ORIGIN=http://localhost:4402 pnpm setup:demo
+I18N_STUDIO_DOCS_ORIGIN=http://localhost:4402 pnpm dev:i18n
+```
+
+Set `I18N_STUDIO_DOCS_ORIGIN` to a trusted HTTPS origin or an HTTP loopback origin accessible from the browser. Use a canonical origin without credentials, path, query or fragment. A trailing slash is optional. For SSH, forward the handbook port privately or serve the handbook on the browser machine. Unset or invalid values hide help links. Studio makes no availability probe. The user opens a fixed path in a separate tab without a referrer, opener or project-specific parameters.
+
+Maintain the [topic registry](apps/studio/src/shared/HelpLink.tsx) alongside the [documentation map](docs/documentation-map.md). Run `pnpm test:help` on its own with Python 3 and Playwright Chromium installed and ports 3013, 4413 and 4412 free. The suite uses a disposable playground, temporary wizard projects and a synthetic language readiness response. It checks keyboard navigation, the actual exported articles and fragments, and whether local edits survive. Leave the environment variable unset for the standard screenshot captures.
 
 ### Record the Learn tutorials
 

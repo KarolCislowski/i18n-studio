@@ -1,3 +1,4 @@
+import { HelpLink } from '../HelpLink'
 import { FormExamples } from './FormExamples'
 import { VariantSample } from './VariantSample'
 import SamplePreview, { type SampleProps } from '../SamplePreview'
@@ -59,6 +60,7 @@ export default function VariantEditor({
           ? 'Default is used for any unlisted value.'
           : 'Use # where the number should appear.'}
       </p>
+      {message.kind === 'plural' && <HelpLink topic="plurals" />}
       {message.forms.map(({ selector, value }) => (
         <div key={selector} className={preview?.selector === selector ? 'active' : undefined}>
           <FormRow

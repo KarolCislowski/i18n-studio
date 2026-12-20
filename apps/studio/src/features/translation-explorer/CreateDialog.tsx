@@ -1,3 +1,4 @@
+import { HelpLink } from '../../shared/HelpLink'
 import type { WithPreviewMessage } from '../../shared/catalog'
 import { SourceArguments, previewCount, initialArguments, preserveCount } from './SourceArguments'
 import { useModalDialog } from '../../shared/useModalDialog'
@@ -479,6 +480,7 @@ export function CreateDialog({
           </div>
         )}
         {error && <p role="alert">{error}</p>}
+        {error && replace && <HelpLink topic="translator" />}
         <footer>
           <button type="button" disabled={busy} onClick={onCancel}>
             Cancel

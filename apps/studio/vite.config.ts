@@ -1,3 +1,4 @@
+import { withHandbook } from './server/handbook.ts'
 import { defineConfig } from 'vite'
 import { catalogApi } from './server/catalog.ts'
 import { projectHtml, resolveProject } from './server/project.ts'
@@ -37,7 +38,7 @@ export default defineConfig({
           )
       },
       transformIndexHtml(html) {
-        return projectHtml(html, project.client)
+        return projectHtml(withHandbook(html), project.client)
       },
     },
   ],

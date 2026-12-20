@@ -1,10 +1,16 @@
 import type { Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-export async function withWizard(page: Page, cwd: string, cli: string, run: () => Promise<void>) {
+export async function withWizard(
+  page: Page,
+  cwd: string,
+  cli: string,
+  run: () => Promise<void>,
+  env: NodeJS.ProcessEnv = {},
+) {
   const child = spawn(process.execPath, [cli, 'init', '--no-open'], {
     cwd,
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', HOME: cwd, USERPROFILE: cwd },
+    env: { ...process.env, ...env, NEXT_TELEMETRY_DISABLED: '1', HOME: cwd, USERPROFILE: cwd },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   const exit = once(child, 'exit')

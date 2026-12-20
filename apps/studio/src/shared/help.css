@@ -1,0 +1,22 @@
+a.studio-help {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  margin: 8px 0;
+  color: #5035bd;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.studio-help svg {
+  flex: none;
+  color: inherit;
+}
+a.studio-help:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

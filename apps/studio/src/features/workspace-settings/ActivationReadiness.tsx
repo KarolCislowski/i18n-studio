@@ -1,3 +1,4 @@
+import { HelpLink } from '../../shared/HelpLink'
 import type { ReadinessReport } from '../../../server/setup/activationReadiness'
 import { ResultPages } from '../../shared/ResultPages'
 
@@ -30,6 +31,7 @@ export function ActivationReadiness({ report }: { report: ReadinessReport }) {
   return (
     <section className="activation-report" aria-label="Activation readiness">
       <h4>Activation readiness</h4>
+      <HelpLink topic="activation" />
       {total ? (
         <>
           <div className="activation-counts">

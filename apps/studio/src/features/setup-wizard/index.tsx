@@ -1,3 +1,4 @@
+import { HelpLink } from '../../shared/HelpLink'
 import { request } from './setupRequest'
 import WorkspaceSettings from '../workspace-settings'
 import { useRouteInventory } from './useRouteInventory'
@@ -27,6 +28,7 @@ import type { Strategy } from './strategies'
 import './setup.css'
 
 const steps = ['Project', 'Languages', 'Review'] as const
+const stepHelp = ['project', 'selection', 'review'] as const
 export default function SetupWizard({
   report: initial,
 }: {
@@ -67,7 +69,9 @@ export default function SetupWizard({
         : 'pnpm'
     : report.manager.toLowerCase()
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [{ message, failed }, notify] = useState({ message: '', failed: false })
+  const setMessage = (message: string) => notify({ message, failed: false })
+  const setFailure = (message: string) => notify({ message, failed: true })
   const [step, setStep] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -156,49 +160,49 @@ export default function SetupWizard({
         ),
       })
       if (response.status === 412) {
-        setMessage('The setup has changed. Reload this page before continuing.')
+        setFailure('The setup has changed. Reload this page before continuing.')
         return
       }
       if (!response.ok) {
         if (action === 'restart') {
-          setMessage('Could not start fresh. Reload the wizard to check for changes.')
+          setFailure('Could not start fresh. Reload the wizard to check for changes.')
           return
         }
         if (action === 'verify') {
-          setMessage('Could not verify the current setup. Reload this page and try again.')
+          setFailure('Could not verify the current setup. Reload this page and try again.')
           return
         }
         if (action === 'install') {
           const { installation } = await response.json()
           if (installation === 'resolve')
-            setMessage(
+            setFailure(
               `${installer} could not prepare next-intl. Check the package manager version and registry access. Project files were not changed.`,
             )
           else if (installation === 'restored')
-            setMessage(
+            setFailure(
               `Installation failed. Package files were restored. Run ${installer} install to reconcile node_modules.`,
             )
           else if (installation === 'conflict') window.location.reload()
           else
-            setMessage(
+            setFailure(
               'Installation unavailable. Review your package files and check dependencies again.',
             )
           return
         }
         if (action === 'refresh') {
-          setMessage('Could not read the project. Check package.json and try again.')
+          setFailure('Could not read the project. Check package.json and try again.')
           return
         }
         if (response.status === 409) {
           const { conflict } = await response.json()
           if (conflict) {
-            setMessage(
+            setFailure(
               `Undo stopped before writing. Check ${conflict} for edits or missing content. Restore its expected contents to retry, or keep the current files.`,
             )
             return
           }
         }
-        setMessage(
+        setFailure(
           action === 'keep'
             ? 'Could not clear the recovery record. Restart the wizard.'
             : applied
@@ -236,7 +240,7 @@ export default function SetupWizard({
       if (action === 'refresh')
         setMessage('Project checked. Review the updated integration preview.')
     } catch {
-      setMessage('Connection lost. Reload this page and check the project files.')
+      setFailure('Connection lost. Reload this page and check the project files.')
     } finally {
       setBusy(false)
     }
@@ -274,6 +278,9 @@ export default function SetupWizard({
             <ShieldCheck />
             <strong>Local setup</strong>
             <p>Run init again in this project to recover changes after a restart.</p>
+            <HelpLink
+              topic={failed ? 'setupError' : applied ? 'recovery' : (stepHelp[step] ?? 'project')}
+            />
           </div>
         </aside>
         <form

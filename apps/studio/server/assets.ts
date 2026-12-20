@@ -1,3 +1,4 @@
+import { withHandbook } from './handbook'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { RequestListener } from 'node:http'
@@ -8,7 +9,7 @@ export function studioAssets(
   pagePath = '/',
 ): RequestListener {
   const root = join(import.meta.dirname, '../studio')
-  const index = readFileSync(join(root, page), 'utf8')
+  const index = withHandbook(readFileSync(join(root, page), 'utf8'))
   const assets = new Map(
     readdirSync(join(root, 'assets')).map((name) => [
       '/assets/' + name,

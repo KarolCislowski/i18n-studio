@@ -1,3 +1,4 @@
+import { HelpLink } from '../../shared/HelpLink'
 import { fallbackChain } from '../../shared/fallbacks'
 import { describeLanguage } from './languages'
 
@@ -32,6 +33,7 @@ export function FallbackEditor({
   return (
     <>
       <h3>Fallbacks</h3>
+      <HelpLink topic="fallbacks" />
       <p>
         Choose the next language to try for a missing or blank message. Only active languages can
         supply translations. Catalogs and coverage stay unchanged.

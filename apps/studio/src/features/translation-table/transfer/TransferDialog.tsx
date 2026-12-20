@@ -1,3 +1,4 @@
+import { HelpLink } from '../../../shared/HelpLink'
 import { ResultPages } from '../../../shared/ResultPages'
 import { useState } from 'react'
 import { X } from 'lucide-react'
@@ -71,6 +72,7 @@ export default function TransferDialog({ rows, locale, namespace, close, saved }
         <strong>{locale}</strong> · {namespace || 'All namespaces'} · {entries.length} keys
       </p>
       {error && <p role="alert">{error}</p>}
+      {error ? <HelpLink topic="importError" /> : preview && <HelpLink topic="importReview" />}
       <fieldset disabled={busy} hidden={!!preview}>
         <legend>Export</legend>
         <p>Download raw translations for this scope. Search and status filters are ignored.</p>

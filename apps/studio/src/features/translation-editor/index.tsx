@@ -1,3 +1,4 @@
+import { HelpLink } from '../../shared/HelpLink'
 import { DraftFiles } from '../file-review'
 import { ConflictDialog } from './ConflictDialog'
 import type { MessageHistory } from './useSaveHistory'
@@ -236,6 +237,11 @@ export default function TranslationEditor({
         {error && (
           <>
             <p role="alert">{error.message}</p>
+            {error instanceof CatalogConflict ? (
+              <HelpLink topic="conflicts" />
+            ) : (
+              !entry && <HelpLink topic="connection" />
+            )}
             {entry && error instanceof CatalogConflict && (
               <button type="button" aria-haspopup="dialog" onClick={() => setComparing(true)}>
                 Compare versions
