@@ -33,7 +33,7 @@ test('keeps an explicit theme across reloads, supports zoom and returns focus', 
   page,
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/')
+  await page.goto('/docs/')
   const theme = page.getByRole('button', { name: 'Use light theme' })
   await expect(theme).toBeVisible()
   await checkAccessibility(page, 'dark intro')

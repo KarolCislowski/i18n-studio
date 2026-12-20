@@ -1,4 +1,7 @@
 import './style.css'
+import './discovery.css'
+import { Gallery } from './Discovery'
+export { Landing } from './Discovery'
 import { ArrowUpRight, ArrowRight, ChevronRight, List, Info } from 'lucide-react'
 import { Header, Side } from './Navigation'
 import { Art, Commands, Outline, ZoomImage } from './Controls'
@@ -81,11 +84,8 @@ function Details({ page, id }: { page: Article; id: string }) {
   return null
 }
 export function Handbook({ page }: { page: Article }) {
-  const gallery = page === explore
-  const links =
-    page === learn
-      ? [install, first, ...guides.filter((a) => a.path === '/docs/workspace/compare/')]
-      : guides
+  if (page === explore) return <Gallery />
+  const links = [install, first, ...guides.filter((a) => a.path === '/docs/workspace/compare/')]
   const next = pages[pages.indexOf(page) + 1] ?? intro
   return (
     <>
@@ -106,16 +106,15 @@ export function Handbook({ page }: { page: Article }) {
           <h1>{page.title}</h1>
           <p className="lead">{page.description}</p>
           {page === intro && <Art />}
-          {!gallery && (
-            <details className="compact-outline">
-              <summary>On this page</summary>
-              {page.sections.map((s) => (
-                <a key={s.id} href={'#' + s.id}>
-                  {s.title}
-                </a>
-              ))}
-            </details>
-          )}
+
+          <details className="compact-outline">
+            <summary>On this page</summary>
+            {page.sections.map((s) => (
+              <a key={s.id} href={'#' + s.id}>
+                {s.title}
+              </a>
+            ))}
+          </details>
           {page.sections.map((s) => (
             <section key={s.id} id={s.id}>
               <h2>{s.title}</h2>
@@ -137,7 +136,7 @@ export function Handbook({ page }: { page: Article }) {
               <Details page={page} id={s.id} />
             </section>
           ))}
-          {(gallery || page === learn) && (
+          {page === learn && (
             <div className="cards gallery">
               {links.map((a) => (
                 <Card key={a.path} item={a} />
@@ -154,15 +153,12 @@ export function Handbook({ page }: { page: Article }) {
           )}
         </main>
         <aside className="outline">
-          {!gallery && (
-            <>
-              <h2>
-                <List size={16} />
-                On this page
-              </h2>
-              <Outline items={page.sections} />
-            </>
-          )}
+          <h2>
+            <List size={16} />
+            On this page
+          </h2>
+          <Outline items={page.sections} />
+
           <a className="feedback" href="https://github.com/KarolCislowski/i18n-studio/issues/new">
             Give feedback <ArrowUpRight size={14} />
           </a>

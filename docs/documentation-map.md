@@ -4,7 +4,8 @@ This is an editorial plan against [the 1.1.0 release](../CHANGELOG.md#110). Path
 
 ## How readers enter
 
-- **Explore** at `/explore` gives prospective users a visual tour. Each card opens a guide and offers a hands-on tutorial.
+- **Home** at `/` lets visitors switch between four screenshots and open the corresponding guides.
+- **Explore** at `/explore/` groups ten workflows by task. Each card opens its guide. The full hands-on tutorials are planned.
 - **Learn** at `/learn` walks a developer through a task with a reproducible starting point and a visible result.
 - **Guides and reference** at `/docs` use the navigation below. Each task has one canonical page. Search should also find UI labels, diagnostic messages and CLI flags.
 
@@ -36,7 +37,7 @@ Set up each scene with fictional values, fixed viewport, locale, clock and sampl
 
 ## Explore cards and Learn journeys
 
-Each row pairs a gallery card with its tutorial. Append the slug to `/explore/` or `/learn/`. Follow the guide sequence relative to `/docs/` for the detailed instructions.
+Each row pairs a gallery card with its tutorial. Use the slug as a gallery anchor such as `/explore/#cart` or append it to `/learn/` for the planned tutorial. Follow the guide sequence relative to `/docs/` for the detailed instructions.
 
 | Slug              | Explore                          | Learn                                    | Starting point and outcome                                                                                     | Guides                                                                                |
 | ----------------- | -------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |

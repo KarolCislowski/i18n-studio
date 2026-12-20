@@ -43,7 +43,7 @@ function Tabs({ path }: { path: string }) {
         <a
           key={item.path}
           href={item.path}
-          aria-current={(path.startsWith('/docs/') ? '/' : path) === item.path ? 'page' : undefined}
+          aria-current={path.startsWith(item.path) ? 'page' : undefined}
         >
           {item.title}
         </a>

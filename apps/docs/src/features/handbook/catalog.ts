@@ -27,7 +27,7 @@ function section(id: string, title: string, text: string) {
   return { id, title, text }
 }
 export const intro: Article = {
-  path: '/',
+  path: '/docs/',
   group: 'Getting started',
   title: 'Introduction',
   icon: 'BookOpen',
@@ -328,6 +328,83 @@ export const guides: Article[] = [
       ),
     ],
   },
+  {
+    path: '/docs/migration/detect/',
+    group: 'Migration',
+    title: 'Find hardcoded text',
+    icon: 'MousePointer2',
+    description: 'Turn a label written directly in JSX into a reusable message.',
+    sections: [
+      section(
+        'find',
+        'Find a label',
+        'Open Project health and choose Hardcoded text under Project sources. Look for a button such as “Add to cart”. The count includes files outside the current view. An empty translation catalog can still have hundreds of source labels.',
+      ),
+      section(
+        'replace',
+        'Check the component',
+        'Open the page that shows the button. Turn on Inspect and select the label. Enter a key such as cart.add and its translations. With Replace text in component selected, choose Preview changes. Check the source file and the proposed translator call before applying. If only catalogs appear, the component still needs a manual edit.',
+      ),
+    ],
+  },
+  {
+    path: '/docs/migration/repeated/',
+    group: 'Migration',
+    title: 'Link repeated text',
+    icon: 'ListTree',
+    description: 'Use one key for two product buttons and leave the cart button alone.',
+    sections: [
+      section(
+        'find',
+        'Compare occurrences',
+        'Choose Find repeated text and select an exact phrase such as “Read more”. Check each role, component and source location. Show in current view highlights a visible match. A button rendered in a loop counts as one source occurrence.',
+      ),
+      section(
+        'select',
+        'Choose the two buttons',
+        'Check just the two product rows. Choose the original language, enter product.readMore or reuse a compatible key and supply every language. Review both JSX edits before applying. Future edits to that key now reach both buttons.',
+      ),
+    ],
+  },
+  {
+    path: '/docs/integrations/workspaces/',
+    group: 'Integrations',
+    title: 'Shared packages',
+    icon: 'PanelsTopLeft',
+    description: 'Include a navigation component that lives outside your app workspace.',
+    sections: [
+      section(
+        'select',
+        'Choose a package',
+        'Run Studio in the app workspace. In the wizard, open Project → Shared packages. For an existing setup, open Settings in the sidebar. Select the package that owns the header and choose Save packages.',
+      ),
+      section(
+        'verify',
+        'Verify the source path',
+        'Inspect the navigation label and check that its path points into the shared package. The app stays in scope. Review i18n-studio.workspaces.json separately because undoing setup leaves these choices intact.',
+      ),
+    ],
+  },
+  {
+    path: '/docs/integrations/ssh/',
+    group: 'Integrations',
+    title: 'Studio over SSH',
+    icon: 'Terminal',
+    description:
+      'Keep the project on the remote machine and open the preview in your local browser.',
+    sections: [
+      section(
+        'wizard',
+        'Forward the wizard',
+        'In the remote app directory, run yarn dev-i18n-studio init --port 4401 --no-open. In VS Code Remote SSH, privately forward port 4401 to the same local port. Open http://localhost:4401 on your computer.',
+      ),
+      section(
+        'preview',
+        'Connect the preview',
+        'Forward the chosen Next.js and Studio ports too. For example, use 3010 and 4410 on both machines. Keep the tunnel open. If a local port is busy, choose a free port on both ends and update the wizard before applying.',
+      ),
+    ],
+  },
 ]
 export const explore: Article = {
   path: '/explore/',
@@ -354,7 +431,7 @@ export const learn: Article = {
 export const menu = [intro, install, first, ...guides]
 export const pages = [...menu, explore, learn]
 export const top = [
-  { title: 'Documentation', path: '/' },
+  { title: 'Documentation', path: intro.path },
   { title: 'Explore', path: explore.path },
   { title: 'Learn', path: learn.path },
 ]

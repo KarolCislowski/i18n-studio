@@ -1,4 +1,1 @@
-import { Handbook, intro } from '../features/handbook'
-export default function Page() {
-  return <Handbook page={intro} />
-}
+export { Landing as default } from '../features/handbook'
