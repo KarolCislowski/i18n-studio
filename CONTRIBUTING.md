@@ -11,6 +11,7 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 | `pnpm dev:docs`               | Start the documentation site on localhost port 4402                     |
 | `pnpm docs:screenshots`       | Regenerate Studio images in the documentation site                      |
 | `pnpm docs:screenshots:check` | Compare current Studio views with existing images without updating them |
+| `pnpm test:handbook`          | Build and verify the handbook and contextual help together              |
 | `pnpm test:help`              | Follow contextual links from Studio and setup to the exported handbook  |
 | `pnpm test:docs`              | Build and test the exported documentation in Chromium                   |
 | `pnpm dev:i18n`               | Build and run the CLI with the Next.js playground                       |
@@ -31,13 +32,28 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 
 ## Documentation site
 
-Run `pnpm dev:docs` and open [the local handbook](http://localhost:4402/). The [documentation map](docs/documentation-map.md) covers the planned content. The product tour lives at `/`, the guide introduction at `/docs/` and the workflow gallery at `/explore/`. The [Learn index](http://localhost:4402/learn/) links to ten practical tutorials. The published package README remains the complete reference.
+Run `pnpm dev:docs` and open [the local handbook](http://localhost:4402/). The [documentation map](docs/documentation-map.md) lists the exported guides. The product tour lives at `/`, the guide introduction at `/docs/` and the workflow gallery at `/explore/`. The [Learn index](http://localhost:4402/learn/) links to ten practical tutorials. The published package README remains the complete reference.
 
 Use `apps/docs/src/features/handbook/catalog.ts` for guide metadata and sections. The catalog drives static routes, sidebar links and client-side search. Keep paths stable and include relevant control names and command flags. Use `pnpm --filter @i18n-studio/docs build` for a static export in `apps/docs/out/`. The current build assumes deployment at the origin root with directory index support.
 
 Keep the tour and gallery in [Discovery](apps/docs/src/features/handbook/Discovery.tsx) aligned with the documentation map. Reference an existing guide slug for every example. Tour scenes require a guide figure. Gallery cards reuse the same figures or show illustrative examples when no capture exists.
 
 After installing Chromium as described below, run `pnpm test:docs` separately from `pnpm check`. The tests use Python 3 to serve only the export on loopback port 4412. Verify keyboard navigation, anchor links, zoom, copy controls, phone layouts and both color schemes. Use synthetic data for examples and retain the original colors of product screenshots.
+
+### Verify the handbook
+
+Run `pnpm test:handbook` with Python 3 and Playwright Chromium installed. It builds Studio and the handbook, follows help links, then runs the documentation suite against the same export. Use `pnpm test:docs:export` only when the export and local CLI are already built. Run these checks separately from builds and captures.
+
+The documentation job in [Package compatibility](.github/workflows/compatibility.yml) runs this command on pushes and pull requests with read-only repository permissions. It checks the [inventory](docs/documentation-map.md), links and fragments, image dimensions and alternative text, downloads, video playback, keyboard interaction and six representative accessibility scans per viewport and theme. It visits all mapped routes at 320 and 1440 pixels in light and dark modes. The link audit covers local destinations. Check external services separately.
+
+Before publication, run `pnpm check`, `pnpm docs:screenshots:check`, `pnpm pack:cli`, `pnpm docs:setup:check` and `pnpm test:handbook` in order. Exact pixel comparisons use the capture environment because system fonts and rendering differ between machines. Inspect any differences before regenerating references.
+
+### Hosting checklist
+
+1. Confirm the destination, revision and publication approval. The verification job has no deployment step. Keep the last working export for rollback.
+2. Serve the contents of `apps/docs/out/` at the root of a dedicated HTTPS origin. Preserve `_next/`, directory indexes, media and sample downloads. Serve WebM as `video/webm` with byte ranges. A repository subpath requires changes to root-relative URLs and a new audit.
+3. Preview locally with `python3 -m http.server 4402 --bind 127.0.0.1 --directory apps/docs/out`. Open `/learn/cart/` directly, reload, play the clip, switch themes, search for a guide and follow `/docs/transfer/import/#fix`. Check the JSON, CSV and XLSX downloads. Confirm a missing route returns HTTP 404.
+4. Repeat on the approved origin, including a help link from Studio. Verify the SSH walkthrough on a separate host. Restore the previous export if navigation or assets fail. Update public links only after verifying the destination.
 
 ### Contextual help
 

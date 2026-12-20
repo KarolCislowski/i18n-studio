@@ -2,7 +2,7 @@
 
 ## Documentation before 1.2.0
 
-The [documentation map](documentation-map.md) connects product tours and tutorials to the planned guides, source material and test scenarios for 1.1.0.
+The [documentation map](documentation-map.md) connects product tours and tutorials to the 1.1.0 guides, source material and test scenarios. The [handbook audit](../CONTRIBUTING.md#verify-the-handbook) covers the static export and contextual help. Public hosting requires a separate decision.
 
 ## 1.1.0 delivery order
 
