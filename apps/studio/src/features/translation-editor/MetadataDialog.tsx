@@ -1,3 +1,4 @@
+import { SourceComparison } from '../../shared/SourceChange'
 import { useModalDialog } from '../../shared/useModalDialog'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -123,6 +124,12 @@ export function MetadataDialog({
         </fieldset>
         <fieldset disabled={busy}>
           <legend>{languageName(locale)} review</legend>
+          {current.change && (
+            <>
+              <strong>Source changed</strong>
+              <SourceComparison change={current.change} />
+            </>
+          )}
           <div className="saved-translation" lang={locale} dir="auto">
             {savedText}
           </div>

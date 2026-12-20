@@ -1,6 +1,13 @@
 import type { SplitSelection } from '../../server/keyUsage/split'
 import type { Comparison, MergeDecision } from '../../server/keyUsage/merge'
-import { isStatus, isMetadata, record, type Metadata } from './metadata'
+import {
+  isSourceChange,
+  type SourceChange,
+  isStatus,
+  isMetadata,
+  record,
+  type Metadata,
+} from './metadata'
 import { isCandidate, isOccurrence, type SourceLocation } from './candidate'
 export type Entry = { value: string; revision: string; token: string }
 
@@ -162,14 +169,25 @@ export async function applyChanges(input: Creation, { revision, token }: Review)
   return data
 }
 
-export type MetadataSession = { value: Metadata; revision: string; token: string }
+export type MetadataSession = {
+  change?: SourceChange
+  value: Metadata
+  revision: string
+  token: string
+}
 export async function requestMetadata(
   locale: string,
   key: string,
   translationRevision: string,
   edit?: MetadataSession,
 ): Promise<MetadataSession> {
-  const result = await request({ operation: 'metadata', key, locale, translationRevision, ...edit })
+  const result = await request({
+    operation: 'metadata',
+    key,
+    locale,
+    translationRevision,
+    ...(edit ? { value: edit.value, token: edit.token, revision: edit.revision } : {}),
+  })
   if (
     !record(result) ||
     !isMetadata(result.value) ||
@@ -177,7 +195,12 @@ export async function requestMetadata(
     typeof result.revision !== 'string'
   )
     throw new Error('Invalid metadata response.')
-  return { value: result.value, revision: result.revision, token: result.token }
+  return {
+    value: result.value,
+    revision: result.revision,
+    token: result.token,
+    ...(isSourceChange(result.change) ? { change: result.change } : {}),
+  }
 }
 
 export function fileReview(input: object) {
@@ -206,13 +229,24 @@ export const languageSettings = {
     >,
 }
 
-export type TableRow = CatalogRow & { reviews: Record<string, import('./metadata').Status> }
+const reviewEvents = new EventTarget()
+export function onTableReview(refresh: () => void) {
+  reviewEvents.addEventListener('saved', refresh)
+  return () => reviewEvents.removeEventListener('saved', refresh)
+}
+
+export type TableRow = CatalogRow & {
+  changes?: Record<string, SourceChange>
+  reviews: Record<string, import('./metadata').Status>
+}
 export type TableSnapshot = { rows: TableRow[]; revision: string; token: string }
 export async function translationTable(
   signal?: AbortSignal,
   change?: {
     token: string
-    input: { revision: string; locale: string; keys: string[]; status: import('./metadata').Status }
+    input:
+      | { revision: string; action: 'baseline' }
+      | { revision: string; locale: string; keys: string[]; status: import('./metadata').Status }
   },
 ): Promise<TableSnapshot> {
   const result = await request({ operation: 'table', ...change }, signal)
@@ -226,9 +260,13 @@ export async function translationTable(
         isRow(row) &&
         'reviews' in row &&
         record(row.reviews) &&
-        Object.values(row.reviews).every(isStatus),
+        Object.values(row.reviews).every(isStatus) &&
+        'changes' in row &&
+        record(row.changes) &&
+        Object.values(row.changes).every(isSourceChange),
     )
   )
     throw Error('Invalid translation table response.')
+  if (change) reviewEvents.dispatchEvent(new Event('saved'))
   return { rows: result.rows, token: result.token, revision: result.revision }
 }

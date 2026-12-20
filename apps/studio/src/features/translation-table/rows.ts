@@ -20,7 +20,9 @@ export function filterRows(
   return rows.filter(
     (row) =>
       (!namespace || row.key.startsWith(namespace + '.')) &&
-      (!status || statusOf(row, locale) === status) &&
+      (status === 'Source changed'
+        ? Boolean(row.changes?.[locale]) && statusOf(row, locale) !== 'Missing'
+        : !status || statusOf(row, locale) === status) &&
       (!search ||
         row.key.toLowerCase().includes(search) ||
         Object.values(row.values).some((text) => text.toLowerCase().includes(search))),

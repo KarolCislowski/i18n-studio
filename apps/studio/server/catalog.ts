@@ -56,7 +56,13 @@ export function catalogApi(
   let scan:
     Awaited<ReturnType<typeof import('./setup/scanWithCatalog').scanWithCatalog>> | undefined
   const secret = randomBytes(32)
-  const metadata = metadataStore(root)
+  const sourceLocale = locales[0]
+  const metadata = metadataStore(
+    root,
+    sourceLocale
+      ? { locale: sourceLocale, read: (key) => storage.lookup(sourceLocale, key) }
+      : undefined,
+  )
   function sign(locale: string, key: string, revision: string, create = false) {
     return createHmac('sha256', secret)
       .update(JSON.stringify([locale, key, revision, create]))

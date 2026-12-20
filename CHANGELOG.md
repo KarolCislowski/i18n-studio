@@ -4,6 +4,8 @@ This log covers the public betas of `dev-i18n-studio` and work since the last be
 
 ## Unreleased
 
+- Flag translations for review when their source changes. Compare previous and current source text in the table or editor, and capture a first baseline for existing projects.
+
 - Browse translation catalogs side by side in **Translation table**. Filter by namespace and review status, jump to source references, open a language editor with the keyboard and review selected translations together.
 
 - View catalog coverage and add a language or regional variant from **Settings → Languages** in supported live projects. Review the file changes and keep or undo the addition.

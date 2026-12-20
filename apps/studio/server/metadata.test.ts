@@ -159,3 +159,67 @@ it('refuses the whole review batch on blank, absent, invalid or stale input', ()
   store.table(rows, action)
   expect(() => store.table(rows, { ...action, status: 'Unreviewed' })).toThrow(/changed/)
 })
+
+it('tracks raw source independently per approved language and rejects a stale editor', () => {
+  const { root, file } = setup()
+  let source = 'Betala'
+  const store = metadataStore(root, { locale: 'sv', read: () => source })
+  const approve = (code: string, text: string) =>
+    store.save('ui.pay', code, text, value, store.read('ui.pay', code, text).revision)
+  const saved = approve('pl', 'Zapłać')
+  approve('en', 'Pay')
+  const previous = readFileSync(file, 'utf8')
+  source = 'Betala nu'
+  const changed = store.read('ui.pay', 'pl', 'Zapłać')
+  expect(changed.value.review).toBe('Needs review')
+  expect(() => store.save('ui.pay', 'pl', 'Zapłać', value, saved.revision)).toThrow(/changed/)
+  expect(readFileSync(file, 'utf8')).toBe(previous)
+  const table = () =>
+    store.table([{ key: 'ui.pay', values: { sv: source, pl: 'Zapłać', en: 'Pay' } }])
+  expect(table().rows[0]?.changes.pl).toEqual({
+    locale: 'sv',
+    before: 'Betala',
+    after: 'Betala nu',
+  })
+  store.save('ui.pay', 'pl', 'Zapłać', { ...changed.value, tone: 'Formal' }, changed.revision)
+  expect(table().rows[0]?.changes.pl?.before).toBe('Betala')
+  approve('pl', 'Zapłać')
+  expect(table().rows[0]?.reviews).toEqual({ sv: 'Unreviewed', pl: 'Approved', en: 'Needs review' })
+  expect(table().rows[0]?.changes.pl).toBeUndefined()
+  source = 'Betala'
+  expect(store.read('ui.pay', 'en', 'Pay').value.review).toBe('Approved')
+})
+it('captures missing baselines explicitly, preserves existing ones and handles a deleted source', () => {
+  const { root } = setup()
+  const store = metadataStore(root, { locale: 'sv', read: () => undefined })
+  const start = store.table(rows)
+  const capture = { action: 'baseline', revision: start.revision }
+  const snapshot = store.table(rows, capture)
+  expect(snapshot.rows[0]?.reviews.pl).toBe('Unreviewed')
+  const missing = [{ key: 'ui.pay', values: { pl: 'Zapłać' } }]
+  const stale = store.table(missing)
+  expect(stale.rows[0]?.reviews.pl).toBe('Needs review')
+  expect(stale.rows[0]?.changes.pl?.after).toBeNull()
+  expect(() => store.table(missing, capture)).toThrow(/changed/)
+  const next = store.table(missing, { ...capture, revision: stale.revision })
+  expect(next.rows[0]?.changes.pl?.before).toBe('Betala')
+  const restored = store.table(rows)
+  store.table(rows, {
+    revision: restored.revision,
+    keys: ['ui.pay'],
+    locale: 'pl',
+    status: 'Approved',
+  })
+  expect(store.table(missing).rows[0]?.reviews.pl).toBe('Needs review')
+})
+it('saves the exact source revision checked by the reviewer even if the source changes during save', () => {
+  const { root } = setup()
+  let reads = 0
+  const store = metadataStore(root, {
+    locale: 'sv',
+    read: () => (++reads <= 2 ? 'Betala' : 'Betala nu'),
+  })
+  const previous = store.read('ui.pay', 'pl', 'Zapłać')
+  store.save('ui.pay', 'pl', 'Zapłać', value, previous.revision)
+  expect(store.read('ui.pay', 'pl', 'Zapłać').change?.before).toBe('Betala')
+})

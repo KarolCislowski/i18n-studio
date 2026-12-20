@@ -45,3 +45,19 @@ export function isGlossary(value: unknown): value is Term[] {
 export function isMetadata(value: unknown): value is Metadata {
   return record(value) && isStatus(value.review) && isGlossary(value.terms) && isContext(value)
 }
+
+export type SourceChange = {
+  locale: string
+  previousLocale?: string
+  before: string | null
+  after: string | null
+}
+export function isSourceChange(value: unknown): value is SourceChange {
+  return (
+    record(value) &&
+    typeof value.locale === 'string' &&
+    (value.previousLocale === undefined || typeof value.previousLocale === 'string') &&
+    (value.before === null || typeof value.before === 'string') &&
+    (value.after === null || typeof value.after === 'string')
+  )
+}

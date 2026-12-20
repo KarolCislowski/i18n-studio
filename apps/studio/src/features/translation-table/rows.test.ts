@@ -17,3 +17,10 @@ it('filters by whole nested namespace and searches all source languages', () => 
   expect(filterRows(rows, '', '', 'pl', 'Unreviewed')).toEqual([])
   expect(filterRows(rows, '', '', 'sv', 'Missing')).toEqual(rows.slice(2))
 })
+it('filters source changes separately from manual reviews and missing translations', () => {
+  const changed = {
+    ...rows[1]!,
+    changes: { sv: { locale: 'pl', before: 'Kup', after: 'Kup teraz' } },
+  }
+  expect(filterRows([...rows, changed], '', '', 'sv', 'Source changed')).toEqual([changed])
+})

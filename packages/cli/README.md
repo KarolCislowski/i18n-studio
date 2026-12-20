@@ -263,6 +263,16 @@ Choose a translation cell or use the arrow keys within a page and press Enter. S
 
 Select individual rows or **Select page** to review nonblank translations. Selections carry across pages and clear when filters change. Choose **Unreviewed**, **Needs review** or **Approved**, review the selected keys and values, then choose **Apply changes**. This updates review metadata only. If catalogs or metadata changed since loading, reload the table and review the selection again.
 
+#### Track source changes
+
+Studio uses the first language in the project language list as the source, matching the setup wizard. Switching the preview or review language does not change it. When you approve a translation in **Context & glossary** or the table, Studio records the raw source text and locale for that key and target language in `i18n-studio.metadata.json`. Include this file in version control to share reviews across the team. It can contain previous wording even after a catalog edit.
+
+For existing translations, open **Translation table → Track source changes** and check the language before choosing **Save baseline**. This records today's source for nonblank translations without a snapshot across the whole project, regardless of filters. It preserves existing comparisons and statuses. Use it again for newly imported entries. Studio cannot reconstruct earlier wording without a snapshot.
+
+Reopen the table after editing a source message, including edits outside Studio. Choose the target **Review language** and filter by **Source changed**. Expand the comparison to see previous and current wording. A missing, blank or changed source triggers **Needs review**. Fallback text is excluded. Restoring the original source clears the source warning. A separate change to the target text can still require review.
+
+Check the translation, then approve it to accept the current source for that language. The comparison also appears in **Context & glossary**. Changing notes or marking an entry **Needs review** keeps the previous source. If the source changes while a review is open, reload and compare again before approving.
+
 #### Check where keys are used
 
 Choose **Key usage** in the live Studio sidebar. This read-only scan covers the project beyond the current preview. Search by key, component or path and use **Show results** to narrow the list. Each direct reference includes a file, line, column and the enclosing component when available. Choose **Scan again** after source or catalog changes. Closing the dialog cancels a running scan.

@@ -243,7 +243,10 @@ function directoryCatalogs(
       apply,
     }
   }
-  return { read, save, list, prepareWrite, prepare, create, prepareMany }
+  function lookup(locale: string, key: string): string | undefined {
+    return load(locale).messages.get(key)?.value
+  }
+  return { lookup, read, save, list, prepareWrite, prepare, create, prepareMany }
 }
 
 export function validateFeatureCatalogs(
@@ -300,6 +303,10 @@ export function jsonCatalogs(
         for (const row of catalog.list()) rows.push({ ...row, key: name + '.' + row.key })
       }
       return rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    },
+    lookup(locale, key) {
+      const { catalog, local } = owner(key)
+      return catalog.lookup(locale, local)
     },
     read(locale, key) {
       const { catalog, local } = owner(key)

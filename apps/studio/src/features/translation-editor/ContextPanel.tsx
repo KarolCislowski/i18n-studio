@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { BookOpen } from 'lucide-react'
-import { requestMetadata, type Entry, type MetadataSession } from '../../shared/catalog'
+import {
+  onTableReview,
+  requestMetadata,
+  type Entry,
+  type MetadataSession,
+} from '../../shared/catalog'
 import { guidance } from './guidance'
 import { MetadataDialog } from './MetadataDialog'
 import './context.css'
@@ -11,6 +16,7 @@ export function ContextPanel({ messageKey, locale, entry, draft }: Props) {
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
   const [retry, setRetry] = useState(0)
+  useEffect(() => onTableReview(() => setRetry((count) => count + 1)), [])
   useEffect(() => {
     let current = true
     requestMetadata(locale, messageKey, entry.revision)

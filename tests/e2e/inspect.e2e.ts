@@ -3131,3 +3131,58 @@ test('opens a missing translation from the translation table without changing pr
     writeFileSync(file, original)
   }
 })
+
+test('compares changed source text and accepts the current wording for one language @a11y', async ({
+  page,
+}) => {
+  const root = 'apps/playground-next/.next-e2e/site/'
+  const source = root + 'src/shared/i18n/sv.json'
+  const file = root + 'i18n-studio.metadata.json'
+  const original = readFileSync(source, 'utf8')
+  const before = existsSync(file) ? readFileSync(file) : null
+  try {
+    await openCheckout(page)
+    const open = page.getByRole('button', { name: 'Translation table', exact: true })
+    const table = page.getByRole('dialog', { name: 'Translation table' })
+    await open.click()
+    await table.getByRole('button', { name: 'Track source changes' }).click({ timeout: 3000 })
+    await table.getByRole('button', { name: 'Save baseline' }).click()
+    await expect(table.getByRole('status')).toContainText('Source baseline saved')
+    await page.keyboard.press('Escape')
+    const messages = JSON.parse(original)
+    messages.ui.checkout.pay = 'Betala nu'
+    writeFileSync(source, JSON.stringify(messages))
+    await open.click()
+    await table.getByLabel('Review language').selectOption('pl')
+    await table.getByLabel('Filter status').selectOption('Source changed')
+    await expect(table.getByRole('row')).toHaveCount(2)
+    await table.getByText('Source changed · sv', { exact: true }).click()
+    await expect(table.locator('ins')).toContainText('nu')
+    await checkAccessibility(page, 'Source comparison')
+    await table.getByRole('button', { name: 'Edit ui.checkout.pay in pl' }).click()
+    await page.getByRole('button', { name: 'Context & glossary' }).click()
+    const editor = page.getByRole('dialog', { name: 'Context & glossary' })
+    await expect(editor.getByLabel('Review status')).toHaveValue('Needs review')
+    await expect(editor.locator('ins')).toContainText('nu')
+    await page.keyboard.press('Escape')
+    await open.click()
+    await table.getByLabel('Review language').selectOption('pl')
+    await table.getByLabel('Filter status').selectOption('Source changed')
+    await table.getByLabel('Select page').check()
+    await table.getByLabel('Set status').selectOption('Approved')
+    await table.getByRole('button', { name: 'Review 1 change' }).click()
+    await expect(table.locator('ins')).toContainText('nu')
+    await table.getByRole('button', { name: 'Apply changes' }).click()
+    await expect(table.getByText('No matching translations.')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(
+      page
+        .getByRole('region', { name: 'Translation inspector' })
+        .getByText('Approved', { exact: true }),
+    ).toBeVisible()
+  } finally {
+    writeFileSync(source, original)
+    if (before) writeFileSync(file, before)
+    else if (existsSync(file)) unlinkSync(file)
+  }
+})

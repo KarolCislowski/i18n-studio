@@ -15,7 +15,13 @@ import {
   type Term,
 } from '../src/shared/metadata.ts'
 
-type Review = { status: Status; hash: string }
+import {
+  reviewed,
+  sourceChange,
+  validSource,
+  type SourceText,
+  type Review,
+} from './sourceReview.ts'
 type Data = {
   version: 1
   exclusions?: string[]
@@ -38,7 +44,11 @@ function valid(value: unknown): value is Data {
       (row) =>
         record(row) &&
         Object.values(row).every(
-          (item) => record(item) && isStatus(item.status) && typeof item.hash === 'string',
+          (item) =>
+            record(item) &&
+            isStatus(item.status) &&
+            typeof item.hash === 'string' &&
+            (item.source === undefined || validSource(item.source)),
         ),
     )
   )
@@ -77,22 +87,53 @@ export class MetadataConflict extends CatalogError {
     super('Metadata or translation changed. Reload before saving.')
   }
 }
-export function metadataStore(root: string) {
+export function metadataStore(
+  root: string,
+  source?: { locale: string; read: (key: string) => string | undefined },
+) {
+  function sourceFor(
+    key: string,
+    locale: string,
+    values?: Record<string, string>,
+  ): SourceText | undefined {
+    if (!source || source.locale === locale) return
+    const text = values ? get(values, source.locale) : source.read(key)
+    return { locale: source.locale, text: text ?? null }
+  }
   const file = join(root, 'i18n-studio.metadata.json')
   function read(key: string, locale: string, translation: string) {
     return session(parse(contents(file)), key, locale, translation)
   }
-  function reviewStatus(data: Data, key: string, locale: string, translation: string): Status {
+  function reviewState(
+    data: Data,
+    key: string,
+    locale: string,
+    translation: string,
+    current: SourceText | undefined,
+  ) {
     const stored = get(get(data.reviews, key) ?? {}, locale)
-    return stored?.status === 'Approved' && stored.hash !== hash(translation)
-      ? 'Needs review'
-      : (stored?.status ?? 'Unreviewed')
+    const change = sourceChange(stored?.source, current)
+    const review: Status =
+      change || (stored?.status === 'Approved' && stored.hash !== hash(translation))
+        ? 'Needs review'
+        : (stored?.status ?? 'Unreviewed')
+    return { review, change }
   }
-  function session(data: Data, key: string, locale: string, translation: string) {
+  function session(
+    data: Data,
+    key: string,
+    locale: string,
+    translation: string,
+    current = sourceFor(key, locale),
+  ) {
     const context = get(data.messages, key) ?? { description: '', usage: '', tone: '', limit: null }
-    const review = reviewStatus(data, key, locale, translation)
+    const { review, change } = reviewState(data, key, locale, translation, current)
     const value: Metadata = { ...context, review, terms: get(data.glossary, locale) ?? [] }
-    return { value, revision: hash(JSON.stringify([key, locale, translation, value])) }
+    return {
+      value,
+      revision: hash(JSON.stringify([key, locale, translation, value, current, change])),
+      ...(change ? { change } : {}),
+    }
   }
   function save(
     key: string,
@@ -105,19 +146,29 @@ export function metadataStore(root: string) {
       throw new CatalogError('Check the character limit, review status and glossary terms.')
     const before = contents(file)
     const data = parse(before)
-    if (session(data, key, locale, translation).revision !== revision) throw new MetadataConflict()
+    const current = sourceFor(key, locale)
+    if (session(data, key, locale, translation, current).revision !== revision)
+      throw new MetadataConflict()
     const { description, usage, tone, limit, review, terms } = input
     data.messages = { ...data.messages, [key]: { description, usage, tone, limit } }
     data.reviews = {
       ...data.reviews,
-      [key]: { ...get(data.reviews, key), [locale]: { status: review, hash: hash(translation) } },
+      [key]: {
+        ...get(data.reviews, key),
+        [locale]: reviewed(
+          get(get(data.reviews, key) ?? {}, locale),
+          review,
+          hash(translation),
+          current,
+        ),
+      },
     }
     data.glossary = {
       ...data.glossary,
       [locale]: terms.map(({ avoid, preferred }) => ({ avoid, preferred })),
     }
     persist(before, data)
-    return session(data, key, locale, translation)
+    return session(data, key, locale, translation, current)
   }
   function persist(before: string | undefined, data: Data) {
     const temp = file + '.' + randomUUID() + '.tmp'
@@ -149,8 +200,32 @@ export function metadataStore(root: string) {
   function table(rows: import('@i18n-studio/adapter-json').CatalogRow[], input?: unknown) {
     const before = contents(file)
     const data = parse(before)
-    const revision = () => hash(JSON.stringify([rows, data]))
-    if (input !== undefined) {
+    const revision = () => hash(JSON.stringify([rows, data, source?.locale]))
+    if (record(input) && input.action === 'baseline') {
+      if (!source || input.revision !== revision()) throw new MetadataConflict()
+      for (const { key, values } of rows) {
+        const existing = get(data.reviews, key) ?? {}
+        const additions: [string, Review][] = []
+        for (const [code, text] of Object.entries(values)) {
+          const previous = get(existing, code)
+          if (code === source.locale || !text.trim() || previous?.source) continue
+          const baseline = sourceFor(key, code, values)
+          if (baseline)
+            additions.push([
+              code,
+              { ...(previous ?? { status: 'Unreviewed', hash: hash(text) }), source: baseline },
+            ])
+        }
+        if (additions.length)
+          Object.defineProperty(data.reviews, key, {
+            enumerable: true,
+            configurable: true,
+            writable: true,
+            value: { ...existing, ...Object.fromEntries(additions) },
+          })
+      }
+      persist(before, data)
+    } else if (input !== undefined) {
       if (
         !record(input) ||
         !Array.isArray(input.keys) ||
@@ -172,22 +247,34 @@ export function metadataStore(root: string) {
           enumerable: true,
           configurable: true,
           writable: true,
-          value: { ...get(data.reviews, key), [locale]: { status, hash: hash(text) } },
+          value: {
+            ...get(data.reviews, key),
+            [locale]: reviewed(
+              get(get(data.reviews, key) ?? {}, locale),
+              status,
+              hash(text),
+              sourceFor(key, locale, values),
+            ),
+          },
         })
       }
       persist(before, data)
     }
     return {
       revision: revision(),
-      rows: rows.map((row) => ({
-        ...row,
-        reviews: Object.fromEntries(
-          Object.entries(row.values).map(([locale, text]) => [
-            locale,
-            reviewStatus(data, row.key, locale, text),
-          ]),
-        ),
-      })),
+      rows: rows.map((row) => {
+        const states = Object.entries(row.values).map(([locale, text]) => ({
+          locale,
+          ...reviewState(data, row.key, locale, text, sourceFor(row.key, locale, row.values)),
+        }))
+        return {
+          ...row,
+          reviews: Object.fromEntries(states.map((item) => [item.locale, item.review])),
+          changes: Object.fromEntries(
+            states.flatMap(({ locale, change }) => (change ? [[locale, change] as const] : [])),
+          ),
+        }
+      }),
     }
   }
   return { read, save, exclusions, setExcluded, table }

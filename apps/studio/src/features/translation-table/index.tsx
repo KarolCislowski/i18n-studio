@@ -1,3 +1,4 @@
+import { SourceComparison } from '../../shared/SourceChange'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Table2, X } from 'lucide-react'
@@ -40,7 +41,7 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
   const [page, go] = useState(0)
   const [keys, select] = useState<string[]>([])
   const [target, setTarget] = useState<Status>('Needs review')
-  const [review, confirm] = useState(false)
+  const [review, confirm] = useState<'baseline' | 'status' | null>(null)
   const [saving, setSaving] = useState(false)
   const [source, show] = useState('')
   useEffect(() => {
@@ -63,7 +64,7 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
     go(0)
     select([])
     setNotice('')
-    confirm(false)
+    confirm(null)
   }
   function reload() {
     reset()
@@ -79,11 +80,18 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
       setData(
         await translationTable(undefined, {
           token: data.token,
-          input: { revision: data.revision, locale, keys, status: target },
+          input:
+            review === 'baseline'
+              ? { revision: data.revision, action: 'baseline' }
+              : { revision: data.revision, locale, keys, status: target },
         }),
       )
       reset()
-      setNotice('Updated ' + keys.length + ' translations in ' + locale + '.')
+      setNotice(
+        review === 'baseline'
+          ? 'Source baseline saved.'
+          : 'Updated ' + keys.length + ' translations in ' + locale + '.',
+      )
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save reviews.')
     } finally {
@@ -99,7 +107,7 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
         if (event.target !== event.currentTarget) return
         event.preventDefault()
         if (!saving) {
-          if (review) confirm(false)
+          if (review) confirm(null)
           else close()
         }
       }}
@@ -121,7 +129,27 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
       )}
       {notice && <p role="status">{notice}</p>}
       {!data && !error && <p role="status">Loading translations…</p>}
-      {review ? (
+      {review === 'baseline' ? (
+        <section>
+          <h3>Track source changes from {locales[0]}?</h3>
+          <p>
+            Save the current source text for existing translations without a baseline across all
+            namespaces and languages. Existing comparisons and review statuses stay unchanged.
+          </p>
+          <p>
+            Studio saves these snapshots in i18n-studio.metadata.json. Approving a translation
+            updates its snapshot.
+          </p>
+          <footer>
+            <button disabled={saving} onClick={() => confirm(null)}>
+              Back
+            </button>
+            <button disabled={saving} className="primary" onClick={apply}>
+              Save baseline
+            </button>
+          </footer>
+        </section>
+      ) : review ? (
         <section>
           <h3>
             Set {keys.length} translations in {locale} to {target}?
@@ -131,13 +159,14 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
             {rows
               .filter((row) => keys.includes(row.key))
               .map((row) => (
-                <p key={row.key}>
+                <div className="review-row" key={row.key}>
                   <code>{row.key}</code> · {row.values[locale]}
-                </p>
+                  {row.changes?.[locale] && <SourceComparison change={row.changes[locale]} />}
+                </div>
               ))}
           </div>
           <footer>
-            <button disabled={saving} onClick={() => confirm(false)}>
+            <button disabled={saving} onClick={() => confirm(null)}>
               Back
             </button>
             <button className="primary" disabled={saving} onClick={apply}>
@@ -199,7 +228,7 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
                 }}
               >
                 <option value="">All statuses</option>
-                {['Missing', ...statuses].map((name) => (
+                {['Missing', 'Source changed', ...statuses].map((name) => (
                   <option key={name}>{name}</option>
                 ))}
               </select>
@@ -227,7 +256,7 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
                         ))}
                       </select>
                     </label>
-                    <button className="primary" onClick={() => confirm(true)}>
+                    <button className="primary" onClick={() => confirm('status')}>
                       Review {keys.length} {keys.length === 1 ? 'change' : 'changes'}
                     </button>
                   </>
@@ -252,6 +281,9 @@ function TableDialog({ edit, sources, close }: Props & { close: () => void }) {
               />
               <footer>
                 <span>{rows.length} keys</span>
+                {locales.length > 1 && (
+                  <button onClick={() => confirm('baseline')}>Track source changes</button>
+                )}
                 <button disabled={page === 0} onClick={() => go(page - 1)}>
                   Previous
                 </button>

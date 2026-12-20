@@ -1,3 +1,4 @@
+import { SourceComparison } from '../../shared/SourceChange'
 import type { KeyboardEvent } from 'react'
 import type { CatalogRow, TableRow } from '../../shared/catalog'
 import { locales } from '../../shared/languages'
@@ -79,6 +80,7 @@ export function Grid({ rows, locale, selected, select, edit, sources }: Props) {
               </th>
               {locales.map((code, j) => {
                 const status = statusOf(row, code)
+                const change = row.changes?.[code]
                 return (
                   <td key={code}>
                     <button
@@ -96,6 +98,12 @@ export function Grid({ rows, locale, selected, select, edit, sources }: Props) {
                         <small data-state={status}>{status}</small>
                       </span>
                     </button>
+                    {status !== 'Missing' && change && (
+                      <details>
+                        <summary>Source changed · {change.locale}</summary>
+                        <SourceComparison change={change} />
+                      </details>
+                    )}
                   </td>
                 )
               })}

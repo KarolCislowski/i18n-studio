@@ -11,13 +11,13 @@
   border-radius: 4px;
 }
 .diff-legend .removed,
-:is(.versions, .version-history) del {
+:is(.versions, .version-history, .source-change) del {
   color: #8f243c;
   background: #ffdee5;
   text-decoration: line-through;
 }
 .diff-legend .added,
-:is(.versions, .version-history) ins {
+:is(.versions, .version-history, .source-change) ins {
   color: #075f41;
   background: #c9f4df;
   text-decoration: underline;
@@ -33,4 +33,24 @@
 .version-history li button[aria-pressed='true'] {
   background: var(--purple);
   color: white;
+}
+.source-change {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 6px 0;
+  background: #f8f9fd;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.source-change strong {
+  font-size: 12px;
+  color: var(--muted);
+}
+.source-change div + strong {
+  display: block;
+  margin-top: 8px;
+}
+.source-change .diff-legend {
+  margin-bottom: 0;
 }

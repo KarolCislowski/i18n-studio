@@ -1,5 +1,5 @@
 import { useModalDialog } from '../../shared/useModalDialog'
-import { useMessageDiff } from './MessageDiff'
+import { useMessageDiff } from '../../shared/MessageDiff'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { languageName } from '../../shared/languages'
