@@ -70,7 +70,10 @@ test('takes new users from installation to the shop and existing apps from Explo
   await page.goto('/docs/start/install/')
   await expect(page.locator('#launch a')).toHaveAttribute('href', '/docs/start/first-run/')
   await page.goto('/explore/')
-  await expect(page.locator('#existing-app a')).toHaveAttribute('href', '/docs/setup/review/')
+  await expect(page.locator('#existing-app a[href^="/docs/"]')).toHaveAttribute(
+    'href',
+    '/docs/setup/review/',
+  )
   await expect(page.locator('#existing-app img')).toHaveAttribute(
     'src',
     '/screenshots/setup/review.png',

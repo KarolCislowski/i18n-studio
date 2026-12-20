@@ -1,0 +1,85 @@
+.gallery {
+  padding: 0;
+  list-style: none;
+}
+.gallery .card {
+  height: 100%;
+}
+.tutorial-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--purple);
+  padding: 12px 20px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.tutorial-link:hover {
+  text-decoration: underline;
+}
+.demo,
+.progress {
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.demo video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1360/900;
+  background: var(--paper);
+}
+.demo details {
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+.demo summary,
+.progress button {
+  cursor: pointer;
+  color: var(--purple);
+  font-weight: 600;
+  font-size: 14px;
+}
+.demo p {
+  padding-top: 12px;
+  color: var(--body);
+  line-height: 1.65;
+}
+.progress {
+  padding: 20px;
+}
+.progress label,
+.progress div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.progress label {
+  cursor: pointer;
+}
+.progress input {
+  accent-color: var(--purple);
+  margin: 0;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.progress div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: 14px;
+}
+.progress button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.progress small {
+  color: var(--body);
+  line-height: 1.5;
+}

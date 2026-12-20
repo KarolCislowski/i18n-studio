@@ -49,7 +49,7 @@ test('filters all ten workflows and links each one to a live article', async ({
   request,
 }) => {
   await page.goto('/explore/')
-  const examples = page.getByRole('list', { name: 'Feature guides' }).getByRole('link')
+  const examples = page.getByRole('list', { name: 'Feature guides' }).locator('a[href^="/docs/"]')
   await expect(examples).toHaveCount(10)
   for (const example of await examples.all()) {
     const url = await example.getAttribute('href')

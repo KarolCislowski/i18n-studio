@@ -1,3 +1,5 @@
+import { lessons } from './tutorials'
+export { lessons }
 import { integrations } from './integrations'
 import { reference } from './reference'
 import { troubleshooting } from './troubleshooting'
@@ -129,19 +131,20 @@ export const explore: Article = {
 export const learn: Article = {
   path: '/learn/',
   group: 'Learn',
-  title: 'Your first translation',
+  title: 'Hands-on tutorials',
   icon: 'GraduationCap',
-  description: 'Follow a single label from the running app to a saved translation.',
+  description:
+    'Pick a task, watch a short demonstration and try it in a disposable project. Check off the results as you go.',
   sections: [
     section(
-      'before',
-      'Before you start',
-      'Use a local development project with at least two languages and a translated button. Follow these guides in order to set up Studio, edit the label and verify both layouts.',
+      'choose',
+      'Choose a tutorial',
+      'Coffee and Checkout use the Studio playground. Lamps starts with an untranslated Next.js shop. Each lesson includes a silent recording and a written walkthrough.',
     ),
   ],
 }
 export const menu = [intro, install, upgrade, first, ...setup, ...guides]
-export const pages = [...menu, explore, learn]
+export const pages = [...menu, explore, learn, ...lessons]
 export const top = [
   { title: 'Documentation', path: intro.path },
   { title: 'Explore', path: explore.path },

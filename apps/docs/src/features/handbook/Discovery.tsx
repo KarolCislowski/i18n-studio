@@ -1,7 +1,7 @@
 'use client'
 import { useState, type ReactNode } from 'react'
 import { ArrowRight, ArrowUpRight, Sparkles, Languages } from 'lucide-react'
-import { explore, install, learn, menu } from './catalog'
+import { explore, install, menu } from './catalog'
 import { Header } from './Navigation'
 import { ZoomImage } from './Controls'
 import { Icon } from './Icon'
@@ -24,7 +24,7 @@ function Discovery({ path, children }: { path: string; children: ReactNode }) {
         <div className="journey">
           <Languages />
           <strong>Ready to try it?</strong>
-          <a href={learn.path}>
+          <a href="/learn/first-preview/">
             Follow the first translation tutorial <ArrowRight size={17} />
           </a>
         </div>
@@ -241,6 +241,9 @@ export function Gallery() {
                 <h2>{title}</h2>
                 <p>{summary}</p>
               </div>
+            </a>
+            <a className="tutorial-link" href={'/learn/' + id + '/'}>
+              Try the tutorial <ArrowRight size={16} />
             </a>
           </li>
         ))}

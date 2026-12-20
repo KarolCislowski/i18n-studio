@@ -8,6 +8,7 @@ export type Article = {
   icon: IconName
   sections: Section[]
   keywords?: string
+  lesson?: { slug: string; transcript: string; tasks: string[] }
   figure?: Figure
   additionalFigures?: Figure[]
 }

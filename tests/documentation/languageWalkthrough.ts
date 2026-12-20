@@ -46,7 +46,11 @@ async function studio(page: Page, cwd: string, run: () => Promise<void>) {
     await exit
   }
 }
-export async function languageWalkthrough(page: Page, cwd: string) {
+export async function languageWalkthrough(
+  page: Page,
+  cwd: string,
+  lesson?: { record: (run: () => Promise<void>) => Promise<void>; pause: () => Promise<void> },
+) {
   const catalog = (code: string) => resolve(cwd, 'shared/i18n/' + code + '.json')
   const seed = (code: string, home: string, sale: string) =>
     writeFileSync(catalog(code), JSON.stringify({ nav: { home, sale } }, null, 2))
@@ -67,6 +71,7 @@ export default function Catalog(){
     await click('Languages')
   }
   const shot = async (name: string, crop = dialog) => {
+    if (lesson) return
     await page.evaluate(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     })
@@ -101,26 +106,35 @@ export default function Catalog(){
     await click('Save changes')
     await expect(home).toHaveText('Startseite')
     await click('Inspect translations')
-    await click('Compare languages')
-    await page.getByLabel('Language for preview 2').selectOption('en')
-    await expect(page.frameLocator('iframe[title="Preview 2"]').locator('a')).toHaveText(
-      'Store home',
-    )
-    await expect(page.frameLocator('iframe[title="Preview 1"]').locator('a')).toHaveText(
-      'Startseite',
-    )
-    await capture(page, 'languages/draft.png')
-    await click('Compare languages')
-    await settings()
-    await row.getByRole('button', { name: 'Activate' }).click()
-    const report = dialog.getByRole('region', { name: 'Activation readiness' })
-    await expect(report).toContainText('0 / 2 approved')
-    await report.getByText('Needs review (2)', { exact: true }).click()
-    await shot('activate', report)
-    await click('Apply changes')
-    await expect(dialog).toContainText('Language activated')
-    await click('Keep changes')
+    const activate = async () => {
+      await click('Compare languages')
+      await page.getByLabel('Language for preview 2').selectOption('en')
+      await expect(page.frameLocator('iframe[title="Preview 2"]').locator('a')).toHaveText(
+        'Store home',
+      )
+      await expect(page.frameLocator('iframe[title="Preview 1"]').locator('a')).toHaveText(
+        'Startseite',
+      )
+      await lesson?.pause()
+      await lesson?.pause()
+      if (!lesson) await capture(page, 'languages/draft.png')
+      await click('Compare languages')
+      await settings()
+      await row.getByRole('button', { name: 'Activate' }).click()
+      const report = dialog.getByRole('region', { name: 'Activation readiness' })
+      await expect(report).toContainText('0 / 2 approved')
+      await report.getByText('Needs review (2)', { exact: true }).click()
+      await shot('activate', report)
+      await lesson?.pause()
+      await lesson?.pause()
+      await click('Apply changes')
+      await expect(dialog).toContainText('Language activated')
+      await click('Keep changes')
+    }
+    if (lesson) await lesson.record(activate)
+    else await activate()
   })
+  if (lesson) return
   await studio(page, cwd, async () => {
     await settings()
     const before = readFileSync(catalog('de-AT'), 'utf8')

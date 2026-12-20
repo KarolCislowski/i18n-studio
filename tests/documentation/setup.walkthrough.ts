@@ -1,7 +1,7 @@
 import { languageWalkthrough } from './languageWalkthrough'
-import { test, expect, type Page } from '@playwright/test'
-import { execFileSync, spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { test, expect } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { withWizard } from './wizardServer'
 import { mkdirSync, cpSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
@@ -143,26 +143,6 @@ test('connect existing messages in a Pages Router project', async ({ page }) => 
     rmSync(cwd, { recursive: true, force: true })
   }
 })
-
-async function withWizard(page: Page, cwd: string, cli: string, run: () => Promise<void>) {
-  const child = spawn(process.execPath, [cli, 'init', '--no-open'], {
-    cwd,
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', HOME: cwd, USERPROFILE: cwd },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  })
-  const exit = once(child, 'exit')
-  try {
-    const [message] = await Promise.race([once(child.stdout, 'data'), exit])
-    child.stdout.resume()
-    const url = String(message).trim().split(' ').at(-1)
-    if (!url?.startsWith('http://')) throw Error('Wizard did not report a local URL')
-    await page.goto(url)
-    await run()
-  } finally {
-    child.kill('SIGINT')
-    await exit
-  }
-}
 
 test('workspace, profile adapters and manual merge guidance', async ({ page }) => {
   const repo = mkdtempSync(resolve(tmpdir(), 'studio-handbook-'))

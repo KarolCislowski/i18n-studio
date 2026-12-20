@@ -30,13 +30,23 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 
 ## Documentation site
 
-Run `pnpm dev:docs` and open [the local handbook](http://localhost:4402/). The [documentation map](docs/documentation-map.md) covers the planned content. The product tour lives at `/`, the guide introduction at `/docs/` and the workflow gallery at `/explore/`. Learn currently includes a sample tutorial. The published package README remains the complete reference.
+Run `pnpm dev:docs` and open [the local handbook](http://localhost:4402/). The [documentation map](docs/documentation-map.md) covers the planned content. The product tour lives at `/`, the guide introduction at `/docs/` and the workflow gallery at `/explore/`. The [Learn index](http://localhost:4402/learn/) links to ten practical tutorials. The published package README remains the complete reference.
 
 Use `apps/docs/src/features/handbook/catalog.ts` for guide metadata and sections. The catalog drives static routes, sidebar links and client-side search. Keep paths stable and include relevant control names and command flags. Use `pnpm --filter @i18n-studio/docs build` for a static export in `apps/docs/out/`. The current build assumes deployment at the origin root with directory index support.
 
 Keep the tour and gallery in [Discovery](apps/docs/src/features/handbook/Discovery.tsx) aligned with the documentation map. Reference an existing guide slug for every example. Tour scenes require a guide figure. Gallery cards reuse the same figures or show illustrative examples when no capture exists.
 
 After installing Chromium as described below, run `pnpm test:docs` separately from `pnpm check`. The tests use Python 3 to serve only the export on loopback port 4412. Verify keyboard navigation, anchor links, zoom, copy controls, phone layouts and both color schemes. Use synthetic data for examples and retain the original colors of product screenshots.
+
+### Record the Learn tutorials
+
+Match each [tutorial](apps/docs/src/features/handbook/tutorials.ts) to its Explore slug. Each step needs an instruction, a verifiable outcome for the checklist and a corresponding guide. Describe the silent video in the transcript. The player uses native controls and waits for a user action to load the WebM. Progress is scoped by tutorial in local storage and can be reset independently of application changes.
+
+Follow the setup capture prerequisites below, including `pnpm pack:cli`. Reserve 3013, 4413, 3014 and 4414. Run `pnpm docs:recordings` separately from screenshot captures, `pnpm check` and `pnpm test:docs`. Builds replace the local CLI while the demo runs. Playwright replaces nine recordings under `apps/docs/public/lessons/` and takes a JPEG poster from each available video. To regenerate only the posters run `node tests/documentation/posters.mjs`. Inspect the full result after each run. Timing and compression can vary. Check for legibility, synthetic data and unintended paths. Keep clips under one minute. Run `pnpm test:docs` to verify playback, links, keyboard controls and progress.
+
+- [Coffee and Checkout](tests/documentation/playground.lesson.ts) use the disposable docs playground. The scenarios check the saved and restored label, unchanged sample catalogs, selective import, source comparison and a new failing CI finding.
+- [Lamps](tests/documentation/lamps.lesson.ts) installs the local archive in a temporary shop, adds a workspace package, changes real source files and verifies the connected preview. The language lesson then seeds two keys and activates a draft. The demonstration deliberately activates with outstanding reviews in a disposable copy.
+- [SSH](tests/documentation/remote.lesson.ts) is opt-in. Start the wizard in a fresh copy of the untranslated lamp-shop fixture with `yarn dev-i18n-studio init --port 4401 --no-open` on a private test host. Forward local 4401 to remote 127.0.0.1:4401. Confirm the project contains only synthetic data. Run `STUDIO_SSH_DEMO=1 pnpm exec playwright test --config tests/documentation/lessons.config.ts remote.lesson.ts`, then regenerate posters. Close the tunnel and wizard. The loopback rehearsal additionally sets `STUDIO_LOOPBACK_DEMO=1` for a local forward bound to 127.0.0.2. The browser only scans and filters text. Test port rejection separately.
 
 ### Capture the setup wizard
 

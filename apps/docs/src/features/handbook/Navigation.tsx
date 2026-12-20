@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { Menu, Moon, Sun, Search, X, ArrowUpRight, Languages } from 'lucide-react'
-import { menu, top } from './catalog'
+import { menu as docs, top, learn, lessons } from './catalog'
 import { Icon } from './Icon'
 import { Finder } from './Finder'
 
@@ -55,6 +55,7 @@ function revealArticle(container: HTMLElement | null) {
   container?.querySelector('.side a[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
 }
 export function Side({ path }: { path: string }) {
+  const menu = path.startsWith(learn.path) ? [learn, ...lessons] : docs
   const nav = useRef<HTMLElement>(null)
   useEffect(() => {
     revealArticle(nav.current)

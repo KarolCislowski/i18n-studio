@@ -1,4 +1,6 @@
 import './style.css'
+import './tutorials.css'
+import { Progress } from './Progress'
 import './discovery.css'
 import { Gallery } from './Discovery'
 export { Landing } from './Discovery'
@@ -12,7 +14,7 @@ import {
   intro,
   install,
   first,
-  guides,
+  lessons,
   explore,
   learn,
   type Article,
@@ -129,7 +131,7 @@ function Details({ page, id }: { page: Article; id: string }) {
 }
 export function Handbook({ page }: { page: Article }) {
   if (page === explore) return <Gallery />
-  const links = [install, first, ...guides.filter((a) => a.path === '/docs/workspace/compare/')]
+  const { lesson } = page
   const next = pages[pages.indexOf(page) + 1] ?? intro
   return (
     <>
@@ -150,6 +152,22 @@ export function Handbook({ page }: { page: Article }) {
           <h1>{page.title}</h1>
           <p className="lead">{page.description}</p>
           {page === intro && <Art />}
+          {lesson && (
+            <div className="demo">
+              <video
+                aria-label={page.title + ' demonstration'}
+                controls
+                playsInline
+                preload="none"
+                poster={'/lessons/' + lesson.slug + '.jpg'}
+                src={'/lessons/' + lesson.slug + '.webm'}
+              />
+              <details>
+                <summary>Video transcript</summary>
+                <p>{lesson.transcript}</p>
+              </details>
+            </div>
+          )}
 
           <details className="compact-outline">
             <summary>On this page</summary>
@@ -179,12 +197,15 @@ export function Handbook({ page }: { page: Article }) {
             </section>
           ))}
           {page === learn && (
-            <div className="cards gallery">
-              {links.map((a) => (
-                <Card key={a.path} item={a} />
+            <ul className="cards gallery" aria-label="Tutorials">
+              {lessons.map((item) => (
+                <li key={item.path}>
+                  <Card item={item} />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
+          {lesson && <Progress slug={lesson.slug} tasks={lesson.tasks} />}
           {page !== intro && (
             <a className="next" href={next.path}>
               Next{' '}
