@@ -2,7 +2,7 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## 1.1.0 (unreleased)
+## 1.1.0
 
 - Check translation coverage, approvals, ICU, variables, tags and routing before activating a language in Settings. Expand each issue group to see affected keys.
 
