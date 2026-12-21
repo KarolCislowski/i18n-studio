@@ -1,0 +1,12 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Install from the workspace root and publish only the static handbook.
+[build]
+  command = "pnpm --filter @i18n-studio/docs build"
+  publish = "apps/docs/out"
+
+[build.environment]
+  NODE_VERSION = "26"
+  PNPM_FLAGS = "--frozen-lockfile --ignore-scripts"
+  NEXT_TELEMETRY_DISABLED = "1"
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
