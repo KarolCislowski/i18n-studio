@@ -4,6 +4,10 @@ i18n Studio is a local developer tool for inspecting and editing translations in
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
 
+## Explore the handbook
+
+After installing workspace dependencies, run `pnpm dev:docs`. Open the [feature gallery](http://localhost:4402/explore/), follow [your first translation](http://localhost:4402/learn/first-preview/) or browse the [guide inventory](docs/documentation-map.md). See [contextual help](CONTRIBUTING.md#contextual-help) to connect the local handbook to Studio.
+
 ## Install in another project
 
 Install [i18n Studio](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application with `yarn add -D dev-i18n-studio@latest`. Start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-stable-release) for npm and pnpm.
