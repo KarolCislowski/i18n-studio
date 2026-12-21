@@ -48,6 +48,12 @@ The documentation job in [Package compatibility](.github/workflows/compatibility
 
 Before publication, run `pnpm check`, `pnpm docs:screenshots:check`, `pnpm pack:cli`, `pnpm docs:setup:check` and `pnpm test:handbook` in order. Exact pixel comparisons use the capture environment because system fonts and rendering differ between machines. Inspect any differences before regenerating references.
 
+### Netlify build scope
+
+For Git-triggered deploys, [Netlify](netlify.toml) compares the cached revision with the incoming revision. Changes under `apps/docs/` or to `netlify.toml` trigger a build. Missing history also allows a build. Changes limited to Studio, the CLI, the lockfile or repository Markdown skip the site build. GitHub Actions still checks the repository independently.
+
+Update `apps/docs/` with the release whenever the handbook changes. Publishing to npm alone does not trigger a site deployment. For a shared dependency change that needs an immediate rebuild, a [Netlify build hook](https://docs.netlify.com/build/configure-builds/ignore-builds/) bypasses the ignore rule.
+
 ### Hosting checklist
 
 1. Confirm the destination, revision and publication approval. The verification job has no deployment step. Keep the last working export for rollback.

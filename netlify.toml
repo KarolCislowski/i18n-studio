@@ -2,6 +2,8 @@
 
 # Install from the workspace root and publish only the static handbook.
 [build]
+  # Exit 0 skips the build. Missing history should always trigger a build.
+  ignore = 'git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- apps/docs/ netlify.toml || exit 1'
   command = "pnpm --filter @i18n-studio/docs build"
   publish = "apps/docs/out"
 
