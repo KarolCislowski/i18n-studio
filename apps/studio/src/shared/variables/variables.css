@@ -17,7 +17,7 @@
   gap: 0.3rem;
 }
 .variable-samples input {
-  border: 1px solid #aaaec2;
+  border: 1px solid var(--field-line);
   border-radius: 7px;
   min-width: 0;
   padding: 0.52rem;
@@ -39,18 +39,18 @@
 .insert-variable button,
 .editor .insert-variable button,
 .add-variable button {
-  background: #eeedf9;
-  color: #483ea8;
+  background: var(--tint);
+  color: var(--purple);
   font: 600 0.82rem system-ui;
   overflow-wrap: anywhere;
   padding: 0.48rem 0.6rem;
 }
 .variable-samples button {
-  color: #9e3641;
+  color: var(--error);
   font-size: 0.8rem;
 }
 .variable-preview {
-  background: #f2f1ff;
+  background: var(--tint);
   border-radius: 8px;
   padding: 0.65rem;
   overflow-wrap: anywhere;

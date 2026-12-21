@@ -14,7 +14,7 @@
 .variant :is(input, select, textarea) {
   font: 400 0.9rem/1.5 system-ui;
   color: inherit;
-  border: 1px solid #aaaec2;
+  border: 1px solid var(--field-line);
   border-radius: 6px;
   min-width: 0;
   padding: 0.4rem;
@@ -32,8 +32,8 @@
 .variant .samples button,
 .variant .add-form button,
 .variant .form-heading button {
-  background: #eeedf9;
-  color: #483ea8;
+  background: var(--tint);
+  color: var(--purple);
   padding: 0.5rem 0.4rem;
   font: 600 0.8rem system-ui;
   white-space: nowrap;
@@ -45,10 +45,10 @@
 .variant .samples button[aria-pressed='true'],
 .variant button:hover:not(:disabled) {
   color: white;
-  background: #5347bc;
+  background: var(--primary);
 }
 .variant .example {
-  background: #f2f1ff;
+  background: var(--tint);
   border-radius: 8px;
   padding: 0.7rem;
   overflow-wrap: anywhere;
@@ -56,10 +56,10 @@
 }
 .variant small,
 .variant .active {
-  color: #493eb2;
+  color: var(--purple);
 }
 .variant p {
-  color: #575c70;
+  color: var(--muted);
   font-size: 0.82rem;
 }
 .variant .form-heading {
@@ -79,16 +79,16 @@
 }
 .variant .form-actions button {
   background: transparent;
-  color: #483ea8;
+  color: var(--purple);
   padding: 0.15rem;
   font-size: 0.74rem;
 }
 .variant .form-actions button:nth-of-type(2) {
-  color: #9e3641;
+  color: var(--error);
 }
 .variant .form-actions button:hover:not(:disabled) {
-  background: #eeedf9;
-  color: #483ea8;
+  background: var(--tint);
+  color: var(--purple);
   padding: 0.15rem;
   font-size: 0.74rem;
 }
@@ -101,12 +101,12 @@
   resize: vertical;
 }
 .variant .active textarea {
-  border-color: #5347bc;
-  box-shadow: 0 0 0 1px #5347bc;
+  border-color: var(--purple);
+  box-shadow: 0 0 0 1px var(--purple);
 }
 .variant .add-form button:disabled {
-  background: #eceef3;
-  color: #697187;
+  background: var(--hover);
+  color: var(--muted);
   cursor: default;
 }
 dialog:has(.variant) {
@@ -122,7 +122,7 @@ dialog:has(.variant) {
   min-width: 0;
 }
 dialog .modes button[aria-pressed='true'] {
-  background: var(--purple);
+  background: var(--primary);
   color: white;
 }
 

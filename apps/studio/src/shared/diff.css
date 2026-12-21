@@ -12,14 +12,14 @@
 }
 .diff-legend .removed,
 :is(.versions, .version-history, .source-change) del {
-  color: #8f243c;
-  background: #ffdee5;
+  color: var(--error);
+  background: var(--error-bg);
   text-decoration: line-through;
 }
 .diff-legend .added,
 :is(.versions, .version-history, .source-change) ins {
-  color: #075f41;
-  background: #c9f4df;
+  color: var(--success);
+  background: var(--success-bg);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -31,7 +31,7 @@
   margin-right: 6px;
 }
 .version-history li button[aria-pressed='true'] {
-  background: var(--purple);
+  background: var(--primary);
   color: white;
 }
 .source-change {
@@ -39,7 +39,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   margin: 6px 0;
-  background: #f8f9fd;
+  background: var(--subtle);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

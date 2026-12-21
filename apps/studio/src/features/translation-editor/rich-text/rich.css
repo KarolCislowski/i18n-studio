@@ -1,6 +1,6 @@
 .rich-preview {
-  background: #f5f4fc;
-  border: 1px solid #dfdbf8;
+  background: var(--tint);
+  border: 1px solid var(--line);
   border-radius: 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -19,7 +19,7 @@
   font-style: italic;
 }
 .rich-preview mark {
-  background: #ffefb9;
+  background: var(--warning-bg);
   border-radius: 3px;
 }
 .rich-parts {

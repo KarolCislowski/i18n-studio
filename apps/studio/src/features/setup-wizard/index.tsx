@@ -1,3 +1,4 @@
+import ThemePicker from '../../shared/ThemePicker'
 import { HelpLink } from '../../shared/HelpLink'
 import { request } from './setupRequest'
 import WorkspaceSettings from '../workspace-settings'
@@ -263,6 +264,7 @@ export default function SetupWizard({
         </span>
         <strong>i18n Studio</strong>
         <span>Setup wizard</span>
+        <ThemePicker />
       </header>
       <main>
         <aside>

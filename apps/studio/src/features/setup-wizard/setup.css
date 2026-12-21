@@ -5,12 +5,8 @@
   font:
     15px/1.5 system-ui,
     sans-serif;
-  color: #202538;
-  background: #f6f7fb;
-  --purple: #5842c6;
-  --line: #e1e4ed;
-  --muted: #626b80;
-  --tint: #efecff;
+  color: var(--text);
+  background: var(--subtle);
 }
 body,
 dd,
@@ -43,22 +39,30 @@ footer,
 header {
   height: 68px;
   padding-inline: clamp(18px, 5vw, 72px);
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
   font-size: 14px;
   color: var(--muted);
 }
+header .studio-theme {
+  margin-left: auto;
+}
+@media (max-width: 430px) {
+  header > strong + span {
+    display: none;
+  }
+}
 header strong {
   font-size: 18px;
   letter-spacing: -0.04em;
-  color: #202538;
+  color: var(--text);
   padding-right: 18px;
   margin-right: 6px;
   border-right: 1px solid var(--line);
 }
 .logo {
   justify-content: center;
-  background: var(--purple);
+  background: var(--primary);
   color: white;
   width: 34px;
   height: 34px;
@@ -87,24 +91,24 @@ li {
 li span {
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: white;
+  background: var(--surface);
   width: 28px;
   height: 28px;
   justify-content: center;
   font-size: 13px;
 }
 li[aria-current] {
-  background: #eae7ff;
+  background: var(--tint);
   color: var(--purple);
 }
 li[aria-current] span {
-  background: var(--purple);
+  background: var(--primary);
   border-color: transparent;
   color: white;
 }
 li svg,
 .local svg {
-  color: #208065;
+  color: var(--success);
 }
 .local {
   border-top: 1px solid var(--line);
@@ -120,7 +124,7 @@ li svg,
   margin: 7px 0;
 }
 form {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: 0 10px 32px #28315f08;
   border-radius: 20px;
@@ -181,8 +185,8 @@ dd {
   padding: 5px 10px;
   border-radius: 18px;
   font-size: 12px;
-  background: #f4f5fa;
-  color: #505871;
+  background: var(--hover);
+  color: var(--muted);
   font-weight: 550;
 }
 .warning,
@@ -190,13 +194,13 @@ dd {
   padding: 12px 14px;
   border-radius: 9px;
   font-size: 14px;
-  background: #fff6e2;
-  color: #854c10;
+  background: var(--warning-bg);
+  color: var(--warning);
   margin: 16px 0 0;
 }
 [role='alert'] {
-  color: #a41632;
-  background: #fff0f2;
+  color: var(--error);
+  background: var(--error-bg);
 }
 input,
 select,
@@ -216,7 +220,7 @@ button {
   font-weight: 600;
   font-size: 14px;
   padding: 12px 18px;
-  background: #f4f5fa;
+  background: var(--hover);
 }
 button:hover,
 .quick button:hover,
@@ -229,11 +233,11 @@ button:hover,
 }
 .primary {
   color: white;
-  background: var(--purple);
+  background: var(--primary);
   margin-left: auto;
 }
 .primary:hover {
-  background: #4532a4;
+  background: var(--primary-hover);
   color: white;
 }
 footer {
@@ -258,8 +262,8 @@ select {
   margin-top: 6px;
   width: 100%;
   padding: 10px 11px;
-  background: white;
-  border: 1px solid #bec4d5;
+  background: var(--surface);
+  border: 1px solid var(--field-line);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 400;
@@ -293,12 +297,12 @@ h2 {
 }
 .strategy strong {
   display: block;
-  color: #202538;
+  color: var(--text);
   font-size: 15px;
 }
 .strategy:has(:checked) {
   border-color: var(--purple);
-  background: #f8f7ff;
+  background: var(--tint);
 }
 .strategy:has(:checked) svg {
   color: var(--purple);
@@ -340,7 +344,7 @@ code {
   accent-color: var(--purple);
 }
 .simulator select:disabled {
-  background: #f4f5fa;
+  background: var(--hover);
   cursor: default;
 }
 .simulator output {
@@ -348,7 +352,7 @@ code {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 12px;
-  background: #f6f5ff;
+  background: var(--tint);
   padding: 16px;
   border-radius: 10px;
   color: var(--purple);
@@ -465,7 +469,7 @@ code {
   min-width: 50px;
 }
 .file-preview code {
-  color: #202538;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .file-preview pre,
@@ -519,7 +523,7 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 .dependency-review {
-  background: #f7f8fd;
+  background: var(--subtle);
   border: 1px solid var(--line);
   border-radius: 12px;
   margin: 18px 0 24px;
@@ -535,7 +539,7 @@ button:disabled {
   min-width: 0;
 }
 .dependency-review button {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   margin-top: 8px;
   color: var(--purple);
@@ -548,11 +552,11 @@ button:disabled {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: white;
+  background: var(--surface);
 }
 .confirm-install button:last-child {
   color: white;
-  background: var(--purple);
+  background: var(--primary);
 }
 .integration-checks ul {
   padding: 0;
@@ -577,7 +581,7 @@ button:disabled {
   max-width: 42%;
 }
 .integration-checks .check-warning {
-  color: #a45612;
+  color: var(--warning);
 }
 @media (max-width: 560px) {
   .integration-checks li:has(code) {
@@ -606,8 +610,8 @@ button:disabled {
   padding: 16px 20px;
   margin-bottom: 22px;
   border-radius: 12px;
-  background: #eff6ff;
-  color: #183558;
+  background: var(--subtle);
+  color: var(--text);
 }
 .catalog-link p {
   margin: 6px 0 12px;
@@ -617,12 +621,12 @@ button:disabled {
   padding: 10px 14px;
   border-radius: 8px;
   color: white;
-  background: #5144bf;
+  background: var(--primary);
   font-weight: 600;
   text-decoration: none;
 }
 .catalog-link a:hover {
-  background: #3c3198;
+  background: var(--primary-hover);
 }
 .profile-lookup > div + div {
   margin-top: 20px;
@@ -679,7 +683,7 @@ button:disabled {
 .source-order {
   margin: 16px 0;
   padding: 14px;
-  background: #f6f7fb;
+  background: var(--subtle);
   border-radius: 10px;
 }
 .starter-rules label,
@@ -704,7 +708,7 @@ button:disabled {
   gap: 6px;
 }
 .source-actions button {
-  background: white;
+  background: var(--surface);
   padding: 10px;
   margin: 0;
   border: 1px solid var(--line);
@@ -728,7 +732,7 @@ button:disabled {
 .switch-preview {
   margin: 16px 0;
   padding: 14px;
-  background: #f6f7fb;
+  background: var(--subtle);
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
@@ -741,7 +745,7 @@ button:disabled {
   margin: 0 0 12px;
 }
 .switch-preview button {
-  background: var(--purple);
+  background: var(--primary);
   color: white;
 }
 
@@ -776,7 +780,7 @@ button:disabled {
   font-size: 12px;
 }
 .candidate fieldset {
-  background: #f6f7fb;
+  background: var(--subtle);
   padding: 14px;
   border-radius: 12px;
 }
@@ -812,7 +816,7 @@ button:disabled {
 }
 .live-launch code {
   display: block;
-  background: white;
+  background: var(--surface);
   border-radius: 8px;
   padding: 12px;
   overflow-wrap: anywhere;

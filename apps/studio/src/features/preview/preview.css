@@ -4,7 +4,7 @@
 .toolbar .pseudo-mode {
   font: 500 12px system-ui;
   color: inherit;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 7px;
   padding: 7px;
@@ -44,7 +44,7 @@
   align-items: center;
 }
 .comparison-pane label {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   display: flex;
@@ -57,8 +57,8 @@
 }
 .comparison-pane select {
   min-width: 0;
-  background: white;
-  color: #202538;
+  background: var(--surface);
+  color: var(--text);
   border: 0;
   padding: 4px;
 }

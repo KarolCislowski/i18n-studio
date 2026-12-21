@@ -1,0 +1,54 @@
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(white, #1b1e2b);
+  --subtle: light-dark(#f6f7fb, #141622);
+  --canvas: light-dark(#eef0f6, #10111a);
+  --hover: light-dark(#f1f3f8, #292e40);
+  --text: light-dark(#202538, #f1f2fa);
+  --muted: light-dark(#586178, #b9c1d9);
+  --line: light-dark(#e1e4ed, #363c50);
+  --field-line: light-dark(#bec4d5, #68718b);
+  --purple: light-dark(#5842c6, #c0b3ff);
+  --tint: light-dark(#eeebff, #332c59);
+  --primary: light-dark(#5842c6, #6851d6);
+  --primary-hover: light-dark(#4331a6, #5940bf);
+  --success: light-dark(#075f41, #8ee6c0);
+  --success-bg: light-dark(#ddf8eb, #163f38);
+  --warning: light-dark(#774409, #ffce87);
+  --warning-bg: light-dark(#fff3d8, #49331c);
+  --error: light-dark(#a72936, #ffa9b6);
+  --error-bg: light-dark(#ffedef, #502535);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+dialog {
+  background: var(--surface);
+  color: var(--text);
+}
+.studio-theme {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  color: var(--muted);
+}
+.studio-theme svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+  width: 16px;
+  height: 16px;
+}
+.studio-theme select {
+  margin: 0;
+  padding: 6px 6px 6px 31px;
+  border: 1px solid var(--field-line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  min-height: 34px;
+}

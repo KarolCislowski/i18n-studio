@@ -25,13 +25,13 @@
 .context-info span {
   border-radius: 5px;
   padding: 3px 6px;
-  background: #eff2f8;
+  background: var(--hover);
   font-weight: 600;
 }
 .context-info .over-limit,
 .term-warning {
-  background: #fff2da;
-  color: #81400d;
+  background: var(--warning-bg);
+  color: var(--warning);
   border-radius: 6px;
   padding: 5px 8px;
 }
@@ -88,7 +88,7 @@ dialog.metadata {
   margin-top: 15px;
 }
 .metadata footer button[type='submit']:hover {
-  background: #4930ac;
+  background: var(--primary-hover);
 }
 @media (max-width: 440px) {
   dialog.metadata {
@@ -99,7 +99,7 @@ dialog.metadata {
   }
 }
 .saved-translation {
-  background: #f4f6fb;
+  background: var(--subtle);
   padding: 8px 10px;
   border-radius: 6px;
   max-height: 100px;

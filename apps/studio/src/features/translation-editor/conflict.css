@@ -28,13 +28,13 @@ dialog.conflict {
   gap: 8px;
   align-items: flex-start;
   padding: 12px;
-  background: #f7f8fb;
+  background: var(--subtle);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
 .versions > div:last-child {
-  background: #f6f4ff;
-  border-color: #ded9fc;
+  background: var(--tint);
+  border-color: var(--line);
 }
 .versions h3 {
   font-size: 12px;
@@ -53,11 +53,11 @@ dialog.conflict {
   font-size: 13px;
   font-weight: 600;
   color: var(--purple);
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
 }
 .conflict button.apply {
-  background: var(--purple);
+  background: var(--primary);
   color: white;
   padding: 8px 14px;
   font-weight: 600;
@@ -72,8 +72,8 @@ dialog.conflict {
   color: var(--muted);
 }
 .editor button.discard:hover:not(:disabled) {
-  background: #fff1f1;
-  color: #a72936;
+  background: var(--error-bg);
+  color: var(--error);
 }
 .form-choices {
   margin-top: 16px;
@@ -142,10 +142,10 @@ dialog.conflict {
   gap: 10px;
 }
 .merged-preview .preview-notice {
-  color: #774409;
+  color: var(--warning);
 }
 .merged-preview .preview-result {
-  background: #f2f1ff;
+  background: var(--tint);
   padding: 10px;
   border-radius: 8px;
   font-weight: 600;

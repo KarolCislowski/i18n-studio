@@ -3,10 +3,10 @@ dialog.transfer {
   overflow-wrap: anywhere;
 }
 .transfer p {
-  color: #51596f;
+  color: var(--muted);
 }
 .transfer p[role='alert'] {
-  color: #a72936;
+  color: var(--error);
 }
 .transfer fieldset {
   margin: 18px 0;
@@ -28,11 +28,11 @@ dialog.transfer {
   padding: 9px 14px;
 }
 .transfer .primary {
-  background: var(--purple);
+  background: var(--primary);
   color: white;
 }
 .transfer .primary:hover:not(:disabled) {
-  background: #403298;
+  background: var(--primary-hover);
 }
 .transfer .transfer-check {
   display: flex;
@@ -62,11 +62,11 @@ dialog.transfer {
   border-radius: 4px;
 }
 .transfer-rows del {
-  background: #ffedef;
-  color: #8f243c;
+  background: var(--error-bg);
+  color: var(--error);
 }
 .transfer-rows ins {
-  background: #e5f8ee;
-  color: #075f41;
+  background: var(--success-bg);
+  color: var(--success);
   text-decoration: none;
 }

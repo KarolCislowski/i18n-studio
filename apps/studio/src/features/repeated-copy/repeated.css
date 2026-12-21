@@ -15,7 +15,7 @@ dialog.repeat-dialog {
 }
 .repeat-title button,
 .repeat-copy button {
-  background: white;
+  background: var(--surface);
   color: var(--purple);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -53,13 +53,13 @@ dialog.repeat-dialog {
   font: inherit;
   font-weight: 400;
   padding: 9px 10px;
-  border: 1px solid #c3cada;
+  border: 1px solid var(--field-line);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   color: inherit;
 }
 .repeat-copy button.primary {
-  background: var(--purple);
+  background: var(--primary);
   color: white;
   display: inline-flex;
 }
@@ -89,7 +89,7 @@ dialog.repeat-dialog {
   overflow-wrap: anywhere;
 }
 .repeat-groups strong {
-  color: #21263d;
+  color: var(--text);
 }
 .repeat-groups span,
 .repeat-row small {
@@ -107,7 +107,7 @@ dialog.repeat-dialog {
   gap: 10px;
 }
 .repeat-copy .repeat-row:has(:checked) {
-  background: #f6f4ff;
+  background: var(--tint);
   border-color: var(--purple);
 }
 .repeat-copy .repeat-row:has(:disabled) {
@@ -123,7 +123,7 @@ dialog.repeat-dialog {
 .repeat-copy code,
 .repeat-row small {
   display: block;
-  color: #59627b;
+  color: var(--muted);
   font-weight: 400;
   font-size: 12px;
 }
@@ -133,20 +133,20 @@ dialog.repeat-dialog {
   font-weight: 400;
 }
 .repeat-sample[data-role='Button'] {
-  background: #4f46bd;
+  background: var(--primary-hover);
   color: white;
   padding: 6px 12px;
   border-radius: 7px;
   font-weight: 600;
 }
 .repeat-sample[data-role='Link'] {
-  color: #4540a7;
+  color: var(--purple);
   text-decoration: underline;
 }
 .repeat-sample[data-role='Label'] {
   font-size: 12px;
   font-weight: 600;
-  border-bottom: 5px solid #dfe3ed;
+  border-bottom: 5px solid var(--line);
 }
 .repeat-sample[data-role='Heading'] {
   font-size: 18px;
@@ -164,12 +164,12 @@ dialog.repeat-dialog {
 .repeat-diff ins {
   display: block;
   padding: 6px;
-  background: #ffedeb;
-  color: #802e25;
+  background: var(--error-bg);
+  color: var(--error);
 }
 .repeat-diff ins {
-  background: #e4f7ed;
-  color: #145732;
+  background: var(--success-bg);
+  color: var(--success);
   text-decoration: none;
 }
 @media (max-width: 540px) {
@@ -205,15 +205,15 @@ body:has(dialog.locating) dialog:has(.source-path)::backdrop {
   font-size: 12px;
 }
 .repeat-dialog p:not([role='alert']) {
-  color: #536079;
+  color: var(--muted);
 }
 .repeat-dialog p[role='status'] {
-  color: #196145;
+  color: var(--success);
 }
 .repeat-copy h3 {
   text-transform: none;
   letter-spacing: normal;
-  color: #21263d;
+  color: var(--text);
 }
 .repeat-title {
   padding-bottom: 10px;

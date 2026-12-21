@@ -30,12 +30,12 @@
   background: var(--tint);
 }
 .route-list [data-action='review'] {
-  background: #fff3d8;
-  color: #82500c;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .route-list [data-action='keep'] {
-  background: #edf1f5;
-  color: #465469;
+  background: var(--hover);
+  color: var(--muted);
 }
 .route-list summary code:last-child:not(:first-of-type) {
   color: var(--purple);
@@ -68,7 +68,7 @@
 }
 .site-domain input {
   padding: 10px;
-  border: 1px solid #bec4d5;
+  border: 1px solid var(--field-line);
   border-radius: 8px;
   min-width: 0;
 }

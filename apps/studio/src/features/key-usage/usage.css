@@ -19,7 +19,7 @@
   color: var(--purple);
 }
 .usage article b {
-  color: #953a10;
+  color: var(--warning);
 }
 .usage article code {
   display: block;
@@ -75,7 +75,7 @@
 }
 .usage .split-list label:has(:checked) {
   border-color: var(--purple);
-  background: #f5f4ff;
+  background: var(--tint);
 }
 .usage .split-list input {
   width: 16px;

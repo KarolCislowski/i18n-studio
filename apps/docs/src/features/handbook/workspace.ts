@@ -25,6 +25,11 @@ const topics: Guide[] = [
         'Choose Preview language in the top bar to see another translation. Use the desktop, tablet and phone controls directly above the preview to change its width. Look for navigation labels that wrap or cover a neighboring button.',
       ),
       section(
+        'theme',
+        'Choose a Studio theme',
+        'In Studio 1.2, use the theme selector in the top bar of Studio or the setup wizard. System follows changes to your device settings. Choose Light or Dark to override it. The preview keeps its own appearance. Your browser remembers the choice for the current origin when storage is available. A wizard launched on a different port starts with System.',
+      ),
+      section(
         'panels',
         'Make room for the app',
         'Use Toggle catalog to hide the left panel and Toggle inspector to hide the right one. Select the same controls to bring them back. Hiding the Inspector preserves unfinished edits in this tab. On a narrow display, work with one panel at a time.',

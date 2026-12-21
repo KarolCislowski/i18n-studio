@@ -24,7 +24,7 @@
   min-width: 0;
 }
 .formats-inputs {
-  background: #f7f8fc;
+  background: var(--subtle);
 }
 .formats label {
   margin: 0 0 16px;
@@ -32,7 +32,7 @@
 }
 .formats :is(input, textarea, select) {
   min-width: 0;
-  background: white;
+  background: var(--surface);
 }
 .formats-inputs button {
   color: var(--purple);
@@ -82,7 +82,7 @@
   min-height: 41px;
 }
 .formats form button:hover {
-  background: #4731ae;
+  background: var(--primary-hover);
 }
 @media (max-width: 600px) {
   .formats-trigger span {

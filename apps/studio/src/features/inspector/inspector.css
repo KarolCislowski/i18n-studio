@@ -33,15 +33,15 @@
 .unsaved-languages {
   margin: -6px 0 16px;
   padding: 8px 10px;
-  background: #fff5d9;
-  color: #774409;
+  background: var(--warning-bg);
+  color: var(--warning);
   font-size: 13px;
   border-radius: 6px;
   overflow-wrap: anywhere;
 }
 .drafts summary {
-  color: #774409;
-  background: #fff5d9;
+  color: var(--warning);
+  background: var(--warning-bg);
   padding: 8px 10px;
   border-radius: 6px;
   font-size: 13px;

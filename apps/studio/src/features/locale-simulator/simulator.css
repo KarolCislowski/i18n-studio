@@ -13,7 +13,7 @@
 }
 dialog.simulator {
   width: min(475px, 94vw);
-  color: #202538;
+  color: var(--text);
 }
 .region-heading {
   display: flex;
@@ -46,7 +46,7 @@ dialog.simulator {
   justify-content: space-between;
 }
 .simulator footer button[type='submit']:hover {
-  background: #4731ae;
+  background: var(--primary-hover);
 }
 @media (max-width: 440px) {
   dialog.simulator {

@@ -1,5 +1,5 @@
 .editor {
-  border-top: 1px solid #dfe3ec;
+  border-top: 1px solid var(--line);
   padding-top: 1.25rem;
 }
 .editor label {
@@ -14,14 +14,14 @@
   color: inherit;
   padding: 0.75rem;
   border-radius: 8px;
-  border: 1px solid #aaaec2;
+  border: 1px solid var(--field-line);
   margin: 0.6rem 0 1rem;
 }
 .editor button,
 .editor button:hover:not(:disabled) {
   font: 600 0.9rem system-ui;
   cursor: pointer;
-  background: #5347bc;
+  background: var(--primary);
   color: white;
   border: 0;
   border-radius: 8px;
@@ -29,16 +29,16 @@
 }
 .editor button:disabled {
   opacity: 1;
-  background: #e8e9f1;
-  color: #575c70;
+  background: var(--line);
+  color: var(--muted);
   cursor: default;
 }
 .editor [role='status'] {
   margin-left: 1rem;
-  color: #176c48;
+  color: var(--success);
 }
 .editor [role='alert'] {
-  color: #a72936;
+  color: var(--error);
 }
 section details {
   margin: 1rem 0;
@@ -59,15 +59,15 @@ section summary {
   margin-bottom: 0.75rem;
 }
 .editor .modes button {
-  background: #eeedf9;
-  color: #483ea8;
+  background: var(--tint);
+  color: var(--purple);
   flex: 1;
   padding: 0.48rem 0.2rem;
   font-size: 0.81rem;
 }
 .editor button[aria-pressed='true'] {
   color: white;
-  background: #5347bc;
+  background: var(--primary);
 }
 .editor button.sample-preview,
 .editor button.sample-preview:hover:not(:disabled) {

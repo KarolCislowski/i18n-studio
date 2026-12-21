@@ -1,6 +1,6 @@
 .health .migration {
-  background: linear-gradient(110deg, #f3f1ff, #f7f9ff);
-  border: 1px solid #dbd8f6;
+  background: linear-gradient(110deg, var(--tint), var(--subtle));
+  border: 1px solid var(--line);
   border-radius: 12px;
   margin: 16px 0;
   padding: 16px;
@@ -24,7 +24,7 @@
   margin: 0;
 }
 .migration-header strong {
-  color: #4235a4;
+  color: var(--purple);
   font-size: 22px;
 }
 .migration-header select {
@@ -41,12 +41,12 @@
   accent-color: var(--purple);
   border: 0;
   border-radius: 5px;
-  background: #e2dff7;
+  background: var(--line);
   overflow: hidden;
 }
 .health .migration p,
 .migration-header span {
-  color: #515572;
+  color: var(--muted);
   font-size: 13px;
   margin: 0;
   line-height: 1.5;
@@ -55,9 +55,9 @@
   font-size: 13px;
   justify-content: center;
   flex: 1 1 auto;
-  background: white;
+  background: var(--surface);
 }
 .health .migration-actions button:first-child:enabled {
-  background: var(--purple);
+  background: var(--primary);
   color: white;
 }

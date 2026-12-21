@@ -1,3 +1,4 @@
+import ThemePicker from '../shared/ThemePicker'
 import WorkspaceSettings from '../features/workspace-settings'
 import ProjectHealth from '../features/project-health'
 import type { CatalogRow } from '../shared/catalog'
@@ -65,6 +66,7 @@ export default function Workspace() {
             {preview.language ? 'Connected' : 'Connecting'}
           </div>
         )}
+        <ThemePicker />
         <FormatPlayground />
         {preview.language && !preview.comparing && (
           <LanguagePreview

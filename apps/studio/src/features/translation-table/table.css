@@ -1,7 +1,7 @@
 dialog.translation-table {
   width: min(1180px, 96vw);
   padding: 20px;
-  color: #202538;
+  color: var(--text);
   border: 1px solid var(--line);
   border-radius: 16px;
 }
@@ -36,10 +36,10 @@ dialog.translation-table {
 .translation-table :is(input[type='search'], select) {
   min-width: 0;
   width: 100%;
-  border: 1px solid #bec5d8;
+  border: 1px solid var(--field-line);
   border-radius: 7px;
   padding: 8px;
-  background: white;
+  background: var(--surface);
   font-weight: 400;
 }
 .translation-table input[type='checkbox'] {
@@ -57,7 +57,7 @@ dialog.translation-table {
   flex-wrap: wrap;
 }
 .table-actions {
-  color: #4d5570;
+  color: var(--muted);
   min-height: 42px;
 }
 .table-actions select {
@@ -68,12 +68,12 @@ dialog.translation-table {
   margin-right: auto;
 }
 .translation-table .primary {
-  background: var(--purple);
+  background: var(--primary);
   color: white;
   padding: 10px 16px;
 }
 .translation-table .primary:hover:not(:disabled) {
-  background: #403298;
+  background: var(--primary-hover);
 }
 .translation-scroll {
   overflow: auto;
@@ -100,12 +100,12 @@ dialog.translation-table {
   vertical-align: top;
 }
 .translation-table th {
-  background: #f8f9fd;
+  background: var(--subtle);
 }
 .translation-table thead th {
   position: sticky;
   top: 0;
-  background: #eeebff;
+  background: var(--tint);
   z-index: 1;
 }
 .translation-table th label {
@@ -127,20 +127,20 @@ dialog.translation-table {
 }
 .translation-table td small {
   display: block;
-  color: #525c73;
+  color: var(--muted);
   margin-top: 6px;
 }
 .translation-table small[data-state='Approved'] {
-  color: #02694f;
+  color: var(--success);
 }
 .translation-table small:is([data-state='Missing'], [data-state='Needs review']) {
-  color: #91410a;
+  color: var(--warning);
 }
 .translation-table [role='alert'] {
-  color: #ad1d28;
+  color: var(--error);
 }
 .translation-table [role='status'] {
-  color: #02694f;
+  color: var(--success);
 }
 .translation-table :focus-visible {
   outline: 2px solid var(--purple);

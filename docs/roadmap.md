@@ -1,8 +1,21 @@
 # Roadmap
 
+## 1.2.0 delivery order
+
+Complete and verify each stage before moving to the next. The list describes planned work.
+
+1. Share semantic colors and System, Light and Dark preferences between the Studio UI and setup wizard. Keep the application preview independent.
+2. Resize panels, select compact density and reset saved layout preferences.
+3. Search views, keys and actions with a keyboard-accessible command palette.
+4. Pin views and keys, manage recent activity and restore project-specific navigation.
+5. Explain inspection failures and offer safe recovery, source previews and editor navigation.
+6. Connect the hosted handbook, contextual help, onboarding and release highlights.
+7. Preview and copy a privacy-preserving local diagnostics report.
+8. Refresh guides and screenshots, verify both themes and test packed consumers and production builds.
+
 ## Documentation before 1.2.0
 
-The [documentation map](documentation-map.md) connects product tours and tutorials to the 1.1.0 guides, source material and test scenarios. The [handbook audit](../CONTRIBUTING.md#verify-the-handbook) covers the static export and contextual help. Public hosting requires a separate decision.
+The [documentation map](documentation-map.md) connects product tours and tutorials to the 1.1.0 guides, source material and test scenarios. The [handbook audit](../CONTRIBUTING.md#verify-the-handbook) covers the static export and contextual help. The [handbook](https://dev-i18n-studio.cislowski-karol.com/) is hosted on Netlify.
 
 ## 1.1.0 delivery order
 
