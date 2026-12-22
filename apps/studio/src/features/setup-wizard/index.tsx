@@ -1,3 +1,4 @@
+import MediaDiscovery from '../media-discovery'
 import ThemePicker from '../../shared/ThemePicker'
 import { HelpLink } from '../../shared/HelpLink'
 import { request } from './setupRequest'
@@ -353,6 +354,15 @@ export default function SetupWizard({
                     revision={revision}
                     onApply={(maintenance) => change('apply', { maintenance })}
                   />
+                  {configured && (
+                    <MediaDiscovery
+                      key={'media-' + revision}
+                      run={(input) => request({ token: initial.token, revision }, 'media', input)}
+                      load={(input) =>
+                        request({ token: initial.token, revision }, 'file-review', input)
+                      }
+                    />
+                  )}
                   <ProjectScan key={revision} token={initial.token} revision={revision} />
                 </>
               )}

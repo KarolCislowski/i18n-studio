@@ -170,6 +170,27 @@ export function maintenancePlan(root: string, report: ProjectReport, input: unkn
       throw Error('Review customized Studio config')
     files.push({ path, action: 'Update', before: original, content: studioConfig(directory, next) })
   }
+  if (!isDeepStrictEqual(policy.lifecycle?.fallbacks ?? {}, next.lifecycle?.fallbacks ?? {})) {
+    const path = directory + '/media/fallbacks.json'
+    const file = projectFile(root, path)
+    const stat = lstatSync(file, { throwIfNoEntry: false })
+    const manifest = lstatSync(projectFile(root, directory + '/media/manifest.json'), {
+      throwIfNoEntry: false,
+    })
+    if (stat && manifest?.isFile() && manifest.nlink === 1) {
+      const before = JSON.stringify(policy.lifecycle?.fallbacks ?? {}, null, 2) + '\n'
+      if (!stat.isFile() || stat.nlink !== 1 || readFileSync(file, 'utf8') !== before)
+        throw new LanguageConflict(
+          'Preserve local edits in ' + path + ' and merge fallbacks manually.',
+        )
+      files.push({
+        path,
+        action: 'Update',
+        before,
+        content: JSON.stringify(next.lifecycle?.fallbacks ?? {}, null, 2) + '\n',
+      })
+    }
+  }
   const createLocales = update?.action === 'draft' ? [update.code] : add
   if (createLocales.length) {
     const catalogs = catalogFiles(directory, { ...next, locales: createLocales })
@@ -218,6 +239,17 @@ export function validTemplateUpdate(change: Change, changes: Change[]) {
     typeof change.to !== 'string'
   )
     return false
+  if (/^(?:src\/)?shared\/i18n\/media\/fallbacks\.json$/.test(change.path)) {
+    const config = changes.find((row) => row?.path === 'i18n-studio.config.ts')
+    if (!config || !validTemplateUpdate(config, changes)) return false
+    return (['from', 'to'] as const).every((side) => {
+      const settings = JSON.parse(config[side]?.slice('export default '.length) ?? '{}')
+      return (
+        change.path === settings.messages + '/media/fallbacks.json' &&
+        change[side] === JSON.stringify(settings.fallbacks ?? {}, null, 2) + '\n'
+      )
+    })
+  }
   if (change.path === 'i18n-studio.config.ts') {
     const request = changes.find((row) =>
       /^(?:src\/)?shared\/i18n\/(request|routePolicy)\.ts$/.test(row?.path),

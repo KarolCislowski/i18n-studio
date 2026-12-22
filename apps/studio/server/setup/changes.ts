@@ -1,3 +1,4 @@
+import { mediaDiscovery } from '../media/discovery'
 import { workspaceSettings } from '../workspaces'
 import { fileReviews } from '../refactoring/reviews'
 import { scanSession, type ScanOptions } from './scanSession'
@@ -46,6 +47,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
   }
   let connection: CatalogSelection | undefined
   const reviews = fileReviews(root, stateDirectory)
+  let discovery: { id: string; session: ReturnType<typeof mediaDiscovery> } | undefined
   const runScan = scanSession()
   let scan: Awaited<ReturnType<typeof import('./copyReview').scanCopy>> | undefined
   function activeScan() {
@@ -226,6 +228,22 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       } finally {
         installing = false
       }
+    },
+    async media(input: unknown) {
+      checkRoot()
+      store.check()
+      const generated = this.configured && generatedInstallation(root, report)
+      if (!generated || installing || store.current)
+        throw Error('Keep setup before importing media.')
+      const { directory, locales } = generated.project
+      const links = generated.policy.lifecycle?.fallbacks ?? {}
+      const id = JSON.stringify([this.revision, directory, locales, links])
+      if (discovery?.id !== id)
+        discovery = {
+          id,
+          session: mediaDiscovery(root, resolve(root, directory), locales, links, reviews),
+        }
+      return discovery.session.handle(input)
     },
     workspaces(input: unknown) {
       checkRoot()

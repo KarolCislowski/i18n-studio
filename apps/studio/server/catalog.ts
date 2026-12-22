@@ -1,3 +1,4 @@
+import { mediaDiscovery } from './media/discovery'
 import { mediaStorage } from './media/storage'
 import { mediaBodyLimit } from '../src/shared/mediaLimits'
 import { importSession } from './catalogImport'
@@ -53,8 +54,10 @@ export function catalogApi(
   featureCatalogs: Record<string, string> = {},
   setup?: { isCurrent: () => boolean },
   languageSettings?: ReturnType<typeof import('./languageManager').languageManager>['handle'],
+  fallbacks: Readonly<Record<string, string>> = {},
 ) {
   const reviews = fileReviews(root)
+  const discovery = mediaDiscovery(root, directory, locales, fallbacks, reviews)
   const media = mediaStorage(root, directory, locales, reviews)
   const imports = importSession(root, directory, locales, featureCatalogs, richTextTags, reviews)
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
@@ -105,6 +108,7 @@ export function catalogApi(
           !('action' in body)
         )
           throw new CatalogError('Invalid media request.')
+        if (body.action === 'discovery') return reply(200, await discovery.handle(body.input))
         if (body.action === 'list') return reply(200, media.list())
         if (body.action === 'thumbnail') return reply(200, media.thumbnail(body.input))
         if (body.action === 'apply') return reply(200, media.apply(body.input))

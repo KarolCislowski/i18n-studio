@@ -42,6 +42,9 @@ export default defineConfig({
               root,
               project.client.richTextTags,
               project.featureCatalogs,
+              undefined,
+              undefined,
+              project.client.fallbacks,
             ),
           )
       },

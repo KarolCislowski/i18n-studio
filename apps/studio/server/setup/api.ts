@@ -35,7 +35,11 @@ export async function setupApi(
     for await (const chunk of req) {
       body += chunk
       bytes += Buffer.byteLength(chunk)
-      if (review ? bytes > reviewBodyLimit : body.length > setupBodyLimit) {
+      if (
+        review || req.url === '/api/setup/media'
+          ? bytes > reviewBodyLimit
+          : body.length > setupBodyLimit
+      ) {
         res.writeHead(413).end()
         return
       }
@@ -74,6 +78,7 @@ export async function setupApi(
       return
     }
     const operations = new Map<string, () => unknown>([
+      ['/api/setup/media', () => session.media(JSON.parse(body))],
       ['/api/setup/workspaces', () => session.workspaces(JSON.parse(body))],
       ['/api/setup/file-review', () => session.fileReview(JSON.parse(body))],
       ['/api/setup/existing', () => session.existing()],

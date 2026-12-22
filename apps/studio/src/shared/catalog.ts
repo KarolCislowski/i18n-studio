@@ -303,6 +303,9 @@ export async function applyImport(token: string, keys: string[]) {
   reviewEvents.dispatchEvent(new Event('saved'))
 }
 
-export function mediaRequest(action: 'preview' | 'apply' | 'list' | 'thumbnail', input: unknown) {
+export function mediaRequest(
+  action: 'preview' | 'apply' | 'list' | 'thumbnail' | 'discovery',
+  input: unknown,
+) {
   return request({ operation: 'media', action, input }, undefined, true)
 }

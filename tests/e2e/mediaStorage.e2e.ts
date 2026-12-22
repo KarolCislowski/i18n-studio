@@ -229,3 +229,102 @@ test('browses and edits the Media Library without contacting remote hosts @a11y'
     await expect(page.getByLabel('Search media')).toBeFocused()
   })
 })
+
+test('reviews selected uses and bulk shared media in Settings @a11y', async ({ page }) => {
+  await withStudio(page, async (cwd, manifest) => {
+    mkdirSync(join(cwd, 'public'))
+    writeFileSync(join(cwd, 'public/hero.jpg'), 'hero')
+    writeFileSync(join(cwd, 'public/tour.mp4'), 'film')
+    writeFileSync(
+      join(cwd, 'Page.tsx'),
+      'export function Home(){return <><img src="/hero.jpg"/><Hero src="/hero.jpg"/></>}',
+    )
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    await click('Settings')
+    await click('Media')
+    const discover = page.getByRole('button', { name: 'Discover media', exact: true })
+    await expect(discover).toBeVisible({ timeout: 3000 })
+    await discover.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Discover media' })
+    await dialog.getByRole('button', { name: 'Select visible' }).click()
+    await dialog.getByLabel('Use Hero at Page.tsx:1').uncheck()
+    await dialog.getByLabel('Key for /hero.jpg').fill('shop.hero')
+    await dialog.getByLabel('Language for /hero.jpg').selectOption('pl')
+    await dialog.getByRole('button', { name: 'Make selected shared' }).click()
+    await expect(dialog.getByLabel('Language for /hero.jpg')).toHaveValue('')
+    await checkAccessibility(page, 'Media discovery in settings')
+    await click('Review media')
+    await expect(dialog.getByText('messages/media/selections.json')).toBeVisible()
+    expect(readFileSync(manifest, 'utf8')).toBe('{}')
+    await click('Apply media')
+    await expect(dialog.getByText('Media changes saved.')).toBeVisible()
+    const notes = JSON.parse(readFileSync(join(cwd, 'messages/media/selections.json'), 'utf8'))
+    expect(notes['shop.hero']).toHaveLength(1)
+    expect(notes['shop.hero'][0].component).toBe('img')
+    expect(JSON.parse(readFileSync(manifest, 'utf8'))['shop.hero'].shared).toBe('/hero.jpg')
+  })
+})
+
+test('offers opt-in media setup after the wizard has kept the integration @a11y', async ({
+  page,
+}) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-media-init-'))
+  mkdirSync(join(cwd, 'app'))
+  mkdirSync(join(cwd, 'public'))
+  writeFileSync(join(cwd, 'public/poster.webp'), 'picture')
+  writeFileSync(
+    join(cwd, 'app/layout.tsx'),
+    'export default function Layout({children}:{children:React.ReactNode}){return <html><body>{children}</body></html>}',
+  )
+  writeFileSync(
+    join(cwd, 'app/page.tsx'),
+    'export default function Page(){return <img src="/poster.webp"/>}',
+  )
+  writeFileSync(join(cwd, 'tsconfig.json'), '{}')
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({ name: 'demo', dependencies: { next: '^16', 'next-intl': '^4' } }),
+  )
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
+  )
+  const exit = once(child, 'exit')
+  try {
+    const [data] = await once(child.stdout, 'data')
+    await page.goto(String(data).trim().split(' ').at(-1) ?? '')
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    for (const name of [
+      'Continue',
+      'Review plan',
+      'Apply changes',
+      'Keep changes',
+      'Forget undo history',
+    ])
+      await click(name)
+    const discover = page.getByRole('button', { name: 'Discover media', exact: true })
+    await expect(discover).toBeVisible({ timeout: 3000 })
+    await discover.click()
+    await page.getByLabel('Select /poster.webp').check()
+    await page.getByLabel('Key for /poster.webp').fill('intro.poster')
+    await click('Review media')
+    const file = join(cwd, 'shared/i18n/media/manifest.json')
+    expect(existsSync(file)).toBe(false)
+    await expect(page.getByText('shared/i18n/media/server.ts', { exact: true })).toBeVisible()
+    await checkAccessibility(page, 'Wizard media review')
+    await click('Apply media')
+    await expect(page.getByText('Media changes saved.')).toBeVisible()
+    expect(JSON.parse(readFileSync(file, 'utf8'))['intro.poster'].shared).toBe('/poster.webp')
+    await page.keyboard.press('Escape')
+    await click('File history')
+    await page.getByLabel('Applied change').selectOption({ index: 1 })
+    await click('Undo batch')
+    await expect(page.getByText('Batch undone.')).toBeVisible()
+    expect(existsSync(file)).toBe(false)
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

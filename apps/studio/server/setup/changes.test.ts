@@ -2724,3 +2724,51 @@ it('reports profile drafts using direct approvals and excludes fallback-only mes
     readiness: { approved: 0, issues: { needsReview: [{ key: 'pay', detail: 'Source changed' }] } },
   })
 })
+
+it('includes generated media fallbacks in language review and undo and protects custom links', () => {
+  const root = liveFixture()
+  const session = setupChanges(root)
+  session.apply({ ...policy, livePreview: true })
+  session.keep()
+  const media = join(root, 'shared/i18n/media')
+  mkdirSync(media)
+  const path = join(media, 'fallbacks.json')
+  writeFileSync(path, '{}\n')
+  writeFileSync(join(media, 'manifest.json'), '{}')
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const input = { action: 'fallback', changes: { pl: 'en' } } as const
+  const plan = manager.review(input)
+  expect(plan.files.map((file) => file.path)).toContain('shared/i18n/media/fallbacks.json')
+  manager.apply(plan.id)
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ pl: 'en' })
+  setupChanges(root).undo()
+  expect(readFileSync(path, 'utf8')).toBe('{}\n')
+  writeFileSync(path, '{"en":"pl"}')
+  expect(() => languageManager(root, ['en', 'pl'], stateDirectory(root)).review(input)).toThrow(
+    /fallbacks.json/,
+  )
+})
+
+it('does not adopt an unrelated fallback file and preserves archived media variants', () => {
+  const root = liveFixture()
+  const setup = setupChanges(root)
+  setup.apply({ ...policy, livePreview: true })
+  setup.keep()
+  const media = join(root, 'shared/i18n/media')
+  mkdirSync(media)
+  const path = join(media, 'fallbacks.json')
+  writeFileSync(path, '{}\n')
+  const manager = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const add = manager.review({ action: 'fallback', changes: { en: 'pl' } })
+  expect(add.files.map((file) => file.path)).not.toContain('shared/i18n/media/fallbacks.json')
+  const source = '{"logo":{"type":"image","variants":{"en":"/logo.png"}}}'
+  writeFileSync(join(media, 'manifest.json'), source)
+  const next = manager.review({ action: 'fallback', changes: { en: 'pl' } })
+  manager.apply(next.id)
+  manager.finish('keep', next.id)
+  const archive = languageManager(root, ['en', 'pl'], stateDirectory(root))
+  const review = archive.review({ action: 'archive', code: 'en' })
+  archive.apply(review.id)
+  expect(readFileSync(path, 'utf8')).toBe('{}\n')
+  expect(readFileSync(join(media, 'manifest.json'), 'utf8')).toBe(source)
+})

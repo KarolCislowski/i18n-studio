@@ -52,7 +52,9 @@ Parsing and lookup perform no filesystem or network operations. A selected sourc
 
 ## Enable media in one app
 
-From the app directory containing your trusted `i18n-studio.config.ts`, run the local development CLI once.
+Choose **Discover media** in the setup wizard after keeping your changes or open **Settings → Media → Discover media** in live Studio. You can apply an empty selection to initialize a new library or import assets immediately. Setup remains opt-in.
+
+To create the helpers from the command line instead, from the app directory containing your trusted `i18n-studio.config.ts`, run the local development CLI once.
 
 ```sh
 dev-i18n-studio media init
@@ -61,7 +63,7 @@ dev-i18n-studio media init
 Ordinary setup and development commands leave media disabled. The command creates a new `media/` directory under the configured `messages` directory. It refuses to overwrite an existing directory, file or symlink. It leaves translation files and components untouched.
 
 1. Copy the example above into `media/manifest.json`. Keep actual files under the app’s public directory or on an HTTPS host.
-2. Review `media/fallbacks.json`. This is a snapshot of the configured links at generation time. Update it manually when changing language settings. Avoid cycles.
+2. Review `media/fallbacks.json`. It starts with the configured language links. Generated installations can keep these links synchronized through [language settings](#language-changes).
 3. Commit both JSON files and the generated TypeScript modules with your application. Enable `resolveJsonModule` in TypeScript. Rebuild after editing the manifest. The client can read all entries, so use public URLs only.
 
 The generated `MediaKey` type in `resolveMedia.ts` follows the keys of the imported JSON. An empty manifest accepts no keys. Both helpers return a lookup function with a `string | undefined` result. Omit optional elements when a source is missing. The runtime checks source safety but does not include Studio’s full JSON parser or check whether files exist.
@@ -104,6 +106,28 @@ export function DecorativePoster() {
 ```
 
 Use an empty alternative only for decorative images. For meaningful images, translate the alternative text through your existing message catalog.
+
+## Discover existing media
+
+1. Open **Discover media**. The scanner inventories the app’s public files and groups repeated references by source. Review the component, attribute, relative path and line for each occurrence. The count of already registered sources excludes them from the selection list.
+2. Select a source to include all its occurrences or tick just the locations you want to migrate later. Public files with no detected uses can also be registered. **Select visible** includes the current page of up to ten sources. Selections persist across pages and filters.
+3. Edit each suggested key and choose a language or **All languages**. **Make selected shared** applies to all selected sources across pages. You can review up to 100 sources at once. Use smaller batches if the preview exceeds 1 MiB.
+4. Choose **Review media** and expand **Selected locations** or **Review files**. Confirm that every source is suitable for public distribution. Remove signed URLs and private query parameters before registration.
+5. Choose **Apply media**. Check the manifest and open **File history** to undo or redo the import. The first import can also create the app helpers. A nonempty media directory without a manifest requires manual review.
+
+The import keeps the original files and component code unchanged. It saves the selected source locations and file revisions in `media/selections.json` for later migration. This file is separate from the runtime manifest. Changes to selected components, workspace scope or public files can invalidate a review. Scan again after resolving conflicts.
+
+### Scan scope
+
+Studio analyzes literal JSX `src`, `poster` and media `href` attributes in local JS, JSX, TS and TSX files. This includes Next Image and custom component tags. It uses the project text scanner’s source exclusions, size limit and explicitly enabled shared packages. Public paths refer to the current app’s `public/` directory. Add directories such as `public/private` to `.i18n-studioignore` to omit them.
+
+Static asset imports and unresolved paths appear under **Manual review**. Dynamic expressions are counted. The scanner does not evaluate app code, infer CSS backgrounds or contact external hosts. Check the resulting list before import.
+
+### Language changes
+
+With a generated installation, Studio includes changes to `media/fallbacks.json` in the same language review and undo as the request module. Local edits to the generated snapshot require manual reconciliation. For custom integrations or direct configuration edits, update the snapshot manually and avoid cycles.
+
+New languages can use shared assets or explicit fallbacks. Archiving a language removes its outgoing fallback link and preserves its media mappings and files. Reactivating the language makes its mappings available again. Restart Studio after changing the configured language list.
 
 ## Browse the Media Library
 

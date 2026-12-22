@@ -22,6 +22,7 @@ export async function serveStudio(root: string, project: ReturnType<typeof resol
       directory,
       featureCatalogs: project.featureCatalogs,
     }).handle,
+    client.fallbacks,
   )
   const assets = studioAssets('index.html', (html) =>
     projectHtml(html, client, 'studio-project', directory),

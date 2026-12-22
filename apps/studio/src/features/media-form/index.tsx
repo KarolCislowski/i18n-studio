@@ -1,3 +1,4 @@
+import MediaDiscovery from '../media-discovery'
 import type { MediaManifest } from '../media'
 import { useState } from 'react'
 import { mediaRequest } from '../../shared/catalog'
@@ -105,6 +106,7 @@ export function MediaForm({ locales, busy, wait, library }: Props) {
     >
       <fieldset disabled={busy || !!review} onChangeCapture={reset}>
         <legend>Media source</legend>
+        {!library && <MediaDiscovery />}
         {!library && (
           <small>
             First time? Run <code>dev-i18n-studio media init</code> once in your app.

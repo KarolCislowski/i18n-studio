@@ -29,7 +29,12 @@ function validate(files: Change[]) {
         !/[\\:\0]/.test(f.path) &&
         f.path.split('/').every((part) => part && part !== '.' && part !== '..') &&
         (f.encoding === undefined
-          ? typeof f.from === 'string' && typeof f.to === 'string'
+          ? (typeof f.from === 'string' && typeof f.to === 'string') ||
+            (/(?:^|\/)media\/(?:(?:manifest|fallbacks|selections)\.json|(?:client|server|resolveMedia)\.ts)$/.test(
+              f.path,
+            ) &&
+              ((typeof f.from === 'string' && f.to === undefined) ||
+                (typeof f.to === 'string' && f.from === undefined)))
           : f.encoding === 'base64' &&
             f.path.startsWith('public/media/') &&
             ((typeof f.from === 'string' && f.to === undefined) ||

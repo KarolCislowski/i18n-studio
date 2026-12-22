@@ -17,7 +17,7 @@ function parse(text: string) {
   }
 }
 
-function existing(root: string, path: string) {
+export function existing(root: string, path: string) {
   try {
     const file = projectFile(root, path)
     const info = lstatSync(file)
@@ -35,11 +35,11 @@ function publicFile(root: string, source: string) {
   return existing(root, 'public' + path)
 }
 
-function revision(text: string) {
+export function revision(text: string) {
   return createHash('sha256').update(text).digest('hex')
 }
 
-function fingerprint(root: string, source: string) {
+export function fingerprint(root: string, source: string) {
   if (!source.startsWith('/')) return
   const file = publicFile(root, source)
   const hash = createHash('sha256')
