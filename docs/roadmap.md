@@ -1,8 +1,24 @@
 # Roadmap
 
+## 1.3.0 delivery order · Media localization
+
+Work through each stage in order. The [manifest contract](media-localization.md) describes the internal foundation. The Studio interface and application integration are planned.
+
+1. Validate media manifests and resolve shared assets and localized variants with explicit language fallbacks.
+2. Generate an optional application resolver for client and server usage without a production dependency on Studio.
+3. Support project files, external URLs, uploads, change previews, history and undo.
+4. Build the Media Library with thumbnails, language coverage, filters, drag-and-drop and keyboard controls.
+5. Discover media during setup and from Settings. Review repeated references, mark universal assets in bulk and integrate language management.
+6. Inspect media and migrate selected component references with source review and conflict checks.
+7. Connect alternative text, posters, transcripts and WebVTT subtitles to media.
+8. Compare localized media and diagnose missing, unused, duplicated and outdated assets.
+9. Extend the playground and handbook, verify accessibility, package compatibility and production builds, then request release approval.
+
+Independent market selection, storage adapters, timeline editing, multiple audio tracks and translation memory are candidates for a later release.
+
 ## 1.2.0 delivery order
 
-Complete and verify each stage before moving to the next. The list describes planned work.
+Released in [1.2.0](../CHANGELOG.md#120).
 
 1. Share semantic colors and System, Light and Dark preferences between the Studio UI and setup wizard. Keep the application preview independent.
 2. Resize panels, select compact density and reset saved layout preferences.
