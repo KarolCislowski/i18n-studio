@@ -1,0 +1,75 @@
+dialog.workspace-picker.media-report {
+  width: min(890px, 95vw);
+  overflow-wrap: anywhere;
+  padding: clamp(14px, 2vw, 24px);
+}
+.media-report h2 {
+  color: var(--text);
+}
+.media-library .media-compare {
+  color: var(--purple);
+  padding: 4px 8px;
+  margin-top: 5px;
+  font-size: 12px;
+}
+.media-report :is(select, input[type='search']) {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px;
+  margin: 0;
+}
+.media-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.media-pair section {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  background: var(--subtle);
+  padding: 14px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.media-pair label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.media-pair strong {
+  color: var(--purple);
+}
+.media-pair :is(video, audio) {
+  width: 100%;
+  min-width: 0;
+  max-height: 300px;
+}
+.media-pair .asset-thumbnail {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/3;
+  background: var(--surface);
+}
+.media-pair canvas {
+  width: 100%;
+  min-width: 0;
+}
+.media-finding {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .media-pair,
+  .media-finding {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

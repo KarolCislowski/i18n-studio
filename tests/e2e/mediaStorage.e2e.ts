@@ -408,5 +408,82 @@ test('links catalog descriptions, decorative images and independent video resour
       transcript: 'text',
       labelKey: 'tour.title',
     })
+    await button('Close media library').click()
+    await button('Key usage').click()
+    await expect(page.getByText('Linked in Media Library', { exact: true })).toBeVisible()
+  })
+})
+
+test('compares media variants and rescans local health without remote requests @a11y', async ({
+  page,
+}) => {
+  await withStudio(page, async (cwd, manifest) => {
+    const requests: string[] = []
+    page.on('request', (req) => {
+      if (req.url().includes('example.org')) requests.push(req.url())
+    })
+    mkdirSync(join(cwd, 'public'))
+    const image = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+      'base64',
+    )
+    const file = join(cwd, 'public/cover.png')
+    writeFileSync(file, image)
+    const wav = Buffer.alloc(8044)
+    wav.write('RIFF')
+    wav.writeUInt32LE(8036, 4)
+    wav.write('WAVEfmt ', 8)
+    wav.writeUInt32LE(16, 16)
+    wav.writeUInt16LE(1, 20)
+    wav.writeUInt16LE(1, 22)
+    wav.writeUInt32LE(8000, 24)
+    wav.writeUInt32LE(8000, 28)
+    wav.writeUInt16LE(1, 32)
+    wav.writeUInt16LE(8, 34)
+    wav.write('data', 36)
+    wav.writeUInt32LE(8000, 40)
+    wav.fill(128, 44)
+    writeFileSync(join(cwd, 'public/clip.wav'), wav)
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        cover: { type: 'image', variants: { en: '/cover.png', sv: 'https://example.org/sv.png' } },
+        missing: { type: 'audio', shared: '/lost.mp3' },
+        audio: { type: 'audio', shared: '/clip.wav' },
+      }),
+    )
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Media Library').click()
+    await button('Compare cover').press('Enter')
+    const compare = page.getByRole('dialog', { name: 'Compare media' })
+    await expect(compare.locator('canvas:visible')).toHaveCount(2)
+    await expect(compare.getByText('From en', { exact: true })).toBeVisible()
+    await compare.getByLabel('Right language').selectOption('sv')
+    await expect(compare.getByText('https://example.org/sv.png', { exact: true })).toBeVisible()
+    await checkAccessibility(page, 'Compare media dark')
+    await page.keyboard.press('Escape')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await button('Compare audio').click()
+    await expect(compare.locator('audio')).toHaveCount(2)
+    await expect
+      .poll(() =>
+        compare
+          .locator('audio')
+          .first()
+          .evaluate((player) => (player as HTMLAudioElement).duration),
+      )
+      .toBe(1)
+    await page.keyboard.press('Escape')
+    await button('Media Health').click()
+    const health = page.getByRole('dialog', { name: 'Media Health' })
+    await expect(health.locator('strong').filter({ hasText: 'Unavailable file' })).toBeVisible()
+    await expect(health.getByText(/1 × 1/).first()).toBeVisible()
+    await checkAccessibility(page, 'Media Health light')
+    writeFileSync(file, Buffer.concat([image, Buffer.from('changed')]))
+    await button('Scan again').click()
+    await expect(health.locator('strong').filter({ hasText: 'Changed source' })).toBeVisible()
+    await health.getByLabel('Filter media findings').selectOption('Changed source')
+    await expect(health.getByText('/lost.mp3', { exact: true })).toHaveCount(0)
+    expect(requests).toEqual([])
   })
 })

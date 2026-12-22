@@ -60,7 +60,9 @@ export function catalogApi(
   const discovery = mediaDiscovery(root, directory, locales, fallbacks, reviews)
   const imports = importSession(root, directory, locales, featureCatalogs, richTextTags, reviews)
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
-  const media = mediaStorage(root, directory, locales, reviews, storage.lookup)
+  const media = mediaStorage(root, directory, locales, reviews, storage.lookup, () =>
+    storage.list(),
+  )
   let usage: ReturnType<typeof import('./keyUsage/report').usageScanner> | undefined
   let changes: ReturnType<typeof import('./keyUsage/changes').keyChanges> | undefined
   const runScan = scanSession()
@@ -110,6 +112,8 @@ export function catalogApi(
           throw new CatalogError('Invalid media request.')
         if (body.action === 'discovery') return reply(200, await discovery.handle(body.input))
         if (body.action === 'list') return reply(200, media.list())
+        if (body.action === 'health') return reply(200, await media.health(body.input))
+        if (body.action === 'clip') return reply(200, media.clip(body.input))
         if (body.action === 'thumbnail') return reply(200, media.thumbnail(body.input))
         if (body.action === 'apply') return reply(200, media.apply(body.input))
         if (body.action === 'preview') return reply(200, media.preview(body.input))
@@ -158,7 +162,7 @@ export function catalogApi(
         response.once('close', () => controller.abort())
         if (response.destroyed) return
         const { usageScanner } = await import('./keyUsage/report')
-        usage ??= usageScanner(root, locales, () => storage.list())
+        usage ??= usageScanner(root, locales, () => storage.list(), directory)
         const report = await usage(controller.signal)
         return reply(200, report)
       }

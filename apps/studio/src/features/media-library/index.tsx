@@ -1,3 +1,4 @@
+import { MediaReport } from './MediaReport'
 import LinkMedia from '../media-migration'
 import { useEffect, useMemo, useState } from 'react'
 import { Images, Plus, RefreshCw, X, ArrowLeft } from 'lucide-react'
@@ -13,6 +14,7 @@ type Props = { locales: string[]; close: () => void; changed: () => void }
 type Edit = { initialKey: string; locale: string }
 
 export default function MediaLibrary({ locales, close, changed }: Props) {
+  const [report, show] = useState<string>()
   const [migrating, migrate] = useState(false)
   const ref = useModalDialog()
   const [snapshot, setSnapshot] = useState<Snapshot>()
@@ -86,6 +88,14 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
         }
       }}
     >
+      {snapshot && report !== undefined && (
+        <MediaReport
+          name={report}
+          locales={locales}
+          snapshot={snapshot}
+          close={() => show(undefined)}
+        />
+      )}
       {migrating && <LinkMedia locales={locales} close={() => migrate(false)} changed={saved} />}
       <div className="library-heading">
         <Images />
@@ -107,6 +117,9 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
               }}
             >
               <RefreshCw />
+            </button>
+            <button disabled={loading || !!error} onClick={() => show('')}>
+              Media Health
             </button>
             <button disabled={loading || !!error} onClick={() => migrate(true)}>
               Link selected uses
@@ -198,6 +211,7 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
                 codes={codes}
                 rows={rows.slice(page * pageSize, (page + 1) * pageSize)}
                 select={select}
+                compare={locales.length > 1 ? show : undefined}
               />
               <p>
                 Select a language cell to add or edit a source. “From” shows the fallback language.

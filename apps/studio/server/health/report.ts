@@ -39,9 +39,19 @@ export async function scanText(root: string) {
   }
 }
 
-export async function readReport(root: string, locales: string[], rows: CatalogRow[]) {
+export async function readReport(
+  root: string,
+  locales: string[],
+  rows: CatalogRow[],
+  directory?: string,
+) {
   const { hardcoded, ...stats } = await scanText(root)
-  const usage = await usageScanner(root, locales, () => rows)(new AbortController().signal)
+  const usage = await usageScanner(
+    root,
+    locales,
+    () => rows,
+    directory,
+  )(new AbortController().signal)
   const { languages, unused } = coverage(rows, locales, usage.keys)
   const translations = languages.flatMap(({ locale, missing, icu, mismatches }) => [
     ...missing.map(({ key, values }) => ({

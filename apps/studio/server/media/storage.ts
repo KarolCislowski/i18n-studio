@@ -8,7 +8,7 @@ import { commit, matches, projectFile } from '../setup/fileChanges'
 import type { Reviews } from '../refactoring/reviews'
 import { fallbackChain } from '../../src/shared/fallbacks'
 import { checkText, type Lookup } from './catalogText'
-import { upload, rasterImage, webVtt } from './upload'
+import { matchesClip, upload, rasterImage, webVtt } from './upload'
 
 function parse(text: string) {
   try {
@@ -29,7 +29,7 @@ export function existing(root: string, path: string) {
   throw new CatalogError('Expected a regular project file at ' + path + '.')
 }
 
-function publicFile(root: string, source: string) {
+export function publicFile(root: string, source: string) {
   const path = decodeURIComponent(source.split(/[?#]/, 1)[0] ?? '')
   if (path.includes(':') || path.split('/').some((segment) => segment.startsWith('.')))
     throw new CatalogError('Invalid public path.')
@@ -61,6 +61,7 @@ export function mediaStorage(
   locales: string[],
   reviews: Reviews,
   lookup?: Lookup,
+  rows?: () => { key: string; values: Record<string, string> }[],
 ) {
   const path = relative(root, directory)
     .split(sep)
@@ -231,5 +232,46 @@ export function mediaStorage(
     pending = undefined
     return { changed: true }
   }
-  return { preview, apply, list, thumbnail }
+  function clip(source: unknown) {
+    if (typeof source !== 'string' || !source.startsWith('/')) return {}
+    const entry = Object.values(read().manifest).find(
+      (item) =>
+        (item.type === 'video' || item.type === 'audio') &&
+        (item.shared === source || Object.values(item.variants ?? {}).includes(source)),
+    )
+    if (!entry) return {}
+    try {
+      const path = publicFile(root, source)
+      if (lstatSync(path).size > 16 * 1024 * 1024) return {}
+      const bytes = readFileSync(path)
+      if (matchesClip(entry.type, bytes))
+        return { type: entry.type, data: bytes.toString('base64') }
+    } catch {
+      /* Unavailable clips keep their source label. */
+    }
+    return {}
+  }
+  let baseline = new Map<string, string>()
+  async function health(expected: unknown) {
+    const snapshot = list()
+    if (snapshot.revision !== expected)
+      throw new CatalogError('Reload the library before scanning.')
+    const { inspectMedia } = await import('./health')
+    const catalog = new Map((rows?.() ?? []).map((row) => [row.key, row.values]))
+    if (!rows && lookup)
+      for (const { accessibility } of Object.values(parse(snapshot.manifest))) {
+        const text = accessibility?.altKey ?? accessibility?.labelKey
+        if (text)
+          catalog.set(
+            text,
+            Object.fromEntries(locales.map((locale) => [locale, lookup(locale, text) ?? ''])),
+          )
+      }
+    const { hashes, report } = await inspectMedia(root, locales, snapshot, baseline, catalog)
+    if (JSON.stringify(snapshot) !== JSON.stringify(list()))
+      throw new CatalogError('Media changed. Reload the library.')
+    baseline = hashes
+    return report
+  }
+  return { preview, apply, list, thumbnail, clip, health }
 }

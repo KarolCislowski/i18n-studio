@@ -104,6 +104,7 @@ export function Results({
                 >
                   Manage
                 </button>
+                {row.media && <small>Linked in Media Library</small>}
                 {row.missing.length > 0 && <b>Missing in {row.missing.join(', ')}</b>}
                 <ResultPages rows={row.uses} label="usages">
                   {(use) => <code key={location(use)}>{location(use)}</code>}

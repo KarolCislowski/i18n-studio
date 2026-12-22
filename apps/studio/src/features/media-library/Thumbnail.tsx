@@ -6,7 +6,15 @@ import type { MediaType } from '../media'
 
 const icons = { image: Image, video: Film, audio: Music, document: FileText, subtitles: Captions }
 
-export function Thumbnail({ type, source }: { type: MediaType; source: string | undefined }) {
+export function Thumbnail({
+  type,
+  source,
+  large = false,
+}: {
+  large?: boolean
+  type: MediaType
+  source: string | undefined
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
   const Icon = icons[type]
@@ -21,10 +29,19 @@ export function Thumbnail({ type, source }: { type: MediaType; source: string | 
       try {
         const context = ref.current?.getContext('2d')
         if (!context || !active) return
-        const ratio = Math.min(128 / bitmap.width, 96 / bitmap.height)
+        const ratio = Math.min(
+          context.canvas.width / bitmap.width,
+          context.canvas.height / bitmap.height,
+        )
         const w = bitmap.width * ratio,
           h = bitmap.height * ratio
-        context.drawImage(bitmap, (128 - w) / 2, (96 - h) / 2, w, h)
+        context.drawImage(
+          bitmap,
+          (context.canvas.width - w) / 2,
+          (context.canvas.height - h) / 2,
+          w,
+          h,
+        )
         setReady(true)
       } finally {
         bitmap.close()
@@ -40,7 +57,7 @@ export function Thumbnail({ type, source }: { type: MediaType; source: string | 
   return (
     <span className="asset-thumbnail" aria-hidden="true">
       {!ready && <Icon />}
-      <canvas ref={ref} width={128} height={96} hidden={!ready} />
+      <canvas ref={ref} width={large ? 768 : 128} height={large ? 576 : 96} hidden={!ready} />
     </span>
   )
 }

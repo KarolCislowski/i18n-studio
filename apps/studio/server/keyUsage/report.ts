@@ -1,10 +1,16 @@
+import { mediaTextKeys } from '../media/textKeys'
 import { createHash } from 'node:crypto'
 import type { CatalogRow } from '@i18n-studio/adapter-json'
 import { scanSources, type FileIndex } from '../setup/scanSources'
 import { references, type Reference, type DirectUse } from './references'
 
 export type ScannedUse = DirectUse & { fileRevision: string }
-export function usageScanner(root: string, locales: string[], list: () => CatalogRow[]) {
+export function usageScanner(
+  root: string,
+  locales: string[],
+  list: () => CatalogRow[],
+  directory?: string,
+) {
   let index: FileIndex<Reference> = new Map()
   return async (signal: AbortSignal) => {
     const draft = new Map(index)
@@ -32,8 +38,9 @@ export function usageScanner(root: string, locales: string[], list: () => Catalo
         return true
       },
     )
+    const media = directory ? mediaTextKeys(root, directory) : new Set<string>()
     const prefixes = [...new Set(dynamic.map((ref) => ref.prefix))]
-    const keys = [...new Set([...catalog.keys(), ...uses.keys()])].sort().map((key) => {
+    const keys = [...new Set([...catalog.keys(), ...uses.keys(), ...media])].sort().map((key) => {
       const locations = uses.get(key) ?? []
       const values = catalog.get(key) ?? {}
       const missing = locales.filter((locale) => !Object.hasOwn(values, locale))
@@ -41,11 +48,12 @@ export function usageScanner(root: string, locales: string[], list: () => Catalo
       return {
         key,
         uses: locations,
+        media: media.has(key),
         revision: createHash('sha256')
           .update(JSON.stringify([key, values, locations]))
           .digest('hex'),
         missing,
-        status: locations.length ? 'used' : uncertain ? 'uncertain' : 'unused',
+        status: locations.length || media.has(key) ? 'used' : uncertain ? 'uncertain' : 'unused',
       } as const
     })
     checkExclusions()

@@ -2,11 +2,12 @@ import type { libraryRows } from './coverage'
 import { Thumbnail } from './Thumbnail'
 
 type Props = {
+  compare: ((key: string) => void) | undefined
   codes: string[]
   rows: ReturnType<typeof libraryRows>
   select: (value: { initialKey: string; locale: string }) => void
 }
-export function Matrix({ codes, rows, select }: Props) {
+export function Matrix({ codes, rows, select, compare }: Props) {
   return (
     <div className="library-scroll" role="region" aria-label="Media coverage" tabIndex={0}>
       <table>
@@ -32,6 +33,15 @@ export function Matrix({ codes, rows, select }: Props) {
                     <span>
                       {key}
                       <small>{entry.type}</small>
+                      {compare && (
+                        <button
+                          className="media-compare"
+                          aria-label={'Compare ' + key}
+                          onClick={() => compare(key)}
+                        >
+                          Compare
+                        </button>
+                      )}
                     </span>
                   </div>
                 </th>

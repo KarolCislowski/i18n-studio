@@ -52,3 +52,6 @@ export function upload(name: unknown, data: unknown, type: string, locale: strin
     to: data,
   }
 }
+export function matchesClip(type: string, bytes: Buffer) {
+  return Object.values(formats).some(([kind, check]) => kind === type && check(bytes))
+}

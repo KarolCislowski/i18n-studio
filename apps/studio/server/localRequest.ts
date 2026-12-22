@@ -16,6 +16,7 @@ export function acceptLocalRequest(req: IncomingMessage, res: ServerResponse, pr
     'Content-Security-Policy',
     [
       "default-src 'self'",
+      "media-src 'self' blob:",
       "script-src 'self'",
       "frame-ancestors 'none'",
       "base-uri 'none'",

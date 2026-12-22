@@ -216,3 +216,32 @@ Studio checks the manifest and upload destination again at apply time. A local r
 Uploads create new files under `public/media/<locale>/` or `public/media/shared/`. Use simple ASCII filenames such as `intro-2026.vtt`. If a name is taken, choose another name. Studio checks the extension and leading bytes for PNG, JPEG, GIF, WebP, MP4, WebM, MP3, WAV, WebVTT and PDF. These checks do not decode or sanitize the contents. Use trusted files suitable for public distribution.
 
 Each upload is limited to 16 MiB to bound memory used for preview and recovery. For larger videos, put the file in the app’s public directory and link its public path, or use an HTTPS URL. Neither option copies the video into Studio history.
+
+## Compare two languages
+
+Open **Media Library** and choose **Compare** beside an asset. With at least two languages configured, **Left language** and **Right language** select the variants independently of the app preview. Selecting the opposite language swaps the two columns. Press Escape to return to the library.
+
+- **Exact** uses that language’s source. **From** identifies the fallback language. **All languages** indicates a shared source. **Missing** means that the chain has no usable source.
+- Compare local PNG, JPEG, GIF or WebP images up to 2 MiB. Supported local audio and video clips up to 16 MiB use independent browser controls. Playback depends on the browser’s codecs. An icon or path remains when a preview is unavailable.
+- Check the linked description or player label, poster, actual caption language and transcript path. A shared film can still have different resources in each column. The comparison shows the selected caption and transcript URLs. Verify timing and synchronization in the app.
+- Studio does not contact remote hosts. HTTPS sources appear as URLs. Use **Reload media** after editing the manifest or fallback settings outside Studio.
+
+## Media Health
+
+Choose **Media Library → Media Health** for a read-only scan. Search by key or source, filter findings and choose **Show more** for large reports. Clear the finding filter to see the source inventory again. **Scan again** refreshes the report.
+
+| Finding                     | What to check                                                                                                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unknown key                 | Review the literal lookup at the reported file and line. Check the key against the manifest.                                                                                                                                    |
+| Unavailable file            | Check the public path and file permissions. Symlinks and hard links are rejected. Excluded files are reported separately.                                                                                                       |
+| Missing variant or fallback | Add the intended language variant or verify the configured fallback chain. A fallback can be intentional.                                                                                                                       |
+| Duplicate                   | Local files have matching bytes or remote entries have identical URLs. Confirm the intended usage before sharing a key.                                                                                                         |
+| Changed source              | The URL or local bytes differ from the first successful scan of this key and language in the current Studio server session. Review other variants against the new original. Restarting Studio resets this in-memory comparison. |
+| Possibly unused             | No recognized literal lookup or linked media reference was found. Check custom helpers, external packages and indirect consumers before removing a key.                                                                         |
+| Accessibility               | Review missing descriptions, labels, captions, transcripts, catalog text and text fallbacks. Check player and component markup for manually supplied alternatives. An invalid local WebVTT header needs manual review.          |
+
+The scanner follows direct calls to the generated media helpers, local aliases and `media.details` in the configured source scope. Dynamic calls, skipped files and ignored source directories suppress unused suggestions. The report covers manifest entries. Use **Discover media** to find public files outside the manifest. Invalid manifest structure or unsafe paths must be corrected before the library can load.
+
+Local source rows include byte counts and, when available, encoded image dimensions from the first 64 KiB of PNG, GIF, JPEG and WebP files. The scan reads local files to compare their contents. Remote entries remain unchecked. Studio does not measure video dimensions or infer a size budget.
+
+**Key usage** marks translation keys linked by media descriptions and player labels. They count as used in project health. Update the link in Media Library before removing, renaming or merging a linked source key.

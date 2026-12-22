@@ -49,7 +49,7 @@ export function keyChanges(
   reviews?: Reviews,
 ) {
   const storage = jsonCatalogs(directory, locales, features)
-  const scan = usageScanner(root, locales, () => storage.list())
+  const scan = usageScanner(root, locales, () => storage.list(), directory)
   function compare(input: unknown) {
     const { key, target } = parse(input)
     if (!target) throw new CatalogError('Choose an existing destination.')
@@ -68,6 +68,10 @@ export function keyChanges(
       throw new CatalogError('Source key not found.')
     if (report.dynamic.some((ref) => key.startsWith(ref.prefix) || target?.startsWith(ref.prefix)))
       throw new CatalogError('A dynamic reference may use this key. Resolve it before continuing.')
+    if (row.media && !split)
+      throw new CatalogError(
+        'This key is linked in Media Library. Update its accessibility settings first.',
+      )
     if (target === null && row.uses.length) throw new CatalogError('This key is still in use.')
     const uses = split ? resolveSplit(row, split) : row.uses
     const destination = report.keys.find((item) => item.key === target)

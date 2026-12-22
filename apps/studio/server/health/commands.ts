@@ -40,7 +40,7 @@ async function catalogs(root: string) {
   const project = await loadProject(root)
   const locales = Object.keys(project.client.languages)
   const rows = jsonCatalogs(project.directory, locales, project.featureCatalogs).list()
-  return { locales, rows }
+  return { locales, rows, directory: project.directory }
 }
 export async function healthCommand(root: string, args: string[]) {
   const [command, ...options] = args
@@ -99,7 +99,7 @@ export async function healthCommand(root: string, args: string[]) {
     )
     return 0
   }
-  const report = await readReport(root, project.locales, project.rows)
+  const report = await readReport(root, project.locales, project.rows, project.directory)
   if (command === 'report') {
     process.stdout.write(JSON.stringify(report) + '\n')
     return 0

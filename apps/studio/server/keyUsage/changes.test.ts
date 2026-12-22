@@ -460,3 +460,15 @@ it('blocks split metadata collisions and a dynamic reference to the proposed des
   write('Dynamic.ts', client.replace("'cart'", "'shop'") + 'return t(status)}')
   await expect(review({ ...request, target: 'shop.buy' })).rejects.toThrow(/dynamic/i)
 })
+
+it('protects translation keys still used by media', async () => {
+  const { review, write } = fixture()
+  mkdirSync(join(roots.at(-1)!, 'locales/media'))
+  write(
+    'locales/media/manifest.json',
+    JSON.stringify({
+      hero: { type: 'image', shared: '/hero.png', accessibility: { altKey: 'old' } },
+    }),
+  )
+  await expect(review(remove)).rejects.toThrow(/media/i)
+})

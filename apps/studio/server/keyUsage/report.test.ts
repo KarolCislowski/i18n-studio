@@ -129,3 +129,25 @@ it('rejects invalid exclusions and allows a clean retry', async () => {
   write('.i18n-studioignore', '')
   expect((await scan(new AbortController().signal)).keys).toHaveLength(4)
 })
+
+it('includes media descriptions in catalog usage without treating them as editable JSX', async () => {
+  const { root, write } = fixture()
+  mkdirSync(join(root, 'media'))
+  write(
+    'media/manifest.json',
+    JSON.stringify({
+      banner: { type: 'image', shared: '/banner.jpg', accessibility: { altKey: 'cover.alt' } },
+    }),
+  )
+  const scan = usageScanner(
+    root,
+    ['en'],
+    () => [{ key: 'cover.alt', values: { en: 'Cover' } }],
+    root,
+  )
+  expect((await scan(new AbortController().signal)).keys[0]).toMatchObject({
+    status: 'used',
+    uses: [],
+    media: true,
+  })
+})

@@ -279,3 +279,85 @@ it('rejects broken or changed local WebVTT tracks and revalidates existing links
     }),
   ).toThrow(/WebVTT/)
 })
+
+it('audits references, local bytes, duplicate files, fallbacks and linked accessibility without fetching URLs', async () => {
+  mkdirSync(join(root, 'public'))
+  const image = Buffer.from(png, 'base64')
+  for (const name of ['hero', 'copy']) writeFileSync(join(root, 'public', name + '.png'), image)
+  symlinkSync(join(root, 'public/hero.png'), join(root, 'public/link.png'))
+  writeFileSync(
+    join(root, 'Page.tsx'),
+    `import {useLocalizedMedia as local} from './messages/media/client'
+ export function Page(){const assets=local(); return [assets('film'), assets.details('film'),assets('absent')]}`,
+  )
+  writeFileSync(join(root, 'messages/media/fallbacks.json'), '{"pl":"en"}')
+  writeFileSync(
+    manifest,
+    JSON.stringify({
+      film: {
+        type: 'video',
+        shared: 'https://example.org/tour.mp4',
+        accessibility: { poster: 'hero', labelKey: 'film.title' },
+      },
+      hero: { type: 'image', variants: { en: '/hero.png' }, accessibility: { altKey: 'hero.alt' } },
+      copy: { type: 'image', shared: '/copy.png', accessibility: { decorative: true } },
+      broken: { type: 'image', variants: { pl: '/link.png' } },
+      missing: { type: 'audio', shared: '/missing.mp3' },
+    }),
+  )
+  vi.stubGlobal('fetch', vi.fn())
+  const media = mediaStorage(root, join(root, 'messages'), ['en', 'pl'], reviews, (code, key) =>
+    code === 'en' && key === 'hero.alt' ? 'Cover' : undefined,
+  )
+  const scan = () => media.health(media.list().revision)
+  const report = await scan()
+  expect(report.files).toContainEqual(
+    expect.objectContaining({ source: '/hero.png', width: 1, height: 1, bytes: image.length }),
+  )
+  const codes = (key: string) => report.issues.filter((i) => i.key === key).map((i) => i.code)
+  expect(codes('film')).toEqual(
+    expect.arrayContaining(['Missing text', 'No captions', 'No transcript']),
+  )
+  expect(codes('film')).not.toContain('Possibly unused')
+  expect(codes('hero')).toContain('Fallback')
+  expect(codes('hero')).not.toContain('Possibly unused')
+  expect(codes('copy')).toEqual(expect.arrayContaining(['Duplicate', 'Possibly unused']))
+  expect(codes('copy')).not.toContain('No alternative text')
+  expect(codes('absent')).toContain('Unknown key')
+  expect(codes('broken')).toEqual(
+    expect.arrayContaining(['Unavailable file', 'Missing variant', 'No alternative text']),
+  )
+  expect(codes('missing')).toContain('Unavailable file')
+  expect(report.issues.some((i) => i.code === 'Changed source')).toBe(false)
+  writeFileSync(join(root, 'public/hero.png'), Buffer.concat([image, Buffer.from('new')]))
+  expect((await scan()).issues).toContainEqual(
+    expect.objectContaining({ key: 'hero', code: 'Changed source' }),
+  )
+  expect(fetch).not.toHaveBeenCalled()
+  await expect(media.health('stale')).rejects.toThrow(/Reload/)
+})
+
+it('marks dynamic media calls uncertain and respects source exclusions', async () => {
+  writeFileSync(join(root, 'messages/media/fallbacks.json'), '{}')
+  writeFileSync(join(root, 'Page.tsx'), 'const media=await getLocalizedMedia(); media(key)')
+  mkdirSync(join(root, 'ignored'))
+  writeFileSync(join(root, '.i18n-studioignore'), 'ignored')
+  writeFileSync(join(root, 'ignored/Page.tsx'), "const media=useLocalizedMedia(); media('absent')")
+  const result = await store.health(store.list().revision)
+  expect(result.dynamic).toBe(1)
+  expect(
+    result.issues.some((issue) => issue.code === 'Possibly unused' || issue.code === 'Unknown key'),
+  ).toBe(false)
+})
+
+it('only previews declared local audio and video with matching signatures', () => {
+  mkdirSync(join(root, 'public'))
+  const bytes = Buffer.from('ID3test')
+  writeFileSync(join(root, 'public/sound.mp3'), bytes)
+  writeFileSync(join(root, 'public/secret.mp3'), bytes)
+  writeFileSync(manifest, JSON.stringify({ clip: { type: 'audio', shared: '/sound.mp3' } }))
+  expect(store.clip('/sound.mp3')).toEqual({ data: bytes.toString('base64'), type: 'audio' })
+  expect(store.clip('/secret.mp3')).toEqual({})
+  writeFileSync(join(root, 'public/sound.mp3'), 'invalid')
+  expect(store.clip('/sound.mp3')).toEqual({})
+})
