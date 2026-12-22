@@ -349,3 +349,64 @@ test('offers opt-in media setup after the wizard has kept the integration @a11y'
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('links catalog descriptions, decorative images and independent video resources @a11y', async ({
+  page,
+}) => {
+  await withStudio(page, async (cwd, manifest) => {
+    writeFileSync(
+      join(cwd, 'messages/en.json'),
+      JSON.stringify({ tour: { alt: 'A blue bicycle', title: 'Bike tour' } }),
+    )
+    writeFileSync(
+      join(cwd, 'messages/pl.json'),
+      JSON.stringify({ tour: { alt: 'Niebieski rower' } }),
+    )
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        cover: { type: 'image', shared: 'https://example.org/cover.jpg' },
+        tour: { type: 'video', shared: 'https://example.org/tour.mp4' },
+        cc: { type: 'subtitles', variants: { en: 'https://example.org/en.vtt' } },
+        text: { type: 'document', variants: { en: 'https://example.org/en.pdf' } },
+      }),
+    )
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const read = () => JSON.parse(readFileSync(manifest, 'utf8'))
+    async function save() {
+      await button('Preview changes').click()
+      await button('Apply changes').click()
+      await expect(button('Apply changes')).toHaveCount(0)
+    }
+    await button('Media Library').click()
+    const cover = button('cover · All languages https://example.org/cover.jpg')
+    await cover.press('Enter')
+    await page.getByLabel('Image purpose').selectOption('translated')
+    await expect(
+      page.getByLabel('Alternative text key').getByRole('option', { name: 'tour.alt' }),
+    ).toHaveCount(1)
+    await page.getByLabel('Alternative text key').selectOption('tour.alt')
+    await expect(page.getByText('Niebieski rower', { exact: true })).toBeVisible()
+    await checkAccessibility(page, 'Image alternative text')
+    await save()
+    expect(read().cover.accessibility).toEqual({ altKey: 'tour.alt' })
+    await cover.click()
+    await page.getByLabel('Image purpose').selectOption('decorative')
+    await save()
+    expect(read().cover.accessibility).toEqual({ decorative: true })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await button('tour · All languages https://example.org/tour.mp4').click()
+    await page.getByLabel('Poster image').selectOption('cover')
+    await page.getByLabel('WebVTT captions').selectOption('cc')
+    await page.getByLabel('Transcript document').selectOption('text')
+    await page.getByLabel('Player label key').selectOption('tour.title')
+    await checkAccessibility(page, 'Video resources')
+    await save()
+    expect(read().tour.accessibility).toEqual({
+      poster: 'cover',
+      captions: 'cc',
+      transcript: 'text',
+      labelKey: 'tour.title',
+    })
+  })
+})

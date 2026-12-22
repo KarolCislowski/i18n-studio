@@ -1,7 +1,7 @@
 import { validSource } from './resolveMedia'
 import { parseTree, type Node, type ParseError } from 'jsonc-parser'
 import { localeCode } from '../../shared/localeCode'
-import type { MediaEntry, MediaManifest } from './resolveMedia'
+import type { MediaAccessibility, MediaEntry, MediaManifest } from './resolveMedia'
 
 function fields(node: Node, context: string) {
   if (node.type !== 'object') throw Error('Expected a media object at ' + context + '.')
@@ -33,9 +33,12 @@ function parseEntry(key: string, node: Node): MediaEntry {
     type !== 'subtitles'
   )
     throw Error('Unsupported media type at ' + key + '.')
+  const metadata = entry.get('accessibility')
+  entry.delete('accessibility')
+  const extra = metadata ? { accessibility: bindings(metadata, type, key) } : {}
   const shared = entry.get('shared')
   const variants = entry.get('variants')
-  if (entry.size === 2 && shared) return { type, shared: source(shared, key) }
+  if (entry.size === 2 && shared) return { type, ...extra, shared: source(shared, key) }
   if (entry.size !== 2 || !variants)
     throw Error('Expected either shared or variants at ' + key + '.')
   const locales = fields(variants, key)
@@ -45,7 +48,7 @@ function parseEntry(key: string, node: Node): MediaEntry {
     if (localeCode(locale) !== locale) throw Error('Invalid media locale at ' + key + '.')
     values[locale] = source(variant, key + ' (' + locale + ')')
   }
-  return { type, variants: values }
+  return { type, ...extra, variants: values }
 }
 
 export function parseMediaManifest(text: string): MediaManifest {
@@ -66,5 +69,52 @@ export function parseMediaManifest(text: string): MediaManifest {
       throw Error('Invalid media key.')
     manifest[key] = parseEntry(key, value)
   }
+  for (const [key, { accessibility: links }] of Object.entries(manifest)) {
+    if (!links) continue
+    for (const [field, type] of [
+      ['poster', 'image'],
+      ['captions', 'subtitles'],
+      ['transcript', 'document'],
+    ] as const) {
+      const target = links[field]
+      if (!target) continue
+      const linked = manifest[target]
+      if (linked?.type !== type) throw Error('Choose a valid ' + field + ' key for ' + key + '.')
+      if (
+        field === 'captions' &&
+        (!linked.variants || !Object.values(linked.variants).every(isVtt))
+      )
+        throw Error('Choose localized WebVTT captions for ' + key + '.')
+    }
+  }
   return manifest
+}
+
+export function isVtt(source: string) {
+  return /\.vtt$/i.test(source.split(/[?#]/, 1)[0] ?? '')
+}
+function bindings(node: Node, type: MediaEntry['type'], key: string) {
+  const data = fields(node, key)
+  const result: MediaAccessibility = {}
+  function invalid(): never {
+    throw Error('Invalid accessibility settings for ' + key + '.')
+  }
+  if (!data.size) invalid()
+  for (const [field, child] of data) {
+    const value: unknown = child.value
+    if (type === 'image' && field === 'decorative' && value === true && data.size === 1) {
+      result.decorative = true
+      continue
+    }
+    if (typeof value !== 'string' || !value.trim() || value.trim() !== value) invalid()
+    if (type === 'image' && field === 'altKey') result.altKey = value
+    else if (type === 'video' && field === 'poster') result.poster = value
+    else if (
+      (type === 'video' || type === 'audio') &&
+      (field === 'labelKey' || field === 'captions' || field === 'transcript')
+    )
+      result[field] = value
+    else invalid()
+  }
+  return result
 }

@@ -1,7 +1,15 @@
 import { fallbackChain } from '../../shared/fallbacks'
 
 export type MediaType = 'image' | 'video' | 'audio' | 'document' | 'subtitles'
-export type MediaEntry = { type: MediaType } & (
+export type MediaAccessibility = {
+  altKey?: string
+  decorative?: boolean
+  labelKey?: string
+  poster?: string
+  captions?: string
+  transcript?: string
+}
+export type MediaEntry = { type: MediaType; accessibility?: MediaAccessibility } & (
   | { shared: string; variants?: never }
   | { variants: Readonly<Record<string, string>>; shared?: never }
 )
@@ -62,4 +70,35 @@ export function resolveMedia(
       return { status: candidate === locale ? 'exact' : 'fallback', locale: candidate, src }
   }
   return { status: 'missing' }
+}
+
+export function resolveMediaDetails(
+  manifest: Readonly<Record<string, SourceEntry & { accessibility?: MediaAccessibility }>>,
+  key: string,
+  locale: string,
+  fallbacks: Readonly<Record<string, string>> = {},
+) {
+  const links = Object.hasOwn(manifest, key) ? manifest[key]?.accessibility : undefined
+  const details: {
+    altKey?: string
+    decorative?: boolean
+    labelKey?: string
+    poster?: string
+    captions?: { src: string; srcLang: string }
+    transcript?: string
+  } = {}
+  if (!links) return details
+  if (links.decorative === true) details.decorative = true
+  else if (links.altKey) details.altKey = links.altKey
+  if (links.labelKey) details.labelKey = links.labelKey
+  for (const field of ['poster', 'transcript', 'captions'] as const) {
+    const target = links[field]
+    if (!target) continue
+    const result = resolveMedia(manifest, target, locale, fallbacks)
+    if (result.status === 'missing') continue
+    if (field === 'captions') {
+      if (result.status !== 'shared') details.captions = { src: result.src, srcLang: result.locale }
+    } else details[field] = result.src
+  }
+  return details
 }

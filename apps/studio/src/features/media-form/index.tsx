@@ -1,5 +1,6 @@
 import MediaDiscovery from '../media-discovery'
-import type { MediaManifest } from '../media'
+import { Accessibility } from './Accessibility'
+import type { MediaManifest, MediaAccessibility } from '../media'
 import { useState } from 'react'
 import { mediaRequest } from '../../shared/catalog'
 import { record } from '../../shared/metadata'
@@ -32,6 +33,7 @@ type Props = {
 type Review = { token: string; source: string; before?: string }
 export function MediaForm({ locales, busy, wait, library }: Props) {
   const initial = library?.manifest[library.initialKey]
+  const [accessibility, change] = useState<MediaAccessibility>(initial?.accessibility ?? {})
   const [key, setKey] = useState(library?.initialKey ?? '')
   const [type, setType] = useState<string>(initial?.type ?? 'image')
   const [locale, setLocale] = useState(library?.locale ?? '')
@@ -76,6 +78,9 @@ export function MediaForm({ locales, busy, wait, library }: Props) {
         throw Error('This key exists. Select it in the library to edit it.')
       const result = await mediaRequest('preview', {
         revision: library?.revision,
+        ...(library
+          ? { accessibility: Object.keys(accessibility).length ? accessibility : null }
+          : {}),
         convert,
         key: key.trim(),
         type,
@@ -125,7 +130,14 @@ export function MediaForm({ locales, busy, wait, library }: Props) {
         <div className="media-options">
           <label>
             Media type
-            <select disabled={!!initial} value={type} onChange={(e) => setType(e.target.value)}>
+            <select
+              disabled={!!initial}
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value)
+                change({})
+              }}
+            >
               <option value="image">Image</option>
               <option value="video">Video</option>
               <option value="audio">Audio</option>
@@ -205,6 +217,15 @@ export function MediaForm({ locales, busy, wait, library }: Props) {
             </>
           )}
         </div>
+        {library && (
+          <Accessibility
+            locales={locales}
+            type={type}
+            manifest={library.manifest}
+            value={accessibility}
+            change={change}
+          />
+        )}
       </fieldset>
       {review && (
         <section aria-label="Media preview">

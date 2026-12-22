@@ -23,10 +23,11 @@ ${chain}${resolver}
 export type MediaKey = keyof typeof manifest
 
 export function localizedMedia(locale: string) {
-  return (key: MediaKey): string | undefined => {
+  const lookup = (key: MediaKey): string | undefined => {
     const result = resolveMedia(manifest, key, locale, fallbacks)
     return result.status === 'missing' ? undefined : result.src
   }
+  return Object.assign(lookup, {details: (key: MediaKey) => resolveMediaDetails(manifest, key, locale, fallbacks)})
 }
 `,
     'client.ts': `'use client'

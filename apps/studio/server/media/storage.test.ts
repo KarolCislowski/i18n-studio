@@ -217,3 +217,65 @@ it('converts only by explicit review and preserves other languages when splittin
   await step('undo')
   expect(JSON.parse(readFileSync(manifest, 'utf8'))[draft.key].shared).toBe(source)
 })
+
+it('reviews alt only edits, rechecks plain catalog values, preserves links on replacement and clears explicitly', async () => {
+  const source = 'https://example.org/hero.png'
+  const base = { ...draft, source }
+  const key = 'shop.alt'
+  let value = 'Blue bike'
+  const media = mediaStorage(root, join(root, 'messages'), ['en', 'pl'], reviews, (locale, name) =>
+    locale === 'en' && name === key ? value : undefined,
+  )
+  media.apply(media.preview(base).token)
+  const alt = { ...base, accessibility: { altKey: key } }
+  const read = () => JSON.parse(readFileSync(manifest, 'utf8'))[base.key].accessibility
+  expect(() => media.preview({ ...base, accessibility: { altKey: 'missing' } })).toThrow(/catalog/)
+  const pending = media.preview(alt)
+  value = 'Changed'
+  expect(() => media.apply(pending.token)).toThrow(/catalog/)
+  expect(read()).toBeUndefined()
+  value = '{count} bikes'
+  expect(() => media.preview(alt)).toThrow(/plain/)
+  value = 'Blue bike'
+  media.apply(media.preview(alt).token)
+  expect(read()).toEqual(alt.accessibility)
+  media.apply(media.preview(upload).token)
+  expect(read()).toEqual(alt.accessibility)
+  media.apply(media.preview({ ...base, accessibility: null }).token)
+  expect(read()).toBeUndefined()
+  await step('undo')
+  expect(read()).toEqual(alt.accessibility)
+})
+
+it('rejects broken or changed local WebVTT tracks and revalidates existing links on conversion', () => {
+  mkdirSync(join(root, 'public'))
+  const track = join(root, 'public/track.vtt')
+  writeFileSync(track, 'invalid')
+  writeFileSync(
+    manifest,
+    JSON.stringify({ cc: { type: 'subtitles', variants: { en: '/track.vtt' } } }),
+  )
+  const audio = {
+    type: 'audio',
+    key: 'audio',
+    source: 'https://example.org/song.mp3',
+    accessibility: { captions: 'cc' },
+  }
+  expect(() => store.preview(audio)).toThrow(/WebVTT/)
+  writeFileSync(track, 'WEBVTT\n\n')
+  const pending = store.preview(audio)
+  writeFileSync(track, 'WEBVTT\n\nNOTE revision\n')
+  expect(() => store.apply(pending.token)).toThrow(/changed/)
+  store.apply(store.preview(audio).token)
+  expect(() =>
+    store.preview({ type: 'subtitles', key: 'cc', convert: true, source: '/track.vtt' }),
+  ).toThrow(/WebVTT/)
+  expect(() =>
+    store.preview({
+      type: 'subtitles',
+      key: 'cc',
+      locale: 'pl',
+      source: 'https://example.org/t.srt',
+    }),
+  ).toThrow(/WebVTT/)
+})

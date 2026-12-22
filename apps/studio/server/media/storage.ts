@@ -7,7 +7,8 @@ import { record } from '../../src/shared/metadata'
 import { commit, matches, projectFile } from '../setup/fileChanges'
 import type { Reviews } from '../refactoring/reviews'
 import { fallbackChain } from '../../src/shared/fallbacks'
-import { upload, rasterImage } from './upload'
+import { checkText, type Lookup } from './catalogText'
+import { upload, rasterImage, webVtt } from './upload'
 
 function parse(text: string) {
   try {
@@ -54,7 +55,13 @@ export function fingerprint(root: string, source: string) {
   }
 }
 
-export function mediaStorage(root: string, directory: string, locales: string[], reviews: Reviews) {
+export function mediaStorage(
+  root: string,
+  directory: string,
+  locales: string[],
+  reviews: Reviews,
+  lookup?: Lookup,
+) {
   const path = relative(root, directory)
     .split(sep)
     .concat('media', 'manifest.json')
@@ -154,10 +161,51 @@ export function mediaStorage(root: string, directory: string, locales: string[],
               [locale]: source,
             },
           }
-    const to = JSON.stringify({ ...manifest, [key]: entry }, null, 2) + '\n'
-    parse(to)
+    const accessibility =
+      input.accessibility === undefined ? previous?.accessibility : input.accessibility
+    const next =
+      accessibility === null || accessibility === undefined ? entry : { ...entry, accessibility }
+    const to = JSON.stringify({ ...manifest, [key]: next }, null, 2) + '\n'
+    const updated = parse(to)
+    const links = updated[key]?.accessibility
+    const verifyText = checkText(links?.altKey ?? links?.labelKey, locales, lookup)
+    const related = new Map<string, string>()
+    function checkResource(url: string, track: boolean) {
+      if (!url.startsWith('/') || (file && url === source)) return
+      if (track) {
+        const fd = openSync(publicFile(root, url), 'r')
+        try {
+          const bytes = Buffer.alloc(12)
+          if (!webVtt(bytes.subarray(0, readSync(fd, bytes))))
+            throw new CatalogError('Choose a WebVTT file with a valid header.')
+        } finally {
+          closeSync(fd)
+        }
+      }
+      const hash = fingerprint(root, url)
+      if (hash) related.set(url, hash)
+    }
+    for (const field of ['poster', 'transcript', 'captions'] as const) {
+      const target = links?.[field]
+      const resource = target ? updated[target] : undefined
+      if (resource)
+        for (const url of resource.shared !== undefined
+          ? [resource.shared]
+          : Object.values(resource.variants))
+          checkResource(url, field === 'captions')
+    }
+    if (
+      type === 'subtitles' &&
+      Object.values(updated).some((item) => item.accessibility?.captions === key)
+    )
+      checkResource(source, true)
     const before = locale === undefined ? previous?.shared : previous?.variants?.[locale]
-    if (source === before && !file) throw new CatalogError('This source is already set.')
+    if (
+      source === before &&
+      !file &&
+      JSON.stringify(links) === JSON.stringify(previous?.accessibility)
+    )
+      throw new CatalogError('This source is already set.')
     const digest = file ? undefined : fingerprint(root, source)
     const changes = [...(file ? [file] : []), { path, from, to }]
     const token = randomUUID()
@@ -165,6 +213,10 @@ export function mediaStorage(root: string, directory: string, locales: string[],
     pending = {
       token,
       save() {
+        verifyText()
+        for (const [url, hash] of related)
+          if (fingerprint(root, url) !== hash)
+            throw new CatalogError('Linked media changed. Review again.')
         if (!file && digest !== fingerprint(root, source))
           throw new CatalogError('Source file changed. Review again.')
         batch.apply(() => commit(root, changes))

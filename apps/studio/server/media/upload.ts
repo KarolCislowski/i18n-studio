@@ -2,6 +2,9 @@ import { uploadLimit } from '../../src/shared/mediaLimits'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import type { Change } from '../setup/recovery'
 
+export function webVtt(bytes: Buffer) {
+  return /^\uFEFF?WEBVTT(?:\s|$)/.test(bytes.toString('utf8', 0, 12))
+}
 const formats: Record<string, [string, (bytes: Buffer) => boolean]> = {
   png: ['image', (b) => b.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))],
   jpg: ['image', (b) => b.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'))],
@@ -21,7 +24,7 @@ const formats: Record<string, [string, (bytes: Buffer) => boolean]> = {
     (b) => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WAVE',
   ],
   pdf: ['document', (b) => b.toString('latin1', 0, 5) === '%PDF-'],
-  vtt: ['subtitles', (b) => /^\uFEFF?WEBVTT(?:\s|$)/.test(b.toString('utf8', 0, 12))],
+  vtt: ['subtitles', webVtt],
 }
 export function rasterImage(bytes: Buffer) {
   return Object.values(formats).some(([type, matches]) => type === 'image' && matches(bytes))

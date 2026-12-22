@@ -53,3 +53,26 @@
   color: var(--text);
   overflow-wrap: anywhere;
 }
+.media-form .media-accessibility {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.media-translations {
+  margin: 0;
+  background: var(--subtle);
+  border-radius: 8px;
+  padding: 10px;
+}
+.media-translations div {
+  display: grid;
+  grid-template-columns: minmax(50px, 18%) 1fr;
+  gap: 8px;
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.media-translations dt {
+  font-weight: 600;
+}
+.media-translations dd {
+  margin: 0;
+}

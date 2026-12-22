@@ -52,7 +52,18 @@ test('a configured app can opt into typed localized media without Studio at runt
     await run(cli, 'media', 'init')
     expect(readFileSync(join(media, 'manifest.json'), 'utf8').trim()).toBe('{}')
     const manifest = JSON.stringify({
-      'tour.poster': { type: 'image', variants: { en: '/poster.webp' } },
+      'tour.poster': {
+        type: 'image',
+        variants: { en: '/poster.webp' },
+        accessibility: { altKey: 'cover' },
+      },
+      'tour.shared': {
+        type: 'video',
+        shared: '/film.mp4',
+        accessibility: { poster: 'tour.poster', captions: 'cc', transcript: 'text' },
+      },
+      cc: { type: 'subtitles', variants: { pl: '/pl.vtt' } },
+      text: { type: 'document', variants: { sv: '/sv.pdf' } },
       'tour.film': { type: 'video', variants: { sv: '/sv.mp4', en: '/en.mp4' } },
     })
     write('src/messages/media/manifest.json', manifest)
@@ -66,18 +77,21 @@ export default createNextIntlPlugin('./src/request.ts')({})`,
     write(
       'src/request.ts',
       `import {getRequestConfig} from 'next-intl/server'
-export default getRequestConfig(async()=>({locale:'sv',messages:{}}))`,
+export default getRequestConfig(async()=>({locale:'sv',messages:{cover:'Cykel'}}))`,
     )
     write(
       'src/app/Film.tsx',
       `'use client'
 import {useLocalizedMedia} from '../messages/media/client'
+import {useTranslations} from 'next-intl'
 import {useState} from 'react'
 export function Film(){
   const media=useLocalizedMedia()
   const [shown,show]=useState(false)
   const src:string|undefined=media('tour.film')
-  return <button onClick={()=>show(true)}>{shown?src:'Play'}</button>
+  const t=useTranslations()
+  const {altKey}=media.details('tour.poster')
+  return <><img src={media('tour.poster')} alt={altKey?t(altKey):''}/><button onClick={()=>show(true)}>{shown?src:'Play'}</button></>
 }`,
     )
     write(
@@ -87,7 +101,8 @@ import {getLocalizedMedia} from '../messages/media/server'
 import {Film} from './Film'
 export default async function Page(){
   const media=await getLocalizedMedia()
-  return <NextIntlClientProvider><h1>{media('tour.poster')}</h1><Film/></NextIntlClientProvider>
+  const {poster,captions,transcript}=media.details('tour.shared')
+  return <NextIntlClientProvider><video src={media('tour.shared')} poster={poster}>{captions&&<track kind="captions" {...captions}/>}</video><a href={transcript}>Text</a><h1>{media('tour.poster')}</h1><Film/></NextIntlClientProvider>
 }`,
     )
     write(
@@ -121,6 +136,10 @@ export function useInvalid(){return useLocalizedMedia()('tour.typo')}`,
         await page.goto(origin)
         await expect(page.getByRole('heading')).toHaveText('/poster.webp', { timeout: 1000 })
       }).toPass({ timeout: 15000 })
+      await expect(page.getByRole('img')).toHaveAttribute('alt', 'Cykel')
+      await expect(page.locator('video')).toHaveAttribute('poster', '/poster.webp')
+      await expect(page.locator('track')).toHaveAttribute('srclang', 'pl')
+      await expect(page.getByRole('link')).toHaveAttribute('href', '/sv.pdf')
       await page.getByRole('button', { name: 'Play' }).click()
       await expect(page.getByRole('button')).toHaveText('/sv.mp4')
     } finally {

@@ -58,9 +58,9 @@ export function catalogApi(
 ) {
   const reviews = fileReviews(root)
   const discovery = mediaDiscovery(root, directory, locales, fallbacks, reviews)
-  const media = mediaStorage(root, directory, locales, reviews)
   const imports = importSession(root, directory, locales, featureCatalogs, richTextTags, reviews)
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
+  const media = mediaStorage(root, directory, locales, reviews, storage.lookup)
   let usage: ReturnType<typeof import('./keyUsage/report').usageScanner> | undefined
   let changes: ReturnType<typeof import('./keyUsage/changes').keyChanges> | undefined
   const runScan = scanSession()

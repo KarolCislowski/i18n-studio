@@ -12,10 +12,21 @@ Use a flat object with dotted keys. Each key identifies one resource. A shared f
 {
   "intro.film": {
     "type": "video",
-    "shared": "/media/shared/intro.mp4"
+    "shared": "/media/shared/intro.mp4",
+    "accessibility": {
+      "labelKey": "tour.title",
+      "poster": "intro.poster",
+      "captions": "intro.captions",
+      "transcript": "intro.transcript"
+    }
+  },
+  "intro.transcript": {
+    "type": "document",
+    "variants": { "de": "/media/de/transcript.pdf" }
   },
   "intro.poster": {
     "type": "image",
+    "accessibility": { "altKey": "tour.cover" },
     "variants": {
       "en": "/media/en/poster.webp",
       "de": "https://cdn.example.org/de/poster.webp"
@@ -73,18 +84,28 @@ The generated `MediaKey` type in `resolveMedia.ts` follows the keys of the impor
 For a page in `src/app/page.tsx` with the default layout, use the locale selected by your next-intl request configuration.
 
 ```tsx
+import { getTranslations } from 'next-intl/server'
 import { getLocalizedMedia } from '../shared/i18n/media/server'
 
 export default async function Page() {
   const media = await getLocalizedMedia()
   const film = media('intro.film')
-  const captions = media('intro.captions')
+  const t = await getTranslations()
+  const { poster, captions, transcript, labelKey } = media.details('intro.film')
   if (!film) return null
 
   return (
-    <video controls src={film} poster={media('intro.poster')}>
-      {captions && <track kind="captions" src={captions} srcLang="de-AT" />}
-    </video>
+    <>
+      <video
+        controls
+        src={film}
+        poster={poster}
+        aria-label={labelKey ? t(labelKey) : t('tour.title')}
+      >
+        {captions && <track key={captions.src} kind="captions" {...captions} />}
+      </video>
+      {transcript && <a href={transcript}>{t('tour.readTranscript')}</a>}
+    </>
   )
 }
 ```
@@ -96,16 +117,33 @@ Render this component under `NextIntlClientProvider`. The client entry reads the
 ```tsx
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useLocalizedMedia } from '../shared/i18n/media/client'
 
-export function DecorativePoster() {
+export function TourPoster() {
   const media = useLocalizedMedia()
   const poster = media('intro.poster')
-  return poster ? <img src={poster} alt="" /> : null
+  const t = useTranslations()
+  const { decorative, altKey } = media.details('intro.poster')
+  const alt = decorative ? '' : t(altKey ?? 'tour.cover')
+  return poster ? <img src={poster} alt={alt} /> : null
 }
 ```
 
 Use an empty alternative only for decorative images. For meaningful images, translate the alternative text through your existing message catalog.
+
+## Accessibility and video
+
+Create the plain text messages `tour.title`, `tour.cover` and `tour.readTranscript` in your existing next-intl catalogs for the examples above. The app translates these keys in the active language, even when the file comes from a fallback language.
+
+1. Open **Media Library** and choose a source or **Add media**. In **Accessibility**, choose **Describe with a translation** for an informative image. Select **Alternative text key** and check the values for each language. The selector lists plain messages without variables or rich text. A missing value is shown explicitly. Edit translations in Studio as usual.
+2. Choose **Decorative image** only when the image conveys no information in any of its uses. This saves `"accessibility": { "decorative": true }`. Choose **Set in component** when the same image needs different descriptions in different contexts.
+3. For a video, first add an image for the poster, a **Subtitles** key with one WebVTT variant per available language and a **Document** key for the transcript. Open the video, choose **Player label key**, **Poster image**, **WebVTT captions** and **Transcript document**. Audio supports the same choices except the poster. Choose **None** to unlink a resource.
+4. Choose **Preview changes** and **Apply changes**. The links apply to the entire media key. Replacing a file keeps them. Use **File history** to undo the change.
+
+Call `media.details(key)` from either generated helper. The source lookup `media(key)` still returns a URL or `undefined`. The details lookup resolves each linked asset separately. Missing resources are omitted. Captions return `src` and `srcLang` for the actual selected track, including on fallback. One shared video can serve every language. Caption tracks need localized variants because a shared URL carries no language. Studio checks the extension and the header of local WebVTT files. Check cue timing, content and remote files in your player.
+
+Saving links updates the manifest. Existing JSX, including custom players, keeps its attributes until you wire the details into the component. The Inspect migration changes only the source. If you have an earlier development build without `media.details`, generate a fresh installation in a separate test copy and review the resolver changes before updating your project's helper. Keep your manifest and fallback settings.
 
 ## Discover existing media
 

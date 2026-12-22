@@ -2,7 +2,7 @@
 
 ## 1.3.0 delivery order · Media localization
 
-Work through each stage in order. The [media guide](media-localization.md) covers the manifest and optional app integration available in development. The Media Library, discovery from setup and Settings, generated fallback synchronization and reviewed media source migration from Inspect or the library are available locally.
+Work through each stage in order. The [media guide](media-localization.md) covers the manifest and optional app integration available in development. The Media Library, discovery from setup and Settings, generated fallback synchronization and reviewed media source migration from Inspect or the library are available locally. Media Library also links catalog descriptions, decorative images, posters, captions and transcripts to media keys.
 
 1. Validate media manifests and resolve shared assets and localized variants with explicit language fallbacks.
 2. Generate an optional application resolver for client and server usage without a production dependency on Studio.

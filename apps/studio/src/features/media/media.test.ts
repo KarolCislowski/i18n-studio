@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { mediaFiles, parseMediaManifest, resolveMedia } from './index'
+import { resolveMediaDetails, mediaFiles, parseMediaManifest, resolveMedia } from './index'
 
 const variants = { en: '/media/en/banner.webp', de: 'https://cdn.example.org/de/hero.webp?w=800' }
 const example = JSON.stringify({
@@ -136,4 +136,75 @@ it('generates empty catalogs with separate adapters and no project runtime depen
   expect(Object.values(files).join('\n')).not.toMatch(/dev-i18n-studio|jsonc-parser|\.\.\//)
   expect(files['client.ts']).not.toContain('next-intl/server')
   expect(files['resolveMedia.ts']).not.toContain('mergeMessages')
+})
+
+const accessible = {
+  film: {
+    type: 'video',
+    shared: '/film.mp4',
+    accessibility: {
+      poster: 'poster',
+      captions: 'cc',
+      transcript: 'script',
+      labelKey: 'tour.title',
+    },
+  },
+  poster: {
+    type: 'image',
+    variants: { en: '/cover.jpg' },
+    accessibility: { altKey: 'tour.cover' },
+  },
+  divider: { type: 'image', shared: '/line.png', accessibility: { decorative: true } },
+  cc: { type: 'subtitles', variants: { pl: '/pl.vtt?rev=1' } },
+  script: { type: 'document', variants: { sv: '/sv.pdf' } },
+}
+it('resolves independent poster, transcript and actual caption language for a shared video', () => {
+  const data = parseMediaManifest(JSON.stringify(accessible))
+  expect(data).toEqual(accessible)
+  expect(resolveMediaDetails(data, 'film', 'sv', { sv: 'pl', pl: 'en' })).toEqual({
+    poster: '/cover.jpg',
+    captions: { src: '/pl.vtt?rev=1', srcLang: 'pl' },
+    transcript: '/sv.pdf',
+    labelKey: 'tour.title',
+  })
+  expect(resolveMediaDetails(data, 'film', 'fr')).toEqual({ labelKey: 'tour.title' })
+  expect(resolveMediaDetails(data, 'poster', 'en')).toEqual({ altKey: 'tour.cover' })
+  expect(resolveMediaDetails(data, 'divider', 'en')).toEqual({ decorative: true })
+  expect(resolveMediaDetails(data, 'missing', 'en')).toEqual({})
+})
+it.each([
+  { altKey: 'a', decorative: true },
+  { decorative: false },
+  { altKey: '' },
+  { altKey: 123 },
+  { altKey: 'a', unknown: 'b' },
+  { poster: 'poster' },
+  { captions: 'cc' },
+  { transcript: 'script' },
+])('rejects invalid image bindings %j', (accessibility) => {
+  expect(() =>
+    parseMediaManifest(
+      JSON.stringify({ ...accessible, poster: { ...accessible.poster, accessibility } }),
+    ),
+  ).toThrow()
+})
+it.each([
+  { captions: 'script' },
+  { poster: 'absent' },
+  { transcript: 'poster' },
+  { captions: 'bad' },
+  { captions: 'shared' },
+  { altKey: 'alt' },
+  { labelKey: ' ' },
+])('rejects invalid player bindings %j', (accessibility) => {
+  expect(() =>
+    parseMediaManifest(
+      JSON.stringify({
+        ...accessible,
+        bad: { type: 'subtitles', variants: { en: '/a.srt' } },
+        shared: { type: 'subtitles', shared: '/file.vtt' },
+        film: { ...accessible.film, accessibility },
+      }),
+    ),
+  ).toThrow()
 })
