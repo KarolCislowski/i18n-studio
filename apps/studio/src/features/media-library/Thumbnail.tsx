@@ -1,0 +1,46 @@
+import { useEffect, useRef, useState } from 'react'
+import { FileText, Image, Film, Music, Captions } from 'lucide-react'
+import { mediaRequest } from '../../shared/catalog'
+import { record } from '../../shared/metadata'
+import type { MediaType } from '../media'
+
+const icons = { image: Image, video: Film, audio: Music, document: FileText, subtitles: Captions }
+
+export function Thumbnail({ type, source }: { type: MediaType; source: string | undefined }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [ready, setReady] = useState(false)
+  const Icon = icons[type]
+  useEffect(() => {
+    if (type !== 'image' || !source?.startsWith('/')) return
+    let active = true
+    async function draw() {
+      const result = await mediaRequest('thumbnail', source)
+      if (!active || !record(result) || typeof result.data !== 'string') return
+      const bytes = Uint8Array.from(atob(result.data), (char) => char.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes]))
+      try {
+        const context = ref.current?.getContext('2d')
+        if (!context || !active) return
+        const ratio = Math.min(128 / bitmap.width, 96 / bitmap.height)
+        const w = bitmap.width * ratio,
+          h = bitmap.height * ratio
+        context.drawImage(bitmap, (128 - w) / 2, (96 - h) / 2, w, h)
+        setReady(true)
+      } finally {
+        bitmap.close()
+      }
+    }
+    void draw().catch(() => {
+      /* Keep the type icon for unavailable images. */
+    })
+    return () => {
+      active = false
+    }
+  }, [source, type])
+  return (
+    <span className="asset-thumbnail" aria-hidden="true">
+      {!ready && <Icon />}
+      <canvas ref={ref} width={128} height={96} hidden={!ready} />
+    </span>
+  )
+}

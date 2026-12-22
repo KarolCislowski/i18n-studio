@@ -19,7 +19,7 @@ let manifest: string
 let reviews: ReturnType<typeof fileReviews>
 let store: ReturnType<typeof mediaStorage>
 const png =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR7sAAAAASUVORK5CYII='
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII='
 const draft = { key: 'shop.hero', type: 'image', locale: 'pl' }
 const upload = { ...draft, name: 'hero.png', data: png }
 const asset = 'public/media/pl/hero.png'
@@ -165,4 +165,55 @@ it('rejects invalid manifests, unknown reviews and stale preview tokens', () => 
   expect(() => store.apply(undefined)).toThrow(/expired/)
   writeFileSync(manifest, '{"duplicate": {}, "duplicate": {}}')
   expect(() => store.preview(upload)).toThrow(/duplicate/)
+})
+
+it('lists the application snapshot and only returns declared local raster images', () => {
+  vi.stubGlobal('fetch', vi.fn())
+  mkdirSync(join(root, 'public'))
+  const image = join(root, 'public/hero.png')
+  writeFileSync(image, Buffer.from(png, 'base64'))
+  writeFileSync(join(root, 'public/private.png'), Buffer.from(png, 'base64'))
+  writeFileSync(join(root, 'messages/media/fallbacks.json'), '{"pl":"en"}')
+  const snapshot = store.list()
+  expect(snapshot.fallbacks).toEqual({ pl: 'en' })
+  expect(snapshot.manifest).toBe(initial)
+  expect(store.thumbnail('/hero.png')).toEqual({ data: png })
+  expect(store.thumbnail('/private.png')).toEqual({})
+  writeFileSync(image, Buffer.concat([Buffer.from(png, 'base64'), Buffer.alloc(2 * 1024 * 1024)]))
+  expect(store.thumbnail('/hero.png')).toEqual({})
+  writeFileSync(image, '<html>')
+  expect(store.thumbnail('/hero.png')).toEqual({})
+  rmSync(image)
+  symlinkSync(join(root, 'public/private.png'), image)
+  expect(store.thumbnail('/hero.png')).toEqual({})
+  writeFileSync(manifest, '{"poster":{"type":"image","shared":"https://example.org/a.png"}}')
+  expect(store.thumbnail('https://example.org/a.png')).toEqual({})
+  expect(fetch).not.toHaveBeenCalled()
+  expect(() => store.preview({ ...upload, revision: snapshot.revision })).toThrow(/changed/)
+})
+it('refuses broken fallback snapshots instead of showing misleading coverage', () => {
+  const path = join(root, 'messages/media/fallbacks.json')
+  writeFileSync(path, '{"en":"pl","pl":"en"}')
+  expect(() => store.list()).toThrow(/fallback/i)
+  writeFileSync(path, '{"en":12}')
+  expect(() => store.list()).toThrow(/fallback/i)
+})
+it('converts only by explicit review and preserves other languages when splitting a shared asset', async () => {
+  const source = 'https://example.org/hero.png'
+  const common = { type: 'image', key: draft.key, source }
+  expect(() => store.preview(common)).toThrow()
+  store.apply(store.preview({ ...common, convert: true }).token)
+  expect(JSON.parse(readFileSync(manifest, 'utf8'))[draft.key]).toEqual({
+    type: 'image',
+    shared: source,
+  })
+  const next = { ...draft, source: 'https://example.org/pl.png' }
+  expect(() => store.preview(next)).toThrow()
+  store.apply(store.preview({ ...next, convert: true }).token)
+  expect(JSON.parse(readFileSync(manifest, 'utf8'))[draft.key].variants).toEqual({
+    en: source,
+    pl: next.source,
+  })
+  await step('undo')
+  expect(JSON.parse(readFileSync(manifest, 'utf8'))[draft.key].shared).toBe(source)
 })

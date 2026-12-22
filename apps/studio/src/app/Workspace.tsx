@@ -1,3 +1,4 @@
+import MediaLibrary from '../features/media-library'
 import type { Candidate } from '../shared/candidate'
 import { ActivityProvider, ActivityDialog, useActivity, useRecent } from '../features/activity'
 import Help from '../features/help'
@@ -20,7 +21,7 @@ import TranslationExplorer, {
   useExplorer,
 } from '../features/translation-explorer'
 import { useMemo, useState } from 'react'
-import { Activity, Star, Table2, Languages, MousePointer2 } from 'lucide-react'
+import { Activity, Images, Star, Table2, Languages, MousePointer2 } from 'lucide-react'
 import LanguagePreview from '../features/language-preview'
 import ViewCatalog from '../features/view-catalog'
 import Inspector from '../features/inspector'
@@ -64,9 +65,10 @@ export default function Workspace() {
   function findRepeated(text: string, choose?: (candidate: Candidate) => void) {
     setRepeated({ text, choose })
   }
-  const [tool, setTool] = useState<'activity' | 'table' | 'health' | null>(null)
+  const [tool, setTool] = useState<'activity' | 'table' | 'health' | 'media' | null>(null)
   const openActivity = () => setTool('activity')
   const openTable = () => setTool('table')
+  const openMedia = () => setTool('media')
   const openHealth = () => setTool('health')
   const addKey = () => explorer.setDialog({ key: '', locale })
   const openView = (path: string) => preview.open(false, path)
@@ -112,7 +114,12 @@ export default function Workspace() {
               label: layout.compact ? 'Disable compact mode' : 'Enable compact mode',
               run: () => layout.update({ compact: !layout.compact }),
             },
-            ...(!catalogOnly ? [{ label: 'Find repeated text', run: repeat }] : []),
+            ...(!catalogOnly
+              ? [
+                  { label: 'Find repeated text', run: repeat },
+                  { label: 'Media Library', run: openMedia },
+                ]
+              : []),
             ...(preview.language
               ? [
                   {
@@ -177,6 +184,12 @@ export default function Workspace() {
                 <Table2 />
                 Translation table
               </button>
+              {!catalogOnly && (
+                <button className="view" onClick={openMedia}>
+                  <Images />
+                  Media Library
+                </button>
+              )}
               <button className="view" onClick={openHealth}>
                 <Activity />
                 Project health
@@ -280,6 +293,13 @@ export default function Workspace() {
                   />
                 )
           }
+        />
+      )}
+      {tool === 'media' && (
+        <MediaLibrary
+          locales={locales}
+          close={() => setTool(null)}
+          changed={() => preview.filesChanged()}
         />
       )}
       {tool === 'health' && (

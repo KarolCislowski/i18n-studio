@@ -1,6 +1,6 @@
 # Media localization
 
-The development version of Studio can generate a typed media resolver for an existing Next.js App Router project using next-intl. This command is unreleased. The 1.2 package does not include it. The live Studio includes a media form in Settings. The full Media Library is planned separately.
+The development version of Studio can generate a typed media resolver for an existing Next.js App Router project using next-intl. This command is unreleased. The 1.2 package does not include it. The live Studio includes the Media Library and a quick entry form in Settings.
 
 ## Manifest
 
@@ -105,13 +105,33 @@ export function DecorativePoster() {
 
 Use an empty alternative only for decorative images. For meaningful images, translate the alternative text through your existing message catalog.
 
+## Browse the Media Library
+
+Open **Media Library** in the sidebar or search for it in the command palette. The library reads the app’s `media/manifest.json` and `media/fallbacks.json`. Use **Reload media** after editing either file outside Studio. If the manifest changed since opening the editor, return to the library, reload and review the current source before saving.
+
+Search by key or source path and combine type, language and coverage filters. The table shows ten assets per page. With all languages visible, a coverage filter matches any visible language. To find assets with no Swedish source or fallback, select **sv** and **Missing**. To find assets that still use another language, choose **Fallback**.
+
+| Cell          | Meaning                                    | Selecting it lets you                                 |
+| ------------- | ------------------------------------------ | ----------------------------------------------------- |
+| Exact         | The requested language has its own source. | Replace that source.                                  |
+| From en       | The fallback chain selected English.       | Add a dedicated source without editing English.       |
+| Missing       | The fallback chain has no matching source. | Add the missing variant.                              |
+| All languages | One shared source covers every language.   | Replace it for everyone or create localized variants. |
+
+Coverage describes the manifest. It does not confirm that a file exists or a URL works. Each image row previews the first resolved source among the visible languages. Select one language to see its thumbnail. Studio only previews declared local PNG, JPEG, GIF and WebP files up to 2 MiB. Other assets, unavailable images and remote URLs use type icons. The library never requests external URLs.
+
+### Change the language mode
+
+- To share a localized asset, select the variant you want to keep and change **Media language** to **All languages**. Review the warning and file diff. Applying removes all variant mappings for the key, including any languages outside the current view. Original files stay on disk.
+- To localize a shared asset, select **All languages** in the row, choose a specific language in the form and provide its source. Studio copies the previous shared source into the other configured languages. Future languages will need their own mapping or fallback.
+
 ## Add or update a source
 
-After enabling media, open **Settings → Media** in the live Studio. For example, to add Swedish subtitles to a shared film, enter `intro.captions`, choose **Subtitles**, then select **sv**. Keep the film under its own key. Choose **All languages** for a single shared source.
+Choose **Add media** for a new key or select a table cell to edit an existing key. You can also use **Settings → Media** for quick entry without changing the language mode. For example, to add Swedish subtitles to a shared film, enter `intro.captions`, choose **Subtitles**, then select **sv**. Keep the film under its own key. Choose **All languages** for a single shared source.
 
 1. Enter a public path such as `/media/sv/intro.vtt`, paste a public HTTPS URL, or choose or drop one file.
 2. Select **Preview changes**. Check the previous and proposed sources. **Review files** shows the manifest diff and byte count for an upload. Nothing is written during preview. Use **Back** to edit the draft.
-3. Select **Apply changes**. An existing key keeps its type and shared or localized mode. Updating one language preserves the others. Linking a new source leaves the old file on disk.
+3. Select **Apply changes**. An existing key keeps its media type. Updating one language preserves the others. Linking a new source leaves the old file on disk.
 4. To reverse the change, open **File history**, select the latest batch and choose **Undo batch**. This restores the original manifest and removes only a file created by that upload. **Redo batch** recreates it. History is session-local. After an interrupted write, reopen File history to review recovery options.
 
 Studio checks the manifest and upload destination again at apply time. A local reference must point to a regular file under `public/` without symlinks, hard links or hidden segments. Studio checks its contents again before linking. If files changed, review a fresh preview. Only the most recent media preview can be applied. Studio never downloads a remote URL to verify it.

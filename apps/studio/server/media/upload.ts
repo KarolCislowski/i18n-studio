@@ -23,6 +23,9 @@ const formats: Record<string, [string, (bytes: Buffer) => boolean]> = {
   pdf: ['document', (b) => b.toString('latin1', 0, 5) === '%PDF-'],
   vtt: ['subtitles', (b) => /^\uFEFF?WEBVTT(?:\s|$)/.test(b.toString('utf8', 0, 12))],
 }
+export function rasterImage(bytes: Buffer) {
+  return Object.values(formats).some(([type, matches]) => type === 'image' && matches(bytes))
+}
 export function upload(name: unknown, data: unknown, type: string, locale: string): Change {
   if (
     typeof name !== 'string' ||

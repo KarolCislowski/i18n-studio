@@ -105,6 +105,8 @@ export function catalogApi(
           !('action' in body)
         )
           throw new CatalogError('Invalid media request.')
+        if (body.action === 'list') return reply(200, media.list())
+        if (body.action === 'thumbnail') return reply(200, media.thumbnail(body.input))
         if (body.action === 'apply') return reply(200, media.apply(body.input))
         if (body.action === 'preview') return reply(200, media.preview(body.input))
         throw new CatalogError('Unknown media action.')

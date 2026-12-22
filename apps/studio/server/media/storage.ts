@@ -6,7 +6,8 @@ import { parseMediaManifest } from '../../src/features/media'
 import { record } from '../../src/shared/metadata'
 import { commit, matches, projectFile } from '../setup/fileChanges'
 import type { Reviews } from '../refactoring/reviews'
-import { upload } from './upload'
+import { fallbackChain } from '../../src/shared/fallbacks'
+import { upload, rasterImage } from './upload'
 
 function parse(text: string) {
   try {
@@ -27,12 +28,20 @@ function existing(root: string, path: string) {
   throw new CatalogError('Expected a regular project file at ' + path + '.')
 }
 
-function fingerprint(root: string, source: string) {
-  if (!source.startsWith('/')) return
+function publicFile(root: string, source: string) {
   const path = decodeURIComponent(source.split(/[?#]/, 1)[0] ?? '')
   if (path.includes(':') || path.split('/').some((segment) => segment.startsWith('.')))
     throw new CatalogError('Invalid public path.')
-  const file = existing(root, 'public' + path)
+  return existing(root, 'public' + path)
+}
+
+function revision(text: string) {
+  return createHash('sha256').update(text).digest('hex')
+}
+
+function fingerprint(root: string, source: string) {
+  if (!source.startsWith('/')) return
+  const file = publicFile(root, source)
   const hash = createHash('sha256')
   const bytes = Buffer.alloc(65536)
   const fd = openSync(file, 'r')
@@ -52,15 +61,7 @@ export function mediaStorage(root: string, directory: string, locales: string[],
     .filter(Boolean)
     .join('/')
   let pending: { token: string; save: () => void } | undefined
-  function preview(input: unknown) {
-    if (!record(input) || typeof input.key !== 'string' || typeof input.type !== 'string')
-      throw new CatalogError('Enter a media key and type.')
-    const { key, type, locale } = input
-    if (
-      locale !== undefined &&
-      (typeof locale !== 'string' || !locales.includes(locale) || !/^\w[\w-]*$/.test(locale))
-    )
-      throw new CatalogError('Choose a configured language.')
+  function read() {
     let from: string
     try {
       from = readFileSync(existing(root, path), 'utf8')
@@ -70,10 +71,67 @@ export function mediaStorage(root: string, directory: string, locales: string[],
       )
     }
     const manifest = parse(from)
+    return { from, manifest }
+  }
+  function list() {
+    const { from } = read()
+    try {
+      const data: unknown = JSON.parse(
+        readFileSync(existing(root, path.replace(/manifest\.json$/, 'fallbacks.json')), 'utf8'),
+      )
+      if (!record(data)) throw Error()
+      const fallbacks: Record<string, string> = {}
+      for (const [code, target] of Object.entries(data)) {
+        if (
+          typeof target !== 'string' ||
+          !/^[a-z][\w-]*$/i.test(code) ||
+          !/^[a-z][\w-]*$/i.test(target)
+        )
+          throw Error()
+        fallbacks[code] = target
+      }
+      for (const code of Object.keys(fallbacks)) fallbackChain(code, fallbacks)
+      return { manifest: from, revision: revision(from), fallbacks }
+    } catch {
+      throw new CatalogError('Check media/fallbacks.json for missing or invalid fallback settings.')
+    }
+  }
+  function thumbnail(source: unknown) {
+    if (typeof source !== 'string' || !source.startsWith('/')) return {}
+    const { manifest } = read()
+    const declared = Object.values(manifest).some(
+      (entry) =>
+        entry.type === 'image' &&
+        (entry.shared === source || Object.values(entry.variants ?? {}).includes(source)),
+    )
+    if (!declared) return {}
+    try {
+      const file = publicFile(root, source)
+      if (lstatSync(file).size > 2 * 1024 * 1024) return {}
+      const bytes = readFileSync(file)
+      if (rasterImage(bytes)) return { data: bytes.toString('base64') }
+    } catch {
+      /* Unavailable images keep their type icon. */
+    }
+    return {}
+  }
+  function preview(input: unknown) {
+    if (!record(input) || typeof input.key !== 'string' || typeof input.type !== 'string')
+      throw new CatalogError('Enter a media key and type.')
+    const { key, type, locale } = input
+    if (
+      locale !== undefined &&
+      (typeof locale !== 'string' || !locales.includes(locale) || !/^\w[\w-]*$/.test(locale))
+    )
+      throw new CatalogError('Choose a configured language.')
+    const { from, manifest } = read()
+    if (input.revision !== undefined && input.revision !== revision(from))
+      throw new CatalogError('Media changed. Reload the library before editing.')
     const previous = Object.hasOwn(manifest, key) ? manifest[key] : undefined
     if (
       previous &&
-      (previous.type !== type || (previous.shared !== undefined) !== (locale === undefined))
+      (previous.type !== type ||
+        (input.convert !== true && (previous.shared !== undefined) !== (locale === undefined)))
     )
       throw new CatalogError('Keep the existing media type and language mode or choose a new key.')
     const file =
@@ -87,7 +145,15 @@ export function mediaStorage(root: string, directory: string, locales: string[],
     const entry =
       locale === undefined
         ? { type, shared: source }
-        : { type, variants: { ...previous?.variants, [locale]: source } }
+        : {
+            type,
+            variants: {
+              ...(previous?.shared
+                ? Object.fromEntries(locales.map((code) => [code, previous.shared]))
+                : previous?.variants),
+              [locale]: source,
+            },
+          }
     const to = JSON.stringify({ ...manifest, [key]: entry }, null, 2) + '\n'
     parse(to)
     const before = locale === undefined ? previous?.shared : previous?.variants?.[locale]
@@ -113,5 +179,5 @@ export function mediaStorage(root: string, directory: string, locales: string[],
     pending = undefined
     return { changed: true }
   }
-  return { preview, apply }
+  return { preview, apply, list, thumbnail }
 }

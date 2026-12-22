@@ -1,0 +1,80 @@
+import type { libraryRows } from './coverage'
+import { Thumbnail } from './Thumbnail'
+
+type Props = {
+  codes: string[]
+  rows: ReturnType<typeof libraryRows>
+  select: (value: { initialKey: string; locale: string }) => void
+}
+export function Matrix({ codes, rows, select }: Props) {
+  return (
+    <div className="library-scroll" role="region" aria-label="Media coverage" tabIndex={0}>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Asset</th>
+            {codes.map((code) => (
+              <th key={code} scope="col">
+                {code}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ key, entry, cells }) => {
+            const image = cells.find((c) => c.resolution.status !== 'missing')?.resolution
+            const src = image && image.status !== 'missing' ? image.src : undefined
+            return (
+              <tr key={key}>
+                <th scope="row">
+                  <div className="asset-title">
+                    <Thumbnail key={src} type={entry.type} source={src} />
+                    <span>
+                      {key}
+                      <small>{entry.type}</small>
+                    </span>
+                  </div>
+                </th>
+                {entry.shared !== undefined ? (
+                  <td colSpan={codes.length}>
+                    <button
+                      className="asset-cell"
+                      onClick={() => select({ initialKey: key, locale: '' })}
+                    >
+                      <span className="asset-context">{key} · </span>All languages{' '}
+                      <small>{entry.shared}</small>
+                    </button>
+                  </td>
+                ) : (
+                  cells.map(({ locale, resolution }) => {
+                    const detail = resolution.status === 'missing' ? 'Add source' : resolution.src
+                    const label =
+                      resolution.status === 'fallback'
+                        ? 'From ' + resolution.locale
+                        : resolution.status === 'exact'
+                          ? 'Exact'
+                          : 'Missing'
+                    return (
+                      <td key={locale}>
+                        <button
+                          className="asset-cell"
+                          data-status={resolution.status}
+                          onClick={() => select({ initialKey: key, locale })}
+                        >
+                          <span className="asset-context">
+                            {key} · {locale} ·{' '}
+                          </span>
+                          {label} <small>{detail}</small>
+                        </button>
+                      </td>
+                    )
+                  })
+                )}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}

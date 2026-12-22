@@ -6,6 +6,7 @@ This log covers releases and upcoming changes to `dev-i18n-studio`.
 
 - Generate [typed media helpers](docs/media-localization.md) for next-intl client and server components with `dev-i18n-studio media init`.
 - Link public files and HTTPS URLs or upload media in Settings. Review the manifest and use File history to undo the batch.
+- Browse the Media Library, filter language coverage and switch between shared and localized assets with a file preview.
 
 ## 1.2.0
 

@@ -1,3 +1,4 @@
+import type { MediaManifest } from '../media'
 import { useState } from 'react'
 import { mediaRequest } from '../../shared/catalog'
 import { record } from '../../shared/metadata'
@@ -14,13 +15,28 @@ function encode(file: File) {
   })
 }
 
-type Props = { locales: string[]; busy: boolean; wait: (value: boolean) => void }
+type LibraryEdit = {
+  manifest: MediaManifest
+  revision: string
+  initialKey: string
+  locale: string
+  saved: () => void
+}
+type Props = {
+  library?: LibraryEdit
+  locales: string[]
+  busy: boolean
+  wait: (value: boolean) => void
+}
 type Review = { token: string; source: string; before?: string }
-export function MediaForm({ locales, busy, wait }: Props) {
-  const [key, setKey] = useState('')
-  const [type, setType] = useState('image')
-  const [locale, setLocale] = useState('')
-  const [source, setSource] = useState('')
+export function MediaForm({ locales, busy, wait, library }: Props) {
+  const initial = library?.manifest[library.initialKey]
+  const [key, setKey] = useState(library?.initialKey ?? '')
+  const [type, setType] = useState<string>(initial?.type ?? 'image')
+  const [locale, setLocale] = useState(library?.locale ?? '')
+  const original = (code: string) => initial?.shared ?? initial?.variants?.[code] ?? ''
+  const [source, setSource] = useState(original(locale))
+  const convert = !!initial && (initial.shared !== undefined) !== !locale
   const [file, setFile] = useState<File>()
   const [error, fail] = useState('')
   const [saved, done] = useState(false)
@@ -52,9 +68,14 @@ export function MediaForm({ locales, busy, wait }: Props) {
         setFile(undefined)
         setSource('')
         done(true)
+        library?.saved()
         return
       }
+      if (library && !initial && Object.hasOwn(library.manifest, key.trim()))
+        throw Error('This key exists. Select it in the library to edit it.')
       const result = await mediaRequest('preview', {
+        revision: library?.revision,
+        convert,
         key: key.trim(),
         type,
         locale: locale || undefined,
@@ -84,12 +105,15 @@ export function MediaForm({ locales, busy, wait }: Props) {
     >
       <fieldset disabled={busy || !!review} onChangeCapture={reset}>
         <legend>Media source</legend>
-        <small>
-          First time? Run <code>dev-i18n-studio media init</code> once in your app.
-        </small>
+        {!library && (
+          <small>
+            First time? Run <code>dev-i18n-studio media init</code> once in your app.
+          </small>
+        )}
         <label>
           Media key
           <input
+            readOnly={!!initial}
             required
             placeholder="home.hero.banner"
             value={key}
@@ -99,7 +123,7 @@ export function MediaForm({ locales, busy, wait }: Props) {
         <div className="media-options">
           <label>
             Media type
-            <select value={type} onChange={(e) => setType(e.target.value)}>
+            <select disabled={!!initial} value={type} onChange={(e) => setType(e.target.value)}>
               <option value="image">Image</option>
               <option value="video">Video</option>
               <option value="audio">Audio</option>
@@ -109,7 +133,14 @@ export function MediaForm({ locales, busy, wait }: Props) {
           </label>
           <label>
             Media language
-            <select value={locale} onChange={(e) => setLocale(e.target.value)}>
+            <select
+              value={locale}
+              onChange={(e) => {
+                const code = e.target.value
+                if (initial && !file && code) setSource(original(code))
+                setLocale(code)
+              }}
+            >
               <option value="">All languages</option>
               {locales.map((code) => (
                 <option key={code}>{code}</option>
@@ -117,6 +148,13 @@ export function MediaForm({ locales, busy, wait }: Props) {
             </select>
           </label>
         </div>
+        {convert && (
+          <p role="status">
+            {locale
+              ? 'Other configured languages will keep the current shared source.'
+              : 'One shared source replaces all language variants. Existing files stay on disk.'}
+          </p>
+        )}
         {!file && (
           <label>
             Public path or HTTPS URL
