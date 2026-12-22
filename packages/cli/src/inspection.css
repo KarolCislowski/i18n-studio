@@ -41,3 +41,12 @@
   background-color: #fbbf2438;
   text-decoration: underline dotted #b45309;
 }
+.inspecting :is(img, video, audio):hover {
+  outline: 3px solid #7355ec;
+  outline-offset: 3px;
+  cursor: crosshair;
+}
+.inspecting audio::-webkit-media-controls,
+.inspecting video::-webkit-media-controls {
+  pointer-events: none;
+}

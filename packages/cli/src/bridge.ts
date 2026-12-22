@@ -181,6 +181,29 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
   function click(event: MouseEvent) {
     if (!document.body.classList.contains('inspecting') || !(event.target instanceof Element))
       return
+    const media = event.target.closest('img,video,audio')
+    if (
+      (media instanceof HTMLImageElement || media instanceof HTMLMediaElement) &&
+      (event.shiftKey || !elementParts(media).length)
+    ) {
+      const raw = media.currentSrc || media.getAttribute('src')
+      if (raw && URL.canParse(raw, document.baseURI)) {
+        const url = new URL(raw, document.baseURI)
+        const local = url.origin === location.origin
+        const src =
+          local && url.pathname === '/_next/image'
+            ? url.searchParams.get('url')
+            : local
+              ? url.pathname + url.search + url.hash
+              : url.href
+        event.preventDefault()
+        event.stopPropagation()
+        const kind = media instanceof HTMLImageElement ? 'image' : media.localName
+        const source = src && /^(?:\/(?!\/)|https:\/\/)/i.test(src) && src.length <= 4096 ? src : ''
+        host.postMessage({ type: 'i18n:media', kind, source, locale }, origin)
+        return
+      }
+    }
     const target = event.target.closest<HTMLElement>(inspectable + ', [data-i18n-static]')
     if (!target) {
       const match = rendered.hit(event.target, event)

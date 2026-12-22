@@ -1,5 +1,7 @@
+import { mediaMigration } from './migration'
+import { formatted, read, selections } from './selection'
 import { randomUUID } from 'node:crypto'
-import { lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { lstatSync, readdirSync } from 'node:fs'
 import { relative, sep } from 'node:path'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import { mediaFiles, parseMediaManifest, type MediaEntry } from '../../src/features/media'
@@ -7,48 +9,11 @@ import { record } from '../../src/shared/metadata'
 import { commit, projectFile, verifyDestinations } from '../setup/fileChanges'
 import type { Change } from '../setup/recovery'
 import type { Reviews } from '../refactoring/reviews'
-import { existing, fingerprint, revision } from './storage'
+import { fingerprint, revision } from './storage'
 import type { inventory, Asset } from './inventory'
 
 function invalid(): never {
   throw new CatalogError('Check selected media, keys and occurrences. Scan again if files changed.')
-}
-function formatted(value: unknown) {
-  return JSON.stringify(value, null, 2) + '\n'
-}
-function read(root: string, path: string) {
-  if (!lstatSync(projectFile(root, path), { throwIfNoEntry: false })) return
-  return readFileSync(existing(root, path), 'utf8')
-}
-function selections(text: string | undefined) {
-  if (text === undefined) return {}
-  try {
-    const data: unknown = JSON.parse(text)
-    if (
-      record(data) &&
-      Object.values(data).every(
-        (uses) =>
-          Array.isArray(uses) &&
-          uses.length > 0 &&
-          uses.every(
-            (use) =>
-              record(use) &&
-              typeof use.path === 'string' &&
-              typeof use.component === 'string' &&
-              typeof use.attribute === 'string' &&
-              Number.isSafeInteger(use.line) &&
-              Number.isSafeInteger(use.offset) &&
-              typeof use.revision === 'string' &&
-              /^[a-f0-9]{64}$/.test(use.revision),
-          ),
-      ) &&
-      formatted(data) === text
-    )
-      return data
-  } catch {
-    /* Keep custom files untouched. */
-  }
-  throw new CatalogError('Review the existing media/selections.json before importing.')
 }
 type Scan = Awaited<ReturnType<typeof inventory>>
 export function mediaDiscovery(
@@ -61,6 +26,7 @@ export function mediaDiscovery(
   const folder = [relative(root, directory).split(sep).join('/'), 'media'].filter(Boolean).join('/')
   const manifestPath = folder + '/manifest.json'
   const selectionPath = folder + '/selections.json'
+  const migration = mediaMigration(root, folder, locales, reviews)
   let current:
     { id: string; result: Scan; before: string | undefined; notes: string | undefined } | undefined
   let pending: { token: string; save: () => void } | undefined
@@ -212,10 +178,13 @@ export function mediaDiscovery(
   }
   function handle(input: unknown) {
     if (!record(input)) invalid()
+    if (input.action === 'migrate') return migration.scan(input)
+    if (input.action === 'link') return migration.review(input)
+    if (input.action === 'saveLink') return migration.apply(input.token)
     if (input.action === 'scan') return scan()
     if (input.action === 'review') return review(input)
     if (input.action === 'apply') return apply(input.token)
     invalid()
   }
-  return { scan, review, apply, handle }
+  return { migration, scan, review, apply, handle }
 }

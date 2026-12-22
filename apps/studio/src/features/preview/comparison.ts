@@ -113,7 +113,8 @@ export function useComparison() {
     if (data.type === 'i18n:keys' && index !== source.current)
       post(index, { type: 'i18n:exclusions', ids: excluded })
     if (data.type === 'i18n:escape') broadcast({ type: 'i18n:inspect', active: false })
-    if (data.type === 'i18n:static') return 'locale' in data && data.locale === languages[index]
+    if (data.type === 'i18n:static' || data.type === 'i18n:media')
+      return 'locale' in data && data.locale === languages[index]
     return index === source.current
   }
   return {

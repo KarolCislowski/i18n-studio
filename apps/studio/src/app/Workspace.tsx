@@ -1,3 +1,4 @@
+import LinkMedia from '../features/media-migration'
 import MediaLibrary from '../features/media-library'
 import type { Candidate } from '../shared/candidate'
 import { ActivityProvider, ActivityDialog, useActivity, useRecent } from '../features/activity'
@@ -293,6 +294,14 @@ export default function Workspace() {
                   />
                 )
           }
+        />
+      )}
+      {preview.media && (
+        <LinkMedia
+          target={preview.media}
+          locales={locales}
+          close={preview.closeMedia}
+          changed={preview.filesChanged}
         />
       )}
       {tool === 'media' && (

@@ -19,6 +19,7 @@ export function usePreview(
   initialView: string,
   initialLanguage: string,
 ) {
+  const [media, setMedia] = useState<{ type: string; source: string; locale: string }>()
   const restore = useRef(initialLanguage)
   const comparison = useComparison()
   const comparing = comparison.languages.length > 0
@@ -134,6 +135,19 @@ export function usePreview(
       if (comparing) setLanguage((current) => (current ? { ...current, mode: locale } : current))
       setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
     } else if (data && typeof data === 'object' && 'type' in data) {
+      if (
+        active &&
+        data.type === 'i18n:media' &&
+        'kind' in data &&
+        (data.kind === 'image' || data.kind === 'video' || data.kind === 'audio') &&
+        'source' in data &&
+        typeof data.source === 'string' &&
+        data.source.length <= 4096 &&
+        'locale' in data &&
+        typeof data.locale === 'string' &&
+        locales.includes(data.locale)
+      )
+        setMedia({ type: data.kind, source: data.source, locale: data.locale })
       if (data.type === 'i18n:route' && 'path' in data)
         followRoute(data.path, 'kind' in data ? data.kind : undefined)
       if (
@@ -187,6 +201,8 @@ export function usePreview(
     }
   }, [])
   return {
+    media,
+    closeMedia: () => setMedia(undefined),
     comparing,
     canCompare: !detached && (comparing || Boolean(language?.comparison && locales.length > 1)),
     comparison,

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { mkdirSync, writeFileSync, mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
@@ -232,6 +232,12 @@ test('browses and edits the Media Library without contacting remote hosts @a11y'
 
 test('reviews selected uses and bulk shared media in Settings @a11y', async ({ page }) => {
   await withStudio(page, async (cwd, manifest) => {
+    rmSync(join(cwd, 'messages/media'), { recursive: true })
+    execFileSync(
+      process.execPath,
+      [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'media', 'init'],
+      { cwd },
+    )
     mkdirSync(join(cwd, 'public'))
     writeFileSync(join(cwd, 'public/hero.jpg'), 'hero')
     writeFileSync(join(cwd, 'public/tour.mp4'), 'film')
@@ -255,13 +261,28 @@ test('reviews selected uses and bulk shared media in Settings @a11y', async ({ p
     await checkAccessibility(page, 'Media discovery in settings')
     await click('Review media')
     await expect(dialog.getByText('messages/media/selections.json')).toBeVisible()
-    expect(readFileSync(manifest, 'utf8')).toBe('{}')
+    expect(readFileSync(manifest, 'utf8').trim()).toBe('{}')
     await click('Apply media')
     await expect(dialog.getByText('Media changes saved.')).toBeVisible()
     const notes = JSON.parse(readFileSync(join(cwd, 'messages/media/selections.json'), 'utf8'))
     expect(notes['shop.hero']).toHaveLength(1)
     expect(notes['shop.hero'][0].component).toBe('img')
     expect(JSON.parse(readFileSync(manifest, 'utf8'))['shop.hero'].shared).toBe('/hero.jpg')
+    await page.reload()
+    await click('Media Library')
+    await click('Link selected uses')
+    const link = page.getByRole('dialog', { name: 'Link media' })
+    await expect(link.getByRole('radio')).toHaveCount(1)
+    await link.getByRole('radio').press('Space')
+    await expect(link.getByLabel('Media key')).toHaveValue('shop.hero')
+    await expect(link.getByText('All languages · /hero.jpg', { exact: true })).toBeVisible()
+    await checkAccessibility(page, 'Link selected media in dark mode')
+    await click('Preview changes')
+    await click('Apply changes')
+    await expect(link).toHaveCount(0)
+    const result = readFileSync(join(cwd, 'Page.tsx'), 'utf8')
+    expect(result).toContain('src={media("shop.hero") ?? "/hero.jpg"}')
+    expect(result).toContain('<Hero src="/hero.jpg"/>')
   })
 })
 

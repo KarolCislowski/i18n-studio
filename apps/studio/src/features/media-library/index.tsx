@@ -1,3 +1,4 @@
+import LinkMedia from '../media-migration'
 import { useEffect, useMemo, useState } from 'react'
 import { Images, Plus, RefreshCw, X, ArrowLeft } from 'lucide-react'
 import { useModalDialog } from '../../shared/useModalDialog'
@@ -12,6 +13,7 @@ type Props = { locales: string[]; close: () => void; changed: () => void }
 type Edit = { initialKey: string; locale: string }
 
 export default function MediaLibrary({ locales, close, changed }: Props) {
+  const [migrating, migrate] = useState(false)
   const ref = useModalDialog()
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [error, fail] = useState('')
@@ -84,6 +86,7 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
         }
       }}
     >
+      {migrating && <LinkMedia locales={locales} close={() => migrate(false)} changed={saved} />}
       <div className="library-heading">
         <Images />
         <h2>Media Library</h2>
@@ -104,6 +107,9 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
               }}
             >
               <RefreshCw />
+            </button>
+            <button disabled={loading || !!error} onClick={() => migrate(true)}>
+              Link selected uses
             </button>
             <button
               className="add-asset"

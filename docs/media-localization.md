@@ -123,6 +123,19 @@ Studio analyzes literal JSX `src`, `poster` and media `href` attributes in local
 
 Static asset imports and unresolved paths appear under **Manual review**. Dynamic expressions are counted. The scanner does not evaluate app code, infer CSS backgrounds or contact external hosts. Check the resulting list before import.
 
+## Link a component to media
+
+Initialize media first. To migrate a visible image, video or audio player, turn on **Inspect** and click the element. If the element already has translated attributes, use **Shift + click** to inspect its media source. Studio reads the current URL and unwraps the standard Next Image optimizer URL. To work from saved Discovery selections using the keyboard, open **Media Library → Link selected uses**.
+
+1. Choose one matching reference by file, line, offset and component. A URL can be shared across pages. Check that the selected component actually forwards `src` to the element you want.
+2. Choose **New localized media** and confirm the language of the original file, **New universal media** for a shared asset, or **Existing media** to reuse a key of the same type. Check the listed URLs for an existing key. Only use public URLs suitable for committing to the project.
+3. Choose **Preview changes**. Expand the files and check the import, lookup and original URL fallback. For example, `<Image src="/hero.jpg" width={640} height={360} alt={title} />` keeps its dimensions and alternative text and gets `src={media("home.hero") ?? "/hero.jpg"}`.
+4. Choose **Apply changes**. The component, any new manifest entry and the updated Discovery selections form one batch in **File history**. Reopen **Link selected uses** to migrate another selection. If source files changed outside Studio, use Inspect again to locate the current reference.
+
+Automatic edits support literal JSX `src` attributes in named, top-level TSX and JSX components in the app. Client components use `useLocalizedMedia()`. Async server components use `await getLocalizedMedia()`. Other synchronous components use `localizedMedia(useLocale())`. Check the generated diff and run the app’s type checks, especially for custom components with restricted prop types.
+
+For dynamic sources, imported images, callbacks, conflicting attributes, customized helpers or external workspace components, resolve the key in the app and pass the URL to the component manually. For example, pass `src={media("home.hero") ?? originalUrl}` to a shared banner. An optimized static import may also supply dimensions that you must preserve separately. Studio never evaluates a component to infer which prop produced the displayed media.
+
 ### Language changes
 
 With a generated installation, Studio includes changes to `media/fallbacks.json` in the same language review and undo as the request module. Local edits to the generated snapshot require manual reconciliation. For custom integrations or direct configuration edits, update the snapshot manually and avoid cycles.

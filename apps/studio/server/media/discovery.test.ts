@@ -151,3 +151,135 @@ it('refuses workspace scope changes between selection and apply', async () => {
   writeFileSync(settings, '{"packages":[]}')
   expect(() => session.apply(plan.token)).toThrow(/changed/i)
 })
+
+it('links only the selected custom and Next Image uses and keeps the remaining selection current', async () => {
+  const scan = await session.scan()
+  session.apply(
+    session.review({
+      id: scan.id,
+      items: [{ source: '/hero.png', key: 'home.hero', uses: [0, 1] }],
+    }).token,
+  )
+  const migration = session.migration
+  const list = await migration.scan({})
+  expect(list.rows.map((row) => row.component)).toEqual(['Image', 'Hero'])
+  const file = join(root, 'Home.tsx')
+  const first = migration.review({ id: list.id, index: 1, key: 'home.hero', mode: 'reuse' })
+  expect(readFileSync(file, 'utf8')).toBe(page)
+  migration.apply(first.token)
+  const result = readFileSync(file, 'utf8')
+  expect(result).toContain('<Image src="/hero.png"/>')
+  expect(result).toContain('localizedMedia(useLocale())')
+  expect(result).toContain('<Hero src={media("home.hero") ?? "/hero.png"}/>')
+  const next = await migration.scan({})
+  expect(next.rows).toHaveLength(1)
+  migration.apply(
+    migration.review({ id: next.id, index: 0, key: 'home.hero', mode: 'reuse' }).token,
+  )
+  expect(readFileSync(file, 'utf8')).toContain('<Image src={')
+  expect((await migration.scan({})).rows).toEqual([])
+})
+
+it.each([
+  ['audio', 'mp3', 'localized'],
+  ['video', 'mp4', 'shared'],
+])('creates and links %s in an async server component atomically', async (tag, ext, mode) => {
+  const file = join(root, 'Home.tsx')
+  const source = '/intro.' + ext
+  writeFileSync(join(root, 'public', source), 'clip')
+  const original = `export default async function Home(){const media=42;return <${tag} controls src="${source}" muted/>}`
+  writeFileSync(file, original)
+  const scan = await session.scan()
+  session.apply(session.review({ id: scan.id, items: [] }).token)
+  const m = session.migration
+  const list = await m.scan({ source, type: tag })
+  const args = { id: list.id, index: 0, key: 'guide.intro', mode, locale: 'pl' }
+  const preview = m.review(args)
+  writeFileSync(file, original + ' ')
+  expect(() => m.apply(preview.token)).toThrow()
+  const manifest = () => JSON.parse(readFileSync(join(dir, 'media/manifest.json'), 'utf8'))
+  expect(manifest()).toEqual({})
+  writeFileSync(file, original)
+  m.apply(m.review(args).token)
+  expect(manifest()['guide.intro']).toEqual(
+    mode === 'shared' ? { type: tag, shared: source } : { type: tag, variants: { pl: source } },
+  )
+  expect(readFileSync(file, 'utf8')).toContain('const media2 = await getLocalizedMedia()')
+  expect(readFileSync(file, 'utf8')).toContain(
+    `controls src={media2("guide.intro") ?? "${source}"} muted`,
+  )
+})
+
+it('rejects ambiguous callbacks, overriding spreads, stale snapshots and incompatible keys', async () => {
+  const file = join(root, 'Home.tsx')
+  writeFileSync(
+    file,
+    `'use client'
+ export const Card=()=>{return <><img src="/hero.png" {...props}/>{items.map(x=><img src="/hero.png"/>)}<img alt="Card" src="/hero.png"/></>}`,
+  )
+  const scan = await session.scan()
+  session.apply(
+    session.review({
+      id: scan.id,
+      items: [{ source: '/unused%20guide.pdf', key: 'guide', uses: [] }],
+    }).token,
+  )
+  const m = session.migration
+  const list = await m.scan({ source: '/hero.png', type: 'image' })
+  const args = { id: list.id, index: 2, key: 'card', mode: 'shared' }
+  for (const index of [0, 1, 3]) expect(() => m.review({ ...args, index })).toThrow()
+  expect(() => m.review({ ...args, key: 'guide', mode: 'reuse' })).toThrow()
+  const token = m.review(args).token
+  writeFileSync(join(dir, 'media/client.ts'), 'changed')
+  expect(() => m.apply(token)).toThrow()
+  expect(readFileSync(file, 'utf8')).toContain('alt="Card" src="/hero.png"')
+})
+
+it('rejects fallback edits after review and restores an inline arrow component on undo', async () => {
+  const file = join(root, 'Home.tsx')
+  const original = `'use client'
+ export const Card=()=> <img alt="Card" src="/hero.png"/>`
+  writeFileSync(file, original)
+  const scan = await session.scan()
+  session.apply(session.review({ id: scan.id, items: [] }).token)
+  const m = session.migration
+  const list = await m.scan({ source: '/hero.png', type: 'image' })
+  const args = { id: list.id, index: 0, key: 'card', mode: 'shared' }
+  const path = join(dir, 'media/fallbacks.json')
+  const before = readFileSync(path, 'utf8')
+  const preview = m.review(args)
+  writeFileSync(path, '{}')
+  expect(() => m.apply(preview.token)).toThrow()
+  writeFileSync(path, before)
+  m.apply(m.review(args).token)
+  expect(readFileSync(file, 'utf8')).toContain('return <img alt="Card" src={media("card")')
+  const [entry] = (await reviews.query({ action: 'history' })) as {
+    token: string
+    revision: string
+  }[]
+  await reviews.query({ ...entry, action: 'undo' })
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  expect(readFileSync(join(dir, 'media/manifest.json'), 'utf8')).toBe('{}\n')
+})
+
+it('does not suggest stale Discovery mappings for a different source or component', async () => {
+  const scan = await session.scan()
+  session.apply(
+    session.review({ id: scan.id, items: [{ source: '/hero.png', key: 'hero', uses: [0, 1] }] })
+      .token,
+  )
+  const m = session.migration
+  const path = join(dir, 'media/selections.json')
+  const data = JSON.parse(readFileSync(path, 'utf8'))
+  data.hero[1].component = 'Other'
+  writeFileSync(path, JSON.stringify(data, null, 2) + '\n')
+  expect((await m.scan({})).rows.map((row) => row.component)).toEqual(['Image'])
+  writeFileSync(
+    join(dir, 'media/manifest.json'),
+    JSON.stringify({ hero: { type: 'image', shared: '/other.png' } }),
+  )
+  expect((await m.scan({})).rows).toEqual([])
+  expect((await m.scan({ source: '/hero.png', type: 'image' })).rows.map((row) => row.key)).toEqual(
+    [undefined, undefined],
+  )
+})

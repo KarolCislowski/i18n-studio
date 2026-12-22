@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process'
+import { resolve } from 'node:path'
 import { checkAccessibility } from './accessibility'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
+import { rmSync, existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 async function openCheckout(page: Page) {
@@ -3322,4 +3324,63 @@ test('offers recovery for missing markers and incompatible namespaces without di
   await dialog.getByRole('button', { name: 'Use views.checkout.shipping', exact: true }).click()
   await expect(dialog.getByLabel('Key', { exact: true })).toHaveValue('views.checkout.shipping')
   await expect(dialog.getByLabel('Polish translation')).toHaveValue('Darmowa dostawa')
+})
+
+test('inspects optimized images, video and audio and reviews a real client source change', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const cwd = 'apps/playground-next/.next-e2e/site'
+  execFileSync(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'media', 'init'],
+    { cwd },
+  )
+  const path = 'apps/playground-next/.next-e2e/site/src/MigrationCard.tsx'
+  const source = 'https://example.org/banner.png'
+  const original = `'use client'
+ export function Card(){ return <img alt="Banner" src="${source}"/> }`
+  writeFileSync(path, original)
+  try {
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    for (const [tag, url] of [
+      ['video', '/movie.mp4'],
+      ['audio', '/intro.mp3'],
+      ['img', '/_next/image?url=' + encodeURIComponent(source) + '&w=128&q=75'],
+    ] as const) {
+      await frame.locator('body').evaluate(
+        (body, [tag, url]) => {
+          const node = document.createElement(tag!)
+          node.setAttribute('src', url!)
+          node.setAttribute('id', 'inspect-media')
+          if (node instanceof HTMLMediaElement) node.controls = true
+          node.style.cssText =
+            'position:fixed;top:10px;left:10px;width:120px;height:80px;z-index:99999'
+          body.prepend(node)
+        },
+        [tag, url],
+      )
+      await frame.locator('#inspect-media').click()
+      const dialog = page.getByRole('dialog', { name: 'Link media' })
+      await expect(dialog, tag).toBeVisible()
+      if (tag !== 'img') {
+        await expect(dialog.getByText(url, { exact: true })).toBeVisible()
+        await expect(dialog.getByText(/pass the resolved URL/i)).toBeVisible()
+        await page.keyboard.press('Escape')
+        await frame.locator('#inspect-media').evaluate((node) => node.remove())
+        continue
+      }
+      await dialog.getByLabel(/MigrationCard.tsx/).check()
+      await dialog.getByLabel('Media key').fill('store.banner')
+      await checkAccessibility(page, 'Link media')
+      await dialog.getByRole('button', { name: 'Preview changes' }).click()
+      await expect(dialog.getByRole('button', { name: 'Apply changes' })).toBeVisible()
+      expect(readFileSync(path, 'utf8')).toBe(original)
+      await dialog.getByRole('button', { name: 'Apply changes' }).click()
+      await expect.poll(() => readFileSync(path, 'utf8')).toContain('useLocalizedMedia()')
+    }
+  } finally {
+    unlinkSync(path)
+    rmSync(cwd + '/src/shared/i18n/media', { recursive: true })
+  }
 })
