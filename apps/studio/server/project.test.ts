@@ -102,3 +102,20 @@ it('passes validated fallback chains to the inspector', () => {
   for (const invalid of [{ en: 'en' }, { en: 'de', de: 'en' }, { fr: 'en' }, { de: 'fr' }])
     expect(() => resolveProject('/tmp/demo', { ...input, fallbacks: invalid })).toThrow()
 })
+
+it('isolates activity by catalog directory and identifies configured views across reordering', () => {
+  const client = resolveProject('/tmp/demo', input).client
+  function ids(directory: string, reversed = false) {
+    const views: typeof client.views = [client.views[0], { name: 'Home', path: '/' }]
+    if (reversed) views.reverse()
+    const html = projectHtml('<head></head>', { ...client, views }, 'studio-project', directory)
+    expect(html).not.toContain(directory)
+    return JSON.parse(html.split('application/json">')[1]!.split('<')[0]!).activity
+  }
+  const a = ids('/tmp/demo/messages')
+  expect(a).toBeDefined()
+  expect(ids('/tmp/other/messages').scope).not.toEqual(a.scope)
+  expect(ids('/tmp/demo/messages', true).views).toEqual([...a.views].reverse())
+  expect(a.views[0]).not.toEqual(a.views[1])
+  expect(JSON.stringify(a)).not.toContain('color=blue')
+})

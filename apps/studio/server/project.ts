@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { fallbackPolicy } from './setup/fallbackPolicy'
 import { validateFeatureCatalogs } from '@i18n-studio/adapter-json'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
@@ -121,8 +122,15 @@ export function projectHtml(
   html: string,
   client: ClientConfig,
   id: 'studio-project' | 'catalog-project' = 'studio-project',
+  directory?: string,
 ) {
-  const json = JSON.stringify(client).replaceAll('<', '\\u003c')
+  function digest(value: string) {
+    return createHash('sha256').update(value).digest('hex')
+  }
+  const activity = directory
+    ? { scope: digest(resolve(directory)), views: client.views.map(({ path }) => digest(path)) }
+    : undefined
+  const json = JSON.stringify({ ...client, activity }).replaceAll('<', '\\u003c')
   return html.replace(
     '</head>',
     () => '<script id="' + id + '" type="application/json">' + json + '</script></head>',

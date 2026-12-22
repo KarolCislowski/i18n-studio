@@ -1,3 +1,4 @@
+import { FavoriteRow } from '../activity'
 import { diagnose } from '@i18n-studio/core'
 import { Diagnostics } from './Diagnostics'
 import { ListChecks, KeyRound, Plus, RefreshCw, Search } from 'lucide-react'
@@ -63,21 +64,23 @@ export default function TranslationExplorer({
             </details>
           )}
           {key && (
-            <button
-              aria-label={key}
-              className="key"
-              aria-pressed={selected === key}
-              title={key}
-              onClick={() => onSelect(entries.get(key) ?? { key, values: {} })}
-            >
-              <KeyRound />
-              <span>{name}</span>
-              {absent && (
-                <small title={'Missing ' + absent.join(', ')}>
-                  {absent.join(', ').toUpperCase()}
-                </small>
-              )}
-            </button>
+            <FavoriteRow keyName={key}>
+              <button
+                aria-label={key}
+                className="key"
+                aria-pressed={selected === key}
+                title={key}
+                onClick={() => onSelect(entries.get(key) ?? { key, values: {} })}
+              >
+                <KeyRound />
+                <span>{name}</span>
+                {absent && (
+                  <small title={'Missing ' + absent.join(', ')}>
+                    {absent.join(', ').toUpperCase()}
+                  </small>
+                )}
+              </button>
+            </FavoriteRow>
           )}
         </div>
       )

@@ -1,3 +1,4 @@
+import { FavoriteRow } from '../activity'
 import { ChevronDown, ChevronRight, FileText, Search } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { StudioView } from 'dev-i18n-studio'
@@ -12,20 +13,21 @@ type Routes = {
 
 function Links({ views, current, onOpen, showPath }: Routes & { showPath: boolean }) {
   return views.map(({ name, path }) => (
-    <button
-      key={path}
-      className="view"
-      title={path}
-      aria-label={name}
-      aria-current={current === path ? 'page' : undefined}
-      onClick={() => onOpen(path)}
-    >
-      <FileText />
-      <span>
-        {name}
-        {showPath && name !== path && <small>{path}</small>}
-      </span>
-    </button>
+    <FavoriteRow key={path} view={path}>
+      <button
+        className="view"
+        title={path}
+        aria-label={name}
+        aria-current={current === path ? 'page' : undefined}
+        onClick={() => onOpen(path)}
+      >
+        <FileText />
+        <span>
+          {name}
+          {showPath && name !== path && <small>{path}</small>}
+        </span>
+      </button>
+    </FavoriteRow>
   ))
 }
 

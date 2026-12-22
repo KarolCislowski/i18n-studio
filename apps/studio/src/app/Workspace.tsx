@@ -1,3 +1,4 @@
+import { ActivityProvider, ActivityDialog, useActivity, useRecent } from '../features/activity'
 import CommandPalette from '../features/command-palette'
 import { LayoutMenu, Splitter, useLayout } from '../features/workspace-layout'
 import ThemePicker from '../shared/ThemePicker'
@@ -17,7 +18,7 @@ import TranslationExplorer, {
   useExplorer,
 } from '../features/translation-explorer'
 import { useMemo, useState } from 'react'
-import { Activity, Table2, Languages, MousePointer2 } from 'lucide-react'
+import { Activity, Star, Table2, Languages, MousePointer2 } from 'lucide-react'
 import LanguagePreview from '../features/language-preview'
 import ViewCatalog from '../features/view-catalog'
 import Inspector from '../features/inspector'
@@ -30,7 +31,15 @@ export default function Workspace() {
   const showInspector = () => {
     if (!right) layout.update({ right: true })
   }
-  const preview = usePreview(explorer.addStatic, explorer.excluded, showInspector)
+  const activity = useActivity(project, catalogOnly, explorer.rows, explorer.ready)
+  const preview = usePreview(
+    explorer.addStatic,
+    explorer.excluded,
+    showInspector,
+    activity.initialView,
+    activity.state.language,
+  )
+  useRecent(activity, preview.route, preview.selection?.key)
   const visibleSources = useMemo(
     () => ({
       keys: preview.keys,
@@ -47,7 +56,8 @@ export default function Workspace() {
       ? preview.language.profileLocale
       : (preview.language?.mode ?? locales[0] ?? '')
   const [repeated, findRepeated] = useState<string>()
-  const [tool, setTool] = useState<'table' | 'health' | null>(null)
+  const [tool, setTool] = useState<'activity' | 'table' | 'health' | null>(null)
+  const openActivity = () => setTool('activity')
   const openTable = () => setTool('table')
   const openHealth = () => setTool('health')
   const addKey = () => explorer.setDialog({ key: '', locale })
@@ -86,6 +96,7 @@ export default function Workspace() {
           edit={edit}
           actions={[
             { label: 'Add key', run: addKey },
+            { label: 'Favorites and recent activity', run: openActivity },
             { label: 'Translation table', run: openTable },
             { label: 'Project health', run: openHealth },
             {
@@ -117,7 +128,10 @@ export default function Workspace() {
         {preview.language && !preview.comparing && (
           <LanguagePreview
             state={preview.language}
-            onChange={(mode) => preview.send({ type: 'i18n:preview', mode })}
+            onChange={(mode) => {
+              activity.language(mode)
+              preview.send({ type: 'i18n:preview', mode })
+            }}
           />
         )}
         {!catalogOnly && (
@@ -139,54 +153,60 @@ export default function Workspace() {
         className={catalogOnly ? 'workspace catalog-workspace' : 'workspace'}
       >
         {left && (
-          <ViewCatalog current={preview.route} views={views} onOpen={openView}>
-            {!catalogOnly && (
-              <button className="view" type="button" onClick={repeat}>
-                Find repeated text
+          <ActivityProvider value={activity}>
+            <ViewCatalog current={preview.route} views={views} onOpen={openView}>
+              <button className="view" onClick={openActivity}>
+                <Star />
+                Favorites and recent activity
               </button>
-            )}
-            <button className="view" onClick={openTable}>
-              <Table2 />
-              Translation table
-            </button>
-            <button className="view" onClick={openHealth}>
-              <Activity />
-              Project health
-            </button>
-            <WorkspaceSettings locales={locales} />
-            <FileHistory
-              changed={() => {
-                explorer.refresh()
-                preview.filesChanged()
-              }}
-            />
-            {!catalogOnly && (
-              <KeyUsage
-                saved={(key, mergedInto) => {
+              {!catalogOnly && (
+                <button className="view" type="button" onClick={repeat}>
+                  Find repeated text
+                </button>
+              )}
+              <button className="view" onClick={openTable}>
+                <Table2 />
+                Translation table
+              </button>
+              <button className="view" onClick={openHealth}>
+                <Activity />
+                Project health
+              </button>
+              <WorkspaceSettings locales={locales} />
+              <FileHistory
+                changed={() => {
                   explorer.refresh()
-                  preview.keyChanged(key, mergedInto)
+                  preview.filesChanged()
                 }}
               />
-            )}
-            {!catalogOnly && (
-              <HardcodedText
-                texts={preview.texts}
-                excluded={explorer.excluded}
-                onRestore={explorer.restore}
-                error={explorer.exclusionError}
-                onAdd={(text) => explorer.addStatic(text, locale)}
+              {!catalogOnly && (
+                <KeyUsage
+                  saved={(key, mergedInto) => {
+                    explorer.refresh()
+                    preview.keyChanged(key, mergedInto)
+                  }}
+                />
+              )}
+              {!catalogOnly && (
+                <HardcodedText
+                  texts={preview.texts}
+                  excluded={explorer.excluded}
+                  onRestore={explorer.restore}
+                  error={explorer.exclusionError}
+                  onAdd={(text) => explorer.addStatic(text, locale)}
+                />
+              )}
+              <TranslationExplorer
+                rows={explorer.rows}
+                visible={preview.keys}
+                selected={preview.selection?.key}
+                error={explorer.error}
+                onRefresh={explorer.refresh}
+                onAdd={addKey}
+                onSelect={edit}
               />
-            )}
-            <TranslationExplorer
-              rows={explorer.rows}
-              visible={preview.keys}
-              selected={preview.selection?.key}
-              error={explorer.error}
-              onRefresh={explorer.refresh}
-              onAdd={addKey}
-              onSelect={edit}
-            />
-          </ViewCatalog>
+            </ViewCatalog>
+          </ActivityProvider>
         )}
         {left && <Splitter panel={layout.catalog} />}
         {!catalogOnly && (
@@ -209,12 +229,25 @@ export default function Workspace() {
           onPart={(key) => preview.send({ type: 'i18n:focus', key })}
           showSample={right ? preview.showSample : undefined}
           onAdd={(key, locale) => explorer.setDialog({ key, locale })}
+          onSaved={activity.saved}
           onCatalogValue={(entry, value) => {
             preview.updateValue(entry, value)
             explorer.update(entry, value)
           }}
         />
       </div>
+      {tool === 'activity' && (
+        <ActivityDialog
+          activity={activity}
+          edit={edit}
+          openView={openView}
+          close={() => setTool(null)}
+          clear={() => {
+            activity.clear()
+            preview.clearHistory()
+          }}
+        />
+      )}
       {tool === 'table' && (
         <TranslationTable
           close={() => setTool(null)}
@@ -264,6 +297,7 @@ export default function Workspace() {
           onCancel={() => explorer.setDialog(null)}
           onCreated={(entry) => {
             const row = explorer.rows.find((item) => item.key === entry.key)
+            activity.saved(entry.key)
             explorer.merge(entry)
             explorer.setDialog(null)
             showInspector()

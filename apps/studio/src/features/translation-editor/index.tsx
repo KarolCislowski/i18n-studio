@@ -30,6 +30,7 @@ type Props = SampleProps & {
   reference: string | undefined
   messageKey: string
   onDirtyChange: (changed: boolean) => void
+  onSaved: () => void
   onCatalogValue: (value: string) => void
 }
 
@@ -41,6 +42,7 @@ export default function TranslationEditor({
   locale,
   messageKey,
   onDirtyChange,
+  onSaved,
   onCatalogValue,
 }: Props) {
   const [entry, setEntry] = useState<Entry>()
@@ -122,6 +124,7 @@ export default function TranslationEditor({
       onDirtyChange(false)
       setSaved(action)
       onCatalogValue(updated.value)
+      onSaved()
     } catch (reason) {
       setError(reason instanceof Error ? reason : new Error('Could not save this translation.'))
     } finally {

@@ -36,7 +36,7 @@ export function setupStudio(
       }
       const page = studioAssets(
         'index.html',
-        (html) => projectHtml(html, config, 'catalog-project'),
+        (html) => projectHtml(html, config, 'catalog-project', paths.shared),
         '/studio',
       )
       const api = catalogApi(paths.shared, origin, locales, root, {}, paths.features, {

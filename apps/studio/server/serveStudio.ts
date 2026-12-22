@@ -23,7 +23,9 @@ export async function serveStudio(root: string, project: ReturnType<typeof resol
       featureCatalogs: project.featureCatalogs,
     }).handle,
   )
-  const assets = studioAssets('index.html', (html) => projectHtml(html, client))
+  const assets = studioAssets('index.html', (html) =>
+    projectHtml(html, client, 'studio-project', directory),
+  )
   const server = createServer((req, res) => {
     if (!acceptLocalRequest(req, res, { origin, appOrigin: client.appOrigin })) return
     if (req.url === '/api/catalog') {

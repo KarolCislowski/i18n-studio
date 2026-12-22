@@ -5,6 +5,7 @@ import { textExclusions, listCatalog, type CatalogRow } from '../../shared/catal
 import type { NewMessage, CreateDraft } from './CreateDialog'
 
 export function useExplorer() {
+  const [ready, setReady] = useState(false)
   const [rows, setRows] = useState<CatalogRow[]>([])
   const [dialog, setDialog] = useState<CreateDraft | null>(null)
   const [error, setError] = useState('')
@@ -35,6 +36,7 @@ export function useExplorer() {
       .then((data) => {
         if (current) {
           setRows(data)
+          setReady(true)
           setError('')
         }
       })
@@ -79,6 +81,7 @@ export function useExplorer() {
       }
     },
     addStatic,
+    ready,
     rows,
     dialog,
     error,

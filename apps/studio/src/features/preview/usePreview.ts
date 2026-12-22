@@ -16,10 +16,13 @@ export function usePreview(
   onStatic: (text: Candidate, locale: string) => void,
   excluded: string[],
   onInspect: () => void,
+  initialView: string,
+  initialLanguage: string,
 ) {
+  const restore = useRef(initialLanguage)
   const comparison = useComparison()
   const comparing = comparison.languages.length > 0
-  const [history, setHistory] = useState(() => createHistory(project.views[0].path))
+  const [history, setHistory] = useState(() => createHistory(initialView))
   const { route, back, forward } = history
   const [pseudo, setPseudo] = useState('off')
   const [regional, setRegional] = useState<RegionalSettings>()
@@ -107,6 +110,10 @@ export function usePreview(
     } else if (!target || event.source !== target || event.origin !== origin) return
     const data = event.data
     if (isLanguageState(data)) {
+      const preferred = restore.current
+      restore.current = ''
+      if (preferred && !comparing && preferred !== data.mode)
+        send({ type: 'i18n:preview', mode: preferred })
       setLanguage(data)
       setError('')
       const locale = data.mode === 'profile' ? data.profileLocale : data.mode
@@ -202,6 +209,7 @@ export function usePreview(
         : undefined,
     route,
     recent: history.recent,
+    clearHistory: () => setHistory(createHistory(route)),
     back: !detached && back ? () => load(back()) : undefined,
     forward: !detached && forward ? () => load(forward()) : undefined,
     renderingSample: !!requestSample,

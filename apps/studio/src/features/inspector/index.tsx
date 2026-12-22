@@ -16,6 +16,7 @@ export type { InspectorSelection } from './selection'
 type EntryProps = SampleProps & {
   onAdd: (key: string, locale: string) => void
   selection: InspectorSelection
+  onSaved: (key: string) => void
   onCatalogValue: (entry: Pick<Selection, 'key' | 'locale'>, value: string) => void
 }
 
@@ -26,6 +27,7 @@ export default function Inspector({
   onDraft,
   showSample,
   selection,
+  onSaved,
   onCatalogValue,
 }: Omit<EntryProps, 'selection'> & {
   onDraft: (id: EditorId) => void
@@ -109,6 +111,7 @@ export default function Inspector({
               locale={locale}
               showSample={active && locale === selection?.locale ? showSample : undefined}
               messageKey={key}
+              onSaved={() => onSaved(key)}
               onCatalogValue={(value) => onCatalogValue(id, value)}
             />
           </div>

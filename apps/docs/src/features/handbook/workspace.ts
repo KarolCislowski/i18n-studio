@@ -82,6 +82,16 @@ const topics: Guide[] = [
         'Enter /shop/luna?size=250#notes and press Enter without highlighting a suggestion. You can also paste a URL with the same protocol, host and port as the configured app. Studio opens the path without changing Views. The field is read-only in external mode.',
       ),
       section(
+        'favorites',
+        'Pin views and keys',
+        'In Studio 1.2, select the star beside a configured view or catalog key. Open Favorites and recent activity from the sidebar or command palette. Choose a favorite to open its view or key, or select its star again to unpin it. The recent lists show up to ten configured views, keys saved in the Inspector or created in Add key, and keys opened in the Inspector.',
+      ),
+      section(
+        'resume',
+        'Resume your session',
+        'Studio remembers the last configured view and your preview language choice in this browser for the current Studio address, port and catalog directory. Only view identifiers, key names and language preferences are saved. A custom address stays in session memory and does not replace your last configured view. Clear recent activity resets the recent lists and preview navigation history while keeping favorites and language preferences. If browser storage is blocked, favorites last until you reload.',
+      ),
+      section(
         'history',
         'Branch from a previous page',
         'Open Coffee shop, follow a product link and choose Back. Forward returns to the product. Go Back once more and open Shopping cart. This starts a new branch and clears Forward. Revisiting a page can reset unsaved form input.',

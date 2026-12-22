@@ -38,7 +38,7 @@ export default defineConfig({
           )
       },
       transformIndexHtml(html) {
-        return projectHtml(withHandbook(html), project.client)
+        return projectHtml(withHandbook(html), project.client, 'studio-project', project.directory)
       },
     },
   ],

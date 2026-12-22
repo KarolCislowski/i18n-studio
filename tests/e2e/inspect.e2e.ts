@@ -118,6 +118,15 @@ test('edits only the selected Polish message and keeps the draft on errors', asy
     expect(readFileSync(pl, 'utf8')).toBe(external)
     await page.getByRole('button', { name: 'Discard draft and reload' }).click()
     await expect(editor).toHaveValue('Opłać zamówienie')
+    await page.getByRole('button', { name: 'Favorites and recent activity' }).click()
+    await expect(page.getByRole('region', { name: 'Recently edited keys' })).toContainText(
+      'ui.common.pay',
+      { timeout: 2000 },
+    )
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(
+      'Przejdź do płatności',
+    )
+    await page.keyboard.press('Escape')
     await expect(page.locator('dd[lang=pl]')).toHaveText('Opłać zamówienie')
   } finally {
     writeFileSync(pl, original)
