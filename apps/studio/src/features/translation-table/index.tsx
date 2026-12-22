@@ -16,21 +16,13 @@ type Props = {
   edit: (row: CatalogRow, locale: string) => void
   sources: ((key: string, close: () => void, changed: () => void) => ReactNode) | undefined
 }
-export default function TranslationTable(props: Props) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button className="view" onClick={() => setOpen(true)}>
-        <Table2 />
-        Translation table
-      </button>
-      {open && createPortal(<TableDialog {...props} close={() => setOpen(false)} />, document.body)}
-    </>
-  )
-}
-
 const size = 20
-function TableDialog({ edit, sources, close, changed }: Props & { close: () => void }) {
+export default function TranslationTable({
+  edit,
+  sources,
+  close,
+  changed,
+}: Props & { close: () => void }) {
   const dialog = useModalDialog('input[type="search"]')
   const [data, setData] = useState<TableSnapshot>()
   const [error, setError] = useState('')

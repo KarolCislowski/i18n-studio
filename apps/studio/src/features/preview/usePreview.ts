@@ -181,6 +181,7 @@ export function usePreview(
   }, [])
   return {
     comparing,
+    canCompare: !detached && (comparing || Boolean(language?.comparison && locales.length > 1)),
     comparison,
     toggleComparison() {
       comparison.toggle(

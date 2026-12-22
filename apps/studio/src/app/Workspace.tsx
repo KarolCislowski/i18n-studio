@@ -1,3 +1,4 @@
+import CommandPalette from '../features/command-palette'
 import { LayoutMenu, Splitter, useLayout } from '../features/workspace-layout'
 import ThemePicker from '../shared/ThemePicker'
 import WorkspaceSettings from '../features/workspace-settings'
@@ -16,7 +17,7 @@ import TranslationExplorer, {
   useExplorer,
 } from '../features/translation-explorer'
 import { useMemo, useState } from 'react'
-import { Languages, MousePointer2 } from 'lucide-react'
+import { Activity, Table2, Languages, MousePointer2 } from 'lucide-react'
 import LanguagePreview from '../features/language-preview'
 import ViewCatalog from '../features/view-catalog'
 import Inspector from '../features/inspector'
@@ -46,6 +47,14 @@ export default function Workspace() {
       ? preview.language.profileLocale
       : (preview.language?.mode ?? locales[0] ?? '')
   const [repeated, findRepeated] = useState<string>()
+  const [tool, setTool] = useState<'table' | 'health' | null>(null)
+  const openTable = () => setTool('table')
+  const openHealth = () => setTool('health')
+  const addKey = () => explorer.setDialog({ key: '', locale })
+  const openView = (path: string) => preview.open(false, path)
+  const repeat = () => findRepeated('')
+  const inspect = () => preview.send({ type: 'i18n:inspect', active: !preview.active })
+  const views = catalogOnly ? [] : project.views
   function edit(row: CatalogRow, editing?: string) {
     if (editing && !Object.hasOwn(row.values, editing)) {
       explorer.setDialog({ key: row.key, locale: editing })
@@ -70,6 +79,38 @@ export default function Workspace() {
             {preview.language ? 'Connected' : 'Connecting'}
           </div>
         )}
+        <CommandPalette
+          views={views}
+          rows={explorer.rows}
+          openView={openView}
+          edit={edit}
+          actions={[
+            { label: 'Add key', run: addKey },
+            { label: 'Translation table', run: openTable },
+            { label: 'Project health', run: openHealth },
+            {
+              label: layout.compact ? 'Disable compact mode' : 'Enable compact mode',
+              run: () => layout.update({ compact: !layout.compact }),
+            },
+            ...(!catalogOnly ? [{ label: 'Find repeated text', run: repeat }] : []),
+            ...(preview.language
+              ? [
+                  {
+                    label: preview.active ? 'Stop inspecting' : 'Inspect translations',
+                    run: inspect,
+                  },
+                ]
+              : []),
+            ...(preview.canCompare
+              ? [
+                  {
+                    label: preview.comparing ? 'Stop comparing languages' : 'Compare languages',
+                    run: preview.toggleComparison,
+                  },
+                ]
+              : []),
+          ]}
+        />
         <LayoutMenu layout={layout} catalogOnly={catalogOnly} />
         <ThemePicker />
         <FormatPlayground />
@@ -85,7 +126,7 @@ export default function Workspace() {
             aria-label="Inspect translations"
             aria-pressed={preview.active}
             disabled={!preview.language}
-            onClick={() => preview.send({ type: 'i18n:inspect', active: !preview.active })}
+            onClick={inspect}
           >
             <MousePointer2 />
             Inspect
@@ -98,46 +139,20 @@ export default function Workspace() {
         className={catalogOnly ? 'workspace catalog-workspace' : 'workspace'}
       >
         {left && (
-          <ViewCatalog
-            current={preview.route}
-            views={catalogOnly ? [] : project.views}
-            onOpen={(path) => preview.open(false, path)}
-          >
+          <ViewCatalog current={preview.route} views={views} onOpen={openView}>
             {!catalogOnly && (
-              <button className="view" type="button" onClick={() => findRepeated('')}>
+              <button className="view" type="button" onClick={repeat}>
                 Find repeated text
               </button>
             )}
-            <TranslationTable
-              changed={() => {
-                explorer.refresh()
-                preview.filesChanged()
-              }}
-              edit={edit}
-              sources={
-                catalogOnly
-                  ? undefined
-                  : (key, close, changed) => (
-                      <UsageDialog
-                        initialKey={key}
-                        close={close}
-                        saved={(name, mergedInto) => {
-                          changed()
-                          explorer.refresh()
-                          preview.keyChanged(name, mergedInto)
-                        }}
-                      />
-                    )
-              }
-            />
-            <ProjectHealth
-              preview={preview.language && !preview.comparing ? visibleSources : undefined}
-              locale={locale}
-              edit={edit}
-              add={(candidate) => explorer.addStatic(candidate, locale)}
-              exclude={explorer.exclude}
-              repeat={findRepeated}
-            />
+            <button className="view" onClick={openTable}>
+              <Table2 />
+              Translation table
+            </button>
+            <button className="view" onClick={openHealth}>
+              <Activity />
+              Project health
+            </button>
             <WorkspaceSettings locales={locales} />
             <FileHistory
               changed={() => {
@@ -168,7 +183,7 @@ export default function Workspace() {
               selected={preview.selection?.key}
               error={explorer.error}
               onRefresh={explorer.refresh}
-              onAdd={() => explorer.setDialog({ key: '', locale })}
+              onAdd={addKey}
               onSelect={edit}
             />
           </ViewCatalog>
@@ -200,6 +215,42 @@ export default function Workspace() {
           }}
         />
       </div>
+      {tool === 'table' && (
+        <TranslationTable
+          close={() => setTool(null)}
+          changed={() => {
+            explorer.refresh()
+            preview.filesChanged()
+          }}
+          edit={edit}
+          sources={
+            catalogOnly
+              ? undefined
+              : (key, close, changed) => (
+                  <UsageDialog
+                    initialKey={key}
+                    close={close}
+                    saved={(name, mergedInto) => {
+                      changed()
+                      explorer.refresh()
+                      preview.keyChanged(name, mergedInto)
+                    }}
+                  />
+                )
+          }
+        />
+      )}
+      {tool === 'health' && (
+        <ProjectHealth
+          close={() => setTool(null)}
+          preview={preview.language && !preview.comparing ? visibleSources : undefined}
+          locale={locale}
+          edit={edit}
+          add={(candidate) => explorer.addStatic(candidate, locale)}
+          exclude={explorer.exclude}
+          repeat={findRepeated}
+        />
+      )}
       {explorer.dialog && (
         <CreateDialog
           withPreviewMessage={preview.withPreviewMessage}

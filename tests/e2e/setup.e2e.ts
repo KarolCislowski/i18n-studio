@@ -944,6 +944,13 @@ test('opens existing catalogs on Pages Router without installing a runtime', asy
     await page.getByRole('button', { name: 'Check existing setup' }).click({ timeout: 4000 })
     await page.getByRole('button', { name: 'Connect messages' }).click()
     await expect(page.getByRole('separator', { name: 'Inspector width' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Command palette' }).click({ timeout: 2500 })
+    await expect(
+      page.getByRole('option', { name: /Compare languages|Find repeated text/ }),
+    ).toHaveCount(0)
+    await page.getByRole('combobox', { name: 'Search commands' }).fill('title')
+    await page.getByRole('option', { name: /title/ }).click()
+    await expect(page.getByRole('region', { name: 'Translation inspector' })).toContainText('title')
     const splitter = page.getByRole('separator', { name: 'Catalog width' })
     await splitter.press('End')
     await expect(splitter).toHaveAttribute('aria-valuenow', '520')

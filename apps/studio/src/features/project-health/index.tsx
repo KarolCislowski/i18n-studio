@@ -1,6 +1,5 @@
 import { useModalDialog } from '../../shared/useModalDialog'
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Activity, RefreshCw, X } from 'lucide-react'
 import type { CatalogRow } from '../../shared/catalog'
 import type { Candidate } from '../../shared/candidate'
@@ -16,21 +15,7 @@ export type Actions = {
   repeat: (text: string) => void
   exclude: (id: string, excluded: boolean) => Promise<void>
 }
-export default function ProjectHealth(props: Actions) {
-  const [open, set] = useState(false)
-  return (
-    <>
-      <button type="button" className="view" onClick={() => set(true)}>
-        <Activity />
-        Project health
-      </button>
-      {open &&
-        createPortal(<HealthDialog actions={props} close={() => set(false)} />, document.body)}
-    </>
-  )
-}
-
-function HealthDialog({ actions, close }: { actions: Actions; close: () => void }) {
+export default function ProjectHealth({ close, ...actions }: Actions & { close: () => void }) {
   const ref = useModalDialog()
   const { snapshot, progress, error, refresh } = useHealth()
   const [busy, wait] = useState(false)

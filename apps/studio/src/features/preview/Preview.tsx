@@ -93,18 +93,17 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         {!preview.detached && (preview.language?.localeSimulator || preview.regional) && (
           <LocaleSimulator current={preview.regional} onChange={preview.changeRegional} />
         )}
-        {!preview.detached &&
-          (preview.comparing || (preview.language?.comparison && locales.length > 1)) && (
-            <button
-              className="compare"
-              aria-label="Compare languages"
-              aria-pressed={preview.comparing}
-              onClick={preview.toggleComparison}
-            >
-              <Columns2 />
-              Compare
-            </button>
-          )}
+        {preview.canCompare && (
+          <button
+            className="compare"
+            aria-label="Compare languages"
+            aria-pressed={preview.comparing}
+            onClick={preview.toggleComparison}
+          >
+            <Columns2 />
+            Compare
+          </button>
+        )}
         {preview.comparing && locales.length > 2 && (
           <button
             className="compare"

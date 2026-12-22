@@ -15,6 +15,11 @@ const topics: Guide[] = [
         'Open Coffee shop in Views and wait for Connected. The storefront in the middle runs the app. Follow a product link with Inspect off. The address above the preview changes with the page. Return with the arrow beside the address.',
       ),
       section(
+        'commands',
+        'Open the command palette',
+        'In Studio 1.2, select the magnifying glass in the top bar or press Ctrl+K (⌘K on Mac). The shortcut works when Studio has focus outside an input or dialog. If you are typing or using the embedded app, click the magnifying glass. Type a view name, path, translation key or action. Try /shop, ui.common.pay or Translation table. Use the arrow keys and Enter to choose a result, or Escape to return to the previous control.',
+      ),
+      section(
         'keys',
         'Find visible keys',
         'Look below Views for Translations. Choose View to list keys detected on the current page. Select a key to highlight its matching element. The Inspector on the right shows the catalog values and the file you would edit.',
