@@ -1,3 +1,4 @@
+import { LayoutMenu, Splitter, useLayout } from '../features/workspace-layout'
 import ThemePicker from '../shared/ThemePicker'
 import WorkspaceSettings from '../features/workspace-settings'
 import ProjectHealth from '../features/project-health'
@@ -23,7 +24,12 @@ import { Preview, usePreview } from '../features/preview'
 
 export default function Workspace() {
   const explorer = useExplorer()
-  const preview = usePreview(explorer.addStatic, explorer.excluded)
+  const layout = useLayout(catalogOnly)
+  const { left, right } = layout
+  const showInspector = () => {
+    if (!right) layout.update({ right: true })
+  }
+  const preview = usePreview(explorer.addStatic, explorer.excluded, showInspector)
   const visibleSources = useMemo(
     () => ({
       keys: preview.keys,
@@ -40,14 +46,12 @@ export default function Workspace() {
       ? preview.language.profileLocale
       : (preview.language?.mode ?? locales[0] ?? '')
   const [repeated, findRepeated] = useState<string>()
-  const [left, setLeft] = useState(true)
-  const [right, setRight] = useState(true)
   function edit(row: CatalogRow, editing?: string) {
     if (editing && !Object.hasOwn(row.values, editing)) {
       explorer.setDialog({ key: row.key, locale: editing })
       return
     }
-    setRight(true)
+    showInspector()
     preview.selectKey(row.key, row.values, editing)
   }
   return (
@@ -66,6 +70,7 @@ export default function Workspace() {
             {preview.language ? 'Connected' : 'Connecting'}
           </div>
         )}
+        <LayoutMenu layout={layout} catalogOnly={catalogOnly} />
         <ThemePicker />
         <FormatPlayground />
         {preview.language && !preview.comparing && (
@@ -87,7 +92,11 @@ export default function Workspace() {
           </button>
         )}
       </header>
-      <div className={catalogOnly ? 'workspace catalog-workspace' : 'workspace'}>
+      <div
+        style={layout.style}
+        data-compact={layout.compact}
+        className={catalogOnly ? 'workspace catalog-workspace' : 'workspace'}
+      >
         {left && (
           <ViewCatalog
             current={preview.route}
@@ -164,15 +173,17 @@ export default function Workspace() {
             />
           </ViewCatalog>
         )}
+        {left && <Splitter panel={layout.catalog} />}
         {!catalogOnly && (
           <Preview
             preview={preview}
             left={left}
             right={right}
-            toggleLeft={() => setLeft(!left)}
-            toggleRight={() => setRight(!right)}
+            toggleLeft={() => layout.update({ left: !left })}
+            toggleRight={() => layout.update({ right: !right })}
           />
         )}
+        {right && !catalogOnly && <Splitter panel={layout.inspector} />}
         <Inspector
           hidden={!right}
           selection={preview.selection}
@@ -204,7 +215,7 @@ export default function Workspace() {
             const row = explorer.rows.find((item) => item.key === entry.key)
             explorer.merge(entry)
             explorer.setDialog(null)
-            setRight(true)
+            showInspector()
             preview.selectKey(entry.key, { ...row?.values, ...entry.values })
           }}
         />

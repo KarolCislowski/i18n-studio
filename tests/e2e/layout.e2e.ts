@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test'
+import { checkAccessibility } from './accessibility'
+
+test('resizes both panels, restores preferences and resets to responsive defaults @a11y', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const catalog = page.getByRole('separator', { name: 'Catalog width' })
+  const inspector = page.getByRole('separator', { name: 'Inspector width' })
+  const width = (selector: string) => page.locator(selector).evaluate((el) => el.clientWidth)
+  const view = page.getByRole('button', { name: 'Checkout', exact: true })
+  await expect(view).toBeVisible()
+  const height = () => view.evaluate((el) => el.clientHeight)
+  const normal = await height()
+  const initial = await width('.workspace > nav')
+  const right = await width('.workspace > section')
+  await expect(catalog).toBeVisible({ timeout: 2000 })
+  const box = await catalog.boundingBox()
+  if (!box) throw Error('Missing catalog handle')
+  await page.mouse.move(box.x + box.width / 2, box.y + 100)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 64, box.y + 100, { steps: 4 })
+  await page.mouse.up()
+  expect(await width('.workspace > nav')).toBe(initial + 64)
+  await inspector.press('ArrowLeft')
+  expect(await width('.workspace > section')).toBeGreaterThan(right)
+  const resized = await width('.workspace > section')
+  const layout = page.getByRole('button', { name: 'Workspace layout' })
+  await layout.click()
+  await page.getByLabel('Compact mode').check()
+  expect(await height()).toBeLessThan(normal)
+  await checkAccessibility(page, 'Layout settings')
+  await page.keyboard.press('Escape')
+  const toggle = page.getByRole('button', { name: 'Toggle inspector' })
+  await toggle.click()
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await toggle.click()
+  expect(await width('.workspace > section')).toBe(resized)
+  expect(await width('.workspace > nav')).toBe(initial + 64)
+  expect(await height()).toBeLessThan(normal)
+  await catalog.press('End')
+  await inspector.press('End')
+  await page.setViewportSize({ width: 970, height: 800 })
+  await expect.poll(() => width('.workspace > main')).toBeGreaterThanOrEqual(380)
+  await page.setViewportSize({ width: 375, height: 740 })
+  await expect(catalog).toBeHidden()
+  await expect(inspector).toBeHidden()
+  await layout.click()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('button', { name: 'Reset layout' }).click()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect.poll(() => width('.workspace > nav')).toBe(initial)
+  expect(await width('.workspace > section')).toBe(right)
+  expect(await height()).toBe(normal)
+})
+
+test('keeps layout controls usable when local storage is unavailable', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new Error('Blocked')
+      },
+    }),
+  )
+  await page.goto('/')
+  const handle = page.getByRole('separator', { name: 'Inspector width' })
+  await expect(handle).toBeVisible({ timeout: 2000 })
+  await handle.press('Home')
+  await expect(handle).toHaveAttribute('aria-valuenow', '288')
+  await handle.press('ArrowLeft')
+  await expect(handle).toHaveAttribute('aria-valuenow', '298')
+})
+
+test('inspecting a label reopens an inspector hidden in a saved layout', async ({ page }) => {
+  await page.goto('/')
+  const toggle = page.getByRole('button', { name: 'Toggle inspector' })
+  await toggle.click()
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Checkout', exact: true }).click()
+  const preview = page.frameLocator('iframe[title="Application preview"]')
+  const pay = preview.getByRole('button', { name: 'Betala', exact: true }).first()
+  await expect(pay).toBeVisible()
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await pay.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: 2000 })
+  await expect(page.getByRole('region', { name: 'Translation inspector' })).toContainText(
+    'ui.checkout.pay',
+  )
+})

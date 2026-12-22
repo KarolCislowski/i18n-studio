@@ -32,7 +32,17 @@ const topics: Guide[] = [
       section(
         'panels',
         'Make room for the app',
-        'Use Toggle catalog to hide the left panel and Toggle inspector to hide the right one. Select the same controls to bring them back. Hiding the Inspector preserves unfinished edits in this tab. On a narrow display, work with one panel at a time.',
+        'Use Toggle catalog to hide the left panel and Toggle inspector to hide the right one. Select the same controls to bring them back. Hiding the Inspector preserves unfinished edits in this tab. Inspecting a label opens the Inspector again.',
+      ),
+      section(
+        'layout',
+        'Customize the workspace',
+        'In Studio 1.2, drag either divider or open Workspace layout in the top bar and adjust the width sliders. With a divider focused, use Left or Right to move it by 10 pixels. Hold Shift for one pixel. Home and End select the minimum and maximum panel widths. In a catalog without a preview, one divider separates the catalog and Inspector. Narrow windows use automatic sizing.',
+      ),
+      section(
+        'density',
+        'Save or reset the layout',
+        'Turn on Compact mode to reduce spacing. The browser remembers panel widths, visibility and density for this address and port when storage is available. Reset layout restores both panels, automatic widths and normal spacing. Your Studio theme stays the same.',
       ),
     ],
     figure: shot(

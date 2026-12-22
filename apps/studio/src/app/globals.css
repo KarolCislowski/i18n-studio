@@ -154,7 +154,7 @@ section {
   flex-shrink: 0;
 }
 nav {
-  width: clamp(218px, 19vw, 286px);
+  width: var(--catalog-width);
   padding: 22px 12px;
   border-right: 1px solid var(--line);
   background: var(--subtle);
@@ -276,7 +276,7 @@ iframe[data-device='Tablet'] {
   max-width: 768px;
 }
 section {
-  width: clamp(288px, 24vw, 390px);
+  width: var(--inspector-width);
   border-left: 1px solid var(--line);
   padding: 0 20px 20px;
 }
@@ -409,9 +409,6 @@ main [role='alert'] {
   margin: 0 auto;
 }
 @media (min-width: 961px) {
-  .catalog-workspace nav {
-    width: 36%;
-  }
   .catalog-workspace section {
     flex: 1;
     min-width: 0;

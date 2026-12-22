@@ -1,0 +1,101 @@
+#layout-options {
+  position: fixed;
+  inset: 64px 14px auto auto;
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  width: min(280px, 92vw);
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 10px 38px #12192b30;
+  font-size: 14px;
+}
+#layout-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 16px;
+  flex-wrap: wrap;
+  accent-color: var(--purple);
+}
+#layout-options input {
+  margin: 0;
+}
+#layout-options input[type='range'] {
+  width: 100%;
+}
+#layout-options span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+#layout-options button {
+  background: var(--tint);
+  color: var(--purple);
+  width: 100%;
+}
+.panel-splitter {
+  flex: 0 0 10px;
+  margin-inline: -5px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+.panel-splitter::before {
+  content: '';
+  background: var(--field-line);
+  width: 4px;
+  height: 42px;
+  border-radius: 4px;
+}
+.panel-splitter:is(:hover, :active, :focus-visible)::before {
+  background: var(--purple);
+  height: 100%;
+}
+.panel-splitter:focus-visible {
+  outline-offset: -2px;
+}
+.workspace:has(.panel-splitter:active) iframe {
+  pointer-events: none;
+}
+@media (max-width: 960px) {
+  .panel-splitter,
+  #layout-options .panel-range {
+    display: none;
+  }
+}
+.workspace[data-compact='true'] > nav {
+  padding-block: 10px;
+}
+.workspace[data-compact='true'] nav :is(.view, .key, .route-group),
+.workspace[data-compact='true'] .tree summary {
+  padding-block: 4px;
+}
+.workspace[data-compact='true'] .keys {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+.workspace[data-compact='true'] .search {
+  padding-block: 4px;
+  margin-bottom: 6px;
+}
+.workspace[data-compact='true'] .toolbar {
+  padding-block: 3px;
+}
+.workspace[data-compact='true'] .canvas {
+  padding: 8px;
+}
+.workspace[data-compact='true'] > section h2 {
+  height: 40px;
+  margin-bottom: 10px;
+}
+.workspace[data-compact='true'] > section dl {
+  gap: 6px;
+  margin-block: 10px;
+}

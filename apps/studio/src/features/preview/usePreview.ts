@@ -15,6 +15,7 @@ const origin = project.appOrigin
 export function usePreview(
   onStatic: (text: Candidate, locale: string) => void,
   excluded: string[],
+  onInspect: () => void,
 ) {
   const comparison = useComparison()
   const comparing = comparison.languages.length > 0
@@ -121,6 +122,7 @@ export function usePreview(
           : current,
       )
     } else if (isSelection(data, locales)) {
+      onInspect()
       const { type, key, locale, values, parts } = data
       if (comparing) setLanguage((current) => (current ? { ...current, mode: locale } : current))
       setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
