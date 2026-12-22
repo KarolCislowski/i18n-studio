@@ -1,3 +1,4 @@
+import { DiagnosticReport } from './DiagnosticReport'
 import { useModalDialog } from '../../shared/useModalDialog'
 import { useState } from 'react'
 import { Activity, RefreshCw, X } from 'lucide-react'
@@ -42,6 +43,7 @@ export default function ProjectHealth({ close, ...actions }: Actions & { close: 
           <X size={18} />
         </button>
       </div>
+      {(snapshot || error) && <DiagnosticReport snapshot={snapshot} />}
       {error ? (
         <p role="alert">{error}</p>
       ) : snapshot ? (

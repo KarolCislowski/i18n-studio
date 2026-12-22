@@ -24,16 +24,36 @@ export const quality: Article[] = [
         'Under Project sources, open Hardcoded text for literals and Repeated phrases for groups. Excluded text lets you revisit earlier decisions. Before deleting a Possibly unused key, check dynamic lookups and consumers outside the scanned files. The example has full language coverage and still has hardcoded labels.',
       ),
       section(
+        'report',
+        'Copy a diagnostic report',
+        'In Studio 1.2, expand Diagnostic report after the scan finishes or fails. Review the JSON before choosing Copy report. It contains Studio and Node.js versions, editor mode, scan status and aggregate counts when available. A partial scan may have skipped entries or reached a limit. The catalog editor reports “not run” for the source scan. A failed scan omits counts and error details. Scan again clears the previous preview.',
+      ),
+      section(
+        'sharing',
+        'Share only what you review',
+        'The preview and copy actions run locally. The report excludes paths, URLs, source code, translation keys and values. Counts can reveal project size. If clipboard access is blocked, copy the selected text with Ctrl+C or ⌘C. Paste it into a support request only if you want to share it.',
+      ),
+      section(
         'refresh',
         'Confirm saved changes',
         'Reopen Project health after a fix and choose Scan again after external edits. Check skipped files and entries before treating the report as complete. Closing the dialog cancels an active scan.',
+      ),
+    ],
+    additionalFigures: [
+      shot(
+        'report',
+        'report',
+        770,
+        428,
+        'Diagnostic report preview with versions, mode and aggregate scan counts.',
+        'Review these values before copying. The report stays local until you share it.',
       ),
     ],
     figure: shot(
       'coverage',
       'health',
       820,
-      908,
+      820,
       'Project health with full Swedish and Polish catalogs and hardcoded source occurrences remaining.',
       'Read the language cards and source counts separately. A full catalog can coexist with untranslated text.',
     ),
@@ -70,8 +90,8 @@ export const quality: Article[] = [
     figure: shot(
       'current',
       'migration',
-      384,
-      342,
+      770,
+      197,
       'Current preview showing eleven visible keys and one remaining source occurrence.',
       'The one remaining occurrence can be opened from Continue migration. It is not a twelfth key.',
     ),

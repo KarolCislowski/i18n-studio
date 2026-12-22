@@ -65,7 +65,7 @@ Update `apps/docs/` with the release whenever the handbook changes. Publishing t
 
 The development workspace connects Studio to the handbook at `http://localhost:4402`. Run `pnpm dev:workspace` and open Checkout in Studio. Select `views.checkout.itemCount`, enter 22 and follow **How plural forms work**. Close the article to return to the same sample.
 
-To use the locally built CLI separately, run `pnpm dev:docs` in one terminal and one of the following commands in another. Restart the CLI after changing the origin. This setting applies to the current source checkout and is absent from the published 1.1.0 package.
+To use the locally built CLI separately, run `pnpm dev:docs` in one terminal and one of the following commands in another. Restart the CLI after changing the origin. This setting applies to the current source checkout and is absent from the published 1.2.0 package.
 
 ```sh
 I18N_STUDIO_DOCS_ORIGIN=http://localhost:4402 pnpm setup:demo
@@ -88,7 +88,7 @@ Follow the setup capture prerequisites below, including `pnpm pack:cli`. Reserve
 
 ### Capture the setup wizard
 
-Run `pnpm pack:cli` to prepare the verified 1.1.0 archive and build the local CLI. Keep ports 3014 and 4414 free. Install Chromium and make Yarn 4.18.0 available through Corepack. Run `pnpm docs:setup:check` to compare 17 wizard images, 8 language management images, 3 integration images and 3 setup troubleshooting images. Use `pnpm docs:setup` to regenerate them deliberately, inspect the results and repeat the check. These commands use the same rendering settings as the playground captures below.
+Run `pnpm pack:cli` to prepare the verified 1.2.0 archive and build the local CLI. Keep ports 3014 and 4414 free. Install Chromium and make Yarn 4.18.0 available through Corepack. Run `pnpm docs:setup:check` to compare 17 wizard images, 8 language management images, 3 integration images and 3 setup troubleshooting images. Use `pnpm docs:setup` to regenerate them deliberately, inspect the results and repeat the check. These commands use the same rendering settings as the playground captures below.
 
 The [walkthrough](tests/documentation/setup.walkthrough.ts) copies the lamp shop into a temporary directory, installs the archive and next-intl with Yarn, scans the source, previews route choices, applies browser preferences and launches the app. It reviews two “Add to cart” buttons while leaving the third occurrence unchecked. The repeated replacements are previewed only. Yarn may download dependencies. After setup, the [language walkthrough](tests/documentation/languageWalkthrough.ts) seeds two shop keys and restarts the temporary installation to verify drafts, comparison, activation, archiving, reactivation and fallback lookup. Allow both servers to exit between runs. The second scenario uses a separate Pages Router fixture and the built CLI. The other scenarios use a synthetic workspace with server functions and a restart with pending setup changes. All scenarios isolate recovery records and clean up their temporary projects. Review the PNGs under `apps/docs/public/screenshots/setup/` and update [the setup guides](apps/docs/src/features/handbook/setup.ts) if dimensions or behavior change.
 
@@ -99,6 +99,8 @@ Install the workspace dependencies and Playwright Chromium. From the repository 
 Both commands build the CLI, start Studio on localhost port 4413 and run the playground on port 3013. They recreate the disposable `apps/playground-next/.next-e2e/docs` directory. Keep both ports free. Run one capture process at a time. Use a clean playground checkout with synthetic data. The generator copies local components, then replaces the Swedish and Polish catalogs with [test fixtures](tests/e2e/fixtures). Inspect every new image for sensitive content.
 
 The [capture scenarios](tests/documentation/studio.capture.ts) use Chromium at a fixed scale with US English browser settings, UTC, a fixed browser clock and reduced motion. The Studio preview uses Swedish and Polish. Use the same OS, installed fonts and Playwright version when comparing pixels. Review differences under `test-results/docs-captures/` before regenerating a baseline. To isolate one scene, append a filter such as `-g "coffee shop"` to either command.
+
+The [Studio usability scenarios](tests/documentation/usability.capture.ts) cover dark mode, panel settings, handbook search, practice, favorites, source inspection and the diagnostic report. Use the same Node.js version as the reference capture when comparing the report.
 
 The [migration scenarios](tests/documentation/migration.capture.ts) use temporary components for formatted counts and key refactoring. The [message scenarios](tests/documentation/messages.capture.ts) use fictional arguments and check preview resets and renderer validation. Keep [shared capture helpers](tests/documentation/captureTools.ts) independent of any one scene.
 
@@ -125,7 +127,7 @@ Run `pnpm test:rc` before publishing a release. It repeats the consumer test wit
 Before a registry release, check the package name and version again. A missing registry entry does not reserve the name. To simulate a stable release, replace the example filename with the archive printed by the successful build.
 
 ```sh
-npm publish --dry-run --offline --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-1.1.0.tgz
+npm publish --dry-run --offline --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-1.2.0.tgz
 ```
 
 This offline check cannot verify account permissions. Obtain explicit approval before publishing any archive.

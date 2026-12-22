@@ -1,3 +1,4 @@
+import { partialScan } from './diagnostics'
 import { MigrationProgress } from './MigrationProgress'
 import { migration, migrationGroup, type MigrationGroup, type MigrationScope } from './migration'
 import { LanguageCards, type LanguageGroup } from './LanguageCards'
@@ -34,12 +35,7 @@ export function Dashboard({ data: { rows, usage, copy }, actions, close, busy, w
   const { languages, unused } = useMemo(() => coverage(rows, locales, usage?.keys), [rows, usage])
   const [items, setItems] = useState(copy?.items ?? [])
   const { hardcoded, excluded, repeated } = useMemo(() => sourceGroups(items), [items])
-  const partial = !!(
-    copy?.skipped ||
-    usage?.skipped ||
-    copy?.limited ||
-    copy?.scanned !== usage?.scanned
-  )
+  const partial = partialScan({ copy, usage })
   const report = useMemo(
     () =>
       copy && usage

@@ -60,6 +60,40 @@ const topics: Guide[] = [
         'Turn on Compact mode to reduce spacing. The browser remembers panel widths, visibility and density for this address and port when storage is available. Reset layout restores both panels, automatic widths and normal spacing. Your Studio theme stays the same.',
       ),
     ],
+    additionalFigures: [
+      shot(
+        'help',
+        'practice',
+        420,
+        434,
+        'Practice translation in Help with a Polish checkout label.',
+        'Type a translation to update the sample preview. Finish discards the exercise.',
+      ),
+      shot(
+        'commands',
+        'commands',
+        580,
+        176,
+        'Command palette with handbook results for plural forms.',
+        'Start with ? to show only guides and tutorials. Press Enter to open the selected page.',
+      ),
+      shot(
+        'theme',
+        'theme',
+        1600,
+        1000,
+        'Dark Studio controls around the light Checkout preview.',
+        'Studio follows the selected theme while the app keeps its own colors.',
+      ),
+      shot(
+        'layout',
+        'layout',
+        280,
+        271,
+        'Workspace layout with compact mode enabled and two panel width sliders.',
+        'Adjust the catalog and Inspector independently. Reset layout returns to the default widths.',
+      ),
+    ],
     figure: shot(
       'views',
       'overview',
@@ -105,6 +139,16 @@ const topics: Guide[] = [
         'history',
         'Branch from a previous page',
         'Open Coffee shop, follow a product link and choose Back. Forward returns to the product. Go Back once more and open Shopping cart. This starts a new branch and clears Forward. Revisiting a page can reset unsaved form input.',
+      ),
+    ],
+    additionalFigures: [
+      shot(
+        'favorites',
+        'activity',
+        520,
+        582,
+        'Pinned Checkout view and payment key in Favorites and recent activity.',
+        'Return to a pinned view or key even after clearing recent activity.',
       ),
     ],
     figure: shot(

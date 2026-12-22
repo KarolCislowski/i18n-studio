@@ -130,7 +130,11 @@ export function projectHtml(
   const activity = directory
     ? { scope: digest(resolve(directory)), views: client.views.map(({ path }) => digest(path)) }
     : undefined
-  const json = JSON.stringify({ ...client, activity }).replaceAll('<', '\\u003c')
+  const json = JSON.stringify({
+    ...client,
+    activity,
+    nodeVersion: process.versions.node,
+  }).replaceAll('<', '\\u003c')
   return html.replace(
     '</head>',
     () => '<script id="' + id + '" type="application/json">' + json + '</script></head>',

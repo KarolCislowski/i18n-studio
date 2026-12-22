@@ -46,3 +46,21 @@ test('theme remains usable when storage is blocked', async ({ page }) => {
   await theme.selectOption('dark')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
 })
+
+test('key search uses the surrounding field surface and muted placeholder in dark Studio', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByLabel('Studio theme').selectOption('dark')
+  const field = page.getByRole('searchbox', { name: 'Search keys' })
+  await expect(field).toBeVisible()
+  expect(
+    await field.evaluate((el) => {
+      const label = getComputedStyle(el.closest('label')!)
+      return (
+        getComputedStyle(el).backgroundColor === label.backgroundColor &&
+        getComputedStyle(el, '::placeholder').color === label.color
+      )
+    }),
+  ).toBe(true)
+})

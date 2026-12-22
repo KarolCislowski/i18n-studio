@@ -18,12 +18,12 @@ Use fictional server samples. Review URLs, logs and JSON reports before sharing 
 
 ## Install the stable release
 
-Install [i18n Studio 1.1.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
+Install [i18n Studio 1.2.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
 
 ```sh
-yarn add -D dev-i18n-studio@1.1.0
-npm install -D dev-i18n-studio@1.1.0
-pnpm add -D dev-i18n-studio@1.1.0
+yarn add -D dev-i18n-studio@1.2.0
+npm install -D dev-i18n-studio@1.2.0
+pnpm add -D dev-i18n-studio@1.2.0
 ```
 
 For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
@@ -39,11 +39,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-1.1.0.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.2.0.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.1.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.1.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.2.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.2.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 
@@ -957,6 +957,8 @@ The **Translations** sidebar opens with **View** selected. It follows the curren
 ## Check project health
 
 Open **Project health** in the sidebar to scan saved catalogs and project sources across views. **Scan again** refreshes the report after external edits. Closing the dialog cancels an active scan. The catalog editor opened from setup checks the connected catalogs only.
+
+In Studio 1.2, expand **Diagnostic report** to review the latest scan and select **Copy report**. The JSON includes Studio and Node.js versions, editor mode, scan status and available aggregate counts. Counts can reveal project size. Paths, source code, translation keys, values and raw errors stay out of the report. Studio never submits it. If clipboard access fails, press Ctrl+C or ⌘C to copy the selected text manually.
 
 Coverage is the share of keys with a nonblank value in each language, rounded down to a whole percent. Live Studio includes keys found only in direct code references. An empty project shows a dash. A language can have complete coverage and still contain syntax or variable errors.
 

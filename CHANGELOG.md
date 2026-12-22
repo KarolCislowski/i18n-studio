@@ -2,6 +2,15 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
+## 1.2.0 (unreleased)
+
+- Choose System, Light or Dark in Studio and setup. Resize panels, switch to compact spacing and reset your layout.
+- Open the command palette with Ctrl+K or ⌘K. Find actions, views and keys, or prefix a search with `?` for handbook guides.
+- Pin favorite views and keys, revisit recent work and resume a configured view with your preview language.
+- Inspect verified source lines before replacing a label. Open a local file in VS Code or review why a replacement needs manual attention.
+- Practice on a sample label in Help and review release highlights. Contextual links open the hosted handbook by default. Set `I18N_STUDIO_DOCS_ORIGIN=off` to disable external help.
+- Preview a local diagnostic report in Project health and optionally copy versions, editor mode and scan counts.
+
 ## 1.1.0
 
 - Check translation coverage, approvals, ICU, variables, tags and routing before activating a language in Settings. Expand each issue group to see affected keys.

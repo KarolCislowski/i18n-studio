@@ -21,7 +21,10 @@ test('browses the coffee shop, inspects product copy and orders in Polish', asyn
   await expect(page.getByRole('textbox', { name: 'Translation', exact: true })).toHaveValue(
     'Lägg i varukorgen',
   )
-  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  const inspect = page.getByRole('button', { name: 'Inspect translations' })
+  await expect(inspect).toHaveAttribute('aria-pressed', 'true')
+  await inspect.click()
+  await expect(inspect).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
   await shop.getByRole('button', { name: 'Dodaj do koszyka' }).click()
   await expect(shop.getByRole('status')).toContainText('Dodano do koszyka')

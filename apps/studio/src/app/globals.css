@@ -203,7 +203,12 @@ nav button {
   margin-bottom: 10px;
   color: var(--muted);
 }
+.search input::placeholder {
+  color: var(--muted);
+}
 .search input {
+  background: var(--surface);
+  color: var(--text);
   min-width: 0;
   width: 100%;
   border: none;

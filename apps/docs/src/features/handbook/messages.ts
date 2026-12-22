@@ -133,7 +133,7 @@ const topics: Guide[] = [
       'sample',
       'plurals',
       343,
-      720,
+      749,
       'Polish quantity editor showing 22 produkty in the few form and examples for zero, one, many and other.',
       'For 22, Polish uses the few form. Compare it with 5 in the many row and 1.5 in the other row.',
     ),

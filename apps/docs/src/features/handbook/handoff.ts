@@ -112,7 +112,7 @@ export const transfer: Article[] = [
       'review',
       'import',
       640,
-      508,
+      542,
       'Unchecked replacement of Zapłać with Kup teraz beside a checked new Polish entry Nowy.',
       'Two changes are proposed. Only the checked addition will be written.',
     ),

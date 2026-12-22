@@ -93,7 +93,7 @@ it('embeds the preview settings as inert JSON and preserves HTML-like language l
     /^<head><script id="studio-project" type="application\/json">([^<]+)<\/script><\/head>$/,
   )
   expect(content).not.toBeNull()
-  expect(JSON.parse(content![1]!)).toEqual(client)
+  expect(JSON.parse(content![1]!)).toEqual({ ...client, nodeVersion: process.versions.node })
 })
 
 it('passes validated fallback chains to the inspector', () => {

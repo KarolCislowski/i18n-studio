@@ -77,3 +77,18 @@ test('keeps the active editing article visible in a long navigation list', async
   await page.getByRole('button', { name: 'Open navigation' }).click()
   await expect(current).toBeInViewport()
 })
+
+test('illustrates the 1.2 workspace and local diagnostic report', async ({ page }) => {
+  for (const [guide, images] of [
+    ['workspace/tour', ['theme', 'layout', 'commands', 'practice']],
+    ['quality/health', ['report']],
+    ['migration/detect', ['source-preview']],
+    ['workspace/routes', ['activity']],
+  ] as const) {
+    await page.goto('/docs/' + guide + '/')
+    for (const image of images)
+      await expect(page.locator('main img[src$="/' + image + '.png"]').first()).toBeAttached({
+        timeout: 1500,
+      })
+  }
+})
