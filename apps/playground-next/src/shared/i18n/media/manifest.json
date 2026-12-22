@@ -1,1 +1,12 @@
-{}
+{
+  "shop.brew.espresso": {
+    "type": "image",
+    "variants": { "sv": "/media/sv/espresso.png", "pl": "/media/pl/espresso.png" },
+    "accessibility": { "decorative": true }
+  },
+  "shop.brew.filter": {
+    "type": "image",
+    "variants": { "sv": "/media/sv/filter.png", "pl": "/media/pl/filter.png" },
+    "accessibility": { "decorative": true }
+  }
+}

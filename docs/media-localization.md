@@ -63,9 +63,11 @@ Parsing and lookup perform no filesystem or network operations. A selected sourc
 
 ## Workspace playground
 
-The playground includes a starter manifest and generated helpers. Run `pnpm dev:i18n` from the workspace root and open **Media Library**. If the library was already open, click **Reload media**.
+Run `pnpm dev:i18n` from the workspace root. Open **Coffee shop** and select **Duna** for espresso or **Sol** for filter coffee. Switch **Preview language** between Swedish and Polish. The brewing card changes with the recipe. It repeats the text instructions, so its alternative text is empty. If a variant cannot be resolved, the text recipe remains available.
 
-If the entire `apps/playground-next/src/shared/i18n/media` directory is absent, run `pnpm media:init` from the root to build Studio and initialize the playground. From `apps/playground-next`, the same script uses the already built CLI. Initialization refuses to overwrite an existing directory. Restore individual missing files from version control and preserve any local media entries.
+Open **Media Library** and search for `shop.brew` to compare both language variants of `shop.brew.espresso` and `shop.brew.filter`. The [product page](../apps/playground-next/src/features/shop/Product.tsx) passes the active shop locale to the generated resolver. The [manifest](../apps/playground-next/src/shared/i18n/media/manifest.json) maps each variant to a PNG under `public/media`.
+
+If the entire `apps/playground-next/src/shared/i18n/media` directory is absent, run `pnpm media:init` from the root to build Studio and initialize the playground. From `apps/playground-next`, the same script uses the already built CLI. Initialization refuses to overwrite an existing directory. Initialization creates an empty manifest. Restore the sample entries from version control before building the shop, preserving any local media entries.
 
 ## Enable media in one app
 

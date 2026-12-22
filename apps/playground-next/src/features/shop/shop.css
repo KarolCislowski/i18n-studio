@@ -322,6 +322,13 @@ body:has(.shop) {
   border-top: var(--rule);
   padding-top: 15px;
 }
+.shop .brew-guide {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 16px;
+  border-radius: 12px;
+}
 .shop summary {
   cursor: pointer;
   font-weight: bold;

@@ -6,7 +6,7 @@ const docs = process.argv.includes('--docs')
 const target = root + (docs ? '/.next-e2e/docs' : '/.next-e2e/site')
 if (docs) rmSync(target, { recursive: true, force: true })
 mkdirSync(target, { recursive: true })
-for (const path of ['src', 'next.config.ts', 'package.json']) {
+for (const path of ['src', 'public', 'next.config.ts', 'package.json']) {
   cpSync(root + '/' + path, target + '/' + path, { recursive: true })
 }
 // Use stable labels even when a developer is editing the live playground.

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createTranslator } from 'next-intl'
+import { localizedMedia } from '../../shared/i18n/media/resolveMedia'
 import { Pack } from './Artwork'
 import { Notes, CoffeeCard } from './CoffeeCard'
 import { coffees, type Coffee } from './products'
@@ -9,6 +10,9 @@ import type { ShopContext } from './context'
 type Props = { shop: ShopContext; product: Coffee; basket: Basket; update: (next: Basket) => void }
 export function Product({ shop, product, basket, update }: Props) {
   const { locale, messages } = shop
+  const media = localizedMedia(locale)
+  const guide =
+    product.method === 'espresso' ? media('shop.brew.espresso') : media('shop.brew.filter')
   const t = createTranslator({ locale, messages, namespace: 'views.shop.product' })
   const catalog = createTranslator({ locale, messages, namespace: 'views.shop.catalog' })
   const [added, setAdded] = useState(false)
@@ -57,6 +61,7 @@ export function Product({ shop, product, basket, update }: Props) {
           </dl>
           <details open>
             <summary>{t('brew')}</summary>
+            {guide && <img className="brew-guide" src={guide} width={1200} height={352} alt="" />}
             <p>{t('recipe', { method: product.method })}</p>
           </details>
         </section>

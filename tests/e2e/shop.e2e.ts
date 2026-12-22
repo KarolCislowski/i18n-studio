@@ -317,3 +317,26 @@ test('large catalogs scroll independently and filter by route or name', async ({
   await expect(routeButton('/shop')).toHaveAttribute('aria-expanded', 'true')
   await expect(routeButton('Product details')).toBeInViewport()
 })
+
+test('switches brewing illustrations by product and preview language', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Coffee shop', exact: true }).click()
+  const shop = page.locator('iframe[title="Application preview"]').contentFrame()
+  const card = shop.locator('details img')
+  async function checkCard(language: string, method: string) {
+    await expect(card).toHaveAttribute('src', '/media/' + language + '/' + method + '.png')
+    await expect(card).toHaveAttribute('alt', '')
+    await expect
+      .poll(() => card.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0)
+  }
+  await shop.getByRole('link', { name: /Duna/ }).click()
+  await checkCard('sv', 'espresso')
+  await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+  await checkCard('pl', 'espresso')
+  await expect(shop.getByText(/Zmiel drobno/)).toBeVisible()
+  await shop.getByRole('link', { name: /Sol/ }).click()
+  await checkCard('pl', 'filter')
+  await page.getByRole('combobox', { name: 'Preview language' }).selectOption('sv')
+  await checkCard('sv', 'filter')
+})
