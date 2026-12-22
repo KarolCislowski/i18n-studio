@@ -1,3 +1,4 @@
+import { validSource } from './resolveMedia'
 import { parseTree, type Node, type ParseError } from 'jsonc-parser'
 import { localeCode } from '../../shared/localeCode'
 import type { MediaEntry, MediaManifest } from './resolveMedia'
@@ -15,37 +16,9 @@ function fields(node: Node, context: string) {
   return result
 }
 
-function validSource(value: string) {
-  if (/[\s\\\p{Cc}]/u.test(value)) return false
-  if (/^https:\/\//i.test(value)) {
-    const authority = value.slice('https://'.length).split(/[/?#]/, 1)[0]
-    return Boolean(authority && !authority.includes('@') && URL.canParse(value))
-  }
-  if (!value.startsWith('/')) return false
-  const path = value.split(/[?#]/, 1)[0]
-  if (!path) return false
-  try {
-    return path
-      .slice(1)
-      .split('/')
-      .every((segment) => {
-        const decoded = decodeURIComponent(segment)
-        return (
-          decoded !== '' &&
-          decoded !== '.' &&
-          decoded !== '..' &&
-          !/[/\\\p{Cc}]|%[0-9a-f]{2}/iu.test(decoded)
-        )
-      })
-  } catch {
-    return false
-  }
-}
-
 function source(node: Node, context: string): string {
   const value: unknown = node.value
-  if (typeof value !== 'string' || !validSource(value))
-    throw Error('Invalid media source at ' + context + '.')
+  if (!validSource(value)) throw Error('Invalid media source at ' + context + '.')
   return value
 }
 

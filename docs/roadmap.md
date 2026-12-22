@@ -2,7 +2,7 @@
 
 ## 1.3.0 delivery order · Media localization
 
-Work through each stage in order. The [manifest contract](media-localization.md) describes the internal foundation. The Studio interface and application integration are planned.
+Work through each stage in order. The [media guide](media-localization.md) covers the manifest and optional app integration available in development. The Studio interface is planned.
 
 1. Validate media manifests and resolve shared assets and localized variants with explicit language fallbacks.
 2. Generate an optional application resolver for client and server usage without a production dependency on Studio.

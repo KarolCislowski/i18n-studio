@@ -6,3 +6,4 @@ export {
   type MediaResolution,
   type MediaType,
 } from './resolveMedia'
+export { mediaFiles } from './mediaFiles'

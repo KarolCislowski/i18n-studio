@@ -11,19 +11,54 @@ export type MediaResolution =
   | { status: 'shared'; src: string }
   | { status: 'exact' | 'fallback'; locale: string; src: string }
 
+export function validSource(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  if (/[\s\\\p{Cc}]/u.test(value)) return false
+  if (/^https:\/\//i.test(value)) {
+    const authority = value.slice('https://'.length).split(/[/?#]/, 1)[0]
+    return Boolean(authority && !authority.includes('@') && URL.canParse(value))
+  }
+  if (!value.startsWith('/')) return false
+  const path = value.split(/[?#]/, 1)[0]
+  if (!path) return false
+  try {
+    return path
+      .slice(1)
+      .split('/')
+      .every((segment) => {
+        const decoded = decodeURIComponent(segment)
+        return (
+          decoded !== '' &&
+          decoded !== '.' &&
+          decoded !== '..' &&
+          !/[/\\\p{Cc}]|%[0-9a-f]{2}/iu.test(decoded)
+        )
+      })
+  } catch {
+    return false
+  }
+}
+
+// JSON imports widen the media type to string. Lookup only needs the source fields.
+type SourceEntry = Pick<MediaEntry, 'shared' | 'variants'>
+
 export function resolveMedia(
-  manifest: MediaManifest,
+  manifest: Readonly<Record<string, SourceEntry>>,
   key: string,
   locale: string,
   fallbacks: Readonly<Record<string, string>> = {},
 ): MediaResolution {
   const entry = Object.hasOwn(manifest, key) ? manifest[key] : undefined
   if (!entry) return { status: 'missing' }
-  if (entry.shared !== undefined) return { status: 'shared', src: entry.shared }
+  if (entry.shared !== undefined)
+    return entry.variants === undefined && validSource(entry.shared)
+      ? { status: 'shared', src: entry.shared }
+      : { status: 'missing' }
+  if (!entry.variants) return { status: 'missing' }
   for (const candidate of fallbackChain(locale, fallbacks)) {
     if (!Object.hasOwn(entry.variants, candidate)) continue
     const src = entry.variants[candidate]
-    if (src !== undefined)
+    if (validSource(src))
       return { status: candidate === locale ? 'exact' : 'fallback', locale: candidate, src }
   }
   return { status: 'missing' }

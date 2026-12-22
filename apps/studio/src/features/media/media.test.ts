@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { parseMediaManifest, resolveMedia } from './index'
+import { mediaFiles, parseMediaManifest, resolveMedia } from './index'
 
 const variants = { en: '/media/en/banner.webp', de: 'https://cdn.example.org/de/hero.webp?w=800' }
 const example = JSON.stringify({
@@ -118,4 +118,22 @@ it('rejects explicitly empty URL credentials and paths containing a double-encod
       /source/,
     )
   }
+})
+
+it('never returns unsafe sources from hand-edited JSON in the app', () => {
+  const manifest = {
+    poster: { type: 'image', shared: 'javascript:alert(1)' },
+    intro: { type: 'video', variants: { en: '//example.org/intro.mp4' } },
+  } as const
+  expect(resolveMedia(manifest, 'poster', 'en')).toEqual({ status: 'missing' })
+  expect(resolveMedia(manifest, 'intro', 'pl', { pl: 'en' })).toEqual({ status: 'missing' })
+})
+
+it('generates empty catalogs with separate adapters and no project runtime dependencies beyond next-intl', () => {
+  const files = mediaFiles()
+  expect(files['manifest.json']).toBe('{}\n')
+  expect(files['fallbacks.json']).toBe('{}\n')
+  expect(Object.values(files).join('\n')).not.toMatch(/dev-i18n-studio|jsonc-parser|\.\.\//)
+  expect(files['client.ts']).not.toContain('next-intl/server')
+  expect(files['resolveMedia.ts']).not.toContain('mergeMessages')
 })

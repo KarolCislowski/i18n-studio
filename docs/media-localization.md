@@ -1,10 +1,10 @@
 # Media localization
 
-The [Studio media feature](../apps/studio/src/features/media/index.ts) provides internal parsing and lookup for the 1.3 roadmap. The 1.2 package does not load a media manifest. App integration, file management and the Media Library are separate delivery stages.
+The development version of Studio can generate a typed media resolver for an existing Next.js App Router project using next-intl. This command is unreleased. The 1.2 package does not include it. File management and the Media Library are planned separately.
 
 ## Manifest
 
-Plan to store the manifest under `src/shared/i18n/media/manifest.json` for the default layout. Keep it in a child directory because [existing catalog detection](../apps/studio/server/setup/existing.ts) treats every JSON file directly in the catalog directory as a language.
+The command creates the manifest under `src/shared/i18n/media/manifest.json` for the default layout. Keep it in a child directory because [existing catalog detection](../apps/studio/server/setup/existing.ts) treats every JSON file directly in the catalog directory as a language.
 
 Use a flat object with dotted keys. Each key identifies one resource. A shared film can have separate localized captions and a localized poster.
 
@@ -49,3 +49,58 @@ Call `parseMediaManifest(text)` once and pass the result to `resolveMedia(manife
 Localized results include the selected locale. A shared result has a source without a locale. An unknown key or an exhausted chain returns `missing` without a source. The lookup uses the [same chain as translations](../apps/studio/src/shared/fallbacks.ts). Cycles in a traversed chain raise an error. Without explicit links, only an exact locale or a shared source can match. A region never selects a market automatically.
 
 Parsing and lookup perform no filesystem or network operations. A selected source can still point to a missing file. File access must separately verify project boundaries and symlinks.
+
+## Enable media in one app
+
+From the app directory containing your trusted `i18n-studio.config.ts`, run the local development CLI once.
+
+```sh
+dev-i18n-studio media init
+```
+
+Ordinary setup and development commands leave media disabled. The command creates a new `media/` directory under the configured `messages` directory. It refuses to overwrite an existing directory, file or symlink. It leaves translation files and components untouched.
+
+1. Copy the example above into `media/manifest.json`. Keep actual files under the app’s public directory or on an HTTPS host.
+2. Review `media/fallbacks.json`. This is a snapshot of the configured links at generation time. Update it manually when changing language settings. Avoid cycles.
+3. Commit both JSON files and the generated TypeScript modules with your application. Enable `resolveJsonModule` in TypeScript. Rebuild after editing the manifest. The client can read all entries, so use public URLs only.
+
+The generated `MediaKey` type in `resolveMedia.ts` follows the keys of the imported JSON. An empty manifest accepts no keys. Both helpers return a lookup function with a `string | undefined` result. Omit optional elements when a source is missing. The runtime checks source safety but does not include Studio’s full JSON parser or check whether files exist.
+
+### Server Component
+
+For a page in `src/app/page.tsx` with the default layout, use the locale selected by your next-intl request configuration.
+
+```tsx
+import { getLocalizedMedia } from '../shared/i18n/media/server'
+
+export default async function Page() {
+  const media = await getLocalizedMedia()
+  const film = media('intro.film')
+  const captions = media('intro.captions')
+  if (!film) return null
+
+  return (
+    <video controls src={film} poster={media('intro.poster')}>
+      {captions && <track kind="captions" src={captions} srcLang="de-AT" />}
+    </video>
+  )
+}
+```
+
+### Client Component
+
+Render this component under `NextIntlClientProvider`. The client entry reads the provider locale and keeps server imports out of the browser bundle.
+
+```tsx
+'use client'
+
+import { useLocalizedMedia } from '../shared/i18n/media/client'
+
+export function DecorativePoster() {
+  const media = useLocalizedMedia()
+  const poster = media('intro.poster')
+  return poster ? <img src={poster} alt="" /> : null
+}
+```
+
+Use an empty alternative only for decorative images. For meaningful images, translate the alternative text through your existing message catalog.

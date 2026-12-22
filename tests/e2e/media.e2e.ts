@@ -1,0 +1,133 @@
+import { test, expect } from '@playwright/test'
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+  readdirSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { promisify } from 'node:util'
+import { createShop } from './createShop'
+
+const cli = resolve('packages/cli/bin/dev-i18n-studio.mjs')
+const next = resolve('apps/playground-next/node_modules/next/dist/bin/next')
+
+test('a configured app can opt into typed localized media without Studio at runtime', async ({
+  page,
+}) => {
+  test.setTimeout(120000)
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-media-'))
+  const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }
+  const run = (...args: string[]) => promisify(execFile)(process.execPath, args, { cwd, env })
+  const write = (name: string, body: string) => writeFileSync(join(cwd, name), body)
+  try {
+    createShop(cwd)
+    const directory = join(cwd, 'src/messages')
+    mkdirSync(directory)
+    write(
+      'i18n-studio.config.ts',
+      'export default ' +
+        JSON.stringify({
+          messages: 'src/messages',
+          languages: { en: 'English', pl: 'Polish', sv: 'Swedish' },
+          fallbacks: { sv: 'pl', pl: 'en' },
+          views: [{ path: '/', name: 'Home' }],
+          groups: {},
+          appOrigin: 'http://localhost:3000',
+        }),
+    )
+    await expect(run(cli, 'media', 'init', '--force')).rejects.toThrow(/media init/)
+    expect(readdirSync(directory)).toEqual([])
+    const media = join(directory, 'media')
+    symlinkSync(join(cwd, 'src/app/api'), media, 'junction')
+    await expect(run(cli, 'media', 'init')).rejects.toThrow(/already exists/)
+    expect(readdirSync(join(cwd, 'src/app/api'))).toEqual(['route.ts'])
+    rmSync(media)
+    await run(cli, 'media', 'init')
+    expect(readFileSync(join(media, 'manifest.json'), 'utf8').trim()).toBe('{}')
+    const manifest = JSON.stringify({
+      'tour.poster': { type: 'image', variants: { en: '/poster.webp' } },
+      'tour.film': { type: 'video', variants: { sv: '/sv.mp4', en: '/en.mp4' } },
+    })
+    write('src/messages/media/manifest.json', manifest)
+    await expect(run(cli, 'media', 'init')).rejects.toThrow(/already exists/)
+    expect(readFileSync(join(media, 'manifest.json'), 'utf8')).toBe(manifest)
+    write(
+      'next.config.mjs',
+      `import createNextIntlPlugin from 'next-intl/plugin'
+export default createNextIntlPlugin('./src/request.ts')({})`,
+    )
+    write(
+      'src/request.ts',
+      `import {getRequestConfig} from 'next-intl/server'
+export default getRequestConfig(async()=>({locale:'sv',messages:{}}))`,
+    )
+    write(
+      'src/app/Film.tsx',
+      `'use client'
+import {useLocalizedMedia} from '../messages/media/client'
+import {useState} from 'react'
+export function Film(){
+  const media=useLocalizedMedia()
+  const [shown,show]=useState(false)
+  const src:string|undefined=media('tour.film')
+  return <button onClick={()=>show(true)}>{shown?src:'Play'}</button>
+}`,
+    )
+    write(
+      'src/app/page.tsx',
+      `import {NextIntlClientProvider} from 'next-intl'
+import {getLocalizedMedia} from '../messages/media/server'
+import {Film} from './Film'
+export default async function Page(){
+  const media=await getLocalizedMedia()
+  return <NextIntlClientProvider><h1>{media('tour.poster')}</h1><Film/></NextIntlClientProvider>
+}`,
+    )
+    write(
+      'invalid.ts',
+      `import {useLocalizedMedia} from './src/messages/media/client'
+export function useInvalid(){return useLocalizedMedia()('tour.typo')}`,
+    )
+    const error = await run(resolve('node_modules/typescript/bin/tsc'), '--noEmit').then(
+      () => '',
+      (e: { stdout: string }) => e.stdout,
+    )
+    expect(error).toMatch(/TS2345.*tour.typo/)
+    rmSync(join(cwd, 'invalid.ts'))
+    await run(next, 'build', '--webpack').catch((e: { stdout: string; stderr: string }) => {
+      throw Error(e.stdout + e.stderr)
+    })
+    const server = spawn(process.execPath, [next, 'start', '-H', 'localhost', '-p', '0'], {
+      cwd,
+      env,
+    })
+    const exit = once(server, 'exit')
+    try {
+      let output = ''
+      server.stdout.on('data', (data) => {
+        output += String(data)
+      })
+      await expect.poll(() => output).toMatch(/http:\/\/localhost:\d+/)
+      const origin = output.match(/http:\/\/localhost:\d+/)?.[0]
+      if (!origin) throw Error(output)
+      await expect(async () => {
+        await page.goto(origin)
+        await expect(page.getByRole('heading')).toHaveText('/poster.webp', { timeout: 1000 })
+      }).toPass({ timeout: 15000 })
+      await page.getByRole('button', { name: 'Play' }).click()
+      await expect(page.getByRole('button')).toHaveText('/sv.mp4')
+    } finally {
+      server.kill()
+      await exit
+    }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
