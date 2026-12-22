@@ -2,7 +2,7 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## 1.2.0 (unreleased)
+## 1.2.0
 
 - Choose System, Light or Dark in Studio and setup. Resize panels, switch to compact spacing and reset your layout.
 - Open the command palette with Ctrl+K or ⌘K. Find actions, views and keys, or prefix a search with `?` for handbook guides.
