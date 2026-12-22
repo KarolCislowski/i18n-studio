@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { FileText, KeyRound, Search, Zap, X } from 'lucide-react'
+import { handbookOrigin } from '../../shared/HelpLink'
+import { BookOpen, FileText, KeyRound, Search, Zap, X } from 'lucide-react'
 import type { StudioView } from 'dev-i18n-studio'
 import type { CatalogRow } from '../../shared/catalog'
 import { useModalDialog } from '../../shared/useModalDialog'
@@ -59,22 +60,39 @@ export default function CommandPalette(props: Props) {
   )
 }
 
-const icons = { Action: Zap, View: FileText, Key: KeyRound }
+declare const __HANDBOOK__: { title: string; path: string; group: string; keywords?: string }[]
+const icons = { Guide: BookOpen, Action: Zap, View: FileText, Key: KeyRound }
 type Result = Action & { kind: keyof typeof icons; path?: string }
 
 function results({ actions, views, rows, openView, edit }: Props, query: string) {
-  const words = query.trim().toLowerCase().split(/\s+/)
+  const origin = handbookOrigin()
+  const guidesOnly = origin && query.trimStart().startsWith('?')
+  const words = (guidesOnly ? query.trimStart().slice(1) : query).trim().toLowerCase().split(/\s+/)
   function matches(text: string) {
     const lower = text.toLowerCase()
     return words.every((word) => lower.includes(word))
   }
   const items: Result[] = []
-  for (const action of actions) if (matches(action.label)) items.push({ ...action, kind: 'Action' })
-  for (const { name, path } of views)
-    if (matches(name + ' ' + path))
-      items.push({ kind: 'View', label: name, path, run: () => openView(path) })
-  for (const row of rows)
-    if (matches(row.key)) items.push({ kind: 'Key', label: row.key, run: () => edit(row) })
+  if (!guidesOnly) {
+    for (const action of actions)
+      if (matches(action.label)) items.push({ ...action, kind: 'Action' })
+    for (const { name, path } of views)
+      if (matches(name + ' ' + path))
+        items.push({ kind: 'View', label: name, path, run: () => openView(path) })
+    for (const row of rows)
+      if (matches(row.key)) items.push({ kind: 'Key', label: row.key, run: () => edit(row) })
+  }
+  if (origin && query.trim()) {
+    for (const { title, path, group, keywords } of __HANDBOOK__) {
+      if (matches([title, group, keywords, path].join(' ')))
+        items.push({
+          kind: 'Guide',
+          label: title,
+          path: group + ' · Opens in a new tab',
+          run: () => window.open(origin + path, '_blank', 'noopener,noreferrer'),
+        })
+    }
+  }
   return items
 }
 
@@ -106,7 +124,11 @@ function PaletteDialog(props: Props & { close: () => void }) {
         <input
           role="combobox"
           aria-label="Search commands"
-          placeholder="Search views, keys and actions"
+          placeholder={
+            handbookOrigin()
+              ? 'Search views, keys and actions · ? for guides'
+              : 'Search views, keys and actions'
+          }
           aria-expanded="true"
           aria-controls="palette-results"
           aria-autocomplete="list"

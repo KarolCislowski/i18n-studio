@@ -1,7 +1,13 @@
 import { BookOpen, ArrowUpRight } from 'lucide-react'
 import './help.css'
 
+export function handbookOrigin() {
+  return document.querySelector<HTMLMetaElement>('meta[name="studio-handbook"]')?.content
+}
+
 const articles = {
+  handbook: ['Browse the handbook', '/docs/'],
+  tutorial: ['Your first five minutes', '/learn/first-preview/'],
   project: ['Check project detection', 'setup/detect/'],
   selection: ['Choose a language strategy', 'setup/selection/'],
   review: ['Review setup changes', 'setup/review/'],
@@ -18,13 +24,13 @@ const articles = {
 } as const
 
 export function HelpLink({ topic }: { topic: keyof typeof articles }) {
-  const origin = document.querySelector<HTMLMetaElement>('meta[name="studio-handbook"]')?.content
+  const origin = handbookOrigin()
   if (!origin) return null
   const [title, path] = articles[topic]
   return (
     <a
       className="studio-help"
-      href={origin + '/docs/' + path}
+      href={origin + (path.startsWith('/') ? path : '/docs/' + path)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={title + ' (opens in a new tab)'}

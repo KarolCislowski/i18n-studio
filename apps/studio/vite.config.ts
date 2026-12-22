@@ -1,4 +1,6 @@
 import { withHandbook } from './server/handbook.ts'
+import { pages } from '../docs/src/features/handbook/catalog.ts'
+import { version } from '../../packages/cli/package.json'
 import { defineConfig } from 'vite'
 import { catalogApi } from './server/catalog.ts'
 import { projectHtml, resolveProject } from './server/project.ts'
@@ -8,6 +10,12 @@ import { resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '../playground-next')
 const project = resolveProject(root, playground)
 export default defineConfig({
+  define: {
+    __STUDIO_VERSION__: JSON.stringify(version),
+    __HANDBOOK__: JSON.stringify(
+      pages.map(({ title, path, group, keywords }) => ({ title, path, group, keywords })),
+    ),
+  },
   build: {
     license: { fileName: 'THIRD-PARTY-NOTICES.md' },
     rolldownOptions: {

@@ -15,6 +15,16 @@ const topics: Guide[] = [
         'Open Coffee shop in Views and wait for Connected. The storefront in the middle runs the app. Follow a product link with Inspect off. The address above the preview changes with the page. Return with the arrow beside the address.',
       ),
       section(
+        'help',
+        'Try a sample translation',
+        'In Studio 1.2, open the question mark in the top bar and select Try Studio. Click Checkout, type a translation and check the sample preview. Finish discards the sample. You can repeat this exercise at any time. A dot marks the first visit or a version change. Open What’s new to review the highlights. Closing Help clears the dot for this version in the current browser when local storage is available.',
+      ),
+      section(
+        'guides',
+        'Find a guide from Studio',
+        'Type ? first five minutes in the command palette and press Enter to open the tutorial in a new tab. Search runs locally. Only the selected page opens, without your search terms. Set I18N_STUDIO_DOCS_ORIGIN=off before starting Studio to hide external links and guide results. Practice and release highlights still work.',
+      ),
+      section(
         'commands',
         'Open the command palette',
         'In Studio 1.2, select the magnifying glass in the top bar or press Ctrl+K (⌘K on Mac). The shortcut works when Studio has focus outside an input or dialog. If you are typing or using the embedded app, click the magnifying glass. Type a view name, path, translation key or action. Try /shop, ui.common.pay or Translation table. Use the arrow keys and Enter to choose a result, or Escape to return to the previous control.',

@@ -1,4 +1,4 @@
-import { it, expect } from 'vitest'
+import { it, expect, vi } from 'vitest'
 import { withHandbook } from './handbook'
 const html = '<head></head>'
 it('omits documentation links without a trusted HTTP loopback or HTTPS origin', () => {
@@ -22,4 +22,12 @@ it('passes only the normalized handbook origin to both Studio entry points', () 
       '<head><meta name="studio-handbook" content="' + origin + '"></head>',
     )
   }
+})
+
+it('offers the hosted handbook by default and respects explicit opt-out', () => {
+  vi.stubEnv('I18N_STUDIO_DOCS_ORIGIN', undefined)
+  const result = withHandbook(html)
+  vi.unstubAllEnvs()
+  expect(result).toContain('content="https://dev-i18n-studio.cislowski-karol.com"')
+  expect(withHandbook(html, 'off')).toBe(html)
 })

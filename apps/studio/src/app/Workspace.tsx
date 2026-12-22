@@ -1,5 +1,6 @@
 import type { Candidate } from '../shared/candidate'
 import { ActivityProvider, ActivityDialog, useActivity, useRecent } from '../features/activity'
+import Help from '../features/help'
 import CommandPalette from '../features/command-palette'
 import { LayoutMenu, Splitter, useLayout } from '../features/workspace-layout'
 import ThemePicker from '../shared/ThemePicker'
@@ -96,6 +97,7 @@ export default function Workspace() {
             {preview.language ? 'Connected' : 'Connecting'}
           </div>
         )}
+        <Help />
         <CommandPalette
           views={views}
           rows={explorer.rows}

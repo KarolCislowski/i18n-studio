@@ -6,6 +6,8 @@ The idea borrows from Storybook. Each entry opens a real application route in a 
 
 ## Explore the handbook
 
+Open the [hosted handbook](https://dev-i18n-studio.cislowski-karol.com/docs/) or try the [first tutorial](https://dev-i18n-studio.cislowski-karol.com/learn/first-preview/). The 1.2 workspace includes an optional practice exercise under **Help** and local guide search via **Ctrl+K** or **⌘K**, then `?`.
+
 After installing workspace dependencies, run `pnpm dev:docs`. Open the [feature gallery](http://localhost:4402/explore/), follow [your first translation](http://localhost:4402/learn/first-preview/) or browse the [guide inventory](docs/documentation-map.md). See [contextual help](CONTRIBUTING.md#contextual-help) to connect the local handbook to Studio.
 
 ## Install in another project

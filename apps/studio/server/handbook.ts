@@ -1,4 +1,7 @@
-export function withHandbook(html: string, value = process.env.I18N_STUDIO_DOCS_ORIGIN) {
+export function withHandbook(
+  html: string,
+  value = process.env.I18N_STUDIO_DOCS_ORIGIN ?? 'https://dev-i18n-studio.cislowski-karol.com',
+) {
   if (!value || !URL.canParse(value)) return html
   const { origin, protocol, hostname } = new URL(value)
   if (value !== origin && value !== origin + '/') return html

@@ -1,0 +1,62 @@
+.help-trigger {
+  position: relative;
+  color: var(--muted);
+}
+.help-trigger[data-notice='true']::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  background: var(--purple);
+  border-radius: 50%;
+}
+.help-dialog {
+  width: min(420px, 94vw);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.help-dialog::backdrop {
+  background: #12192b66;
+}
+.help-close {
+  float: right;
+}
+.help-dialog h2 {
+  font-size: 20px;
+}
+.help-dialog p {
+  color: var(--muted);
+}
+.help-dialog .help-primary:not(:disabled) {
+  background: var(--primary);
+  color: white;
+  padding: 10px 14px;
+  margin-right: 8px;
+}
+.help-dialog .help-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+.help-dialog input {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+}
+.practice-preview {
+  padding: 12px;
+  background: var(--tint);
+  border-radius: 8px;
+  color: var(--purple);
+}
+.practice-preview output {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

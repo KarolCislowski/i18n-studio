@@ -2,6 +2,12 @@
 
 Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+, Next.js 16 and React 19.
 
+## Help in Studio 1.2
+
+Open **Help** in the top bar to practice on a sample label or read **What’s new**. Press Ctrl+K (⌘K on Mac) and type `? plurals` to search the [handbook](https://dev-i18n-studio.cislowski-karol.com/docs/). Search runs locally. Only opening a guide contacts the site.
+
+Set `I18N_STUDIO_DOCS_ORIGIN=off` before starting the wizard or Studio to disable external help. For a private handbook, set the variable to a trusted HTTPS origin or an HTTP loopback origin without a path, query or fragment.
+
 ## Local access and privacy
 
 Run Studio only in a trusted checkout on a machine where you trust the other local users and processes. The CLI can load executable project configuration, start your development server and change project files. Use a private [SSH tunnel](#plan-an-integration) for remote work. Keep forwarded ports on loopback. Studio has no user login.
