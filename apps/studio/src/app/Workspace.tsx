@@ -181,7 +181,7 @@ export default function Workspace() {
                 <Activity />
                 Project health
               </button>
-              <WorkspaceSettings locales={locales} />
+              <WorkspaceSettings locales={locales} allowMedia={!catalogOnly} />
               <FileHistory
                 changed={() => {
                   explorer.refresh()

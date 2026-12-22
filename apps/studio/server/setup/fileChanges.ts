@@ -14,7 +14,7 @@ import {
 import { dirname, join, relative, posix } from 'node:path'
 import type { Change } from './recovery'
 export function reverse(changes: Change[]) {
-  return changes.map(({ path, from, to }) => ({ path, from: to, to: from })).reverse()
+  return changes.map((file) => ({ ...file, from: file.to, to: file.from })).reverse()
 }
 
 export class RecoveryConflict extends Error {
@@ -50,14 +50,14 @@ export function verify(root: string, change: Change) {
     (!info.isFile() ||
       info.nlink !== 1 ||
       change.from === undefined ||
-      info.size !== Buffer.byteLength(change.from) ||
-      !readFileSync(file).equals(Buffer.from(change.from)))
+      info.size !== Buffer.byteLength(change.from, change.encoding) ||
+      !readFileSync(file).equals(Buffer.from(change.from, change.encoding)))
   )
     throw Error('File changed')
   if (!info && change.from !== undefined) throw Error('File removed')
   return info
 }
-function createFile(path: string, content: string, mode?: number) {
+function createFile(path: string, content: Buffer, mode?: number) {
   const fd = openSync(path, 'wx', mode)
   try {
     try {
@@ -74,6 +74,7 @@ function write(root: string, change: Change, created: string[]) {
   const info = verify(root, change)
   const path = projectFile(root, change.path)
   if (change.to === undefined) return unlinkSync(path)
+  const bytes = Buffer.from(change.to, change.encoding)
   if (!info) {
     const first = mkdirSync(dirname(path), { recursive: true })
     if (first) {
@@ -82,11 +83,11 @@ function write(root: string, change: Change, created: string[]) {
         if (dir === first) break
       }
     }
-    createFile(path, change.to)
+    createFile(path, bytes)
     return
   }
   const temp = path + '.' + randomUUID()
-  createFile(temp, change.to, info.mode)
+  createFile(temp, bytes, info.mode)
   try {
     verify(root, change)
     renameSync(temp, path)

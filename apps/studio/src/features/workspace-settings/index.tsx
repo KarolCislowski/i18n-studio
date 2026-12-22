@@ -1,3 +1,4 @@
+import { MediaForm } from '../media-form'
 import { LanguageManager } from './LanguageManager'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,6 +10,7 @@ import './settings.css'
 type Scope = ReturnType<typeof import('../../../server/workspaces').workspaceSettings>
 type Props = {
   packagesOnly?: boolean
+  allowMedia?: boolean
   locales?: string[]
   setupRequest?: (input: object) => Promise<unknown>
 }
@@ -31,9 +33,15 @@ export default function WorkspaceSettings(props: Props) {
 async function load(request: (input: object) => Promise<unknown>, input: object) {
   return (await request(input)) as Scope
 }
-function Picker({ locales, setupRequest, packagesOnly, close }: Props & { close: () => void }) {
+function Picker({
+  allowMedia,
+  locales,
+  setupRequest,
+  packagesOnly,
+  close,
+}: Props & { close: () => void }) {
   const ref = useModalDialog()
-  const [languages, showLanguages] = useState(false)
+  const [section, selectSection] = useState<'packages' | 'languages' | 'media'>('packages')
   const [scope, setScope] = useState<Scope>()
   const [chosen, select] = useState<string[]>([])
   const [error, fail] = useState('')
@@ -107,22 +115,37 @@ function Picker({ locales, setupRequest, packagesOnly, close }: Props & { close:
           <button
             type="button"
             disabled={saving}
-            aria-pressed={!languages}
-            onClick={() => showLanguages(false)}
+            aria-pressed={section === 'packages'}
+            onClick={() => selectSection('packages')}
           >
             Shared packages
           </button>
           <button
             type="button"
             disabled={saving}
-            aria-pressed={languages}
-            onClick={() => showLanguages(true)}
+            aria-pressed={section === 'languages'}
+            onClick={() => selectSection('languages')}
           >
             Languages
           </button>
+          {allowMedia && (
+            <button
+              type="button"
+              disabled={saving}
+              aria-pressed={section === 'media'}
+              onClick={() => selectSection('media')}
+            >
+              Media
+            </button>
+          )}
         </div>
       )}
-      {languages && locales ? (
+      {allowMedia && locales && (
+        <div hidden={section !== 'media'}>
+          <MediaForm locales={locales} busy={saving} wait={wait} />
+        </div>
+      )}
+      {section === 'media' ? null : section === 'languages' && locales ? (
         <LanguageManager locales={locales} busy={saving} wait={wait} />
       ) : (
         <>

@@ -21,7 +21,12 @@ import {
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 
-export type Change = { path: string; from: string | undefined; to: string | undefined }
+export type Change = {
+  encoding?: 'base64'
+  path: string
+  from: string | undefined
+  to: string | undefined
+}
 type Recovery =
   | PackageRecovery
   | {

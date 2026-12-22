@@ -13,11 +13,11 @@ export type Entry = { value: string; revision: string; token: string }
 
 export class CatalogConflict extends Error {}
 
-async function request(payload: unknown, signal?: AbortSignal): Promise<unknown> {
+async function request(payload: unknown, signal?: AbortSignal, media = false): Promise<unknown> {
   const response = await fetch('/api/catalog', {
     method: 'POST',
     signal: signal ?? null,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(media ? { 'X-Studio-Media': '1' } : {}) },
     body: JSON.stringify(payload),
   })
   if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) {
@@ -301,4 +301,8 @@ export async function previewImport(input: {
 export async function applyImport(token: string, keys: string[]) {
   await request({ operation: 'catalogImport', action: 'apply', input: { token, keys } })
   reviewEvents.dispatchEvent(new Event('saved'))
+}
+
+export function mediaRequest(action: 'preview' | 'apply', input: unknown) {
+  return request({ operation: 'media', action, input }, undefined, true)
 }

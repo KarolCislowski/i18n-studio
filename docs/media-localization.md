@@ -1,6 +1,6 @@
 # Media localization
 
-The development version of Studio can generate a typed media resolver for an existing Next.js App Router project using next-intl. This command is unreleased. The 1.2 package does not include it. File management and the Media Library are planned separately.
+The development version of Studio can generate a typed media resolver for an existing Next.js App Router project using next-intl. This command is unreleased. The 1.2 package does not include it. The live Studio includes a media form in Settings. The full Media Library is planned separately.
 
 ## Manifest
 
@@ -104,3 +104,20 @@ export function DecorativePoster() {
 ```
 
 Use an empty alternative only for decorative images. For meaningful images, translate the alternative text through your existing message catalog.
+
+## Add or update a source
+
+After enabling media, open **Settings → Media** in the live Studio. For example, to add Swedish subtitles to a shared film, enter `intro.captions`, choose **Subtitles**, then select **sv**. Keep the film under its own key. Choose **All languages** for a single shared source.
+
+1. Enter a public path such as `/media/sv/intro.vtt`, paste a public HTTPS URL, or choose or drop one file.
+2. Select **Preview changes**. Check the previous and proposed sources. **Review files** shows the manifest diff and byte count for an upload. Nothing is written during preview. Use **Back** to edit the draft.
+3. Select **Apply changes**. An existing key keeps its type and shared or localized mode. Updating one language preserves the others. Linking a new source leaves the old file on disk.
+4. To reverse the change, open **File history**, select the latest batch and choose **Undo batch**. This restores the original manifest and removes only a file created by that upload. **Redo batch** recreates it. History is session-local. After an interrupted write, reopen File history to review recovery options.
+
+Studio checks the manifest and upload destination again at apply time. A local reference must point to a regular file under `public/` without symlinks, hard links or hidden segments. Studio checks its contents again before linking. If files changed, review a fresh preview. Only the most recent media preview can be applied. Studio never downloads a remote URL to verify it.
+
+### Upload limits
+
+Uploads create new files under `public/media/<locale>/` or `public/media/shared/`. Use simple ASCII filenames such as `intro-2026.vtt`. If a name is taken, choose another name. Studio checks the extension and leading bytes for PNG, JPEG, GIF, WebP, MP4, WebM, MP3, WAV, WebVTT and PDF. These checks do not decode or sanitize the contents. Use trusted files suitable for public distribution.
+
+Each upload is limited to 16 MiB to bound memory used for preview and recovery. For larger videos, put the file in the app’s public directory and link its public path, or use an HTTPS URL. Neither option copies the video into Studio history.

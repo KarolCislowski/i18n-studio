@@ -28,8 +28,12 @@ function validate(files: Change[]) {
         typeof f?.path === 'string' &&
         !/[\\:\0]/.test(f.path) &&
         f.path.split('/').every((part) => part && part !== '.' && part !== '..') &&
-        typeof f.from === 'string' &&
-        typeof f.to === 'string',
+        (f.encoding === undefined
+          ? typeof f.from === 'string' && typeof f.to === 'string'
+          : f.encoding === 'base64' &&
+            f.path.startsWith('public/media/') &&
+            ((typeof f.from === 'string' && f.to === undefined) ||
+              (typeof f.to === 'string' && f.from === undefined))),
     ) ||
     new Set(files.map((f) => f.path)).size !== files.length
   )

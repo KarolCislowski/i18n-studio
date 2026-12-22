@@ -1,3 +1,5 @@
+import { mediaStorage } from './media/storage'
+import { mediaBodyLimit } from '../src/shared/mediaLimits'
 import { importSession } from './catalogImport'
 import { workspaceSettings } from './workspaces'
 import { fileReviews } from './refactoring/reviews'
@@ -12,12 +14,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { parse } from '@formatjs/icu-messageformat-parser'
 import { CatalogError, RevisionConflict, jsonCatalogs } from '@i18n-studio/adapter-json'
 
-async function readBody(request: IncomingMessage): Promise<unknown> {
+async function readBody(request: IncomingMessage, media: boolean): Promise<unknown> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of request) {
     size += chunk.length
-    if (size > reviewBodyLimit)
+    if (media && size > mediaBodyLimit) throw new CatalogError('Media request is too large.')
+    if (!media && size > reviewBodyLimit)
       throw new CatalogError('Request exceeds 1 MiB. Select fewer occurrences.')
     chunks.push(chunk)
   }
@@ -27,6 +30,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   } catch {
     throw new CatalogError('Invalid request body.')
   }
+  if (media) return body
   if (size > 65536) {
     const review = body as Record<string, unknown> | null
     if (review?.operation === 'catalogImport') return body
@@ -51,6 +55,7 @@ export function catalogApi(
   languageSettings?: ReturnType<typeof import('./languageManager').languageManager>['handle'],
 ) {
   const reviews = fileReviews(root)
+  const media = mediaStorage(root, directory, locales, reviews)
   const imports = importSession(root, directory, locales, featureCatalogs, richTextTags, reviews)
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
   let usage: ReturnType<typeof import('./keyUsage/report').usageScanner> | undefined
@@ -87,7 +92,23 @@ export function catalogApi(
       return reply(400, { error: 'Expected a JSON POST request.' })
     }
     try {
-      const body = await readBody(request)
+      const isMedia = request.headers['x-studio-media'] === '1'
+      const body = await readBody(request, isMedia)
+      if (isMedia) {
+        if (
+          setup ||
+          !body ||
+          typeof body !== 'object' ||
+          !('operation' in body) ||
+          body.operation !== 'media' ||
+          !('input' in body) ||
+          !('action' in body)
+        )
+          throw new CatalogError('Invalid media request.')
+        if (body.action === 'apply') return reply(200, media.apply(body.input))
+        if (body.action === 'preview') return reply(200, media.preview(body.input))
+        throw new CatalogError('Unknown media action.')
+      }
       if (
         body &&
         typeof body === 'object' &&

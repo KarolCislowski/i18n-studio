@@ -130,8 +130,15 @@ export function fileReviews(root: string, stateDirectory?: string) {
       typeof index === 'number' &&
       Number.isInteger(index) &&
       batch.files[index]
-    )
-      return batch.files[index]
+    ) {
+      const file = batch.files[index]
+      if (file.encoding !== 'base64') return file
+      const summary = (data?: string) =>
+        data === undefined
+          ? undefined
+          : 'Binary media · ' + Buffer.byteLength(data, 'base64') + ' bytes'
+      return { path: file.path, from: summary(file.from), to: summary(file.to) }
+    }
     throw new CatalogError('Invalid file review.')
   }
   return { stage, query, ensureReady: journal.ensureReady }
