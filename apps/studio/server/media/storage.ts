@@ -113,15 +113,7 @@ export function mediaStorage(
         (entry.shared === source || Object.values(entry.variants ?? {}).includes(source)),
     )
     if (!declared) return {}
-    try {
-      const file = publicFile(root, source)
-      if (lstatSync(file).size > 2 * 1024 * 1024) return {}
-      const bytes = readFileSync(file)
-      if (rasterImage(bytes)) return { data: bytes.toString('base64') }
-    } catch {
-      /* Unavailable images keep their type icon. */
-    }
-    return {}
+    return rasterThumbnail(root, source)
   }
   function preview(input: unknown) {
     if (!record(input) || typeof input.key !== 'string' || typeof input.type !== 'string')
@@ -274,4 +266,16 @@ export function mediaStorage(
     return report
   }
   return { preview, apply, list, thumbnail, clip, health }
+}
+
+export function rasterThumbnail(root: string, source: string) {
+  try {
+    const file = publicFile(root, source)
+    if (lstatSync(file).size > 2 * 1024 * 1024) return {}
+    const bytes = readFileSync(file)
+    if (rasterImage(bytes)) return { data: bytes.toString('base64') }
+  } catch {
+    /* Unavailable images keep their type icon. */
+  }
+  return {}
 }

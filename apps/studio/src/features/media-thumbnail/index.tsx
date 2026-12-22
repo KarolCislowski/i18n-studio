@@ -10,8 +10,12 @@ export function Thumbnail({
   type,
   source,
   large = false,
+  scanId,
+  run,
 }: {
   large?: boolean
+  scanId?: string
+  run?: (input: object) => Promise<unknown>
   type: MediaType
   source: string | undefined
 }) {
@@ -22,7 +26,10 @@ export function Thumbnail({
     if (type !== 'image' || !source?.startsWith('/')) return
     let active = true
     async function draw() {
-      const result = await mediaRequest('thumbnail', source)
+      const result =
+        scanId && run
+          ? await run({ action: 'thumbnail', id: scanId, source })
+          : await mediaRequest('thumbnail', source)
       if (!active || !record(result) || typeof result.data !== 'string') return
       const bytes = Uint8Array.from(atob(result.data), (char) => char.charCodeAt(0))
       const bitmap = await createImageBitmap(new Blob([bytes]))
@@ -53,7 +60,7 @@ export function Thumbnail({
     return () => {
       active = false
     }
-  }, [source, type])
+  }, [source, type, scanId, run])
   return (
     <span className="asset-thumbnail" aria-hidden="true">
       {!ready && <Icon />}

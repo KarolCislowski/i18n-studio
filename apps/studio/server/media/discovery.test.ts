@@ -283,3 +283,136 @@ it('does not suggest stale Discovery mappings for a different source or componen
     [undefined, undefined],
   )
 })
+
+it('indexes custom props, object paths, imports, styles and enabled workspace styles', async () => {
+  writeFileSync(
+    join(root, 'Home.tsx'),
+    `import logo from './public/hero.png'
+ import other from './local.svg'
+ const config={cover:'/hero.png',icon:logo}
+ export function Home(){return <Card image="/hero.png" background={'/hero.png'} icon={logo}/>}`,
+  )
+  writeFileSync(
+    join(root, 'site.scss'),
+    "/*background:url('/hero.png')*/ .a{background-image:url('./public/hero.png')} ",
+  )
+  writeFileSync(join(mono, 'packages/ui/bg.css'), '.a{background: center url(/hero.png)}')
+  writeFileSync(join(root, 'i18n-studio.workspaces.json'), '{"packages":["packages/ui"]}')
+  const result = await session.scan()
+  const uses = result.items.find((item) => item.source === '/hero.png')!.uses
+  expect(uses.map((use) => use.attribute)).toEqual(
+    expect.arrayContaining(['image', 'background', 'icon', 'cover', 'background-image']),
+  )
+  expect(uses.filter((use) => use.path === 'site.scss')).toHaveLength(1)
+  expect(uses.some((use) => use.path === '@workspace/packages/ui/bg.css')).toBe(true)
+  expect(result.manual.some((use) => use.source === './local.svg')).toBe(true)
+})
+it('groups variants, replaces selected uses only in one batch and undoes all files', async () => {
+  const file = join(root, 'Home.tsx')
+  const from = `'use client'
+ export const Hero=()=> <><img src="/hero.png" alt="Example"/><Card image="/hero-pl.png"/><img src="/hero.png"/></>`
+  writeFileSync(file, from)
+  writeFileSync(join(root, 'public/hero-pl.png'), 'other')
+  const scan = await session.scan()
+  const items = [
+    { source: '/hero.png', key: 'home.hero', locale: 'en', uses: [0] },
+    { source: '/hero-pl.png', key: 'home.hero', locale: 'pl', uses: [0] },
+  ]
+  expect(() =>
+    session.review({ id: scan.id, items: items.map((item) => ({ ...item, locale: 'en' })) }),
+  ).toThrow()
+  const plan = session.review({ id: scan.id, items, replace: true })
+  expect(plan.paths).toContain('Home.tsx')
+  expect(readFileSync(file, 'utf8')).toBe(from)
+  writeFileSync(file, from + ' ')
+  expect(() => session.apply(plan.token)).toThrow(/changed/i)
+  writeFileSync(file, from)
+  session.apply(session.review({ id: scan.id, items, replace: true }).token)
+  const to = readFileSync(file, 'utf8')
+  expect(to).toContain('src={media("home.hero") ?? "/hero.png"} alt="Example"')
+  expect(to).toContain('image={media("home.hero") ?? "/hero-pl.png"}')
+  expect(to).toContain('<img src="/hero.png"/>')
+  expect(to.match(/useLocalizedMedia\(\)/g)).toHaveLength(1)
+  expect(
+    JSON.parse(readFileSync(join(dir, 'media/manifest.json'), 'utf8'))['home.hero'].variants,
+  ).toEqual({ en: '/hero.png', pl: '/hero-pl.png' })
+  const [batch] = (await reviews.query({ action: 'history' })) as {
+    token: string
+    revision: string
+  }[]
+  await reviews.query({ ...batch, action: 'undo' })
+  expect(readFileSync(file, 'utf8')).toBe(from)
+  expect(existsSync(join(dir, 'media/manifest.json'))).toBe(false)
+})
+it('persists reviewed exclusions across scans and restores them explicitly', async () => {
+  const scan = await session.scan()
+  const plan = session.review({ id: scan.id, items: [], exclude: ['/hero.png'] })
+  expect(plan.paths).toContain('messages/media/exclusions.json')
+  session.apply(plan.token)
+  const next = await session.scan()
+  expect(next.excluded).toEqual(['/hero.png'])
+  expect(next.items.some((item) => item.source === '/hero.png')).toBe(false)
+  expect(() => session.review({ id: next.id, items: [], exclude: ['/forged.png'] })).toThrow()
+  session.apply(session.review({ id: next.id, items: [], restore: ['/hero.png'] }).token)
+  expect((await session.scan()).items.some((item) => item.source === '/hero.png')).toBe(true)
+})
+
+it('rejects stale fallback settings and preserves saved references when editing another asset', async () => {
+  const file = join(root, 'Home.tsx')
+  writeFileSync(
+    file,
+    `export function Page(){return <><img src="/hero.png"/><img src="/next.png"/></>}`,
+  )
+  writeFileSync(join(root, 'public/next.png'), 'next')
+  const first = await session.scan()
+  session.apply(
+    session.review({ id: first.id, items: [{ source: '/hero.png', uses: [0], key: 'hero' }] })
+      .token,
+  )
+  const second = await session.scan()
+  const plan = session.review({
+    id: second.id,
+    items: [{ source: '/next.png', uses: [0], key: 'next' }],
+    replace: true,
+  })
+  const fallback = join(dir, 'media/fallbacks.json')
+  const original = readFileSync(fallback, 'utf8')
+  writeFileSync(fallback, '{}')
+  expect(() => session.apply(plan.token)).toThrow()
+  writeFileSync(fallback, original)
+  session.apply(plan.token)
+  const list = await session.migration.scan({})
+  expect(list.rows).toHaveLength(1)
+  expect(list.rows[0]?.key).toBe('hero')
+})
+it('previews only scanned, non-excluded local rasters from the current scan', async () => {
+  const source = '/hero.png'
+  writeFileSync(join(root, 'public/hero.png'), Buffer.from('89504e470d0a1a0a', 'hex'))
+  const scan = await session.scan()
+  const request = { action: 'thumbnail', id: scan.id, source }
+  expect(await session.handle(request)).toHaveProperty('data')
+  expect(await session.handle({ ...request, source: '/link.png' })).toEqual({})
+  session.apply(session.review({ id: scan.id, items: [], exclude: [source] }).token)
+  const next = await session.scan()
+  expect(await session.handle(request)).toEqual({})
+  expect(await session.handle({ ...request, id: next.id })).toEqual({})
+})
+
+it('offers saved custom image props for later linking and leaves style and config references manual', async () => {
+  writeFileSync(
+    join(root, 'Home.tsx'),
+    `const data={src:'/hero.png'}
+ export const Home=()=> <Card image="/hero.png"/>`,
+  )
+  writeFileSync(join(root, 'main.css'), 'body { background:url(/hero.png) }')
+  const scan = await session.scan()
+  const uses = scan.items.find((item) => item.source === '/hero.png')!.uses
+  session.apply(
+    session.review({
+      id: scan.id,
+      items: [{ source: '/hero.png', key: 'cover', uses: uses.map((_, i) => i) }],
+    }).token,
+  )
+  const list = await session.migration.scan({})
+  expect(list.rows.map((row) => row.attribute)).toEqual(['image'])
+})

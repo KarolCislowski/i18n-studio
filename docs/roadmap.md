@@ -12,6 +12,7 @@ Work through each stage in order. The [media guide](media-localization.md) cover
 6. Inspect media and migrate selected component references with source review and conflict checks.
 7. Connect alternative text, posters, transcripts and WebVTT subtitles to media.
 8. Compare localized media and diagnose missing, unused, duplicated and outdated assets.
+   - Before release, expose discovery in Media Library with variant grouping, persistent exclusions, style and configuration scanning, and batch JSX migration.
 9. Extend the playground and handbook, verify accessibility, package compatibility and production builds, then request release approval.
 
 Independent market selection, storage adapters, timeline editing, multiple audio tracks and translation memory are candidates for a later release.

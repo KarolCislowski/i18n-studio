@@ -15,6 +15,7 @@ export function rewrite(
   source: string,
   folder: string,
   key: string,
+  bindings?: Map<string, string>,
 ) {
   if (path.startsWith('@workspace/') || !/\.[jt]sx$/.test(path)) manual()
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -26,16 +27,24 @@ export function rewrite(
     ts.forEachChild(node, visit)
   }
   visit(file)
-  if (!attribute || !attribute.initializer || attribute.name.getText(file) !== 'src') manual()
+  if (
+    !attribute ||
+    !attribute.initializer ||
+    !['src', 'poster', 'image', 'icon', 'background', 'href'].includes(attribute.name.getText(file))
+  )
+    manual()
   const initial = attribute.initializer
   const value = ts.isJsxExpression(initial) ? initial.expression : initial
   if (!value || !ts.isStringLiteralLike(value) || value.text !== source) manual()
+  const propName = attribute.name.getText(file)
   const props = attribute.parent.properties
   if (
     props.some((p) =>
       ts.isJsxSpreadAttribute(p)
         ? p.pos > attribute!.pos
-        : p !== attribute && /^(src|srcset)$/i.test(p.name.getText(file)),
+        : p !== attribute &&
+          (p.name.getText(file) === propName ||
+            (propName === 'src' && /^srcset$/i.test(p.name.getText(file)))),
     )
   )
     manual()
@@ -119,7 +128,9 @@ export function rewrite(
         '(' +
         named('useLocale', 'next-intl') +
         '())'
-  const local = unique('media')
+  const previous = bindings?.get(name.text)
+  const local = previous ?? unique('media')
+  bindings?.set(name.text, local)
   const binding = '\n  const ' + local + ' = ' + call + ';\n  '
   const edits = [
     { start: top.end, end: top.end, content: (top.end ? '\n' : '') + imports.join('\n') + '\n' },
@@ -129,7 +140,8 @@ export function rewrite(
       content: '{' + local + '(' + JSON.stringify(key) + ') ?? ' + JSON.stringify(source) + '}',
     },
   ]
-  if (block) {
+  if (previous) edits.shift()
+  else if (block) {
     const start = block.end || body.getStart(file) + 1
     edits.push({ start, end: start, content: binding })
   } else {

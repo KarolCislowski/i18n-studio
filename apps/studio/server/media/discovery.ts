@@ -1,3 +1,5 @@
+import { exclusions, updateExclusions } from './exclusions'
+import type { Replacement, batchChanges } from './batch'
 import { mediaMigration } from './migration'
 import { formatted, read, selections } from './selection'
 import { randomUUID } from 'node:crypto'
@@ -9,7 +11,7 @@ import { record } from '../../src/shared/metadata'
 import { commit, projectFile, verifyDestinations } from '../setup/fileChanges'
 import type { Change } from '../setup/recovery'
 import type { Reviews } from '../refactoring/reviews'
-import { fingerprint, revision } from './storage'
+import { fingerprint, revision, rasterThumbnail } from './storage'
 import type { inventory, Asset } from './inventory'
 
 function invalid(): never {
@@ -25,14 +27,26 @@ export function mediaDiscovery(
 ) {
   const folder = [relative(root, directory).split(sep).join('/'), 'media'].filter(Boolean).join('/')
   const manifestPath = folder + '/manifest.json'
+  const excludedPath = folder + '/exclusions.json'
   const selectionPath = folder + '/selections.json'
   const migration = mediaMigration(root, folder, locales, reviews)
   let current:
-    { id: string; result: Scan; before: string | undefined; notes: string | undefined } | undefined
+    | {
+        batch: typeof batchChanges
+        hidden: string | undefined
+        id: string
+        result: Scan
+        before: string | undefined
+        notes: string | undefined
+      }
+    | undefined
   let pending: { token: string; save: () => void } | undefined
   async function scan() {
     pending = undefined
     current = undefined
+    const { batchChanges } = await import('./batch')
+    const hidden = read(root, excludedPath)
+    const excluded = exclusions(hidden)
     const { inventory } = await import('./inventory')
     const { verify, ...data } = await inventory(root)
     const before = read(root, manifestPath)
@@ -48,16 +62,19 @@ export function mediaDiscovery(
         entry.shared !== undefined ? [entry.shared] : Object.values(entry.variants),
       ),
     )
-    const items = data.items.filter((item) => !used.has(item.source))
+    const items = data.items.filter(
+      (item) => !used.has(item.source) && !excluded.includes(item.source),
+    )
     const id = randomUUID()
-    current = { id, result: { ...data, items, verify }, before, notes }
+    current = { batch: batchChanges, hidden, id, result: { ...data, items, verify }, before, notes }
     return {
       ...data,
       items,
       id,
       locales,
       initialize: before === undefined,
-      registered: data.items.length - items.length,
+      excluded,
+      registered: data.items.filter((item) => used.has(item.source)).length,
       keys: Object.keys(manifest),
     }
   }
@@ -71,21 +88,50 @@ export function mediaDiscovery(
       input.items.length > 100
     )
       invalid()
-    const { result, before, notes } = current
-    if (!input.items.length && before !== undefined) invalid()
+    const { result, before, notes, hidden, batch: rewriteBatch } = current
+    const exclude = input.exclude ?? []
+    const updated = updateExclusions(
+      hidden,
+      exclude,
+      input.restore ?? [],
+      new Set(result.items.map((item) => item.source)),
+    )
+    const replacements: Replacement[] = []
+    if (!input.items.length && before !== undefined && updated === hidden) invalid()
     const manifest: Record<string, MediaEntry> = { ...parseMediaManifest(before ?? '{}') }
-    const selected: Record<string, unknown> = { ...selections(notes) }
+    const selected = Object.assign(
+      Object.create(null) as Record<string, Asset['uses']>,
+      selections(notes),
+    )
+    const taken = new Set([...Object.keys(manifest), ...Object.keys(selected)])
     const files: Change[] = []
     const assets = new Map(result.items.map((item) => [item.source, item]))
     const revisions = new Map<string, string>()
     const checks: (() => boolean)[] = []
     const changes: string[] = []
     const init = before === undefined
+    const fallbackText =
+      input.replace === true && !init ? read(root, folder + '/fallbacks.json') : undefined
     function verify() {
       try {
         result.verify()
       } catch {
         throw new CatalogError('Scan scope changed. Scan again.')
+      }
+      if (
+        read(root, excludedPath) !== hidden ||
+        read(root, selectionPath) !== notes ||
+        read(root, manifestPath) !== before
+      )
+        invalid()
+      if (replacements.length && !init) {
+        const helpers = mediaFiles()
+        for (const name of ['client.ts', 'server.ts', 'resolveMedia.ts'] as const)
+          if (read(root, folder + '/' + name) !== helpers[name])
+            throw new CatalogError(
+              'Custom or missing media helpers. Import without replacing sources.',
+            )
+        if (!fallbackText || read(root, folder + '/fallbacks.json') !== fallbackText) invalid()
       }
       if (init) {
         const dir = projectFile(root, folder)
@@ -111,8 +157,8 @@ export function mediaDiscovery(
       const asset = assets.get(source)
       if (
         !asset ||
-        Object.hasOwn(manifest, key) ||
-        Object.hasOwn(selected, key) ||
+        taken.has(key) ||
+        (Array.isArray(exclude) && exclude.includes(source)) ||
         key.length > 180 ||
         !key ||
         key === '__proto__'
@@ -130,13 +176,25 @@ export function mediaDiscovery(
         revisions.set(use.path, use.revision)
       }
       if (asset.uses.length && !uses.length) invalid()
-      if (uses.length) selected[key] = uses
+      const prior = Object.hasOwn(manifest, key) ? manifest[key] : undefined
+      if (
+        prior &&
+        (locale === undefined ||
+          !prior.variants ||
+          prior.type !== asset.type ||
+          Object.hasOwn(prior.variants, locale))
+      )
+        invalid()
+      for (const use of uses) {
+        if (input.replace === true && !use.manualOnly) replacements.push({ use, source, key })
+        else (selected[key] ??= []).push(use)
+      }
       const digest = fingerprint(root, source)
       if (digest) checks.push(() => fingerprint(root, source) === digest)
       manifest[key] =
         locale === undefined
           ? { type: asset.type, shared: source }
-          : { type: asset.type, variants: { [locale]: source } }
+          : { type: asset.type, variants: { ...prior?.variants, [locale]: source } }
       changes.push(key)
     }
     const to = formatted(manifest)
@@ -151,7 +209,11 @@ export function mediaDiscovery(
           files.push({ path: folder + '/' + name, from: undefined, to: content })
       }
     }
-    files.push({ path: manifestPath, from: before, to })
+    if (updated !== hidden) files.push({ path: excludedPath, from: hidden, to: updated })
+    if (init || input.items.length) files.push({ path: manifestPath, from: before, to })
+    if (input.replace === true && !replacements.length)
+      throw new CatalogError('Select at least one editable JSX reference.')
+    if (replacements.length) files.push(...rewriteBatch(root, folder, replacements, selected))
     if (Object.keys(selected).length && formatted(selected) !== notes)
       files.push({ path: selectionPath, from: notes, to: formatted(selected) })
     if (Buffer.byteLength(JSON.stringify(files)) > 1024 * 1024)
@@ -167,7 +229,12 @@ export function mediaDiscovery(
         batch.apply(() => commit(root, files))
       },
     }
-    return { token, paths: files.map((file) => file.path), count: changes.length }
+    return {
+      token,
+      replaced: replacements.length,
+      paths: files.map((file) => file.path),
+      count: changes.length,
+    }
   }
   function apply(token: unknown) {
     if (!pending || pending.token !== token) invalid()
@@ -178,6 +245,18 @@ export function mediaDiscovery(
   }
   function handle(input: unknown) {
     if (!record(input)) invalid()
+    if (input.action === 'thumbnail') {
+      if (
+        !current ||
+        current.id !== input.id ||
+        typeof input.source !== 'string' ||
+        !input.source.startsWith('/') ||
+        !current.result.items.some((item) => item.type === 'image' && item.source === input.source)
+      )
+        return {}
+      current.result.verify()
+      return rasterThumbnail(root, input.source)
+    }
     if (input.action === 'migrate') return migration.scan(input)
     if (input.action === 'link') return migration.review(input)
     if (input.action === 'saveLink') return migration.apply(input.token)

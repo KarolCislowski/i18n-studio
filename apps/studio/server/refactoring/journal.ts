@@ -30,7 +30,7 @@ function validate(files: Change[]) {
         f.path.split('/').every((part) => part && part !== '.' && part !== '..') &&
         (f.encoding === undefined
           ? (typeof f.from === 'string' && typeof f.to === 'string') ||
-            (/(?:^|\/)media\/(?:(?:manifest|fallbacks|selections)\.json|(?:client|server|resolveMedia)\.ts)$/.test(
+            (/(?:^|\/)media\/(?:(?:manifest|fallbacks|selections|exclusions)\.json|(?:client|server|resolveMedia)\.ts)$/.test(
               f.path,
             ) &&
               ((typeof f.from === 'string' && f.to === undefined) ||

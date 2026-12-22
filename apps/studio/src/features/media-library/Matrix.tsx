@@ -1,5 +1,5 @@
 import type { libraryRows } from './coverage'
-import { Thumbnail } from './Thumbnail'
+import { Thumbnail } from '../media-thumbnail'
 
 type Props = {
   compare: ((key: string) => void) | undefined

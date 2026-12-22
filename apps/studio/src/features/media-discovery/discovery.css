@@ -17,6 +17,8 @@ dialog.workspace-picker.discovery {
   margin: 10px 0;
 }
 .discovery summary {
+  min-height: 32px;
+  padding: 6px 0;
   cursor: pointer;
   color: var(--purple);
 }
@@ -90,4 +92,46 @@ dialog.workspace-picker.discovery {
   min-width: 0;
   margin: 0;
   padding: 0;
+}
+.discovery-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.discovery-counts span {
+  padding: 5px 9px;
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--subtle);
+  font-size: 13px;
+}
+.discovery .discovery-actions select {
+  width: auto;
+  max-width: 100%;
+}
+.discovery-list small {
+  display: block;
+  color: var(--purple);
+  padding: 4px;
+}
+.discovery .discovery-exclusions {
+  max-height: 140px;
+  overflow: auto;
+}
+.discovery-list label strong {
+  min-width: 0;
+  flex: 1;
+}
+.discovery-list .asset-thumbnail {
+  width: 52px;
+  height: 39px;
+}
+.discovery-list section {
+  overflow-wrap: anywhere;
+}
+.discovery .replace-media {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
 }

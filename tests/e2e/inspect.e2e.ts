@@ -1,8 +1,6 @@
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
 import { checkAccessibility } from './accessibility'
 import { createHash } from 'node:crypto'
-import { rmSync, existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 async function openCheckout(page: Page) {
@@ -3331,11 +3329,12 @@ test('inspects optimized images, video and audio and reviews a real client sourc
 }) => {
   const frame = await openCheckout(page)
   const cwd = 'apps/playground-next/.next-e2e/site'
-  execFileSync(
-    process.execPath,
-    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'media', 'init'],
-    { cwd },
-  )
+  await page.getByRole('button', { name: 'Media Library', exact: true }).click()
+  const library = page.getByRole('dialog', { name: 'Media Library' })
+  await expect(library.getByRole('button', { name: 'Add media' })).toBeEnabled()
+  await library.getByRole('button', { name: 'Close media library' }).click()
+  const manifest = cwd + '/src/shared/i18n/media/manifest.json'
+  const previous = readFileSync(manifest, 'utf8')
   const path = 'apps/playground-next/.next-e2e/site/src/MigrationCard.tsx'
   const source = 'https://example.org/banner.png'
   const original = `'use client'
@@ -3381,6 +3380,6 @@ test('inspects optimized images, video and audio and reviews a real client sourc
     }
   } finally {
     unlinkSync(path)
-    rmSync(cwd + '/src/shared/i18n/media', { recursive: true })
+    writeFileSync(manifest, previous)
   }
 })

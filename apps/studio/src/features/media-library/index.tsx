@@ -1,3 +1,4 @@
+import MediaDiscovery from '../media-discovery'
 import { MediaReport } from './MediaReport'
 import LinkMedia from '../media-migration'
 import { useEffect, useMemo, useState } from 'react'
@@ -118,6 +119,7 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
             >
               <RefreshCw />
             </button>
+            <MediaDiscovery onSaved={saved} />
             <button disabled={loading || !!error} onClick={() => show('')}>
               Media Health
             </button>
@@ -141,7 +143,10 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
       {loading ? (
         <p role="status">Loading media…</p>
       ) : error ? (
-        <p role="alert">{error}</p>
+        <>
+          <p role="alert">{error}</p>
+          <p>Choose Discover media to scan your project and set up a new library.</p>
+        </>
       ) : snapshot && edit ? (
         <MediaForm
           locales={locales}
@@ -202,6 +207,9 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
               <button onClick={() => change(emptyFilter)}>Clear filters</button>
             )}
           </div>
+          {!rows.length && !Object.values(filter).some(Boolean) && (
+            <p>Choose Discover media to find existing images, videos, audio and documents.</p>
+          )}
           {!rows.length ? (
             <p>{Object.values(filter).some(Boolean) ? 'No matching media.' : 'No media yet.'}</p>
           ) : (

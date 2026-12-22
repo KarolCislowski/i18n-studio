@@ -28,6 +28,7 @@ export async function scanSources<T>(
   analyze: (path: string, source: string) => T[],
   collect: (item: T, path: string, revision: string) => boolean,
   progress?: (value: ScanProgress) => void,
+  includeStyles = false,
 ) {
   const { ignored, check } = scanExclusions(root)
   const visited = new Set<string>()
@@ -65,7 +66,7 @@ export async function scanSources<T>(
         }
         if (
           !entry.isFile() ||
-          !/[.][jt]sx?$/.test(name) ||
+          (!/[.][jt]sx?$/.test(name) && !(includeStyles && /\.s?css$/i.test(name))) ||
           /\.(d|spec|test|stories|generated|min)\.[jt]sx?$/.test(name)
         )
           continue

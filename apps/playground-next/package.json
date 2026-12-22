@@ -6,6 +6,7 @@
     "dev": "next dev --hostname localhost --port 3000",
     "build": "next build && node scripts/check-production.mjs",
     "typecheck": "next typegen && tsc --noEmit",
+    "media:init": "dev-i18n-studio media init",
     "dev:i18n": "dev-i18n-studio dev -- next dev --hostname localhost --port 3000"
   },
   "dependencies": {

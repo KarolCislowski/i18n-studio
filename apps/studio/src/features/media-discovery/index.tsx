@@ -1,4 +1,5 @@
-import { suggestKeys } from './keys'
+import { BulkActions } from './BulkActions'
+import { variantSuggestions, suggestKeys } from './keys'
 import { useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { ScanSearch, X } from 'lucide-react'
@@ -8,7 +9,7 @@ import { FileReview, type Load } from '../file-review'
 import './discovery.css'
 
 import { SourceList, type Report, type Review, type Item, type Choice } from './SourceList'
-type Props = { run?: (input: object) => Promise<unknown>; load?: Load }
+type Props = { onSaved?: () => void; run?: (input: object) => Promise<unknown>; load?: Load }
 const live = (input: object) => mediaRequest('discovery', input)
 export default function MediaDiscovery(props: Props) {
   const [open, show] = useState(false)
@@ -23,11 +24,14 @@ export default function MediaDiscovery(props: Props) {
     </>
   )
 }
-function DiscoveryDialog({ run = live, load, close }: Props & { close: () => void }) {
+function DiscoveryDialog({ run = live, load, close, onSaved }: Props & { close: () => void }) {
   const ref = useModalDialog()
   const [report, setReport] = useState<Report>()
   const [review, setReview] = useState<Review>()
   const [choices, setChoices] = useState(new Map<string, Choice>())
+  const [exclude, hide] = useState<string[]>([])
+  const [restore, show] = useState<string[]>([])
+  const [replace, setReplace] = useState(false)
   const [filter, search] = useState('')
   const [page, go] = useState(0)
   const [error, fail] = useState('')
@@ -47,6 +51,9 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
   function scan() {
     return perform(async () => {
       setReport(undefined)
+      hide([])
+      show([])
+      setReplace(false)
       setChoices(new Map())
       setReview(undefined)
       done(false)
@@ -62,16 +69,28 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
     () => suggestKeys(report?.items.map((item) => item.source) ?? [], report?.keys ?? []),
     [report],
   )
+  const variants = useMemo(
+    () =>
+      variantSuggestions(
+        report?.items.map((item) => item.source) ?? [],
+        report?.locales ?? [],
+        report?.keys ?? [],
+      ),
+    [report],
+  )
   function defaults(item: Item): Choice {
     return {
       source: item.source,
       key: suggestions.get(item.source) ?? '',
+      ...variants.get(item.source),
       uses: item.uses.map((_, index) => index),
     }
   }
   const items =
-    report?.items.filter((item) =>
-      item.source.toLowerCase().includes(filter.trim().toLowerCase()),
+    report?.items.filter(
+      (item) =>
+        !exclude.includes(item.source) &&
+        item.source.toLowerCase().includes(filter.trim().toLowerCase()),
     ) ?? []
   const visible = items.slice(page * 10, page * 10 + 10)
   const selected = Array.from(choices.values())
@@ -81,13 +100,30 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
     else next.delete(item.source)
     setChoices(next)
   }
+  const available = new Map(report?.items.map((item) => [item.source, item]))
+  const eligible = selected.reduce(
+    (sum, choice) =>
+      sum +
+      choice.uses.filter((index) => !available.get(choice.source)?.uses[index]?.manualOnly).length,
+    0,
+  )
   const invalid =
+    exclude.length + restore.length > 100 ||
+    (replace && eligible > 100) ||
     selected.length > 100 ||
     selected.some(
       (choice) =>
         !choice.key ||
         report?.keys.includes(choice.key) ||
-        selected.some((other) => other !== choice && other.key === choice.key),
+        selected.some(
+          (other) =>
+            other !== choice &&
+            other.key === choice.key &&
+            (!choice.locale ||
+              !other.locale ||
+              choice.locale === other.locale ||
+              available.get(choice.source)?.type !== available.get(other.source)?.type),
+        ),
     )
   return (
     <dialog
@@ -96,6 +132,7 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
       aria-label="Discover media"
       onCancel={(event) => {
         event.preventDefault()
+        event.stopPropagation()
         if (!busy) close()
       }}
     >
@@ -118,8 +155,8 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
               {report.scanned} source files · {report.workspacePaths.length} shared packages
             </p>
             <p>
-              Register assets and remember selected locations for migration. Components stay
-              unchanged.
+              Review sources and their uses. Register them for later migration or replace selected
+              JSX references now. Manual edits stay unchanged.
             </p>
             {report.initialize && (
               <p>Applying will create the manifest and next-intl media helpers.</p>
@@ -128,6 +165,16 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
               {review ? (
                 <section>
                   <h3>Review media changes</h3>
+                  <p>
+                    {review.replaced} component replacements · {exclude.length} exclusions ·{' '}
+                    {restore.length} restored
+                  </p>
+                  {exclude.map((source) => (
+                    <p key={source}>Exclude · {source}</p>
+                  ))}
+                  {restore.map((source) => (
+                    <p key={source}>Restore · {source}</p>
+                  ))}
                   {selected.map((choice) => (
                     <div key={choice.source}>
                       <p>
@@ -143,7 +190,8 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
                             return (
                               use && (
                                 <p key={index}>
-                                  {use.component} · {use.attribute} · {use.path}:{use.line}
+                                  {use.component} · {use.attribute} · {use.path}:{use.line} ·{' '}
+                                  {review.replaced && !use.manualOnly ? 'Replace' : 'Keep'}
                                 </p>
                               )
                             )
@@ -175,6 +223,7 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
                         perform(async () => {
                           await run({ action: 'apply', token: review.token })
                           done(true)
+                          onSaved?.()
                         })
                       }
                     >
@@ -193,6 +242,54 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
                       {report.manual.map((use) => (
                         <p key={use.path + ':' + use.offset}>
                           {use.path}:{use.line} · {use.component} · {use.source}
+                        </p>
+                      ))}
+                    </details>
+                  )}
+                  <BulkActions
+                    report={report}
+                    selected={selected}
+                    defaults={defaults}
+                    variants={variants}
+                    excluded={exclude}
+                    update={setChoices}
+                    exclude={() => {
+                      hide([...exclude, ...selected.map((choice) => choice.source)])
+                      setChoices(new Map())
+                      go(0)
+                    }}
+                  />
+                  {(report.excluded.length > 0 || exclude.length > 0) && (
+                    <details className="discovery-exclusions">
+                      <summary>
+                        Excluded sources ({report.excluded.length + exclude.length})
+                      </summary>
+                      {exclude.map((source) => (
+                        <p key={source}>
+                          {source}{' '}
+                          <button
+                            type="button"
+                            onClick={() => hide(exclude.filter((s) => s !== source))}
+                          >
+                            Cancel exclusion
+                          </button>
+                        </p>
+                      ))}
+                      {report.excluded.map((source) => (
+                        <p key={source}>
+                          {source}{' '}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              show(
+                                restore.includes(source)
+                                  ? restore.filter((s) => s !== source)
+                                  : [...restore, source],
+                              )
+                            }
+                          >
+                            {restore.includes(source) ? 'Cancel restore' : 'Restore'}
+                          </button>
                         </p>
                       ))}
                     </details>
@@ -228,7 +325,15 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
                           new Map(
                             selected.map((choice) => [
                               choice.source,
-                              { ...choice, locale: undefined },
+                              {
+                                ...choice,
+                                locale: undefined,
+                                key: selected.some(
+                                  (other) => other !== choice && other.key === choice.key,
+                                )
+                                  ? (suggestions.get(choice.source) ?? choice.key)
+                                  : choice.key,
+                              },
                             ]),
                           ),
                         )
@@ -247,6 +352,9 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
                   {!visible.length && <p>No unregistered media matches this view.</p>}
                   <SourceList
                     visible={visible}
+                    run={run}
+                    scanId={report.id}
+                    variants={variants}
                     choices={choices}
                     update={update}
                     defaults={defaults}
@@ -267,9 +375,20 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
                       </button>
                     </div>
                   )}
+                  {eligible > 0 && (
+                    <label className="replace-media">
+                      <input
+                        type="checkbox"
+                        checked={replace}
+                        onChange={(event) => setReplace(event.target.checked)}
+                      />
+                      Replace selected JSX references ({eligible})
+                    </label>
+                  )}
                   {invalid && (
                     <p role="alert">
-                      Select up to 100 sources and choose a unique new key for each.
+                      Choose new keys. Variants need the same type and distinct languages. Limit
+                      each batch to 100 sources, 100 exclusions or restores and 100 replacements.
                     </p>
                   )}
                   <div className="discovery-actions">
@@ -280,7 +399,14 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
                     <button
                       type="button"
                       className="confirm-media"
-                      disabled={busy || invalid || (!selected.length && !report.initialize)}
+                      disabled={
+                        busy ||
+                        invalid ||
+                        (!selected.length &&
+                          !report.initialize &&
+                          !exclude.length &&
+                          !restore.length)
+                      }
                       onClick={() =>
                         perform(async () =>
                           setReview(
@@ -288,6 +414,9 @@ function DiscoveryDialog({ run = live, load, close }: Props & { close: () => voi
                               action: 'review',
                               id: report.id,
                               items: selected,
+                              exclude,
+                              restore,
+                              replace: replace && eligible > 0,
                             })) as Review,
                           ),
                         )

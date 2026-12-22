@@ -1,3 +1,4 @@
+import { posix } from 'node:path'
 import ts from 'typescript'
 import { lstatSync, readdirSync } from 'node:fs'
 import { scanSources } from '../setup/scanSources'
@@ -14,6 +15,7 @@ function mediaType(source: string): MediaType | undefined {
   if (/\.pdf$/i.test(path)) return 'document'
 }
 type Reference = {
+  manualOnly?: boolean
   component: string
   attribute: string
   line: number
@@ -22,6 +24,37 @@ type Reference = {
   type: MediaType | undefined
 }
 function references(path: string, text: string) {
+  const found: Reference[] = []
+  function local(value: string) {
+    if (!value.startsWith('.') || path.startsWith('@workspace/')) return value
+    const resolved = posix.join(posix.dirname(path), value)
+    return resolved.startsWith('public/') ? resolved.slice(6) : value
+  }
+  function add(component: string, attribute: string, value: string, offset: number) {
+    const type = mediaType(value)
+    if (!type) return
+    found.push({
+      manualOnly: true,
+      component,
+      attribute,
+      source: value,
+      type,
+      offset,
+      line: text.slice(0, offset).split('\n').length,
+    })
+  }
+  if (/\.s?css$/i.test(path)) {
+    const css = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
+    for (const declaration of css.matchAll(/\b(background(?:-image)?)\s*:\s*([^;{}]+)/gi)) {
+      for (const match of declaration[0].matchAll(
+        /url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/gi,
+      )) {
+        const url = match[1] ?? match[2] ?? match[3]!
+        add('Stylesheet', declaration[1]!, local(url), declaration.index + match.index)
+      }
+    }
+    return found
+  }
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const imports = new Map<string, string>()
   for (const node of source.statements) {
@@ -30,17 +63,28 @@ function references(path: string, text: string) {
       node.importClause?.name &&
       ts.isStringLiteral(node.moduleSpecifier) &&
       mediaType(node.moduleSpecifier.text)
-    )
-      imports.set(node.importClause.name.text, node.moduleSpecifier.text)
+    ) {
+      const value = local(node.moduleSpecifier.text)
+      imports.set(node.importClause.name.text, value)
+      add('Import', node.importClause.name.text, value, node.moduleSpecifier.getStart(source))
+    }
   }
-  const found: Reference[] = []
+
   function visit(node: ts.Node) {
+    if (ts.isPropertyAssignment(node)) {
+      const value = ts.isStringLiteralLike(node.initializer)
+        ? node.initializer.text
+        : ts.isIdentifier(node.initializer)
+          ? imports.get(node.initializer.text)
+          : undefined
+      if (value) add('Object', node.name.getText(source), value, node.getStart(source))
+    }
     if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
       const component = node.tagName.getText(source)
       for (const prop of node.attributes.properties) {
         if (!ts.isJsxAttribute(prop) || !prop.initializer) continue
         const attribute = prop.name.getText(source)
-        if (!['src', 'poster', 'href'].includes(attribute)) continue
+        if (!['src', 'poster', 'href', 'image', 'icon', 'background'].includes(attribute)) continue
         const expression = ts.isJsxExpression(prop.initializer)
           ? prop.initializer.expression
           : prop.initializer
@@ -52,7 +96,8 @@ function references(path: string, text: string) {
               : undefined
         const type =
           mediaType(value ?? '') ??
-          (attribute === 'poster' || ['img', 'Image'].includes(component)
+          (['poster', 'image', 'icon', 'background'].includes(attribute) ||
+          ['img', 'Image'].includes(component)
             ? 'image'
             : component === 'video'
               ? 'video'
@@ -64,6 +109,13 @@ function references(path: string, text: string) {
         if (attribute === 'href' && !mediaType(value ?? '')) continue
         const offset = prop.getStart(source)
         found.push({
+          ...(path.startsWith('@workspace/') ||
+          !/[.][jt]sx$/.test(path) ||
+          !expression ||
+          !ts.isStringLiteralLike(expression) ||
+          component === 'track'
+            ? { manualOnly: true }
+            : {}),
           component,
           attribute,
           offset,
@@ -143,6 +195,8 @@ export async function inventory(root: string) {
       }
       return true
     },
+    undefined,
+    true,
   )
   check()
   return {

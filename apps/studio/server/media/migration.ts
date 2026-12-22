@@ -59,7 +59,7 @@ export function mediaMigration(
       )
         return []
       return uses.flatMap((use) => {
-        if (use.attribute !== 'src') return []
+        if (use.manualOnly || (input.source !== undefined && use.attribute !== 'src')) return []
         const candidate = selectionsByPath.get(locationId(use))
         const entry = candidate ? manifest[candidate] : undefined
         const key =

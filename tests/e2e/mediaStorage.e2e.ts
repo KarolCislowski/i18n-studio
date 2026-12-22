@@ -487,3 +487,69 @@ test('compares media variants and rescans local health without remote requests @
     expect(requests).toEqual([])
   })
 })
+
+test('discovers grouped assets from the library and imports with selected replacements @a11y', async ({
+  page,
+}) => {
+  await withStudio(page, async (cwd, manifest) => {
+    rmSync(join(cwd, 'messages/media'), { recursive: true })
+    mkdirSync(join(cwd, 'public/images'), { recursive: true })
+    const image = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+      'base64',
+    )
+    for (const name of ['hero-en', 'hero-pl', 'other'])
+      writeFileSync(join(cwd, 'public/images/' + name + '.png'), image)
+    const file = join(cwd, 'Hero.tsx')
+    writeFileSync(
+      file,
+      'export function Hero(){return <><img src="/images/hero-en.png"/><Card image="/images/hero-pl.png"/></>}',
+    )
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Media Library').click()
+    await expect(button('Discover media')).toBeVisible({ timeout: 3000 })
+    await button('Discover media').press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Discover media' })
+    await expect(dialog.getByText('Images · 3')).toBeVisible()
+    await expect(dialog.locator('canvas:visible')).toHaveCount(3)
+    await button('Select suggested groups').click()
+    await expect(dialog.getByLabel('Key for /images/hero-pl.png')).toHaveValue('images.hero')
+    await expect(dialog.getByLabel('Language for /images/hero-en.png')).toHaveValue('en')
+    await button('Clear selection').click()
+    await dialog.getByLabel('Select /images/other.png').check()
+    await dialog.getByLabel('Select /images/hero-en.png').check()
+    await dialog.getByLabel('Assign source language').selectOption('sv')
+    await button('Group as language variants').click()
+    await expect(button('Review media')).toBeDisabled()
+    await dialog.getByLabel('Language for /images/hero-en.png').selectOption('en')
+    await expect(button('Review media')).toBeEnabled()
+    await expect(dialog.getByLabel('Key for /images/hero-en.png')).toHaveValue('media.other')
+    await button('Clear selection').click()
+    await dialog.getByLabel('Select /images/other.png').check()
+    await button('Exclude from discovery').click()
+    await button('Select suggested groups').click()
+    await dialog.getByLabel('Replace selected JSX references').check()
+    await checkAccessibility(page, 'Library discovery')
+    await button('Review media').click()
+    await expect(dialog.getByText('Hero.tsx', { exact: true }).first()).toBeVisible()
+    await button('Apply media').click()
+    await expect(dialog.getByText('Media changes saved.')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(button('images.hero · pl · Exact /images/hero-pl.png')).toBeVisible()
+    expect(JSON.parse(readFileSync(manifest, 'utf8'))['images.hero'].variants.en).toBe(
+      '/images/hero-en.png',
+    )
+    expect(readFileSync(file, 'utf8')).toContain('media("images.hero")')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await button('Discover media').click()
+    await dialog.getByText('Excluded sources (1)').click()
+    await button('Restore').click()
+    await checkAccessibility(page, 'Restore excluded media')
+    await button('Review media').click()
+    await button('Apply media').click()
+    await expect(dialog.getByText('Media changes saved.')).toBeVisible()
+    expect(JSON.parse(readFileSync(join(cwd, 'messages/media/exclusions.json'), 'utf8'))).toEqual(
+      [],
+    )
+  })
+})

@@ -12,6 +12,7 @@ type Row = {
   path: string
   line: number
   component: string
+  attribute: string
   offset: number
   key?: string
   source: string
@@ -129,8 +130,8 @@ export default function LinkMedia({ target, locales, close, changed }: Props) {
                     fail('')
                   }}
                 />
-                {item.path}:{item.line} · offset {item.offset} · {item.component} · {item.source}{' '}
-                {item.key && '→ ' + item.key}
+                {item.path}:{item.line} · offset {item.offset} · {item.component} · {item.attribute}{' '}
+                · {item.source} {item.key && '→ ' + item.key}
               </label>
             ))}
           </fieldset>

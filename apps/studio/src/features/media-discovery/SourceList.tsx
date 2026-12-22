@@ -1,3 +1,4 @@
+import { Thumbnail } from '../media-thumbnail'
 import type { mediaDiscovery } from '../../../server/media/discovery'
 type Service = ReturnType<typeof mediaDiscovery>
 export type Report = Awaited<ReturnType<Service['scan']>>
@@ -6,12 +7,18 @@ export type Item = Report['items'][number]
 export type Choice = { source: string; key: string; locale?: string | undefined; uses: number[] }
 export function SourceList({
   visible,
+  scanId,
+  run,
+  variants,
   choices,
   update,
   defaults,
   locales,
 }: {
   visible: Item[]
+  scanId: string
+  run: (input: object) => Promise<unknown>
+  variants: Map<string, { key: string; locale: string }>
   choices: Map<string, Choice>
   update: (item: Item, choice?: Choice) => void
   defaults: (item: Item) => Choice
@@ -30,8 +37,15 @@ export function SourceList({
                 checked={!!choice}
                 onChange={(e) => update(item, e.target.checked ? defaults(item) : undefined)}
               />
+              <Thumbnail type={item.type} source={item.source} scanId={scanId} run={run} />
               <strong>{item.source}</strong> · {item.type} · {item.uses.length} uses
             </label>
+            {variants.has(item.source) && (
+              <small>
+                Suggested group · {variants.get(item.source)?.key} ·{' '}
+                {variants.get(item.source)?.locale}
+              </small>
+            )}
             {choice && (
               <div className="discovery-fields">
                 <label>
@@ -84,6 +98,7 @@ export function SourceList({
                   }}
                 />
                 {use.component} · {use.attribute} · {use.path}:{use.line}
+                {use.manualOnly ? ' · Manual edit' : ''}
               </label>
             ))}
           </section>

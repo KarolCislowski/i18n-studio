@@ -3,7 +3,7 @@ import { listCatalog, mediaRequest, type CatalogRow } from '../../shared/catalog
 import { record } from '../../shared/metadata'
 import { fallbackChain } from '../../shared/fallbacks'
 import { resolveMedia, resolveMediaDetails } from '../media'
-import { Thumbnail } from './Thumbnail'
+import { Thumbnail } from '../media-thumbnail'
 import type { Snapshot } from './coverage'
 
 function Clip({ source, type }: { source: string; type: 'audio' | 'video' }) {

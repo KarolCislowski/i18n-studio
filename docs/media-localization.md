@@ -61,9 +61,15 @@ Localized results include the selected locale. A shared result has a source with
 
 Parsing and lookup perform no filesystem or network operations. A selected source can still point to a missing file. File access must separately verify project boundaries and symlinks.
 
+## Workspace playground
+
+The playground includes a starter manifest and generated helpers. Run `pnpm dev:i18n` from the workspace root and open **Media Library**. If the library was already open, click **Reload media**.
+
+If the entire `apps/playground-next/src/shared/i18n/media` directory is absent, run `pnpm media:init` from the root to build Studio and initialize the playground. From `apps/playground-next`, the same script uses the already built CLI. Initialization refuses to overwrite an existing directory. Restore individual missing files from version control and preserve any local media entries.
+
 ## Enable media in one app
 
-Choose **Discover media** in the setup wizard after keeping your changes or open **Settings → Media → Discover media** in live Studio. You can apply an empty selection to initialize a new library or import assets immediately. Setup remains opt-in.
+Open **Media Library → Discover media** even before a manifest exists. The same scanner is available in **Settings → Media** and in the setup wizard after keeping your changes. You can apply an empty selection to initialize a new library or import assets immediately. Setup remains opt-in.
 
 To create the helpers from the command line instead, from the app directory containing your trusted `i18n-studio.config.ts`, run the local development CLI once.
 
@@ -147,19 +153,23 @@ Saving links updates the manifest. Existing JSX, including custom players, keeps
 
 ## Discover existing media
 
-1. Open **Discover media**. The scanner inventories the app’s public files and groups repeated references by source. Review the component, attribute, relative path and line for each occurrence. The count of already registered sources excludes them from the selection list.
-2. Select a source to include all its occurrences or tick just the locations you want to migrate later. Public files with no detected uses can also be registered. **Select visible** includes the current page of up to ten sources. Selections persist across pages and filters.
-3. Edit each suggested key and choose a language or **All languages**. **Make selected shared** applies to all selected sources across pages. You can review up to 100 sources at once. Use smaller batches if the preview exceeds 1 MiB.
-4. Choose **Review media** and expand **Selected locations** or **Review files**. Confirm that every source is suitable for public distribution. Remove signed URLs and private query parameters before registration.
-5. Choose **Apply media**. Check the manifest and open **File history** to undo or redo the import. The first import can also create the app helpers. A nonempty media directory without a manifest requires manual review.
+1. Choose **Media Library → Discover media**. The scan starts when you open discovery. Check the counts by type and filter the list by source. Each row shows the source, type, number of uses and available component locations. Local raster thumbnails are limited to 2 MiB. Remote sources stay offline.
+2. Select a source to include all its occurrences, or tick individual locations. **Select visible** includes the current page of up to ten sources. Selections persist across pages and filters. Public files without detected uses can also be registered.
+3. Review the suggested keys and languages. **Select suggested groups** selects detected variants across pages. **Assign source language** changes all selected rows. **Make selected shared** assigns universal sources and separates keys that previously formed a group.
+4. To group files manually, select sources of the same type and choose **Group as language variants**. This copies the first selected key to the others. Assign each variant a distinct configured language. Existing keys cannot be overwritten through discovery.
+5. To skip a source on future scans, select it and choose **Exclude from discovery**. Review pending exclusions under **Excluded sources**. Choose **Restore** to include a previously excluded source on the next scan after applying changes. Exclusions store exact source strings in `media/exclusions.json`. Check for private query parameters or signed URLs before saving anything.
+6. Optionally select **Replace selected JSX references**. Choose **Review media** and expand the locations and file diffs. **Replace** indicates a source edit. **Keep** preserves the occurrence. Review up to 100 sources, 100 replacements and 100 exclusion changes per batch. Split reviews larger than 1 MiB.
+7. Choose **Apply media**. Open **File history** to undo or redo the entire batch. The first import can also create the app helpers. A nonempty media directory without a manifest requires manual review.
 
-The import keeps the original files and component code unchanged. It saves the selected source locations and file revisions in `media/selections.json` for later migration. This file is separate from the runtime manifest. Changes to selected components, workspace scope or public files can invalidate a review. Scan again after resolving conflicts.
+For example, with English and Polish enabled, `/images/banner-en.webp` and `/images/banner-pl.webp` suggest `images.banner`. Locale folders such as `/en/images/banner.webp` and `/pl/images/banner.webp` work too. The scanner recognizes exact configured codes in folders or filename suffixes separated by a dash, underscore or period. It skips ambiguous sets, repeated languages and URLs with query strings or fragments when suggesting groups.
+
+Registration keeps the original assets on disk. Without immediate replacement, Studio remembers selected locations and revisions in `media/selections.json`. Use **Link selected uses** for supported JSX locations later. Component, workspace scope or file changes can invalidate a review. Scan again after resolving conflicts.
 
 ### Scan scope
 
-Studio analyzes literal JSX `src`, `poster` and media `href` attributes in local JS, JSX, TS and TSX files. This includes Next Image and custom component tags. It uses the project text scanner’s source exclusions, size limit and explicitly enabled shared packages. Public paths refer to the current app’s `public/` directory. Add directories such as `public/private` to `.i18n-studioignore` to omit them.
+Studio scans the app's public files, JS, JSX, TS, TSX, CSS and SCSS, including explicitly enabled shared packages. It recognizes literal JSX `src`, `poster`, media `href`, `image`, `icon` and `background` properties, static default imports, media paths in object properties, and literal `url(...)` values in background declarations. It uses the project scanner's size and directory limits. Add folders such as `public/private` to `.i18n-studioignore` to omit them from discovery.
 
-Static asset imports and unresolved paths appear under **Manual review**. Dynamic expressions are counted. The scanner does not evaluate app code, infer CSS backgrounds or contact external hosts. Check the resulting list before import.
+Static imports and stylesheet URLs that point into the app's public directory can be registered using the public URL. Other local imports and unresolved paths appear under **Manual review**. Styles, configuration objects, imports, subtitle tracks and shared package references require manual edits. Automatic replacement is limited to supported literal JSX attributes in named app components. Check custom prop types and behavior in the file preview. If a location cannot be rewritten safely, deselect it or import without replacement. Studio does not evaluate app code or compile stylesheets.
 
 ## Link a component to media
 

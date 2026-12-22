@@ -14,6 +14,7 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 | `pnpm test:handbook`          | Build and verify the handbook and contextual help together              |
 | `pnpm test:help`              | Follow contextual links from Studio and setup to the exported handbook  |
 | `pnpm test:docs`              | Build and test the exported documentation in Chromium                   |
+| `pnpm media:init`             | Build Studio and create a missing playground media directory            |
 | `pnpm dev:i18n`               | Build and run the CLI with the Next.js playground                       |
 | `pnpm dev:workspace`          | Run the playground, Studio with hot reload and the linked handbook      |
 | `pnpm build:studio`           | Build the CLI, browser integration and editor                           |

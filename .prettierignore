@@ -8,3 +8,6 @@ coverage/
 .github/modernize/.runtime/
 **/.next-e2e/
 apps/docs/out/
+
+# Media migration verifies the generated resolver byte for byte.
+apps/playground-next/src/shared/i18n/media/resolveMedia.ts
