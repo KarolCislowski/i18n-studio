@@ -1,0 +1,49 @@
+.source-inspection {
+  margin: 10px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.source-inspection p,
+.component-source small {
+  color: var(--muted);
+  margin: 6px 0;
+}
+.source-inspection strong {
+  color: var(--text);
+}
+.source-inspection button,
+.component-source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--purple);
+  background: var(--tint);
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+  margin: 3px 4px 3px 0;
+}
+.component-source,
+.namespace-help {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  margin-block: 8px;
+}
+.component-source pre {
+  overflow: auto;
+  font:
+    12px/1.65 ui-monospace,
+    monospace;
+  max-height: 220px;
+  margin: 8px 0;
+}
+.component-source [data-current='true'] {
+  background: var(--tint);
+  color: var(--purple);
+}
+.component-source small {
+  display: block;
+  font-size: 12px;
+}

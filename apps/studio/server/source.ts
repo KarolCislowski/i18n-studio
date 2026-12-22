@@ -12,7 +12,9 @@ import {
 } from 'node:fs'
 import { join, isAbsolute } from 'node:path'
 import { CatalogError } from '@i18n-studio/adapter-json'
-import { replacement } from '../../../packages/cli/src/jsx.ts'
+import { pathToFileURL } from 'node:url'
+import { occurrenceIds } from '../../../packages/cli/src/occurrence'
+import { replacement, visitLabels } from '../../../packages/cli/src/jsx.ts'
 import { isLocation } from '../../../packages/cli/src/location.ts'
 
 function sourceFile(root: string, path: string) {
@@ -32,6 +34,68 @@ function sourceFile(root: string, path: string) {
     /* Missing files are no longer valid targets. */
   }
   throw new CatalogError('Invalid source path.')
+}
+
+export function inspectSource(root: string, location: unknown) {
+  if (!isLocation(location)) throw new CatalogError('Invalid source location.')
+  const { path, line, offset, revision, occurrence } = location
+  const file = sourceFile(root, path)
+  if (lstatSync(file).size > 2 * 1024 * 1024)
+    throw new CatalogError('Source file is too large to preview.')
+  const source = readFileSync(file, 'utf8')
+  if (createHash('sha256').update(source).digest('hex') !== revision)
+    throw new CatalogError('Source changed. Close this preview and inspect the label again.')
+  const identify = occurrenceIds(path)
+  let component = ''
+  let column = 0
+  let definition: number | undefined
+  visitLabels(
+    source,
+    (element, jsx, _checker, binding, _last, literal) => {
+      const child = literal ?? jsx
+      if (child.getStart() !== offset) return
+      const position = child.getSourceFile().getLineAndCharacterOfPosition(offset)
+      const id = identify(child)
+      if (
+        position.line + 1 !== line ||
+        (occurrence && occurrence !== id) ||
+        metadataStore(root).exclusions().includes(id)
+      )
+        return
+      component = element.openingElement.tagName.getText()
+      column = position.character + 1
+      definition = binding?.origin?.line
+    },
+    undefined,
+    'scan',
+  )
+  if (!component)
+    throw new CatalogError('No verified label at this location. Inspect the text again.')
+  const rows = source.split(/\r\n?|\n/)
+  const numbers = new Set<number>()
+  for (const center of [definition, line]) {
+    if (!center) continue
+    for (let n = Math.max(1, center - 2); n <= Math.min(rows.length, center + 2); n++)
+      numbers.add(n)
+  }
+  const lines = [...numbers]
+    .sort((a, b) => a - b)
+    .map((n) => {
+      const row = rows[n - 1]!
+      const start = n === line ? Math.max(0, column - 160) : 0
+      return {
+        line: n,
+        text:
+          (start ? '…' : '') +
+          row.slice(start, start + 360) +
+          (row.length > start + 360 ? '…' : ''),
+      }
+    })
+  return {
+    component,
+    lines,
+    editor: 'vscode://file' + pathToFileURL(file).pathname + ':' + line + ':' + column,
+  }
 }
 
 function writeChecked(root: string, path: string, expected: string, next: string) {

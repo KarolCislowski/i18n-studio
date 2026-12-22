@@ -1,3 +1,4 @@
+import type { Candidate } from '../shared/candidate'
 import { ActivityProvider, ActivityDialog, useActivity, useRecent } from '../features/activity'
 import CommandPalette from '../features/command-palette'
 import { LayoutMenu, Splitter, useLayout } from '../features/workspace-layout'
@@ -55,7 +56,13 @@ export default function Workspace() {
     preview.language?.mode === 'profile'
       ? preview.language.profileLocale
       : (preview.language?.mode ?? locales[0] ?? '')
-  const [repeated, findRepeated] = useState<string>()
+  const [repeated, setRepeated] = useState<{
+    text: string
+    choose?: ((candidate: Candidate) => void) | undefined
+  }>()
+  function findRepeated(text: string, choose?: (candidate: Candidate) => void) {
+    setRepeated({ text, choose })
+  }
   const [tool, setTool] = useState<'activity' | 'table' | 'health' | null>(null)
   const openActivity = () => setTool('activity')
   const openTable = () => setTool('table')
@@ -308,14 +315,16 @@ export default function Workspace() {
       {repeated !== undefined && (
         <RepeatedDialog
           withPreviewMessage={preview.withPreviewMessage}
-          initial={repeated}
+          initial={repeated.text}
           onChoose={(candidate) => {
-            findRepeated(undefined)
-            explorer.setDialog({ key: '', locale: explorer.dialog?.locale ?? locale, candidate })
+            setRepeated(undefined)
+            if (repeated.choose) repeated.choose(candidate)
+            else
+              explorer.setDialog({ key: '', locale: explorer.dialog?.locale ?? locale, candidate })
           }}
           visible={visibleSources.occurrences}
           locate={(occurrence) => preview.send({ type: 'i18n:locate', occurrence })}
-          onClose={() => findRepeated(undefined)}
+          onClose={() => setRepeated(undefined)}
           onSaved={() => {
             explorer.setDialog(null)
             explorer.refresh()

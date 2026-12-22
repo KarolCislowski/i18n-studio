@@ -111,6 +111,16 @@ export function catalogApi(
         return reply(200, workspaceSettings(root, body.input))
       }
       if (
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'inspectSource'
+      ) {
+        if (setup) return reply(403, { error: 'Source inspection requires live Studio.' })
+        const { inspectSource } = await import('./source')
+        return reply(200, inspectSource(root, 'location' in body ? body.location : null))
+      }
+      if (
         !setup &&
         body &&
         typeof body === 'object' &&

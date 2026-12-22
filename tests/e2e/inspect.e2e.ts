@@ -303,6 +303,27 @@ test('switches configured checkout variants and updates the visible keys', async
   await expect(empty).toHaveCount(0)
 })
 
+test('previews verified JSX and offers a local editor link without writing @a11y', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await frame.getByText('Free shipping', { exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add key' })
+  await dialog.getByLabel('Key').fill('views.checkout.delivery')
+  await dialog.getByRole('button', { name: 'View source' }).click({ timeout: 2000 })
+  await expect(dialog.getByRole('region', { name: 'Component source' })).toContainText(
+    '<small>Free shipping</small>',
+  )
+  await expect(dialog.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute(
+    'href',
+    /^vscode:\/\/file\/.*checkout\/index\.tsx:\d+:\d+$/,
+  )
+  await checkAccessibility(page, 'Source inspection')
+  await dialog.getByRole('button', { name: 'Hide source' }).click()
+  await expect(dialog.getByLabel('Key')).toHaveValue('views.checkout.delivery')
+})
+
 test('discovers hardcoded text and creates a catalog key only after confirmation', async ({
   page,
 }) => {
@@ -2830,6 +2851,14 @@ test('inspects unmarked text nodes without wrapping content or assuming a source
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Swedish translation')).toHaveValue('Plain ending')
   await expect(dialog.getByLabel('Replace text in component')).toHaveCount(0)
+  await expect(dialog).toContainText('No verified source location')
+  await dialog.getByLabel('Key').fill('ui.unmarked')
+  await dialog.getByLabel('Polish translation').fill('Zakończenie')
+  await dialog.getByRole('button', { name: 'Shared packages' }).click()
+  const packages = page.getByRole('dialog', { name: 'Shared packages' })
+  await packages.getByRole('button', { name: 'Close settings' }).click()
+  await expect(dialog.getByLabel('Polish translation')).toHaveValue('Zakończenie')
+  await expect(dialog.getByLabel('Key')).toHaveValue('ui.unmarked')
   await expect(dialog.getByRole('button', { name: 'Find in project' })).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await host.evaluate((el) => {
@@ -2923,17 +2952,21 @@ test('opens the creator for a selected rendered source and lets a literal count 
     await expect(frame.getByText('25 000 jobs', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Inspect translations' }).click()
     await page.getByRole('region', { name: 'Rendered text' }).getByText('25 000 jobs').click()
+    await page.getByLabel('Key', { exact: true }).fill('views.checkout.jobCount')
+    await page.getByLabel('Polish translation').fill('Moja wersja')
     await page.getByRole('button', { name: 'Find in project' }).click()
     await page.getByRole('button', { name: /Use source.*checkout\/index.tsx/ }).click()
     const dialog = page.getByRole('dialog', { name: 'Add key' })
     const count = dialog.getByLabel('Source expression for count')
     await expect(count).toHaveValue('25000')
     await count.selectOption('availableJobs')
-    await dialog.getByLabel('Key').fill('views.checkout.jobCount')
+    await expect(dialog.getByLabel('Key')).toHaveValue('views.checkout.jobCount')
+    await expect(dialog).toContainText('Dynamic count')
     await dialog.getByRole('button', { name: 'Preview changes' }).click()
     await expect(dialog).toContainText("t('views.checkout.jobCount', { count: availableJobs })")
     expect(readFileSync(file, 'utf8')).toBe(source)
     await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByLabel('Polish translation')).toHaveValue('Moja wersja')
     await expect(frame.getByText('25 000 jobs')).toBeVisible()
   } finally {
     writeFileSync(file, original)
@@ -3261,4 +3294,32 @@ test('transfers translations through scoped files and applies only selected chan
   } finally {
     writeFileSync(file, original)
   }
+})
+
+test('offers recovery for missing markers and incompatible namespaces without discarding translations', async ({
+  page,
+}) => {
+  const frame = await openCheckout(page)
+  const shipping = frame.getByText('Free shipping', { exact: true })
+  await expect(page.getByRole('button', { name: 'Inspect translations' })).toBeEnabled()
+  const marker = await shipping.getAttribute('data-i18n-static')
+  await shipping.evaluate((node) => node.setAttribute('data-i18n-static', ''))
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await shipping.click()
+  const dialog = page.getByRole('dialog', { name: 'Add key' })
+  await expect(dialog.getByRole('button', { name: 'Shared packages' })).toBeVisible({
+    timeout: 2000,
+  })
+  await expect(dialog.getByRole('button', { name: 'View source' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await shipping.evaluate(
+    (node, value) => node.setAttribute('data-i18n-static', value),
+    JSON.stringify({ ...JSON.parse(marker!), namespaces: ['views.checkout'] }),
+  )
+  await shipping.click()
+  await dialog.getByLabel('Polish translation').fill('Darmowa dostawa')
+  await dialog.getByLabel('Key', { exact: true }).fill('nav.shipping')
+  await dialog.getByRole('button', { name: 'Use views.checkout.shipping', exact: true }).click()
+  await expect(dialog.getByLabel('Key', { exact: true })).toHaveValue('views.checkout.shipping')
+  await expect(dialog.getByLabel('Polish translation')).toHaveValue('Darmowa dostawa')
 })

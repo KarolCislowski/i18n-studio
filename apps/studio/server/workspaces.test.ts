@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { scanWithCatalog } from './setup/scanWithCatalog'
-import { prepareSource } from './source'
+import { inspectSource, prepareSource } from './source'
 import { prepareBatch } from './setup/copyBatch'
 import instrument from '../../../packages/cli/src/loader'
 
@@ -56,6 +56,7 @@ it.each(['yarn', 'pnpm'])(
         original,
       )
       expect(code).toContain(candidate.location.path)
+      expect(inspectSource(root, candidate.location).component).toBe('a')
       const plan = prepareSource(root, candidate.location, 'nav.home', true)
       expect(() =>
         plan.apply(() => {
@@ -71,6 +72,7 @@ it.each(['yarn', 'pnpm'])(
       writeFileSync(file, original)
       writeFileSync(join(root, 'i18n-studio.workspaces.json'), '{"packages":[]}')
       expect(() => plan.apply(() => {})).toThrow()
+      expect(() => inspectSource(root, candidate.location)).toThrow()
       expect(() => found.candidate(found.report.items[0]!.id)).toThrow()
       expect(readFileSync(file, 'utf8')).toBe(original)
     } finally {

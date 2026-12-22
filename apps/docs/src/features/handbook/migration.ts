@@ -62,9 +62,19 @@ const topics: Guide[] = [
         'Click the dashed outline around “Free shipping” or select its row under Hardcoded text. Check the file and line in Add key. A component that forwards the inspection attributes can be traced directly. Multiple renders of one source location share a row.',
       ),
       section(
+        'source-preview',
+        'Check the source before replacing text',
+        'In Studio 1.2, choose View source in Add key. Studio checks the JSX or TSX file against the inspected revision and highlights the selected line. For a traced label you can also see its definition. Open in VS Code uses the local file handler. When working over SSH, use the displayed project path and line in your remote editor. If the file changed, inspect the label again.',
+      ),
+      section(
         'rendered',
         'Follow a dotted underline',
         'For bare text or a custom heading that drops the attributes, select the words under Rendered text and choose Find in project. Compare file paths and nearby code even for a single match. The text may come from an API. Use fictional data while inspecting.',
+      ),
+      section(
+        'recover',
+        'Recover a missing source location',
+        'If a shared component is outside the scan, open Shared packages in Add key. Check the package, save the selection and run Find in project again. Review the matching code and expressions before choosing Use source. Studio carries over the proposed key. Cancel the match to return to the original draft. Restart Studio and Next.js to refresh live inspection after changing packages.',
       ),
       section(
         'catalog',

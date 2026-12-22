@@ -36,6 +36,22 @@ async function request(payload: unknown, signal?: AbortSignal): Promise<unknown>
   return data
 }
 
+export async function inspectSource(location: SourceLocation, signal: AbortSignal) {
+  const result = await request({ operation: 'inspectSource', location }, signal)
+  if (
+    !record(result) ||
+    typeof result.editor !== 'string' ||
+    !result.editor.startsWith('vscode://file/') ||
+    typeof result.component !== 'string' ||
+    !Array.isArray(result.lines) ||
+    !result.lines.every(
+      (line) => record(line) && Number.isSafeInteger(line.line) && typeof line.text === 'string',
+    )
+  )
+    throw Error('Invalid source preview.')
+  return result as ReturnType<typeof import('../../server/source').inspectSource>
+}
+
 export function workspaceRequest(input: object) {
   return request({ operation: 'workspaces', input })
 }

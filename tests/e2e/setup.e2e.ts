@@ -433,6 +433,11 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
       data: { operation: 'extract' },
     })
     expect(extract.status()).toBe(403)
+    const inspection = await page.request.post(origin + '/api/catalog', {
+      headers: { origin },
+      data: { operation: 'inspectSource', location: {} },
+    })
+    expect(inspection.status()).toBe(403)
     await expect(page.getByRole('button', { name: 'Current view' })).toHaveCount(0)
     await expect(page.locator('iframe')).toHaveCount(0)
     await page.getByRole('button', { name: 'Add key' }).click()

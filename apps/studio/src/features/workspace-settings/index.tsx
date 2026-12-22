@@ -7,17 +7,22 @@ import { workspaceRequest } from '../../shared/catalog'
 import './settings.css'
 
 type Scope = ReturnType<typeof import('../../../server/workspaces').workspaceSettings>
-type Props = { locales?: string[]; setupRequest?: (input: object) => Promise<unknown> }
+type Props = {
+  packagesOnly?: boolean
+  locales?: string[]
+  setupRequest?: (input: object) => Promise<unknown>
+}
 export default function WorkspaceSettings(props: Props) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button
-        className={props.setupRequest ? '' : 'view'}
+        className={props.setupRequest || props.packagesOnly ? '' : 'view'}
         type="button"
         onClick={() => setOpen(true)}
       >
-        <Settings size={16} /> {props.setupRequest ? 'Shared packages' : 'Settings'}
+        <Settings size={16} />{' '}
+        {props.setupRequest || props.packagesOnly ? 'Shared packages' : 'Settings'}
       </button>
       {open && createPortal(<Picker {...props} close={() => setOpen(false)} />, document.body)}
     </>
@@ -26,7 +31,7 @@ export default function WorkspaceSettings(props: Props) {
 async function load(request: (input: object) => Promise<unknown>, input: object) {
   return (await request(input)) as Scope
 }
-function Picker({ locales, setupRequest, close }: Props & { close: () => void }) {
+function Picker({ locales, setupRequest, packagesOnly, close }: Props & { close: () => void }) {
   const ref = useModalDialog()
   const [languages, showLanguages] = useState(false)
   const [scope, setScope] = useState<Scope>()
@@ -84,7 +89,7 @@ function Picker({ locales, setupRequest, close }: Props & { close: () => void })
     <dialog
       ref={ref}
       className="workspace-picker"
-      aria-label={setupRequest ? 'Shared packages' : 'Settings'}
+      aria-label={setupRequest || packagesOnly ? 'Shared packages' : 'Settings'}
       onCancel={(event) => {
         event.preventDefault()
         if (!saving) close()
@@ -92,7 +97,7 @@ function Picker({ locales, setupRequest, close }: Props & { close: () => void })
     >
       <header>
         <Package size={20} />
-        <h2>{setupRequest ? 'Shared packages' : 'Settings'}</h2>
+        <h2>{setupRequest || packagesOnly ? 'Shared packages' : 'Settings'}</h2>
         <button type="button" aria-label="Close settings" disabled={saving} onClick={close}>
           <X size={18} />
         </button>

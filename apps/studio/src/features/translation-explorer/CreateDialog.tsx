@@ -1,9 +1,10 @@
+import { SourceInspector } from './SourceInspector'
 import { HelpLink } from '../../shared/HelpLink'
 import type { WithPreviewMessage } from '../../shared/catalog'
 import { SourceArguments, previewCount, initialArguments, preserveCount } from './SourceArguments'
 import { useModalDialog } from '../../shared/useModalDialog'
 import { FileReview } from '../file-review'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { keyIdeas, exactKeys } from './keyIdeas'
 import { SuggestedKeys } from './SuggestedKeys'
 import { TranslationMemory } from './TranslationMemory'
@@ -23,7 +24,45 @@ export type NewMessage = { key: string; locale: string }
 
 export type CreateDraft = NewMessage & { candidate?: Candidate }
 
-export function CreateDialog({
+type Props = {
+  withPreviewMessage: WithPreviewMessage
+  view: string | undefined
+  visible: string[]
+  initial: CreateDraft
+  rows: CatalogRow[]
+  onCancel: () => void
+  onFindRepeated: (text: string, choose: (candidate: Candidate) => void) => void
+  onExclude: (id: string) => Promise<void>
+  onCreated: (entry: CatalogRow) => void
+}
+
+export function CreateDialog(props: Props) {
+  const [match, select] = useState<{ candidate: Candidate; key: string }>()
+  return (
+    <>
+      <CreateForm
+        {...props}
+        suspended={!!match}
+        search={(text, key) =>
+          props.onFindRepeated(text, (candidate) => select({ candidate, key }))
+        }
+      />
+      {match && (
+        <CreateForm
+          {...props}
+          initial={{ ...props.initial, candidate: match.candidate }}
+          suggestedKey={match.key}
+          onCancel={() => select(undefined)}
+        />
+      )}
+    </>
+  )
+}
+
+function CreateForm({
+  suggestedKey,
+  suspended,
+  search,
   withPreviewMessage,
   initial,
   view,
@@ -32,20 +71,14 @@ export function CreateDialog({
   onCancel,
   onCreated,
   onExclude,
-  onFindRepeated,
-}: {
-  withPreviewMessage: WithPreviewMessage
-  view: string | undefined
-  visible: string[]
-  initial: CreateDraft
-  rows: CatalogRow[]
-  onCancel: () => void
-  onFindRepeated: (text: string) => void
-  onExclude: (id: string) => Promise<void>
-  onCreated: (entry: CatalogRow) => void
+}: Props & {
+  suggestedKey?: string
+  suspended?: boolean
+  search?: (text: string, key: string) => void
 }) {
-  const ref = useModalDialog('input[role="combobox"]')
-  const [key, setKey] = useState(initial.key)
+  const titleId = useId()
+  const ref = useModalDialog('input[role="combobox"]', suspended)
+  const [key, setKey] = useState(suggestedKey ?? initial.key)
   const location = initial.candidate?.location
   const binding = location?.binding
   const [bindings, setBindings] = useState<Record<string, string>>(() => initialArguments(binding))
@@ -197,7 +230,7 @@ export function CreateDialog({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="create-title"
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
         if (!busy) onCancel()
@@ -209,23 +242,30 @@ export function CreateDialog({
           void submit(false)
         }}
       >
-        <h2 id="create-title">{initial.key ? 'Add translation' : 'Add key'}</h2>
+        <h2 id={titleId}>{initial.key ? 'Add translation' : 'Add key'}</h2>
         {location && (
           <p className="source-path">
             {location.path}:{location.line}
           </p>
         )}
-        {initial.candidate?.rendered && (
+        {!review && initial.candidate && (
+          <SourceInspector
+            location={location}
+            messageKey={key}
+            replace={replace}
+            chooseKey={chooseKey}
+          />
+        )}
+        {suggestedKey !== undefined && (
           <p className="source-hint">
-            Rendered text can include dynamic data. Creating a key only updates the catalog. Find
-            and review matching source files to replace text.
+            Review the matched expression. Cancel to return to your original draft.
           </p>
         )}
-        {!binding && (location || initial.candidate?.rendered) && !review && initial.candidate && (
+        {search && !binding && !review && initial.candidate && (
           <button
             type="button"
             disabled={busy}
-            onClick={() => onFindRepeated(initial.candidate!.text)}
+            onClick={() => search(initial.candidate!.text, key)}
           >
             {location ? 'Find other occurrences' : 'Find in project'}
           </button>

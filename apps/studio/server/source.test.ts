@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdtempSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { prepareSource } from './source'
+import { prepareSource, inspectSource } from './source'
 const root = mkdtempSync(join(tmpdir(), 'studio-source-'))
 const text =
   "import {useTranslations} from 'next-intl'\nconst t=useTranslations();const el=<b>Pay</b>"
@@ -373,4 +373,36 @@ it('retains overlapping translator scopes for key suggestions on scanned labels'
   const [item] = candidates('Nav.tsx', source)
   expect(item?.namespaces).toEqual([''])
   expect(item?.translatorScopes?.sort()).toEqual(['', 'ui'])
+})
+
+it('previews only a verified label and offers a local editor location without writing', () => {
+  const result = inspectSource(root, location)
+  expect(result.component).toBe('b')
+  expect(result.lines).toContainEqual({ line: 2, text: text.split('\n')[1] })
+  expect(result.editor).toMatch(/^vscode:\/\/file\/.*Card\.tsx:2:\d+$/)
+  expect(readFileSync(file, 'utf8')).toBe(text)
+})
+it('refuses stale, forged, excluded or untrusted inspection targets', () => {
+  for (const patch of [
+    { path: '../Card.tsx' },
+    { path: 'link.tsx' },
+    { path: '@workspace/missing/Card.tsx' },
+    { line: 1 },
+    { offset: 0 },
+    { revision: 'a'.repeat(64) },
+    { occurrence: 'a'.repeat(64) },
+  ]) {
+    expect(() => inspectSource(root, { ...location, ...patch })).toThrow()
+  }
+})
+
+it('checks the actual source occurrence even if the request omits the identifier', async () => {
+  const { candidates } = await import('./setup/candidates')
+  const id = candidates(location.path, text)[0]!.occurrence
+  metadataStore(root).setExcluded(id, true)
+  try {
+    expect(() => inspectSource(root, location)).toThrow(/verified label/)
+  } finally {
+    metadataStore(root).setExcluded(id, false)
+  }
 })
