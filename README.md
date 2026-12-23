@@ -22,6 +22,10 @@ After installing workspace dependencies, run `pnpm setup:demo` from the reposito
 
 See [CLI setup](packages/cli/README.md#plan-an-integration) to try it in an application without a Studio configuration.
 
+## Try localized media in the 1.3 development build
+
+Run `pnpm dev:i18n` from this repository. Open **Coffee shop → Duna** and switch between Swedish and Polish. In **Media Library**, compare the two sources for `shop.brew.espresso`. The [media guide](docs/media-localization.md) covers discovery, installation, accessible descriptions and fallback behavior. Media support is optional.
+
 ## Inspect and edit a translation
 
 Use Node.js 24 or later and pnpm 12.18.0. From the repository root, run

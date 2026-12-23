@@ -102,7 +102,7 @@ export const reference: Article[] = [
     icon: 'BookOpen',
     group: 'Reference',
     description:
-      'Use the seven public entry points in dev-i18n-studio 1.2.0. Keep internal server bundles and wizard endpoints out of application code.',
+      'Use the seven public entry points in dev-i18n-studio 1.3.0. Keep internal server bundles and wizard endpoints out of application code.',
     sections: [
       {
         ...section(
@@ -226,7 +226,7 @@ export const reference: Article[] = [
     title: 'License and notices',
     group: 'Reference',
     icon: 'BookOpen',
-    description: 'Locate the license and third-party notices shipped with dev-i18n-studio 1.2.0.',
+    description: 'Locate the license and third-party notices shipped with dev-i18n-studio 1.3.0.',
     sections: [
       section(
         'license',
@@ -247,7 +247,7 @@ export const reference: Article[] = [
           'Inspect the archive',
           'For a local release archive, list the matching files and print the project license directly. Archive paths start with package/. Use the archive name for the version you are reviewing.',
         ),
-        code: "tar -tzf dev-i18n-studio-1.2.0.tgz | grep -E 'LICENSE|THIRD-PARTY-NOTICES'\ntar -xOf dev-i18n-studio-1.2.0.tgz package/LICENSE",
+        code: "tar -tzf dev-i18n-studio-1.3.0.tgz | grep -E 'LICENSE|THIRD-PARTY-NOTICES'\ntar -xOf dev-i18n-studio-1.3.0.tgz package/LICENSE",
       },
     ],
   },

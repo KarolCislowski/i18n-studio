@@ -65,7 +65,7 @@ export const install: Article = {
       id: 'archive',
       title: 'Install a local archive instead',
       text: 'For a local build, run pnpm pack:cli in the Studio repository. Verify the printed integrity value and copy the archive next to your app manifest. Choose just one command below, then run init as above. Keep the archive available to teammates and CI. A file dependency requires manual runtime installation.',
-      code: 'npm install -D ./dev-i18n-studio-1.2.0.tgz\nyarn add -D dev-i18n-studio@file:./dev-i18n-studio-1.2.0.tgz\npnpm add -D ./dev-i18n-studio-1.2.0.tgz',
+      code: 'npm install -D ./dev-i18n-studio-1.3.0.tgz\nyarn add -D dev-i18n-studio@file:./dev-i18n-studio-1.3.0.tgz\npnpm add -D ./dev-i18n-studio-1.3.0.tgz',
     },
   ],
 }

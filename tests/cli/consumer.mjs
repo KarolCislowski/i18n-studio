@@ -86,7 +86,7 @@ test(
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
     assert.equal(manifest.name, 'dev-i18n-studio')
     assert.equal(manifest.version, source.version)
-    assert.equal(manifest.version, '1.2.0')
+    assert.equal(manifest.version, '1.3.0')
     assert.deepEqual(manifest.publishConfig, { access: 'public', tag: 'latest' })
     assert.equal(manifest.license, 'MIT')
     const license = readFileSync(join(installed, 'LICENSE'), 'utf8')
@@ -295,6 +295,6 @@ test(
     await exit
     await assert.rejects(fetch(appOrigin))
     await assert.rejects(fetch(origin))
-    buildNextConsumer(dir, manifest.name)
+    buildNextConsumer(dir, manifest.name, { src: yarn })
   },
 )

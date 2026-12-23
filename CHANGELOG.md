@@ -2,12 +2,15 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## Unreleased
+## 1.3.0 (unreleased)
 
 - Generate [typed media helpers](docs/media-localization.md) for next-intl client and server components with `dev-i18n-studio media init`.
 - Link public files and HTTPS URLs or upload media in Settings. Review the manifest and use File history to undo the batch.
 - Browse the Media Library, filter language coverage and switch between shared and localized assets with a file preview.
-- Discover media from setup or Settings, register selected references in batches and synchronize generated fallback settings.
+- Discover media from the library, setup or Settings. Group language variants, exclude sources and review selected JSX replacements as one reversible batch.
+- Inspect images, video and audio in the app. Link alternative text, posters, captions and transcripts and synchronize generated fallback settings.
+- Compare variants and check missing sources, duplicates and outdated files in Media Health.
+- Try localized brewing illustrations in the playground and follow the illustrated handbook tutorial. Existing projects can opt in without rerunning setup.
 
 ## 1.2.0
 

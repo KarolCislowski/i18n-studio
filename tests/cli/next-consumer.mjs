@@ -11,9 +11,26 @@ function linkPeers(dir) {
   }
 }
 
-export function buildNextConsumer(dir, name, { installed = false } = {}) {
+export function buildNextConsumer(dir, name, { installed = false, src = false } = {}) {
   if (!installed) linkPeers(dir)
-  mkdirSync(join(dir, 'app'))
+  const app = src ? 'src/app' : 'app'
+  const catalogs = installed ? 'messages' : 'translations'
+  const media = join(dir, catalogs, 'media')
+  const init = () =>
+    execFileSync(join(dir, 'node_modules/.bin', name), ['media', 'init'], {
+      cwd: dir,
+      stdio: 'pipe',
+    })
+  init()
+  const file = join(media, 'manifest.json')
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), {})
+  const manifest = JSON.stringify({
+    'shop.guide': { type: 'image', variants: { en: '/media/en/guide.png' } },
+  })
+  writeFileSync(file, manifest)
+  assert.throws(init, /already exists/)
+  assert.equal(readFileSync(file, 'utf8'), manifest)
+  mkdirSync(join(dir, app), { recursive: true })
   writeFileSync(
     join(dir, 'next.config.mjs'),
     `
@@ -33,11 +50,11 @@ export function buildNextConsumer(dir, name, { installed = false } = {}) {
         jsx: 'react-jsx',
         target: 'ES2023',
       },
-      include: ['app/**/*.tsx'],
+      include: [app + '/**/*.tsx'],
     }),
   )
   writeFileSync(
-    join(dir, 'app/layout.tsx'),
+    join(dir, app, 'layout.tsx'),
     `
     export default function Layout({children}: {children: React.ReactNode}) {
       return <html><body>{children}</body></html>
@@ -45,7 +62,7 @@ export function buildNextConsumer(dir, name, { installed = false } = {}) {
   `,
   )
   writeFileSync(
-    join(dir, 'app/FallbackPreview.tsx'),
+    join(dir, app, 'FallbackPreview.tsx'),
     `
     import {defineConfig} from '${name}'
     import {Inspection} from '${name}/client'
@@ -63,16 +80,18 @@ export function buildNextConsumer(dir, name, { installed = false } = {}) {
     `,
   )
   writeFileSync(
-    join(dir, 'app/page.tsx'),
+    join(dir, app, 'page.tsx'),
     `
     ${installed ? "import {createTranslator} from 'next-intl'; import messages from '../messages/en.json'" : ''}
+    import {localizedMedia} from '${src ? '../../' : '../'}${catalogs}/media/resolveMedia'
     import {getStudioLanguage, requestSamples} from '${name}/next'
     import {Inspection} from '${name}/client'
     export default async function Page() {
       const {origin, locale, mode} = await getStudioLanguage('en', ['en'])
+      const media=localizedMedia(locale)
       const labels=requestSamples(undefined,locale,{count:{value:1}})
       ${installed ? 'const t=createTranslator({locale,messages})' : ''}
-      return <main>Sample page <span>{labels.count.value}</span>${installed ? "<p>{t('title')}</p>" : ''}{origin && <Inspection origin={origin} locale={locale}
+      return <main>Sample page <img alt="" src={media('shop.guide')}/><span>{labels.count.value}</span>${installed ? "<p>{t('title')}</p>" : ''}{origin && <Inspection origin={origin} locale={locale}
         profileLocale="en" mode={mode} catalogs={{}} />}</main>
     }
   `,
@@ -86,5 +105,7 @@ export function buildNextConsumer(dir, name, { installed = false } = {}) {
       env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', NODE_ENV: 'production' },
     },
   )
-  assert.match(readFileSync(join(dir, '.next/server/app/index.html'), 'utf8'), /Sample page/)
+  const html = readFileSync(join(dir, '.next/server/app/index.html'), 'utf8')
+  assert.match(html, /Sample page/)
+  assert.match(html, /<img [^>]*src="\/media\/en\/guide.png"/)
 }
