@@ -144,20 +144,12 @@ function Highlights() {
   return (
     <>
       <h2>Studio {__STUDIO_VERSION__}</h2>
-      {__STUDIO_VERSION__.startsWith('1.1.') ? (
-        <>
-          <p>Add a language in Settings and review coverage before activation.</p>
-          <p>Compare translations in the table and transfer messages using JSON, CSV or XLSX.</p>
-        </>
-      ) : (
-        <>
-          <p>Choose a theme, resize the panels and pin your favorite views and keys.</p>
-          <p>
-            Press Ctrl+K or ⌘K to find commands. Inspect hardcoded text to see why a replacement
-            needs review.
-          </p>
-        </>
-      )}
+      <p>Open Settings → AI Agents to preview and install eight optional project skills.</p>
+      <p>
+        In Agent Review, download a translation template for your agent. Review the completed file,
+        apply selected translations and export feedback.
+      </p>
+      <HelpLink topic="agentReview" />
     </>
   )
 }

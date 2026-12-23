@@ -2,7 +2,7 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## 1.4.0 (unreleased)
+## 1.4.0
 
 - Install eight optional [project skills](docs/agent-skills.md) during setup or through Settings → AI Agents. Preview updates, preserve local edits and undo changes.
 - Run a read-only audit with optional baseline comparison. Incomplete results remain unclassified.

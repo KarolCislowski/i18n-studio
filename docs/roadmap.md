@@ -2,7 +2,7 @@
 
 ## 1.4.0 delivery order · AI Agent Integration
 
-The top priority for 1.4.0 is to let teams delegate large localization tasks to coding agents and review the results in Studio. The following workflows are included in the local 1.4.0 build. See the [agent guide](agent-skills.md) for verified scope and limitations. Studio 1.3.0 already provides [project checks](../packages/cli/README.md#run-project-checks) that agents can use today.
+Released in [1.4.0](../CHANGELOG.md#140). Teams can delegate translation batches to coding agents and review selected proposals in Studio. See the [agent guide](agent-skills.md) for verified scope and limitations.
 
 1. Define the versioned skill bundle, project preferences and ownership manifest. Verify each supported agent’s project conventions. Reuse Studio configuration, terminology and exclusions. Start with the [read-only audit and skill contract](agent-skills.md).
 2. Ship skills in the npm package. Provide `skills init`, `skills doctor`, `skills update`, `skills remove` and an export option. Preview file changes, preserve local edits and support undo. Package installation and upgrades must leave agent configuration untouched.
