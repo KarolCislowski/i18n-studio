@@ -1,0 +1,4 @@
+interface:
+  display_name: 'i18n Studio Audit'
+  short_description: 'Audit localization issues without project edits'
+  default_prompt: 'Use $i18n-studio-audit to check this app for localization issues and report any limits on coverage.'

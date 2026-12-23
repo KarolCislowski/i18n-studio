@@ -1,3 +1,4 @@
+import { verifyAudit } from './audit.mjs'
 import { verifyPage } from './security.mjs'
 import { verifyContract } from './contract.mjs'
 import { verifyHealth } from './health.mjs'
@@ -221,6 +222,7 @@ test(
     mkdirSync(join(dir, 'translations'))
     writeFileSync(join(dir, 'translations/en.json'), '{"Test":{"hello":"Hello!"}}')
     verifyHealth(dir)
+    verifyAudit(join(dir, 'node_modules/.bin/dev-i18n-studio'))
     writeFileSync(
       join(dir, 'i18n-studio.config.ts'),
       `import {defineConfig} from 'dev-i18n-studio'

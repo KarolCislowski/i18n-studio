@@ -6,6 +6,7 @@ import { scanExclusions } from '../setup/scanExclusions'
 import { metadataStore } from '../metadata'
 import { batchJournal } from '../refactoring/journal'
 import { newIssues, readBaseline, writeBaseline } from './baseline'
+import { auditOptions, auditResult } from './audit'
 import type { Issue } from './report'
 
 function issueCount(count: number) {
@@ -44,6 +45,7 @@ async function catalogs(root: string) {
 }
 export async function healthCommand(root: string, args: string[]) {
   const [command, ...options] = args
+  const audit = command === 'audit' ? auditOptions(root, options) : undefined
   const [flag, file = ''] = options
   const baseline =
     command === 'check' &&
@@ -56,12 +58,12 @@ export async function healthCommand(root: string, args: string[]) {
   if (
     command === 'report'
       ? options.length !== 2 || flag !== '--format' || file !== 'json'
-      : options.length && !baseline
+      : !audit && options.length && !baseline
   )
     throw Error(
       'Usage: dev-i18n-studio check [--baseline FILE | --write-baseline FILE] | scan | doctor | report --format json',
     )
-  const project = command === 'scan' ? undefined : await catalogs(root)
+  const project = command === 'scan' || audit?.trusted === false ? undefined : await catalogs(root)
   try {
     await import('typescript')
   } catch {
@@ -69,8 +71,8 @@ export async function healthCommand(root: string, args: string[]) {
   }
   scanExclusions(root)
   metadataStore(root).exclusions()
+  if (command === 'doctor' || audit?.trusted) batchJournal(root).ensureReady()
   if (command === 'doctor' && project) {
-    batchJournal(root).ensureReady()
     console.log(
       'Studio configuration OK · ' +
         project.locales.length +
@@ -82,6 +84,14 @@ export async function healthCommand(root: string, args: string[]) {
     return 0
   }
   const { readReport, scanText } = await import('./report')
+  if (audit) {
+    const scan = project
+      ? await readReport(root, project.locales, project.rows, project.directory)
+      : await scanText(root)
+    const result = auditResult(scan, audit.baseline)
+    process.stdout.write(JSON.stringify(result.output) + '\n')
+    return result.exitCode
+  }
   if (!project) {
     const report = await scanText(root)
     for (const item of report.hardcoded) console.log(describe(item))

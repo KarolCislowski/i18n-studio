@@ -1,0 +1,23 @@
+import { expect, it } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
+import { resolve, relative, sep } from 'node:path'
+
+it('indexes each bundled skill and its portable entry point exactly once', () => {
+  const root = resolve('packages/cli/skills')
+  const bundle = JSON.parse(readFileSync(resolve(root, 'bundle.json'), 'utf8'))
+  expect(bundle.schemaVersion).toBe(1)
+  expect(bundle.version).toMatch(/^\d+\.\d+\.\d+$/)
+  const folders = readdirSync(root, { withFileTypes: true })
+    .filter((item) => item.isDirectory())
+    .map((item) => item.name)
+  expect(Object.keys(bundle.skills).sort()).toEqual(folders.sort())
+  expect(bundle.skills['i18n-studio-audit']).toContain('SKILL.md')
+  for (const name of folders) {
+    const files = readdirSync(resolve(root, name), { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile())
+      .map((f) => relative(resolve(root, name), resolve(f.parentPath, f.name)).split(sep).join('/'))
+    expect([...bundle.skills[name]].sort()).toEqual(files.sort())
+    const source = readFileSync(resolve(root, name, 'SKILL.md'), 'utf8')
+    expect(source.split('---')[1]?.split('\n')).toContain('name: ' + name)
+  }
+})

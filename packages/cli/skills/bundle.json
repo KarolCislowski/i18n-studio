@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "skills": {
+    "i18n-studio-audit": ["SKILL.md", "agents/openai.yaml"]
+  }
+}

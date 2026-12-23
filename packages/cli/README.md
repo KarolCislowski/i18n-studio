@@ -97,11 +97,15 @@ With npm, replace `yarn dev-i18n-studio` with `npm exec --no -- dev-i18n-studio`
 | `check`                | Lists hardcoded occurrences, missing or blank translations, invalid ICU and differences in variables, options or tags. Direct references can expose keys missing from every catalog. |
 | `report --format json` | Writes one versioned JSON object to stdout. Includes language coverage, issue details, repeated phrases, possibly unused keys, dynamic reference counts and scan statistics.         |
 
-All commands except `scan` import the project's `i18n-studio.config.ts`. Use a trusted configuration. Keep it free of side effects and direct writes to stdout. In JSON mode console logs go to stderr. Reports can include source text, message keys and paths. Review them before sharing.
+Of the commands above, all except `scan` import the project's `i18n-studio.config.ts`. Use a trusted configuration. Keep it free of side effects and direct writes to stdout. In JSON mode console logs go to stderr. Reports can include source text, message keys and paths. Review them before sharing.
 
 Exit code **0** means the command succeeded. **1** means `check` found issues. **2** indicates an invalid invocation, configuration or operational failure. Skipped entries cause `check` to exit with **2**. A partial report remains available with `complete: false`. Use `check` for the CI gate. Reporting and scanning succeed even when they find issues.
 
 The report uses `version: 1`. Its `languages` entries count affected messages, while `issues` contains one entry per difference. For instance, a message missing two variables produces two `mismatch` findings. Repeated phrases are already represented by their individual occurrences. Possible unused keys and dynamic references require human review and do not fail the check. The same [project health](#check-project-health) scan limits and exclusions apply.
+
+### Read-only agent audit (1.4 development build)
+
+Run `dev-i18n-studio audit` for a source-only JSON scan without loading the app configuration. Use `dev-i18n-studio audit --trusted-config` for a trusted application. Append `--baseline FILE` in trusted mode to classify known and new issues. Exit 0 means no actionable findings in scope, 1 indicates findings and 2 means incomplete results or an error. Read `complete` before using issue statuses. See the [audit contract](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md).
 
 ### Adopt a CI baseline
 

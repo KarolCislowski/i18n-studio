@@ -12,9 +12,10 @@ async function run() {
   const input = process.argv.slice(2)
   if (input[0] === 'media') return mediaInit(process.cwd(), input.slice(1))
   if (input[0] === 'init') return setupWizard(process.cwd(), input.slice(1))
-  if (['check', 'scan', 'doctor', 'report'].includes(input[0] ?? '')) {
+  if (['check', 'scan', 'doctor', 'report', 'audit'].includes(input[0] ?? '')) {
     // Keep logs from the trusted configuration off the report stream.
-    if (input[0] === 'report') globalThis.console = new Console(process.stderr)
+    if (input[0] === 'report' || input[0] === 'audit')
+      globalThis.console = new Console(process.stderr)
     process.exitCode = 2
     const { healthCommand } = await import('./health/commands')
     process.exitCode = await healthCommand(process.cwd(), input)
