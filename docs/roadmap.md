@@ -1,5 +1,19 @@
 # Roadmap
 
+## 1.4.0 delivery order · AI Agent Integration
+
+The top priority for 1.4.0 is to let teams delegate large localization tasks to coding agents and review the results in Studio. The following workflows are planned. Studio 1.3.0 already provides [project checks](../packages/cli/README.md#run-project-checks) that agents can use today.
+
+1. Define the versioned skill bundle, project preferences and ownership manifest. Verify each supported agent’s project conventions. Reuse Studio configuration, terminology and exclusions. Start with a read-only audit using the existing CLI.
+2. Ship skills in the npm package. Provide `skills init`, `skills doctor`, `skills update`, `skills remove` and an export option. Preview file changes, preserve local edits and support undo. Package installation and upgrades must leave agent configuration untouched.
+3. Offer **AI Agent Integration** during first-time setup. Suggest detected agents, let users change the selection or skip integration, and include all proposed files in **Review**.
+4. Let existing projects opt in through **Settings → AI Agents** or `skills init` without repeating setup. Offer a dismissible onboarding prompt and show installed versions, available updates and local conflicts.
+5. Add skills for setup, migration, translation, refactoring, language management, media and review. Use the same validation, preview and recovery rules for automated changes as for Studio edits.
+6. Add **Agent Review** for recorded batches. Compare changes in context, approve individual items or groups and export feedback. Distinguish existing issues from regressions.
+7. Test fresh installs, upgrades, conflicts and recovery with packaged consumers and synthetic projects. Document verified agent support, examples and limitations in the handbook.
+
+Independent market selection and advanced media tools remain candidates for later releases.
+
 ## 1.3.0 delivery order · Media localization
 
 Released in [1.3.0](../CHANGELOG.md#130). The [media guide](media-localization.md) covers the manifest and optional app integration. The Media Library, discovery from setup and Settings, generated fallback synchronization and reviewed media source migration from Inspect or the library are available in Studio. Media Library also links catalog descriptions, decorative images, posters, captions and transcripts to media keys. Compare and Media Health are available in the library.
