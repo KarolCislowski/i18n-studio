@@ -1,3 +1,5 @@
+import AgentTip from '../agent-settings/AgentTip'
+import AgentSettings from '../agent-settings'
 import { MediaForm } from '../media-form'
 import { LanguageManager } from './LanguageManager'
 import { useEffect, useState } from 'react'
@@ -11,6 +13,7 @@ type Scope = ReturnType<typeof import('../../../server/workspaces').workspaceSet
 type Props = {
   packagesOnly?: boolean
   allowMedia?: boolean
+  projectScope?: string | undefined
   locales?: string[]
   setupRequest?: (input: object) => Promise<unknown>
 }
@@ -35,13 +38,16 @@ async function load(request: (input: object) => Promise<unknown>, input: object)
 }
 function Picker({
   allowMedia,
+  projectScope,
   locales,
   setupRequest,
   packagesOnly,
   close,
 }: Props & { close: () => void }) {
   const ref = useModalDialog()
-  const [section, selectSection] = useState<'packages' | 'languages' | 'media'>('packages')
+  const [section, selectSection] = useState<'packages' | 'languages' | 'media' | 'agents'>(
+    'packages',
+  )
   const [scope, setScope] = useState<Scope>()
   const [chosen, select] = useState<string[]>([])
   const [error, fail] = useState('')
@@ -128,6 +134,14 @@ function Picker({
           >
             Languages
           </button>
+          <button
+            type="button"
+            disabled={saving}
+            aria-pressed={section === 'agents'}
+            onClick={() => selectSection('agents')}
+          >
+            AI Agents
+          </button>
           {allowMedia && (
             <button
               type="button"
@@ -145,7 +159,12 @@ function Picker({
           <MediaForm locales={locales} busy={saving} wait={wait} />
         </div>
       )}
-      {section === 'media' ? null : section === 'languages' && locales ? (
+      {projectScope && section === 'packages' && (
+        <AgentTip scope={projectScope} open={() => selectSection('agents')} />
+      )}
+      {section === 'agents' ? (
+        <AgentSettings busy={saving} wait={wait} />
+      ) : section === 'media' ? null : section === 'languages' && locales ? (
         <LanguageManager locales={locales} busy={saving} wait={wait} />
       ) : (
         <>

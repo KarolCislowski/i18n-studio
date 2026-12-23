@@ -309,3 +309,8 @@ export function mediaRequest(
 ) {
   return request({ operation: 'media', action, input }, undefined, true)
 }
+
+type AgentSettings = ReturnType<typeof import('../../server/skills/settings').agentSettings>
+export function agentRequest<T extends keyof AgentSettings>(action: T, input?: object) {
+  return request({ operation: 'agents', action, input }) as Promise<ReturnType<AgentSettings[T]>>
+}

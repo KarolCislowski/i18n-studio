@@ -1,6 +1,6 @@
 # Agent skills for i18n Studio
 
-The 1.4 development build includes a read-only audit command and a [skill source](../packages/cli/skills/i18n-studio-audit/SKILL.md). The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). The development CLI also manages project skills. Settings and change review are later [delivery stages](roadmap.md#140-delivery-order--ai-agent-integration).
+The 1.4 development build includes a read-only audit command and a [skill source](../packages/cli/skills/i18n-studio-audit/SKILL.md). The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). The development CLI also manages project skills. Reviewing agent-authored translation changes is a later [delivery stage](roadmap.md#140-delivery-order--ai-agent-integration).
 
 ## Audit an application
 
@@ -32,9 +32,19 @@ Run `dev-i18n-studio init` from the application directory. In **Review**, find *
 
 1. Select the agents that should receive the read-only audit skill. Expand each proposed file to inspect its diff. Check for removals when an existing Copilot installation moves to a shared path.
 2. Apply the reviewed setup. Studio checks the selected files again before writing. **Create new files only** is unavailable if the selection would change existing agent files. To continue without any skill changes, choose **Skip agent integration**. Existing installations remain in place.
-3. Review the integration checks. **Undo changes** rolls back setup and skill changes together, including after a CLI restart. **Keep changes** closes that recovery window. Use the wizard for this undo. The separate `skills undo` command tracks CLI skill operations only.
+3. Review the integration checks. **Undo changes** rolls back setup and skill changes together, including after a CLI restart. **Keep changes** closes that recovery window. Use the wizard for this undo. Settings and the CLI share a separate history for skill operations.
 
 If a preview fails, run `dev-i18n-studio skills doctor` from the same directory. Check for unowned files, local edits or pending updates. Resolve the issue and choose **Retry agent review**, or skip the integration and install skills separately later.
+
+## Manage skills in an existing project
+
+Open **Settings → AI Agents** in Studio. If no skills are installed, the Shared packages section also offers **Explore AI Agents**. Dismissing the tip saves a preference for this project in local browser storage on the current Studio origin. The AI Agents section stays available.
+
+1. Compare **Installed** with **Bundled**. These versions describe the skills shipped with Studio. The panel works offline and does not query npm.
+2. Select one or more agents and choose **Preview installation**. Use **Preview update** when the installed instructions differ from the bundle. You can remove individual agents or all managed skills. If the bundle differs, update before removing only some agents.
+3. Expand each filename to review additions, replacements and removals. **Cancel** discards the preview. **Apply skill changes** confirms it. Close any pending wizard recovery first.
+4. Choose **Refresh agents** after an external edit. If Studio reports a conflict, save your work separately and restore the managed files. Keep unrelated files intact. For more information run `dev-i18n-studio skills doctor`.
+5. **Preview undo** reverses the most recent successful Settings or CLI skill operation on this machine. **Preview recovery** rolls back an interrupted one. Review the files and confirm just as for installation.
 
 ## Install or upgrade project skills
 

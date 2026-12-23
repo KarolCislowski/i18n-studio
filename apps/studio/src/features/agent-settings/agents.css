@@ -1,0 +1,67 @@
+.agent-tip,
+.agent-settings dl {
+  background: var(--tint);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 14px 0;
+}
+.agent-tip button:first-child {
+  float: right;
+  padding: 5px;
+  background: transparent;
+}
+.agent-tip p {
+  margin: 6px 0 12px;
+}
+.agent-settings :is(.agent-row, dl, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.agent-settings .agent-row,
+.agent-settings .package-options {
+  margin: 12px 0;
+}
+.agent-settings dl div {
+  flex: 1;
+}
+.agent-settings dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.agent-settings dd {
+  margin: 3px 0 0;
+  font-weight: 600;
+}
+.agent-review details {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.agent-review summary {
+  cursor: pointer;
+  color: var(--purple);
+  overflow-wrap: anywhere;
+}
+.agent-review pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.agent-review pre > * {
+  display: block;
+  text-decoration: none;
+}
+.agent-review del {
+  color: var(--error);
+  background: var(--error-bg);
+}
+.agent-review ins {
+  color: var(--success);
+  background: var(--success-bg);
+}
+.agent-review footer button:first-child {
+  background: var(--subtle);
+  color: var(--text);
+}

@@ -13,7 +13,7 @@ import {
   validateChanges,
 } from './ownership'
 
-type Request = {
+export type Request = {
   action: 'init' | 'remove' | 'update' | 'undo' | 'recover'
   targets?: readonly string[]
 }
@@ -24,14 +24,16 @@ export function skillManager(
   directory = join(homedir(), '.i18n-studio', 'skills'),
 ) {
   const journal = batchJournal(root, directory, { validate: validateChanges, retainLast: true })
-  function doctor() {
+  function inspect() {
     const { owners, issues, installed, outdated, sources } = inventory(root, bundle)
-    if (journal.read()) issues.push('Interrupted operation. Run skills recover.')
-    if (!installed) issues.push('Skills are not installed.')
-    else if (outdated) issues.push('Bundle differs. Review skills update.')
+    const recover = !!journal.read()
+    if (recover) issues.push('Interrupted operation. Run skills recover.')
+    if (outdated) issues.push('Bundle differs. Review skills update.')
     if (owners.includes('copilot') && !issues.length)
       issues.push(...discoveryConflicts(root, bundle, sources))
     return {
+      recover,
+      outdated: !!outdated,
       targets: owners,
       installed: installed?.bundleVersion ?? null,
       available: bundle.version,
@@ -72,12 +74,12 @@ export function skillManager(
     const state = inventory(root, bundle)
     if (state.issues.length) throw Error(state.issues.join('\n'))
     if (!state.installed && action !== 'init') throw Error('Run skills init first.')
-    if (state.outdated && action !== 'update' && !(action === 'remove' && !selected.length))
-      throw Error('Bundle differs. Review skills update first.')
     const owners =
       action === 'remove'
         ? state.owners.filter((agent) => selected.length && !selected.includes(agent))
         : targets([...state.owners, ...selected])
+    if (state.outdated && action !== 'update' && owners.length)
+      throw Error('Bundle differs. Review skills update first.')
     if (owners.includes('copilot') && action !== 'remove') {
       const conflicts = discoveryConflicts(root, bundle, state.sources)
       if (conflicts.length) throw Error(conflicts.join('\n'))
@@ -102,5 +104,14 @@ export function skillManager(
     else journal.run('Skills ' + request.action, plan.changes, () => commit(root, plan.changes))
     return { action: plan.action, applied: plan.changes.map((file) => file.path) }
   }
-  return { doctor, preview, apply }
+  function doctor() {
+    const { targets, installed, available, issues } = inspect()
+    if (!installed) issues.push('Skills are not installed.')
+    return { targets, installed, available, issues }
+  }
+  function settingsStatus() {
+    const state = inspect()
+    return { ...state, undo: !state.recover && !!journal.last() }
+  }
+  return { doctor, settingsStatus, preview, apply }
 }

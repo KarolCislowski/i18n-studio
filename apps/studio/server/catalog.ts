@@ -1,3 +1,5 @@
+import { agentHandler } from './skills/settings'
+import { resolve } from 'node:path'
 import { mediaDiscovery } from './media/discovery'
 import { mediaStorage } from './media/storage'
 import { mediaBodyLimit } from '../src/shared/mediaLimits'
@@ -55,7 +57,9 @@ export function catalogApi(
   setup?: { isCurrent: () => boolean },
   languageSettings?: ReturnType<typeof import('./languageManager').languageManager>['handle'],
   fallbacks: Readonly<Record<string, string>> = {},
+  bundleRoot = resolve(import.meta.dirname, '../../skills'),
 ) {
+  const agents = agentHandler(root, bundleRoot)
   const reviews = fileReviews(root)
   const discovery = mediaDiscovery(root, directory, locales, fallbacks, reviews)
   const imports = importSession(root, directory, locales, featureCatalogs, richTextTags, reviews)
@@ -118,6 +122,17 @@ export function catalogApi(
         if (body.action === 'apply') return reply(200, media.apply(body.input))
         if (body.action === 'preview') return reply(200, media.preview(body.input))
         throw new CatalogError('Unknown media action.')
+      }
+      if (
+        body &&
+        typeof body === 'object' &&
+        'operation' in body &&
+        body.operation === 'agents' &&
+        'action' in body
+      ) {
+        if (setup && !setup.isCurrent())
+          return reply(409, { error: 'Setup changed. Reopen Studio.' })
+        return reply(200, agents(body.action, 'input' in body ? body.input : undefined))
       }
       if (
         body &&

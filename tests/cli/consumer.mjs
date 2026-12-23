@@ -277,6 +277,17 @@ test(
       ).status,
       403,
     )
+    const agents = async (action, input) =>
+      fetch(origin + '/api/catalog', {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operation: 'agents', action, input }),
+      })
+    assert.equal((await (await agents('status')).json()).installed, null)
+    const preview = await (await agents('preview', { action: 'init', targets: ['claude'] })).json()
+    assert.ok(preview.files.some((f) => f.path === '.claude/skills/i18n-studio-audit/SKILL.md'))
+    assert.equal((await agents('apply', { id: preview.id })).status, 400)
+    assert.ok(!existsSync(join(dir, '.claude/skills/i18n-studio-audit/SKILL.md')))
     assert.match(html, /Custom/)
     assert.doesNotMatch(html, /translations\/en.json/)
     const response = await fetch(origin + '/api/catalog', {

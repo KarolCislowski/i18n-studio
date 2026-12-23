@@ -150,3 +150,58 @@ it('requires explicit update when the bundle contents drift under the same versi
   expect(changed.doctor().issues.join()).toMatch(/update/i)
   expect(() => changed.preview({ action: 'remove', targets: ['copilot'] })).toThrow(/update/i)
 })
+
+it('requires a current Settings preview and explicit approval for each agent edit', async () => {
+  const { agentSettings } = await import('./settings')
+  const api = agentSettings(root, () => manager())
+  expect(api.status().installed).toBeNull()
+  for (const request of [
+    { action: 'remove' },
+    { action: 'init', targets: ['cursor'] },
+    { action: 'unknown' },
+    { action: 'init', targets: ['codex'], changes: [] },
+  ])
+    expect(() => api.preview(request)).toThrow()
+  const plan = api.preview(init)
+  expect(existsSync(join(root, entry))).toBe(false)
+  expect(() => api.apply({ id: plan.id })).toThrow()
+  expect(() => api.apply({ id: 'invalid', confirm: true })).toThrow()
+  const approval = { id: plan.id, confirm: true }
+  api.apply(approval)
+  expect(api.status()).toMatchObject({ targets: ['codex', 'copilot'], undo: true, recover: false })
+  expect(() => api.apply(approval)).toThrow()
+  const removal = api.preview({ action: 'remove', targets: ['codex'] })
+  write(entry, 'custom')
+  expect(() => api.apply({ id: removal.id, confirm: true })).toThrow()
+  expect(read(entry)).toBe('custom')
+})
+it('recovers interrupted CLI skill writes through Settings', async () => {
+  const { agentSettings } = await import('./settings')
+  const api = agentSettings(root, () => manager())
+  const plan = manager().preview(init)
+  const journal = batchJournal(root, history, { validate: validateChanges, retainLast: true })
+  expect(() =>
+    journal.run('Skills init', plan.changes, () => {
+      commit(root, plan.changes.slice(0, 1))
+      throw Error('interrupted')
+    }),
+  ).toThrow()
+  expect(api.status().recover).toBe(true)
+  const recovery = api.preview({ action: 'recover' })
+  api.apply({ id: recovery.id, confirm: true })
+  expect(api.status().recover).toBe(false)
+  expect(existsSync(join(root, entry))).toBe(false)
+})
+it('allows removal of all selected owners from an older bundle without rewriting skills', async () => {
+  install()
+  const { agentSettings } = await import('./settings')
+  const api = agentSettings(root, () =>
+    skillManager(root, { ...bundle, version: '1.1.0' }, history),
+  )
+  expect(api.status().outdated).toBe(true)
+  expect(() => api.preview({ action: 'remove', targets: ['codex'] })).toThrow()
+  const plan = api.preview({ action: 'remove', targets: ['codex', 'copilot'] })
+  expect(plan.files.every((file) => file.to === undefined)).toBe(true)
+  api.apply({ id: plan.id, confirm: true })
+  expect(api.status().installed).toBeNull()
+})

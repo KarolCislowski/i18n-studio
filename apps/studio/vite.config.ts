@@ -45,6 +45,7 @@ export default defineConfig({
               undefined,
               undefined,
               project.client.fallbacks,
+              resolve(import.meta.dirname, '../../packages/cli/skills'),
             ),
           )
       },
