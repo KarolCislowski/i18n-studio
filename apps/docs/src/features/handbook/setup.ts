@@ -10,7 +10,7 @@ export const upgrade: Article = {
   icon: 'Download',
   title: 'Upgrade and roll back',
   description:
-    'Move from a beta, release candidate, local archive, 1.0, 1.1 or 1.2 installation to 1.3.0. Skip this guide for a new project.',
+    'Move from a beta, release candidate, local archive, 1.0, 1.1, 1.2 or 1.3 installation to 1.4.0. Skip this guide for a new project.',
   sections: [
     step(
       'save',
@@ -21,12 +21,12 @@ export const upgrade: Article = {
       'upgrade',
       'Replace the package',
       'Use one command below in the app workspace. For a local candidate, install the archive instead. If you still use the old i18n-studio package name, remove that dependency and update imports, subpaths and scripts to dev-i18n-studio. Keep i18n-studio.config.ts and i18n-studio.metadata.json.',
-      'npm install -D dev-i18n-studio@1.3.0\nyarn add -D dev-i18n-studio@1.3.0\npnpm add -D dev-i18n-studio@1.3.0',
+      'npm install -D dev-i18n-studio@1.4.0\nyarn add -D dev-i18n-studio@1.4.0\npnpm add -D dev-i18n-studio@1.4.0',
     ),
     step(
       'verify',
       'Verify the change',
-      'Repeat the version check and look for 1.3.0. Run the local dev-i18n-studio doctor and check commands. If a beta generated URL routing, start init and review routing upgrades separately. Restart Studio, switch languages and test links and forms. Stop development servers and run your production build without I18N_STUDIO_ORIGIN. Check that inspection controls are absent.',
+      'Repeat the version check and look for 1.4.0. Run the local dev-i18n-studio doctor and check commands. If a beta generated URL routing, start init and review routing upgrades separately. Restart Studio, switch languages and test links and forms. Stop development servers and run your production build without I18N_STUDIO_ORIGIN. Check that inspection controls are absent.',
     ),
     step(
       'restore',
@@ -181,7 +181,7 @@ const wizard: Guide[] = [
       'manual',
       'dependency',
       651,
-      655,
+      654,
       'Runtime dependency shows Yarn 4.18.0, Add next-intl and a manual install command.',
       'This app uses a local Studio archive. Even on Yarn 4.18.0 the wizard asks for a manual install.',
     ),
@@ -448,7 +448,7 @@ const wizard: Guide[] = [
       'files',
       'review',
       651,
-      1026,
+      1027,
       'Integration preview with Keep next-intl 4.17.2, an expanded empty English catalog and an update to app/layout.tsx.',
       'The runtime is present. The wizard proposes two catalogs and a development preview for this shop.',
     ),

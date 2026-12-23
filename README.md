@@ -22,7 +22,11 @@ After installing workspace dependencies, run `pnpm setup:demo` from the reposito
 
 See [CLI setup](packages/cli/README.md#plan-an-integration) to try it in an application without a Studio configuration.
 
-## Try localized media in the 1.3
+## Review agent translations in 1.4
+
+Choose **Settings → AI Agents** to preview the optional skill bundle. Open **Agent Review** to export a template, compare proposals and apply selected translations. See the [workflow and recovery guide](docs/agent-skills.md).
+
+## Try localized media in 1.3
 
 Run `pnpm dev:i18n` from this repository. Open **Coffee shop → Duna** and switch between Swedish and Polish. In **Media Library**, compare the two sources for `shop.brew.espresso`. The [media guide](docs/media-localization.md) covers discovery, installation, accessible descriptions and fallback behavior. Media support is optional.
 

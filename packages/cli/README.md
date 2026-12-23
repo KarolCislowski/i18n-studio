@@ -24,12 +24,12 @@ Use fictional server samples. Review URLs, logs and JSON reports before sharing 
 
 ## Install the stable release
 
-Install [i18n Studio 1.3.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
+Install [i18n Studio 1.4.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
 
 ```sh
-yarn add -D dev-i18n-studio@1.3.0
-npm install -D dev-i18n-studio@1.3.0
-pnpm add -D dev-i18n-studio@1.3.0
+yarn add -D dev-i18n-studio@1.4.0
+npm install -D dev-i18n-studio@1.4.0
+pnpm add -D dev-i18n-studio@1.4.0
 ```
 
 For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
@@ -45,11 +45,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-1.3.0.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.4.0.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.3.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.3.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.4.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.4.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 
@@ -103,7 +103,7 @@ Exit code **0** means the command succeeded. **1** means `check` found issues. *
 
 The report uses `version: 1`. Its `languages` entries count affected messages, while `issues` contains one entry per difference. For instance, a message missing two variables produces two `mismatch` findings. Repeated phrases are already represented by their individual occurrences. Possible unused keys and dynamic references require human review and do not fail the check. The same [project health](#check-project-health) scan limits and exclusions apply.
 
-### Project skills (1.4 development build)
+### Project skills
 
 The [eight project skills](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#choose-a-workflow) cover audits, setup, migration, translation, key refactoring, languages, media and change review. For example, ask `$i18n-studio-translate` to prepare an import for missing Polish messages, then inspect the proposed values in Studio. Installation grants no permission to edit the app.
 
@@ -113,11 +113,11 @@ For existing projects, open **Settings → AI Agents** to install, update, remov
 
 From the terminal, preview the skill bundle with `dev-i18n-studio skills init --target codex`. Review the files, then repeat with `--apply REVISION` using the returned revision. Check the installation with `dev-i18n-studio skills doctor`. Installation and package upgrades never enable skills automatically. See [targets, updates and recovery](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#install-or-upgrade-project-skills).
 
-### Agent Review (1.4 development build)
+### Agent Review
 
 Open **Agent Review** from the sidebar, choose a target language and download a template. Ask the agent to fill the proposed values without editing your catalogs. Load the result, inspect new and existing issues, then apply selected keys or groups. Export feedback before closing. See the [proposal format and review limits](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#review-a-recorded-translation-batch).
 
-### Read-only agent audit (1.4 development build)
+### Read-only agent audit
 
 Run `dev-i18n-studio audit` for a source-only JSON scan without loading the app configuration. Use `dev-i18n-studio audit --trusted-config` for a trusted application. Append `--baseline FILE` in trusted mode to classify known and new issues. Exit 0 means no actionable findings in scope, 1 indicates findings and 2 means incomplete results or an error. Read `complete` before using issue statuses. See the [audit contract](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md).
 

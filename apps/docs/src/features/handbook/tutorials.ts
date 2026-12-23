@@ -84,7 +84,7 @@ export const lessons = [
         'Identify the project',
         'From the copied directory install the development tool and runtime, then start setup. Check that the wizard shows lamp-shop and App Router.',
         'The wizard recognizes lamp-shop.',
-        'yarn add -D dev-i18n-studio@1.3.0\nyarn add next-intl@4.17.2\nyarn dev-i18n-studio init',
+        'yarn add -D dev-i18n-studio@1.4.0\nyarn add next-intl@4.17.2\nyarn dev-i18n-studio init',
       ],
       [
         'Choose languages',
@@ -317,7 +317,7 @@ export const lessons = [
     ['reference/privacy', 'integrations/ssh', 'troubleshooting/connection'],
     'Reach a private setup wizard over SSH and diagnose a rejected port mapping.',
     'Through the working tunnel the lamp-shop wizard opens Scan project text. Filtering Add to cart returns three matches. Changing the filter to Preorder isolates one button.',
-    'Use a disposable SSH host you control with Node.js 24 and a copy of tests/cli/shop. Install dev-i18n-studio@1.3.0 there with yarn add -D. Keep the wizard private. The recording uses OpenSSH on loopback with two addresses on one machine.',
+    'Use a disposable SSH host you control with Node.js 24 and a copy of tests/cli/shop. Install dev-i18n-studio@1.4.0 there with yarn add -D. Keep the wizard private. The recording uses OpenSSH on loopback with two addresses on one machine.',
     [
       [
         'Start the remote wizard',

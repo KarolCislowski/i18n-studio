@@ -1,6 +1,8 @@
 # Agent skills for i18n Studio
 
-The 1.4 development build ships eight project skills in bundle 1.1.1. The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
+Studio 1.4 ships eight project skills in bundle 1.1.1. The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
+
+In a disposable project, Codex CLI 0.179.0 returned all eight enabled project skills through its local skills list. This checks discovery only. Claude Code and GitHub Copilot have file placement tests only. Cursor installation is unavailable.
 
 ## Choose a workflow
 

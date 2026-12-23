@@ -46,6 +46,29 @@ export function verifySkills(dir, installed) {
     }
     run(['doctor'])
     assert.equal(JSON.parse(run(['update'])).changes.length, 0)
+    const current = JSON.parse(readFileSync(manifest, 'utf8'))
+    const legacy = {
+      ...current,
+      bundleVersion: '1.0.0',
+      files: current.files.filter((file) => file.skill === 'i18n-studio-audit'),
+    }
+    for (const file of current.files) if (!legacy.files.includes(file)) rmSync(join(dir, file.path))
+    writeFileSync(manifest, JSON.stringify(legacy))
+    const translation = join(dir, '.agents/skills/i18n-studio-translate/SKILL.md')
+    const update = JSON.parse(run(['update']))
+    writeFileSync(translation, 'Local instructions')
+    run(['update', '--apply', update.revision], 2)
+    assert.equal(readFileSync(translation, 'utf8'), 'Local instructions')
+    rmSync(translation)
+    apply(['update'])
+    assert.equal(
+      readFileSync(translation, 'utf8'),
+      exported.files['i18n-studio-translate/SKILL.md'],
+    )
+    apply(['undo'])
+    assert.deepEqual(JSON.parse(readFileSync(manifest, 'utf8')), legacy)
+    assert.ok(!existsSync(translation))
+    apply(['update'])
     writeFileSync(entry, 'Local edits')
     run(['doctor'], 1)
     run(['remove'], 2)

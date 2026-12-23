@@ -10,6 +10,7 @@ const articles = [
   'workspace/regional',
   'workspace/formats',
   'media/library',
+  'agents/review',
   'translations/explorer',
   'translations/create',
   'translations/edit',

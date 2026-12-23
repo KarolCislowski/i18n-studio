@@ -2,6 +2,12 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
+## 1.4.0 (unreleased)
+
+- Install eight optional [project skills](docs/agent-skills.md) during setup or through Settings → AI Agents. Preview updates, preserve local edits and undo changes.
+- Run a read-only audit with optional baseline comparison. Incomplete results remain unclassified.
+- Review translation proposals by key or namespace in Agent Review. Compare issues, apply selected messages, export feedback and undo the batch from File history.
+
 ## 1.3.0
 
 - Generate [typed media helpers](docs/media-localization.md) for next-intl client and server components with `dev-i18n-studio media init`.

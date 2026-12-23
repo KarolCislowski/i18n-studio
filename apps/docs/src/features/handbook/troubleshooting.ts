@@ -48,7 +48,7 @@ export const troubleshooting: Article[] = [
       'dependency',
       'dependency',
       651,
-      655,
+      654,
       'Runtime dependency review showing the package manager and proposed next-intl dependency.',
       'Resolve the app dependency first, then refresh the review to see any remaining file conflicts.',
     ),

@@ -1,6 +1,6 @@
-# Documentation map for i18n Studio 1.3.0
+# Documentation map for i18n Studio 1.4.0
 
-This inventory covers [the 1.3.0 release](../CHANGELOG.md#130). The guide paths below resolve in the static export. The links in the inventory open existing evidence. The [local handbook](../CONTRIBUTING.md#documentation-site) includes all three Getting started guides, the fourteen Setup wizard guides, seven Studio workspace guides, one media guide, ten translation editing guides, eleven migration guides, seven advanced translation guides, five language management guides, two transfer guides, five quality guides, five integration guides, six reference pages and four troubleshooting guides. The [wizard walkthrough](../CONTRIBUTING.md#capture-the-setup-wizard) verifies a fresh App Router shop, the language lifecycle, a Pages Router catalog connection, workspace selection, profile adapters and recovery. The [capture workflow](../CONTRIBUTING.md#capture-documentation-screenshots) covers navigation, external preview, inspection, comparisons, regional settings, formatting, key creation, editing, terminology, conflicts, both histories, component replacements, exclusions, formatted counts, key refactoring, typed samples, branch editors, rich text, ICU, the translation table, source review, file transfers, project health, diagnostics, layout simulations, keyboard navigation, catalog retries and translator selection. All eleven [Learn tutorials and recordings](../CONTRIBUTING.md#record-the-learn-tutorials) use disposable demonstrations.
+This inventory covers [the 1.4.0 release](../CHANGELOG.md#140-unreleased). The guide paths below resolve in the static export. The links in the inventory open existing evidence. The [local handbook](../CONTRIBUTING.md#documentation-site) includes all three Getting started guides, the fourteen Setup wizard guides, seven Studio workspace guides, one media guide, one agent guide, ten translation editing guides, eleven migration guides, seven advanced translation guides, five language management guides, two transfer guides, five quality guides, five integration guides, six reference pages and four troubleshooting guides. The [wizard walkthrough](../CONTRIBUTING.md#capture-the-setup-wizard) verifies a fresh App Router shop, the language lifecycle, a Pages Router catalog connection, workspace selection, profile adapters and recovery. The [capture workflow](../CONTRIBUTING.md#capture-documentation-screenshots) covers navigation, external preview, inspection, comparisons, regional settings, formatting, key creation, editing, terminology, conflicts, both histories, component replacements, exclusions, formatted counts, key refactoring, typed samples, branch editors, rich text, ICU, the translation table, source review, file transfers, project health, diagnostics, layout simulations, keyboard navigation, catalog retries and translator selection. All eleven [Learn tutorials and recordings](../CONTRIBUTING.md#record-the-learn-tutorials) use disposable demonstrations.
 
 ## How readers enter
 
@@ -15,6 +15,7 @@ This inventory covers [the 1.3.0 release](../CHANGELOG.md#130). The guide paths 
 - [Setup wizard](#setup-wizard) at `/docs/setup/`
 - [Studio workspace](#studio-workspace) at `/docs/workspace/`
 - [Media localization](#media-localization) at `/docs/media/`
+- [AI agents](#ai-agents) at `/docs/agents/`
 - [Translation management](#translation-management) at `/docs/translations/`
 - [Migrating existing applications](#migrating-existing-applications) at `/docs/migration/`
 - [Advanced translations](#advanced-translations) at `/docs/messages/`
@@ -104,6 +105,12 @@ The 80 guide pages below are grouped in sidebar order. **D** targets developers 
 | Page and exported path                                    | Task and example                                         | Visual or artifact                | Evidence                                           |
 | --------------------------------------------------------- | -------------------------------------------------------- | --------------------------------- | -------------------------------------------------- |
 | **Manage localized media** (E) <br> `/docs/media/library` | Group sources, review replacements and compare variants. | Discovery, library and comparison | [Capture](../tests/documentation/media.capture.ts) |
+
+### AI agents
+
+| Page and exported path                                       | Task and example                              | Visual or artifact        | Evidence                                            |
+| ------------------------------------------------------------ | --------------------------------------------- | ------------------------- | --------------------------------------------------- |
+| **Review agent translations** (E) <br> `/docs/agents/review` | Install skills and select checkout proposals. | Settings and Agent Review | [Capture](../tests/documentation/agents.capture.ts) |
 
 ### Translation management
 

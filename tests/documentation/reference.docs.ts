@@ -41,7 +41,16 @@ test('lists all published entry points, commands and distribution notices', asyn
     await expect(main).toContainText(pkg.name + entry.slice(1), { timeout: 2000 })
   await page.goto('/docs/reference/cli/')
   const table = main.getByRole('table')
-  for (const cmd of ['init', 'dev', 'scan', 'doctor', 'check', 'report --format json'])
+  for (const cmd of [
+    'init',
+    'dev',
+    'scan',
+    'doctor',
+    'check',
+    'audit',
+    'skills doctor',
+    'report --format json',
+  ])
     await expect(table).toContainText(cmd)
   await page.goto('/docs/reference/license/')
   for (const prefix of ['dist/', 'dist/server/', 'dist/studio/'])

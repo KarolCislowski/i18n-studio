@@ -4,6 +4,10 @@ export const commands = [
   ['init --port 4401 --no-open', 'Open setup on a fixed port without launching a browser'],
   ['dev -- next dev --hostname localhost --port 3000', 'Launch Studio and Next.js together'],
   ['scan', 'Find hardcoded text before or after setup'],
+  ['audit', 'Scan sources without loading configuration'],
+  ['skills init --target codex', 'Preview project instructions for Codex'],
+  ['skills doctor', 'Check installed skills and local edits'],
+  ['skills update', 'Preview a bundle upgrade'],
   ['doctor', 'Check configuration, catalogs and prerequisites'],
   ['check', 'Fail on translation problems or hardcoded text'],
   ['report --format json', 'Export project health as versioned JSON'],
@@ -33,6 +37,14 @@ export const reference: Article[] = [
         'Interpret project check exits',
         'For scan, doctor, check and report, 0 means success. Only check returns 1 for findings. Code 2 indicates invalid arguments, configuration or an operational failure. Skipped entries cause check to return 2. Scan and report can succeed with findings. Scan works without a Studio config. Doctor checks Studio prerequisites and pending recovery, so still run your app build.',
       ),
+      {
+        ...section(
+          'agents',
+          'Check agent findings',
+          'Audit scans sources by default. Add --trusted-config only for a trusted project and --baseline FILE to compare with reviewed findings. Exit 0 means no actionable findings in scope, 1 means findings and 2 means incomplete results or an error. For skills doctor, 1 means the installation needs attention. Preview skill changes before applying a revision.',
+        ),
+        related: '/docs/agents/review/',
+      },
       {
         ...section(
           'baseline',
@@ -102,7 +114,7 @@ export const reference: Article[] = [
     icon: 'BookOpen',
     group: 'Reference',
     description:
-      'Use the seven public entry points in dev-i18n-studio 1.3.0. Keep internal server bundles and wizard endpoints out of application code.',
+      'Use the seven public entry points in dev-i18n-studio 1.4.0. Keep internal server bundles and wizard endpoints out of application code.',
     sections: [
       {
         ...section(
@@ -226,7 +238,7 @@ export const reference: Article[] = [
     title: 'License and notices',
     group: 'Reference',
     icon: 'BookOpen',
-    description: 'Locate the license and third-party notices shipped with dev-i18n-studio 1.3.0.',
+    description: 'Locate the license and third-party notices shipped with dev-i18n-studio 1.4.0.',
     sections: [
       section(
         'license',
@@ -247,7 +259,7 @@ export const reference: Article[] = [
           'Inspect the archive',
           'For a local release archive, list the matching files and print the project license directly. Archive paths start with package/. Use the archive name for the version you are reviewing.',
         ),
-        code: "tar -tzf dev-i18n-studio-1.3.0.tgz | grep -E 'LICENSE|THIRD-PARTY-NOTICES'\ntar -xOf dev-i18n-studio-1.3.0.tgz package/LICENSE",
+        code: "tar -tzf dev-i18n-studio-1.4.0.tgz | grep -E 'LICENSE|THIRD-PARTY-NOTICES'\ntar -xOf dev-i18n-studio-1.4.0.tgz package/LICENSE",
       },
     ],
   },
