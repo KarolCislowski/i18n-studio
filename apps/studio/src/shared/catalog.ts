@@ -314,3 +314,18 @@ type AgentSettings = ReturnType<typeof import('../../server/skills/settings').ag
 export function agentRequest<T extends keyof AgentSettings>(action: T, input?: object) {
   return request({ operation: 'agents', action, input }) as Promise<ReturnType<AgentSettings[T]>>
 }
+
+export async function reviewAgentBatch(input: unknown) {
+  return (await request({
+    operation: 'agentReview',
+    action: 'review',
+    input,
+  })) as import('../../server/agentReview').AgentPreview
+}
+export async function applyAgentBatch(token: string, keys: string[]) {
+  await request({
+    operation: 'agentReview',
+    action: 'apply',
+    input: { token, keys, confirm: true },
+  })
+}

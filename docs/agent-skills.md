@@ -1,6 +1,6 @@
 # Agent skills for i18n Studio
 
-The 1.4 development build ships eight project skills in bundle 1.1.0. The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
+The 1.4 development build ships eight project skills in bundle 1.1.1. The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
 
 ## Choose a workflow
 
@@ -17,7 +17,36 @@ Use the following examples in a client that supports named skills. The links ope
 | [Media](../packages/cli/skills/i18n-studio-media/SKILL.md)           | Use `$i18n-studio-media` to check localized captions for our shared onboarding video.                 |
 | [Review](../packages/cli/skills/i18n-studio-review/SKILL.md)         | Use `$i18n-studio-review` to inspect the checkout diff for new regressions without editing files.     |
 
-Audit checks project health. Review investigates a specific change set. Both are read-only. For bulk translation, first ask for a candidate file, then review it under **Translation table → Import & export**. Keeping the review in Studio makes the import available in File history. If an agent lacks browser access, ask for a plan or patch and verify the proposed changes before applying them. Direct filesystem edits have no Studio undo record. Preserve a separate checkpoint. A dedicated Agent Review interface is a [later stage](roadmap.md#140-delivery-order--ai-agent-integration).
+Audit checks project health. Review investigates a specific change set. Both skills are read-only. Direct filesystem edits have no Studio undo record. Preserve a separate checkpoint.
+
+## Review a recorded translation batch
+
+Open **Agent Review** in the sidebar. Use it for proposals against existing source messages. The first configured locale supplies the source. Review one target language per file. Code changes, key moves, media and language configuration have their own review tools.
+
+1. Choose **Target language** and an optional full key or namespace in **Key prefix**. Choose **Download template**. Check the contents before sharing. It includes local source and current target messages. Studio does not send files to an agent.
+2. Ask the agent to complete the template, for example “Use $i18n-studio-translate to fill the missing Polish messages in this Agent Review template. Return a new JSON file and leave my project unchanged.”
+3. Open the completed JSON under **Proposal file**. Inspect the source, current and proposed values, local context and glossary. The file reports the agent name and ID. Studio cannot authenticate the author.
+4. Choose individual keys or select the eligible items in a top-level namespace. All start unchecked. **Apply selected** writes one batch to the configured catalogs. It does not mark translations approved. Use **File history → Undo batch** for the most recent Studio change.
+5. Choose **Export feedback** before closing or starting another review. The download contains identifiers, decision per key, issue counts, incomplete flags and your notes. It omits catalog text and file paths. Treat notes as private. A selected item is pending. Only applied items were written. Keep the original file for a later review.
+
+A completed proposal looks like this.
+
+```json
+{
+  "version": 1,
+  "id": "checkout-42",
+  "agent": "Codex",
+  "sourceLocale": "en",
+  "locale": "pl",
+  "items": [{ "key": "checkout.pay", "source": "Pay", "before": null, "after": "Zapłać" }]
+}
+```
+
+Preserve the downloaded ID, language codes, keys and originals. Use 1–80 ASCII letters, digits, spaces, dots, underscores or hyphens for the agent name and ID, starting with a letter or digit. Keep each file within 500 distinct items and 1 MiB. A null original means missing. Null or unchanged proposals are skipped. Blank proposals cannot delete messages.
+
+Studio compares missing or blank text, ICU syntax, arguments and tags for the recorded keys against the matching current values. New, existing and resolved issues describe the proposed result. A mismatch in source or target makes the comparison incomplete. Incomplete items and items with outstanding problems are blocked. A concurrent catalog or metadata edit can invalidate a review. Download a fresh template after conflicts. These checks do not scan callers or replace a project audit against an approved baseline.
+
+## Update an existing skill bundle
 
 If your project already has the audit-only 1.0.0 bundle, choose **Preview update** in Settings or use `dev-i18n-studio skills update`. Inspect the new files, then confirm. All selected agents receive the full bundle. A conflicting local skill blocks the update until resolved.
 

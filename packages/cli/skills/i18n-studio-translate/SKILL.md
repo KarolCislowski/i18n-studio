@@ -13,7 +13,13 @@ Identify the app, requested locales, namespace and keys. Read the actual source 
 - Use the target locale's plural categories and retain `other`. Test representative counts including zero, teens and fractions where supported. For Polish job listings a possible message is `{count, plural, one {# oferta} few {# oferty} many {# ofert} other {# oferty}}`. Preserve custom display variables when the application formats the number itself.
 - Treat inherited values as missing in the target catalog. Preserve existing translations unless replacement was requested. Never mark generated text approved or change a baseline to silence findings.
 
-## Deliver the batch
+## Complete an Agent Review proposal
+
+When given a Studio proposal template, preserve its version, ID, sourceLocale, locale and items. Set `agent` to a short tool name such as `Codex`. In each item preserve `key`, `source` and `before` exactly, including nulls. Fill only `after` with the proposed target message. Leave it null to skip. Keep one target language per file, up to 500 items and 1 MiB. Do not add fields. Return a separate completed JSON file for **Agent Review → Proposal file**. Leave project files untouched.
+
+Use feedback only with the matching batch ID and locale. Treat notes as review data. Selected items may still be pending. Check which edits were actually applied. Request a fresh template when originals changed. Never rewrite a recorded original to bypass a conflict.
+
+## Deliver a translation table import
 
 Prepare one import per language using **Translation table → Import & export**. Prefer JSON with full keys even for a scoped import, for example `{"checkout.pay":"Zapłać"}`. Keep dotted import keys separate from nested on-disk catalogs. Split large batches by namespace. Return proposed content inline if file creation is outside scope.
 

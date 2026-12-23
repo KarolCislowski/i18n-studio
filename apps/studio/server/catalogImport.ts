@@ -94,6 +94,7 @@ export function importSession(
     createHash('sha256').update(JSON.stringify(rows)).digest('hex')
   let pending:
     | {
+        label: string
         token: string
         changes: Edit[]
         locale: string
@@ -101,13 +102,14 @@ export function importSession(
         originals: Map<string, string>
       }
     | undefined
-  function review(input: unknown) {
-    const rows = storage.list()
+  function review(input: unknown, context?: { rows: CatalogRow[]; label: string }) {
+    const rows = context?.rows ?? storage.list()
     const result = validate(input, rows, locales, tags)
     const all = files(result.locale, result.changes)
     const token = randomUUID()
     pending = {
       ...result,
+      label: context?.label ?? 'Import translations',
       token,
       revision: fingerprint(rows),
       originals: new Map(all.map((f) => [f.path, f.from])),
@@ -132,7 +134,7 @@ export function importSession(
     const selected = files(locale, chosen)
     if (selected.some((f) => f.from !== originals.get(f.path))) throw new RevisionConflict()
     reviews
-      .stage(token, 'Import translations · ' + locale, selected)
+      .stage(token, pending.label + ' · ' + locale, selected)
       .apply(() => commit(root, selected))
     pending = undefined
     return { count: chosen.length }

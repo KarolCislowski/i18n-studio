@@ -1,3 +1,4 @@
+import { agentReview } from './agentReview'
 import { agentHandler } from './skills/settings'
 import { resolve } from 'node:path'
 import { mediaDiscovery } from './media/discovery'
@@ -36,7 +37,7 @@ async function readBody(request: IncomingMessage, media: boolean): Promise<unkno
   if (media) return body
   if (size > 65536) {
     const review = body as Record<string, unknown> | null
-    if (review?.operation === 'catalogImport') return body
+    if (review?.operation === 'catalogImport' || review?.operation === 'agentReview') return body
     if (
       review?.operation !== 'projectText' ||
       review.action !== 'review' ||
@@ -62,6 +63,7 @@ export function catalogApi(
   const agents = agentHandler(root, bundleRoot)
   const reviews = fileReviews(root)
   const discovery = mediaDiscovery(root, directory, locales, fallbacks, reviews)
+  const proposals = agentReview(root, directory, locales, featureCatalogs, richTextTags, reviews)
   const imports = importSession(root, directory, locales, featureCatalogs, richTextTags, reviews)
   const storage = jsonCatalogs(directory, locales, featureCatalogs)
   const media = mediaStorage(root, directory, locales, reviews, storage.lookup, () =>
@@ -274,13 +276,14 @@ export function catalogApi(
         body &&
         typeof body === 'object' &&
         'operation' in body &&
-        body.operation === 'catalogImport' &&
+        (body.operation === 'catalogImport' || body.operation === 'agentReview') &&
         'action' in body &&
         'input' in body
       ) {
-        if (body.action === 'review') return reply(200, imports.review(body.input))
+        const session = body.operation === 'agentReview' ? proposals : imports
+        if (body.action === 'review') return reply(200, session.review(body.input))
         if (body.action === 'apply') {
-          const result = imports.apply(body.input)
+          const result = session.apply(body.input)
           scan = undefined
           return reply(200, result)
         }

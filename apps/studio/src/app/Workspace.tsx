@@ -1,3 +1,4 @@
+import AgentReview from '../features/agent-review'
 import LinkMedia from '../features/media-migration'
 import MediaLibrary from '../features/media-library'
 import type { Candidate } from '../shared/candidate'
@@ -195,6 +196,12 @@ export default function Workspace() {
                 <Activity />
                 Project health
               </button>
+              <AgentReview
+                changed={() => {
+                  explorer.refresh()
+                  preview.filesChanged()
+                }}
+              />
               <WorkspaceSettings
                 projectScope={project.activity?.scope}
                 locales={locales}

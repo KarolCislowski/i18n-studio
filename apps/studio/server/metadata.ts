@@ -82,6 +82,15 @@ function parse(text: string | undefined): Data {
   }
   throw new CatalogError('Invalid i18n-studio.metadata.json. Check the file before editing.')
 }
+export function translationGuidance(root: string) {
+  const text = contents(join(root, 'i18n-studio.metadata.json'))
+  const data = parse(text)
+  return {
+    revision: hash(text ?? ''),
+    context: (key: string) => get(data.messages, key),
+    terms: (locale: string) => get(data.glossary, locale) ?? [],
+  }
+}
 export class MetadataConflict extends CatalogError {
   constructor() {
     super('Metadata or translation changed. Reload before saving.')

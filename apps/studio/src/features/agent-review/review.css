@@ -1,0 +1,141 @@
+dialog.agent-review {
+  width: min(820px, 96vw);
+  max-height: 92dvh;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.agent-review[open] {
+  display: flex;
+  flex-direction: column;
+}
+.agent-review::backdrop {
+  background: #18183666;
+}
+.agent-review header,
+.agent-review footer,
+.ar-body {
+  padding: 16px 22px;
+}
+.agent-review header {
+  border-bottom: 1px solid var(--line);
+}
+.agent-review footer {
+  border-top: 1px solid var(--line);
+}
+.agent-review h2 {
+  font-size: 20px;
+}
+.agent-review h3 {
+  font-size: 16px;
+}
+.ar-body {
+  overflow: auto;
+  min-height: 96px;
+}
+.agent-review hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 22px 0;
+}
+.agent-review p,
+.agent-review small {
+  color: var(--muted);
+}
+.agent-review small {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+  white-space: normal;
+}
+.ar-line,
+.ar-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ar-key {
+  justify-content: start;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agent-review button {
+  background: var(--hover);
+  padding: 9px 12px;
+  font-weight: 600;
+}
+.agent-review button:hover:not(:disabled) {
+  background: var(--tint);
+  color: var(--purple);
+}
+.agent-review .ar-primary {
+  background: var(--primary);
+  color: white;
+}
+.agent-review :is(input:not([type='checkbox']), select) {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  padding: 8px;
+  margin-top: 5px;
+}
+.agent-review input[type='checkbox'] {
+  accent-color: var(--purple);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.ar-fields,
+.ar-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.ar-fields label {
+  min-width: 0;
+}
+.ar-values div {
+  white-space: pre-wrap;
+  padding: 10px;
+  background: var(--subtle);
+  border-radius: 8px;
+}
+.ar-values div:last-child {
+  background: var(--tint);
+}
+.agent-review article {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 10px 0 20px;
+  padding: 14px;
+}
+.agent-review .ar-bad,
+.agent-review [role='alert'] {
+  color: var(--error);
+}
+.agent-review .ar-good,
+.agent-review [role='status'] {
+  color: var(--success);
+}
+.agent-review .ar-warn {
+  color: var(--warning);
+}
+@media (max-width: 520px), (max-height: 520px) {
+  .agent-review header,
+  .agent-review footer,
+  .ar-body {
+    padding: 10px 12px;
+  }
+  .agent-review footer {
+    max-height: 35dvh;
+    overflow: auto;
+  }
+}

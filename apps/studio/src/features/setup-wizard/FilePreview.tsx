@@ -4,7 +4,7 @@ import { canApply, canCreateOnly } from './integrationPlan'
 import type { ProjectReport } from '../../../server/setup/analyze'
 import type { SetupPolicy } from './integrationPlan'
 import { integrationPlan } from './integrationPlan'
-import { downloadJson } from './downloadJson'
+import { downloadJson } from '../../shared/downloadJson'
 import { FileDown } from 'lucide-react'
 
 export default function FilePreview({

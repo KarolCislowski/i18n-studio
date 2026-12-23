@@ -197,11 +197,34 @@ test(
       assert.ok(!existsSync(join(dir, '.i18n-studio/skills-manifest.json')))
       mkdirSync(join(dir, 'messages'))
       writeFileSync(join(dir, 'messages/en.json'), '{"title":"Project title"}')
-      const selection = { directory: 'messages', locales: ['en'] }
+      const target = join(dir, 'messages/pl.json')
+      writeFileSync(target, '{}')
+      const selection = { directory: 'messages', locales: ['en', 'pl'] }
       assert.equal((await setup('connect', 'invalid', selection)).status, 403)
       assert.deepEqual((await (await setup('existing', token)).json()).catalogs, [selection])
       assert.equal((await setup('connect', token, selection)).status, 200)
       assert.equal((await fetch(url + '/studio')).status, 200)
+      const agentRequest = async (action, input) => {
+        const result = await fetch(url + '/api/catalog', {
+          method: 'POST',
+          headers: { Origin: url, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operation: 'agentReview', action, input }),
+        })
+        assert.equal(result.status, 200)
+        return result.json()
+      }
+      const proposal = await agentRequest('review', {
+        version: 1,
+        id: 'customer-app',
+        agent: 'Demo',
+        sourceLocale: 'en',
+        locale: 'pl',
+        items: [{ key: 'title', source: 'Project title', before: null, after: 'Tytuł projektu' }],
+      })
+      assert.equal(readFileSync(target, 'utf8'), '{}')
+      assert.equal(proposal.items[0].eligible, true)
+      await agentRequest('apply', { token: proposal.token, confirm: true, keys: ['title'] })
+      assert.deepEqual(JSON.parse(readFileSync(target, 'utf8')), { title: 'Tytuł projektu' })
       symlinkSync(
         resolve('node_modules/typescript'),
         join(dir, 'node_modules/typescript'),
@@ -288,6 +311,24 @@ test(
     assert.ok(preview.files.some((f) => f.path === '.claude/skills/i18n-studio-audit/SKILL.md'))
     assert.equal((await agents('apply', { id: preview.id })).status, 400)
     assert.ok(!existsSync(join(dir, '.claude/skills/i18n-studio-audit/SKILL.md')))
+    const recorded = await fetch(origin + '/api/catalog', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        operation: 'agentReview',
+        action: 'review',
+        input: {
+          version: 1,
+          id: 'invalid',
+          agent: 'demo',
+          sourceLocale: 'en',
+          locale: 'en',
+          items: [],
+        },
+      }),
+    })
+    assert.equal(recorded.status, 400)
+    assert.match((await recorded.json()).error, /proposal/)
     assert.match(html, /Custom/)
     assert.doesNotMatch(html, /translations\/en.json/)
     const response = await fetch(origin + '/api/catalog', {
