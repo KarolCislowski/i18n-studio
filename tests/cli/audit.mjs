@@ -56,6 +56,27 @@ export default {appOrigin:'http://localhost:3000',messages:'messages',languages:
     write('messages/pl.json', '{"title":"Start"}')
     assert.equal(JSON.parse(audit(compare, 0).stdout).issues[0].status, 'known')
     assert.equal(JSON.parse(audit(['--trusted-config'], 1).stdout).issues[0].status, 'unclassified')
+    // Rehearse a scoped migration, translation, key move and review against the original baseline.
+    const baseline = readFileSync(join(cwd, 'known.json'), 'utf8')
+    const panel = (key) => `import {useTranslations} from 'next-intl'
+export function Panel(){const t=useTranslations('actions'); return <button>{t('${key}')}</button>}`
+    write('Panel.tsx', panel('send'))
+    write('messages/en.json', JSON.stringify({ title: 'Home', actions: { send: 'Send' } }))
+    const missing = JSON.parse(audit(compare, 1).stdout)
+    assert.deepEqual(
+      missing.issues.map((i) => [i.code, i.key, i.status]),
+      [['missing', 'actions.send', 'new']],
+    )
+    write('messages/pl.json', JSON.stringify({ title: 'Start', actions: { send: 'Wyślij' } }))
+    assert.deepEqual(JSON.parse(audit(compare, 0).stdout).issues, [])
+    write('Panel.tsx', panel('submit'))
+    write('messages/en.json', JSON.stringify({ title: 'Home', actions: { submit: 'Send' } }))
+    write('messages/pl.json', JSON.stringify({ title: 'Start', actions: { submit: 'Wyślij' } }))
+    assert.deepEqual(JSON.parse(audit(compare, 0).stdout).issues, [])
+    assert.equal(readFileSync(join(cwd, 'known.json'), 'utf8'), baseline)
+    write('Panel.tsx', 'export const Panel = () => <button>Send</button>')
+    write('messages/en.json', '{"title":"Home"}')
+    write('messages/pl.json', '{"title":"Start"}')
     write('Broken.tsx', 'export function Broken(')
     const partial = JSON.parse(audit(compare, 2).stdout)
     assert.equal(partial.complete, false)

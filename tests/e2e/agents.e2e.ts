@@ -21,8 +21,12 @@ test('dismisses the project prompt and manages audited skills from Settings @a11
     await button('Shared packages').click()
     await expect(button('Dismiss agent tip')).toHaveCount(0)
     await button('AI Agents').click()
+    await expect(page.getByText(/eight skills/i)).toBeVisible({ timeout: 2000 })
     await page.getByRole('checkbox', { name: 'Codex' }).check()
     await button('Preview installation').click()
+    await expect(
+      page.getByText('.agents/skills/i18n-studio-review/SKILL.md', { exact: true }),
+    ).toBeVisible()
     await page.getByText(entry, { exact: true }).click()
     await expect(page.getByRole('dialog').locator('ins').first()).toContainText('i18n-studio-audit')
     expect(existsSync(path)).toBe(false)

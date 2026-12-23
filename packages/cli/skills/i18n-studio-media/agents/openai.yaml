@@ -1,0 +1,4 @@
+interface:
+  display_name: 'i18n Studio Media'
+  short_description: 'Localize assets, descriptions and captions'
+  default_prompt: 'Use $i18n-studio-media to review localized variants and captions for the onboarding video.'

@@ -1,0 +1,4 @@
+interface:
+  display_name: 'i18n Studio Change Review'
+  short_description: 'Review a localization diff for regressions'
+  default_prompt: 'Use $i18n-studio-review to review the current localization diff and report regressions without editing files.'

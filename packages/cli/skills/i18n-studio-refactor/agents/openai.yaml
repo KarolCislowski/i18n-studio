@@ -1,0 +1,4 @@
+interface:
+  display_name: 'i18n Studio Key Refactoring'
+  short_description: 'Move, merge or split existing translation keys'
+  default_prompt: 'Use $i18n-studio-refactor to review a key move across namespaces and show affected callers and locales.'

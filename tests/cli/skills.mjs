@@ -33,7 +33,17 @@ export function verifySkills(dir, installed) {
     run([...args, '--apply', 'outdated'], 2)
     assert.ok(!existsSync(entry))
     run([...args, '--apply', plan.revision])
-    assert.equal(readFileSync(entry, 'utf8'), source)
+    const index = JSON.parse(readFileSync(join(installed, 'skills/bundle.json'), 'utf8'))
+    assert.equal(exported.version, index.version)
+    assert.equal(Object.keys(index.skills).length, 8)
+    for (const [name, files] of Object.entries(index.skills)) {
+      for (const file of files) {
+        const relative = name + '/' + file
+        const content = readFileSync(join(installed, 'skills', relative), 'utf8')
+        assert.equal(exported.files[relative], content)
+        assert.equal(readFileSync(join(dir, '.agents/skills', relative), 'utf8'), content)
+      }
+    }
     run(['doctor'])
     assert.equal(JSON.parse(run(['update'])).changes.length, 0)
     writeFileSync(entry, 'Local edits')

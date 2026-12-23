@@ -72,6 +72,12 @@ async function migrate(cwd, env) {
     await page.getByLabel('Source language').fill('en')
     await page.getByLabel('Additional languages').fill('pl')
     await click('Review plan')
+    if (shared) {
+      await page.getByRole('checkbox', { name: /Codex/ }).check()
+      await expect(
+        page.getByText('.agents/skills/i18n-studio-languages/SKILL.md', { exact: true }),
+      ).toBeVisible()
+    }
     await page.getByLabel('Set up live preview').check()
     await page.getByLabel('Next.js port').fill(await freePort())
     const studio = await freePort()
@@ -611,6 +617,11 @@ try {
     )
   }
   await migrate(cwd, env)
+  if (shared) {
+    const status = JSON.parse(cli('skills', 'doctor'))
+    assert.deepEqual(status.targets, ['codex'])
+    assert.deepEqual(status.issues, [])
+  }
   if (shared) await verifyDraft(cwd, env)
   console.log(cli('doctor'))
   const report = JSON.parse(cli('report', '--format', 'json'))

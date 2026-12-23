@@ -1,0 +1,4 @@
+interface:
+  display_name: 'i18n Studio Migration'
+  short_description: 'Connect selected hardcoded copy to next-intl'
+  default_prompt: 'Use $i18n-studio-migrate to find repeated labels on this screen and preview a migration of the selected uses.'

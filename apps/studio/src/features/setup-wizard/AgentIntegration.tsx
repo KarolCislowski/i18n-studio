@@ -52,8 +52,9 @@ export default function AgentIntegration({
     <section className="file-preview live-option agent-integration">
       <h2>AI Agent Integration</h2>
       <p>
-        Optional. Add the read-only i18n audit skill to this project. Suggestions use project
-        folders. Leave all boxes unchecked to skip.
+        Optional. Add eight skills for audits, setup, migration, translation, key refactoring,
+        languages, media and change review. Suggestions use project folders. Leave all boxes
+        unchecked to skip.
       </p>
       <fieldset disabled={busy}>
         <legend>Project agents</legend>

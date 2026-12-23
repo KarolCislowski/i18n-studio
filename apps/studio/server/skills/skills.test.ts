@@ -36,7 +36,7 @@ function install() {
 }
 it('shares a portable skill with Copilot and keeps the remaining owner on removal', () => {
   const m = manager()
-  expect(m.preview(init).changes).toHaveLength(3)
+  expect(m.preview(init).changes).toHaveLength(Object.keys(bundle.files).length + 1)
   expect(existsSync(join(root, manifest))).toBe(false)
   install()
   expect(m.preview(init).changes).toHaveLength(0)
@@ -57,7 +57,7 @@ it('previews updates, rejects stale content and undoes the last batch across ses
     root,
     {
       ...bundle,
-      version: '1.1.0',
+      version: '2.0.0',
       files: { ...bundle.files, 'i18n-studio-audit/SKILL.md': 'updated' },
     },
     history,
@@ -196,7 +196,7 @@ it('allows removal of all selected owners from an older bundle without rewriting
   install()
   const { agentSettings } = await import('./settings')
   const api = agentSettings(root, () =>
-    skillManager(root, { ...bundle, version: '1.1.0' }, history),
+    skillManager(root, { ...bundle, version: '2.0.0' }, history),
   )
   expect(api.status().outdated).toBe(true)
   expect(() => api.preview({ action: 'remove', targets: ['codex'] })).toThrow()
@@ -204,4 +204,41 @@ it('allows removal of all selected owners from an older bundle without rewriting
   expect(plan.files.every((file) => file.to === undefined)).toBe(true)
   api.apply({ id: plan.id, confirm: true })
   expect(api.status().installed).toBeNull()
+})
+
+it('upgrades the shared audit-only installation without adopting new foreign files and restores it on undo', () => {
+  const legacy = skillManager(
+    root,
+    {
+      version: '1.0.0',
+      files: Object.fromEntries(
+        Object.entries(bundle.files).filter(([path]) => path.startsWith('i18n-studio-audit/')),
+      ),
+    },
+    history,
+  )
+  const request = { action: 'init', targets: ['codex', 'claude', 'copilot'] } as const
+  legacy.apply(request, legacy.preview(request).revision)
+  const saved = read(manifest)
+  const current = manager()
+  expect(current.settingsStatus().outdated).toBe(true)
+  const update = { action: 'update' } as const
+  const plan = current.preview(update)
+  expect(plan.changes).toHaveLength(7 * 3 + 1)
+  const file = '.claude/skills/i18n-studio-translate/SKILL.md'
+  mkdirSync(join(root, file, '..'), { recursive: true })
+  write(file, 'foreign')
+  expect(() => current.apply(update, plan.revision)).toThrow(/unowned/i)
+  expect(read(manifest)).toBe(saved)
+  expect(read(file)).toBe('foreign')
+  rmSync(join(root, file))
+  current.apply(update, plan.revision)
+  expect(read(file)).toBe(bundle.files['i18n-studio-translate/SKILL.md'])
+  expect(current.doctor().issues).toEqual([])
+  expect(existsSync(join(root, '.github/skills'))).toBe(false)
+  const undo = { action: 'undo' } as const
+  current.apply(undo, current.preview(undo).revision)
+  expect(read(manifest)).toBe(saved)
+  expect(legacy.doctor().issues).toEqual([])
+  expect(existsSync(join(root, file))).toBe(false)
 })

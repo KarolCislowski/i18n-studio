@@ -1,7 +1,14 @@
 {
   "schemaVersion": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "skills": {
-    "i18n-studio-audit": ["SKILL.md", "agents/openai.yaml"]
+    "i18n-studio-audit": ["SKILL.md", "agents/openai.yaml"],
+    "i18n-studio-setup": ["SKILL.md", "agents/openai.yaml"],
+    "i18n-studio-migrate": ["SKILL.md", "agents/openai.yaml"],
+    "i18n-studio-translate": ["SKILL.md", "agents/openai.yaml"],
+    "i18n-studio-refactor": ["SKILL.md", "agents/openai.yaml"],
+    "i18n-studio-languages": ["SKILL.md", "agents/openai.yaml"],
+    "i18n-studio-media": ["SKILL.md", "agents/openai.yaml"],
+    "i18n-studio-review": ["SKILL.md", "agents/openai.yaml"]
   }
 }

@@ -161,7 +161,10 @@ export default function AgentSettings({
               ))}
               {available.length > 0 && !state.outdated && (
                 <>
-                  <p>Install the read-only i18n audit skill for selected agents.</p>
+                  <p>
+                    Install eight skills for audits, setup, migration, translation, key refactoring,
+                    languages, media and change review. Installation only adds instructions.
+                  </p>
                   <div className="package-options">
                     {available.map((target) => (
                       <label key={target}>

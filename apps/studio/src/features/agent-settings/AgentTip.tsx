@@ -38,7 +38,7 @@ export default function AgentTip({ open, scope }: { open: () => void; scope: str
         <X size={16} />
       </button>
       <strong>Work with a coding agent?</strong>
-      <p>Add a read-only skill to audit translations with Codex, Claude Code or GitHub Copilot.</p>
+      <p>Add localization skills for Codex, Claude Code or GitHub Copilot.</p>
       <button type="button" onClick={open}>
         Explore AI Agents
       </button>

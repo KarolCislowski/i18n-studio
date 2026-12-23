@@ -1,6 +1,25 @@
 # Agent skills for i18n Studio
 
-The 1.4 development build includes a read-only audit command and a [skill source](../packages/cli/skills/i18n-studio-audit/SKILL.md). The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). The development CLI also manages project skills. Reviewing agent-authored translation changes is a later [delivery stage](roadmap.md#140-delivery-order--ai-agent-integration).
+The 1.4 development build ships eight project skills in bundle 1.1.0. The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
+
+## Choose a workflow
+
+Use the following examples in a client that supports named skills. The links open the exact instructions. Select the app workspace and specify the desired scope, locales and whether you want a proposal or approved changes.
+
+| Skill                                                                | Example request                                                                                       |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [Audit](../packages/cli/skills/i18n-studio-audit/SKILL.md)           | Use `$i18n-studio-audit` to check the app against our approved baseline without edits.                |
+| [Setup](../packages/cli/skills/i18n-studio-setup/SKILL.md)           | Use `$i18n-studio-setup` to plan integration without changing existing URLs.                          |
+| [Migration](../packages/cli/skills/i18n-studio-migrate/SKILL.md)     | Use `$i18n-studio-migrate` to preview linking the two Send buttons. Leave the navigation label alone. |
+| [Translation](../packages/cli/skills/i18n-studio-translate/SKILL.md) | Use `$i18n-studio-translate` to prepare a Polish import for missing checkout messages.                |
+| [Refactoring](../packages/cli/skills/i18n-studio-refactor/SKILL.md)  | Use `$i18n-studio-refactor` to plan splitting the invoice uses of actions.send into billing.send.     |
+| [Languages](../packages/cli/skills/i18n-studio-languages/SKILL.md)   | Use `$i18n-studio-languages` to plan a de-AT draft with de fallback and identify activation risks.    |
+| [Media](../packages/cli/skills/i18n-studio-media/SKILL.md)           | Use `$i18n-studio-media` to check localized captions for our shared onboarding video.                 |
+| [Review](../packages/cli/skills/i18n-studio-review/SKILL.md)         | Use `$i18n-studio-review` to inspect the checkout diff for new regressions without editing files.     |
+
+Audit checks project health. Review investigates a specific change set. Both are read-only. For bulk translation, first ask for a candidate file, then review it under **Translation table → Import & export**. Keeping the review in Studio makes the import available in File history. If an agent lacks browser access, ask for a plan or patch and verify the proposed changes before applying them. Direct filesystem edits have no Studio undo record. Preserve a separate checkpoint. A dedicated Agent Review interface is a [later stage](roadmap.md#140-delivery-order--ai-agent-integration).
+
+If your project already has the audit-only 1.0.0 bundle, choose **Preview update** in Settings or use `dev-i18n-studio skills update`. Inspect the new files, then confirm. All selected agents receive the full bundle. A conflicting local skill blocks the update until resolved.
 
 ## Audit an application
 
@@ -30,7 +49,7 @@ For example, if the baseline includes one untranslated button and a Polish messa
 
 Run `dev-i18n-studio init` from the application directory. In **Review**, find **AI Agent Integration**. All boxes start unchecked. Studio suggests Codex for `.codex` or `.agents`, Claude Code for `.claude` and GitHub Copilot for `.github/skills`. Suggestions use local directory names only. You can choose any supported agent even without a suggestion.
 
-1. Select the agents that should receive the read-only audit skill. Expand each proposed file to inspect its diff. Check for removals when an existing Copilot installation moves to a shared path.
+1. Select the agents that should receive the skill bundle. Expand each proposed file to inspect its diff. Check for removals when an existing Copilot installation moves to a shared path.
 2. Apply the reviewed setup. Studio checks the selected files again before writing. **Create new files only** is unavailable if the selection would change existing agent files. To continue without any skill changes, choose **Skip agent integration**. Existing installations remain in place.
 3. Review the integration checks. **Undo changes** rolls back setup and skill changes together, including after a CLI restart. **Keep changes** closes that recovery window. Use the wizard for this undo. Settings and the CLI share a separate history for skill operations.
 

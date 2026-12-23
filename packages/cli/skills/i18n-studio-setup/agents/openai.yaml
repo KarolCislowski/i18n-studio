@@ -1,0 +1,4 @@
+interface:
+  display_name: 'i18n Studio Setup'
+  short_description: 'Plan and verify a Next.js Studio installation'
+  default_prompt: 'Use $i18n-studio-setup to prepare an integration plan for this Next.js app and show me the proposed files.'

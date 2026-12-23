@@ -115,6 +115,12 @@ The editing and recovery scenarios change files only in the disposable copy. The
 2. Set the figure section ID, file path, native dimensions, descriptive alternative text and a caption explaining the visible result. Keep the primary figure for the tour or gallery. Add screenshots for other sections via `additionalFigures`. See [workspace](apps/docs/src/features/handbook/workspace.ts) and [editing](apps/docs/src/features/handbook/editing.ts).
 3. Include the route in the [article checks](tests/documentation/site.docs.ts) or [workspace checks](tests/documentation/workspace.docs.ts). Verify both themes, keyboard zoom and phone scrolling. Keep screenshot colors independent of the documentation theme.
 
+## Maintain agent skills
+
+Edit the distributable instructions in `packages/cli/skills`. Keep the [bundle index](packages/cli/skills/bundle.json), Codex prompts and [workflow examples](docs/agent-skills.md#choose-a-workflow) aligned. Bump the bundle version independently of the CLI when instructions change. Verify the actual CLI and UI operations against synthetic data. Keep read-only workflows separate from proposed edits. Do not promise Studio history for external writes.
+
+Run `pnpm test` for inventory, ownership, upgrades and recovery. Exercise the setup wizard and Settings in Chromium. The archive tests compare every exported and installed asset and rehearse a migration, missing translation and key move against the same baseline. These fixtures verify Studio behavior. Validate agent selection and task execution separately before claiming native client support.
+
 ## Verify an npm archive
 
 See the [public package contract and compatibility matrix](docs/package-compatibility.md) for the frozen API, independent consumer builds and CI reproduction steps.

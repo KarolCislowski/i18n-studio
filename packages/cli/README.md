@@ -105,11 +105,13 @@ The report uses `version: 1`. Its `languages` entries count affected messages, w
 
 ### Project skills (1.4 development build)
 
+The [eight project skills](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#choose-a-workflow) cover audits, setup, migration, translation, key refactoring, languages, media and change review. For example, ask `$i18n-studio-translate` to prepare an import for missing Polish messages, then inspect the proposed values in Studio. Installation grants no permission to edit the app.
+
 In the setup wizard, select agents under **Review → AI Agent Integration** and inspect the file changes before applying. Leave the boxes unchecked to skip. Wizard undo covers the selected skills and application setup together.
 
 For existing projects, open **Settings → AI Agents** to install, update, remove or undo skill changes. Each operation has a file preview. Settings shares its undo history with the skills CLI.
 
-From the terminal, preview the audit skill with `dev-i18n-studio skills init --target codex`. Review the files, then repeat with `--apply REVISION` using the returned revision. Check the installation with `dev-i18n-studio skills doctor`. Installation and package upgrades never enable skills automatically. See [targets, updates and recovery](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#install-or-upgrade-project-skills).
+From the terminal, preview the skill bundle with `dev-i18n-studio skills init --target codex`. Review the files, then repeat with `--apply REVISION` using the returned revision. Check the installation with `dev-i18n-studio skills doctor`. Installation and package upgrades never enable skills automatically. See [targets, updates and recovery](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#install-or-upgrade-project-skills).
 
 ### Read-only agent audit (1.4 development build)
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: 'i18n Studio Languages'
+  short_description: 'Plan locale rollout, archival and fallbacks'
+  default_prompt: 'Use $i18n-studio-languages to plan an Austrian German draft with German fallback and check activation risks.'

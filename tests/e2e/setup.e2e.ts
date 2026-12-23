@@ -321,6 +321,7 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByRole('button', { name: 'Polish', exact: true }).click()
     await page.getByRole('button', { name: 'Review plan' }).click()
+    await expect(page.getByText(/eight skills/i)).toBeVisible({ timeout: 2000 })
     await page.getByRole('checkbox', { name: /Codex/ }).check()
     await expect(
       page.getByText('.agents/skills/i18n-studio-audit/SKILL.md', { exact: true }),

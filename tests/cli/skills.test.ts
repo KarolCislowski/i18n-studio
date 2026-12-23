@@ -28,3 +28,24 @@ it('includes the skills directory in the npm distribution without lifecycle hook
   for (const hook of ['preinstall', 'install', 'postinstall'])
     expect(pkg.scripts[hook]).toBeUndefined()
 })
+
+it('exports the eight workflow entry points with matching Codex invocations', () => {
+  const root = resolve('packages/cli/skills')
+  const index = JSON.parse(readFileSync(resolve(root, 'bundle.json'), 'utf8'))
+  const names = [
+    'audit',
+    'setup',
+    'migrate',
+    'translate',
+    'refactor',
+    'languages',
+    'media',
+    'review',
+  ].map((task) => 'i18n-studio-' + task)
+  expect(Object.keys(index.skills).sort()).toEqual(names.sort())
+  for (const name of names) {
+    expect(index.skills[name]).toEqual(['SKILL.md', 'agents/openai.yaml'])
+    const metadata = readFileSync(resolve(root, name, 'agents/openai.yaml'), 'utf8')
+    expect(metadata.split('default_prompt:')[1]).toContain('$' + name + ' ')
+  }
+})

@@ -1,0 +1,4 @@
+interface:
+  display_name: 'i18n Studio Translation'
+  short_description: 'Prepare reviewed ICU translations for import'
+  default_prompt: 'Use $i18n-studio-translate to prepare missing Polish translations for the checkout namespace for review.'
