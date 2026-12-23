@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test'
 import { checkAccessibility } from '../e2e/accessibility'
 const lessons =
-  'first-preview existing-app first-component shared-copy cart launch handoff production monorepo remote'.split(
+  'first-preview existing-app first-component shared-copy cart launch handoff production monorepo remote media'.split(
     ' ',
   )
-test('links all ten tutorials to the gallery and their detailed guides', async ({ page }) => {
+test('links all eleven tutorials to the gallery and their detailed guides', async ({ page }) => {
   await page.goto('/learn/')
   const list = page.getByRole('list', { name: 'Tutorials' })
-  await expect(list.getByRole('link')).toHaveCount(10, { timeout: 2000 })
+  await expect(list.getByRole('link')).toHaveCount(11, { timeout: 2000 })
   await checkAccessibility(page, 'tutorial list')
   await page.goto('/explore/')
   for (const slug of lessons)
@@ -77,5 +77,17 @@ test('plays each short lesson on demand with a text alternative on a phone', asy
     expect(duration).toBeGreaterThan(3)
     expect(duration).toBeLessThan(60)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  }
+})
+
+test('checks the media walkthrough and illustrated guide in both themes', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/learn/media/')
+    await expect(page.locator('video')).toHaveCount(1)
+    await checkAccessibility(page, 'Media tutorial ' + colorScheme)
+    await page.goto('/docs/media/library/')
+    await expect(page.locator('figure .art img')).toHaveCount(3)
+    await checkAccessibility(page, 'Media Library ' + colorScheme)
   }
 })

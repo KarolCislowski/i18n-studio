@@ -33,7 +33,7 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 
 ## Documentation site
 
-Run `pnpm dev:docs` and open [the local handbook](http://localhost:4402/). The [documentation map](docs/documentation-map.md) lists the exported guides. The product tour lives at `/`, the guide introduction at `/docs/` and the workflow gallery at `/explore/`. The [Learn index](http://localhost:4402/learn/) links to ten practical tutorials. The published package README remains the complete reference.
+Run `pnpm dev:docs` and open [the local handbook](http://localhost:4402/). The [documentation map](docs/documentation-map.md) lists the exported guides. The product tour lives at `/`, the guide introduction at `/docs/` and the workflow gallery at `/explore/`. The [Learn index](http://localhost:4402/learn/) links to eleven practical tutorials. The published package README remains the complete reference.
 
 Use `apps/docs/src/features/handbook/catalog.ts` for guide metadata and sections. The catalog drives static routes, sidebar links and client-side search. Keep paths stable and include relevant control names and command flags. Use `pnpm --filter @i18n-studio/docs build` for a static export in `apps/docs/out/`. The current build assumes deployment at the origin root with directory index support.
 

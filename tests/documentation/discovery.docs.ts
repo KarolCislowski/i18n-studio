@@ -44,13 +44,13 @@ test('switches real screenshots and opens their guides', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Translation table')
 })
 
-test('filters all ten workflows and links each one to a live article', async ({
+test('filters all eleven workflows and links each one to a live article', async ({
   page,
   request,
 }) => {
   await page.goto('/explore/')
   const examples = page.getByRole('list', { name: 'Feature guides' }).locator('a[href^="/docs/"]')
-  await expect(examples).toHaveCount(10)
+  await expect(examples).toHaveCount(11)
   for (const example of await examples.all()) {
     const url = await example.getAttribute('href')
     if (!url) throw Error('Missing guide')
@@ -61,7 +61,7 @@ test('filters all ten workflows and links each one to a live article', async ({
   await page.getByRole('button', { name: 'Migration', exact: true }).click()
   await expect(examples).toHaveCount(3)
   await page.getByRole('button', { name: 'All features', exact: true }).click()
-  await expect(examples).toHaveCount(10)
+  await expect(examples).toHaveCount(11)
   await page.getByRole('link', { name: /One key for several buttons/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Link repeated text')
 })

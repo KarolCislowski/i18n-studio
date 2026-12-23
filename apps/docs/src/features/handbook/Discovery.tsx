@@ -189,6 +189,13 @@ const tasks = (
       'localhost ⇄ SSH',
       '4401    4410    3010',
     ],
+    [
+      'media',
+      'Translation',
+      'Localize brewing guides',
+      'media/library',
+      'Compare illustrated instructions in Swedish and Polish and find missing variants.',
+    ],
   ] as const
 ).map(([id, category, title, slug, summary, sample, detail]) => ({
   id,

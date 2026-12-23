@@ -339,4 +339,31 @@ export const lessons = [
     ],
     'For a refused connection verify both processes. To open a live preview, privately forward Studio and Next.js on their respective matching ports too. Stop the tunnel and wizard with Ctrl+C when finished.',
   ),
+  tutorial(
+    'media',
+    'Compare localized brewing guides',
+    ['workspace/routes', 'media/library', 'media/library'],
+    'Check that Duna shows the right recipe card in Swedish and Polish without changing the product.',
+    'The Swedish Duna page shows Kaffe and Bryggtid on the espresso card. The presenter selects Polish in Preview language. The same card now reads Kawa and Czas parzenia. In Media Library, Compare opens both images for shop.brew.espresso. Each column shows Exact.',
+    playground +
+      'Use the development checkout with media support planned for 1.3. The 1.2 package does not include this exercise.',
+    [
+      [
+        'Find the Swedish card',
+        'Choose Coffee shop in Views. With Inspect off, open Duna and scroll to Bryggtips. Read the labels above the text recipe.',
+        'The Swedish card shows 18 g of coffee and 36 g of espresso.',
+      ],
+      [
+        'Switch the preview',
+        'Select Polish in Preview language. Look under Wskazówki parzenia. Compare the time on the illustration with the sentence below it.',
+        'The card says Czas parzenia and the recipe still calls for 25–30 seconds.',
+      ],
+      [
+        'Verify the sources',
+        'Open Media Library. In the shop.brew.espresso row, choose Compare. Set Left language to sv and Right language to pl. Check the labels and file paths.',
+        'Both columns show Exact and point to different espresso.png files.',
+      ],
+    ],
+    'If you see a filter recipe, return to Duna. If the image is missing, choose Reload media and check Media Health. Verify that public/media/sv and public/media/pl both contain espresso.png. This exercise leaves your files unchanged.',
+  ),
 ]

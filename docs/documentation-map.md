@@ -1,11 +1,11 @@
-# Documentation map for i18n Studio 1.2.0
+# Documentation map for i18n Studio 1.3.0 (in development)
 
-This inventory covers [the 1.2.0 release](../CHANGELOG.md#120). The guide paths below resolve in the static export. The links in the inventory open existing evidence. The [local handbook](../CONTRIBUTING.md#documentation-site) includes all three Getting started guides, the fourteen Setup wizard guides, seven Studio workspace guides, ten translation editing guides, eleven migration guides, seven advanced translation guides, five language management guides, two transfer guides, five quality guides, five integration guides, six reference pages and four troubleshooting guides. The [wizard walkthrough](../CONTRIBUTING.md#capture-the-setup-wizard) verifies a fresh App Router shop, the language lifecycle, a Pages Router catalog connection, workspace selection, profile adapters and recovery. The [capture workflow](../CONTRIBUTING.md#capture-documentation-screenshots) covers navigation, external preview, inspection, comparisons, regional settings, formatting, key creation, editing, terminology, conflicts, both histories, component replacements, exclusions, formatted counts, key refactoring, typed samples, branch editors, rich text, ICU, the translation table, source review, file transfers, project health, diagnostics, layout simulations, keyboard navigation, catalog retries and translator selection. All ten [Learn tutorials and recordings](../CONTRIBUTING.md#record-the-learn-tutorials) use disposable demonstrations.
+This inventory adds media localization to [the 1.2.0 release](../CHANGELOG.md#120). The guide paths below resolve in the static export. The links in the inventory open existing evidence. The [local handbook](../CONTRIBUTING.md#documentation-site) includes all three Getting started guides, the fourteen Setup wizard guides, seven Studio workspace guides, one media guide, ten translation editing guides, eleven migration guides, seven advanced translation guides, five language management guides, two transfer guides, five quality guides, five integration guides, six reference pages and four troubleshooting guides. The [wizard walkthrough](../CONTRIBUTING.md#capture-the-setup-wizard) verifies a fresh App Router shop, the language lifecycle, a Pages Router catalog connection, workspace selection, profile adapters and recovery. The [capture workflow](../CONTRIBUTING.md#capture-documentation-screenshots) covers navigation, external preview, inspection, comparisons, regional settings, formatting, key creation, editing, terminology, conflicts, both histories, component replacements, exclusions, formatted counts, key refactoring, typed samples, branch editors, rich text, ICU, the translation table, source review, file transfers, project health, diagnostics, layout simulations, keyboard navigation, catalog retries and translator selection. All eleven [Learn tutorials and recordings](../CONTRIBUTING.md#record-the-learn-tutorials) use disposable demonstrations.
 
 ## How readers enter
 
 - **Home** at `/` lets visitors switch between four screenshots and open the corresponding guides.
-- **Explore** at `/explore/` groups ten workflows by task. Each card links to its guide and hands-on tutorial.
+- **Explore** at `/explore/` groups eleven workflows by task. Each card links to its guide and hands-on tutorial.
 - **Learn** at `/learn` walks a developer through a task with a reproducible starting point and a visible result.
 - **Guides and reference** at `/docs` use the navigation below. Each task has one canonical page. Search covers UI labels, diagnostic messages and CLI flags.
 
@@ -14,6 +14,7 @@ This inventory covers [the 1.2.0 release](../CHANGELOG.md#120). The guide paths 
 - [Getting started](#getting-started) at `/docs/start/`
 - [Setup wizard](#setup-wizard) at `/docs/setup/`
 - [Studio workspace](#studio-workspace) at `/docs/workspace/`
+- [Media localization](#media-localization) at `/docs/media/`
 - [Translation management](#translation-management) at `/docs/translations/`
 - [Migrating existing applications](#migrating-existing-applications) at `/docs/migration/`
 - [Advanced translations](#advanced-translations) at `/docs/messages/`
@@ -51,12 +52,13 @@ Each row pairs a gallery card with its tutorial. Use the slug as a gallery ancho
 | `production`      | Catch layout and catalog defects | Prepare for production                   | Checkout → stress a phone layout, fix a missing label and detect a new CI issue.                               | `quality/pseudo` → `quality/health` → `quality/diagnostics` → `quality/ci`            |
 | `monorepo`        | Reach shared UI packages         | Work in a monorepo                       | Lamps workspace → select a shared package and edit a navigation label.                                         | `integrations/workspaces` → `migration/replace` → `integrations/catalogs`             |
 | `remote`          | Inspect a remote app locally     | Work over SSH                            | Lamps on a disposable host → connect through a tunnel and recover from a port mismatch.                        | `reference/privacy` → `integrations/ssh` → `troubleshooting/connection`               |
+| `media`           | Localize brewing guides          | Compare localized brewing guides         | Coffee → switch languages and compare the Duna illustrations.                                                  | `workspace/routes` → `media/library`                                                  |
 
 ## Guide inventory
 
 The [1.2 screenshot scenarios](../tests/documentation/usability.capture.ts) illustrate practice, palette search, dark mode and compact layout in Workspace overview, favorites in Navigate views and history, source inspection in the migration guide and the local diagnostic report in Project health.
 
-The 79 guide pages below are grouped in sidebar order. **D** targets developers and maintainers. **E** targets editors and reviewers working in a connected project. § links point to the matching package README heading, numbered by its line in 1.2.0. Test links identify reusable scenarios or related checks. They do not imply end-to-end coverage of every step.
+The 80 guide pages below are grouped in sidebar order. **D** targets developers and maintainers. **E** targets editors and reviewers working in a connected project. § links point to the matching package README heading, numbered by its line in 1.2.0. Test links identify reusable scenarios or related checks. They do not imply end-to-end coverage of every step.
 
 ### Getting started
 
@@ -96,6 +98,12 @@ The 79 guide pages below are grouped in sidebar order. **D** targets developers 
 | **Compare languages** (E) <br> `/docs/workspace/compare`               | Compare two languages, scroll and navigate from either pane. Expand to a grid and restore a single preview.   | Split and grid                     | [§863](../packages/cli/README.md#compare-languages) [inspect 1202](../tests/e2e/inspect.e2e.ts#L1202) [inspect 1253](../tests/e2e/inspect.e2e.ts#L1253) [inspect 1287](../tests/e2e/inspect.e2e.ts#L1287) [shop 76](../tests/e2e/shop.e2e.ts#L76)                                                                        |
 | **Simulate regional settings** (E) <br> `/docs/workspace/regional`     | Keep Polish text, change regional settings and inspect a daylight saving transition. Cancel without applying. | Locale simulator                   | [§883](../packages/cli/README.md#simulate-regional-settings) [inspect 1143](../tests/e2e/inspect.e2e.ts#L1143) [inspect 1180](../tests/e2e/inspect.e2e.ts#L1180)                                                                                                                                                         |
 | **Compare number and date formats** (E) <br> `/docs/workspace/formats` | Try a shared sample in two locales without touching the current draft.                                        | Formats comparison                 | [§908](../packages/cli/README.md#compare-formats-across-locales) [inspect 1042](../tests/e2e/inspect.e2e.ts#L1042)                                                                                                                                                                                                       |
+
+### Media localization
+
+| Page and exported path                                    | Task and example                                         | Visual or artifact                | Evidence                                           |
+| --------------------------------------------------------- | -------------------------------------------------------- | --------------------------------- | -------------------------------------------------- |
+| **Manage localized media** (E) <br> `/docs/media/library` | Group sources, review replacements and compare variants. | Discovery, library and comparison | [Capture](../tests/documentation/media.capture.ts) |
 
 ### Translation management
 

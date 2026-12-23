@@ -153,3 +153,24 @@ test('production', async ({ page }) => {
     expect(result.stdout).toContain('Closed today')
   })
 })
+
+test('media variants', async ({ page }) => {
+  const frame = await open(page, 'Coffee shop')
+  await frame.getByRole('link', { name: /Duna/ }).click()
+  const guide = frame.locator('details img')
+  await expect(guide).toHaveAttribute('src', '/media/sv/espresso.png')
+  await guide.scrollIntoViewIfNeeded()
+  await record(page, 'media', async () => {
+    await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+    await expect(guide).toHaveAttribute('src', '/media/pl/espresso.png')
+    await guide.scrollIntoViewIfNeeded()
+    await pause()
+    await button(page, 'Media Library').click()
+    await expect(button(page, 'Compare shop.brew.espresso')).toBeVisible()
+    await pause()
+    await button(page, 'Compare shop.brew.espresso').click()
+    await expect(
+      page.getByRole('dialog', { name: 'Compare media' }).locator('canvas:visible'),
+    ).toHaveCount(2)
+  })
+})

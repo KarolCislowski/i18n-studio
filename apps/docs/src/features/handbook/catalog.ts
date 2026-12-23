@@ -1,3 +1,4 @@
+import { media } from './media'
 import { lessons } from './tutorials'
 export { lessons }
 import { integrations } from './integrations'
@@ -70,6 +71,7 @@ export const install: Article = {
 }
 export const guides: Article[] = [
   ...workspace,
+  media,
   ...editing,
   {
     path: '/docs/translations/table/',

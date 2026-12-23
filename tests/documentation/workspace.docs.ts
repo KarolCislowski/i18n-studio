@@ -9,6 +9,7 @@ const articles = [
   'workspace/compare',
   'workspace/regional',
   'workspace/formats',
+  'media/library',
   'translations/explorer',
   'translations/create',
   'translations/edit',
