@@ -7,7 +7,7 @@ export const media: Article = {
   title: 'Manage localized media',
   icon: 'Columns2',
   description:
-    'Give an image, video, audio clip, document or subtitle file one key and choose what visitors receive in each language. This guide covers the development version planned for 1.3. Media tools are unavailable in 1.2.',
+    'Give an image, video, audio clip, document or subtitle file one key and choose what visitors receive in each language. Media tools require i18n Studio 1.3 or later.',
   keywords:
     'Media Library Discover media Media Health upload alt text captions transcript poster variants fallback',
   sections: [

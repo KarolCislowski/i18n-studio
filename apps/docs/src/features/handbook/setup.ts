@@ -20,7 +20,7 @@ export const upgrade: Article = {
     step(
       'upgrade',
       'Replace the package',
-      'After 1.3.0 is published, use one command below in the app workspace. For a local candidate, install the archive instead. If you still use the old i18n-studio package name, remove that dependency and update imports, subpaths and scripts to dev-i18n-studio. Keep i18n-studio.config.ts and i18n-studio.metadata.json.',
+      'Use one command below in the app workspace. For a local candidate, install the archive instead. If you still use the old i18n-studio package name, remove that dependency and update imports, subpaths and scripts to dev-i18n-studio. Keep i18n-studio.config.ts and i18n-studio.metadata.json.',
       'npm install -D dev-i18n-studio@1.3.0\nyarn add -D dev-i18n-studio@1.3.0\npnpm add -D dev-i18n-studio@1.3.0',
     ),
     step(

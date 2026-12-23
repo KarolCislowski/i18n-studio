@@ -1,6 +1,6 @@
 # Media localization
 
-The development version of Studio can generate a typed media resolver for an existing Next.js App Router project using next-intl. This command is unreleased. The 1.2 package does not include it. The live Studio includes the Media Library and a quick entry form in Settings.
+i18n Studio 1.3 can generate a typed media resolver for an existing Next.js App Router project using next-intl. The live Studio includes the Media Library and a quick entry form in Settings.
 
 ## Manifest
 

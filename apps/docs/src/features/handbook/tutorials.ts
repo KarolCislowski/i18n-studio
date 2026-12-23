@@ -84,7 +84,7 @@ export const lessons = [
         'Identify the project',
         'From the copied directory install the development tool and runtime, then start setup. Check that the wizard shows lamp-shop and App Router.',
         'The wizard recognizes lamp-shop.',
-        'yarn add -D dev-i18n-studio@1.2.0\nyarn add next-intl@4.17.2\nyarn dev-i18n-studio init',
+        'yarn add -D dev-i18n-studio@1.3.0\nyarn add next-intl@4.17.2\nyarn dev-i18n-studio init',
       ],
       [
         'Choose languages',
@@ -317,7 +317,7 @@ export const lessons = [
     ['reference/privacy', 'integrations/ssh', 'troubleshooting/connection'],
     'Reach a private setup wizard over SSH and diagnose a rejected port mapping.',
     'Through the working tunnel the lamp-shop wizard opens Scan project text. Filtering Add to cart returns three matches. Changing the filter to Preorder isolates one button.',
-    'Use a disposable SSH host you control with Node.js 24 and a copy of tests/cli/shop. Install dev-i18n-studio@1.2.0 there with yarn add -D. Keep the wizard private. The recording uses OpenSSH on loopback with two addresses on one machine.',
+    'Use a disposable SSH host you control with Node.js 24 and a copy of tests/cli/shop. Install dev-i18n-studio@1.3.0 there with yarn add -D. Keep the wizard private. The recording uses OpenSSH on loopback with two addresses on one machine.',
     [
       [
         'Start the remote wizard',
@@ -345,8 +345,7 @@ export const lessons = [
     ['workspace/routes', 'media/library', 'media/library'],
     'Check that Duna shows the right recipe card in Swedish and Polish without changing the product.',
     'The Swedish Duna page shows Kaffe and Bryggtid on the espresso card. The presenter selects Polish in Preview language. The same card now reads Kawa and Czas parzenia. In Media Library, Compare opens both images for shop.brew.espresso. Each column shows Exact.',
-    playground +
-      'Use the development checkout with media support planned for 1.3. The 1.2 package does not include this exercise.',
+    playground + 'Use the playground from i18n Studio 1.3 or later for this exercise.',
     [
       [
         'Find the Swedish card',
