@@ -1,3 +1,4 @@
+import { setupAgents } from './agents'
 import { mediaDiscovery } from '../media/discovery'
 import { workspaceSettings } from '../workspaces'
 import { fileReviews } from '../refactoring/reviews'
@@ -37,8 +38,14 @@ import {
 import { validatedPolicy } from './policy'
 import { configuredCatalogs, generatedInstallation } from './configuredCatalogs'
 
-export function setupChanges(directory: string, stateDirectory?: string, run = runPackageTool) {
+export function setupChanges(
+  directory: string,
+  stateDirectory?: string,
+  run = runPackageTool,
+  bundleRoot = resolve(import.meta.dirname, '../../skills'),
+) {
   const root = resolve(directory)
+  const agents = setupAgents(root, bundleRoot)
   const original = lstatSync(root)
   function checkRoot() {
     const current = lstatSync(root)
@@ -70,6 +77,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
   let manifest = scriptSource(root)
   let snapshot = packageSnapshot(root, report)
   function recheck() {
+    agents.reset()
     maintenance = undefined
     connection = undefined
     migration = undefined
@@ -298,6 +306,12 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       activeScan().apply(input)
       scan = undefined
     },
+    agents(input: unknown) {
+      checkRoot()
+      store.check()
+      if (installing || store.current) throw Error('Finish setup recovery first.')
+      return agents.inspect(input)
+    },
     routes() {
       checkRoot()
       store.check()
@@ -326,12 +340,29 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         return { reason: migrationReason(error), moves: [], files: [] }
       }
     },
-    apply(input: unknown) {
+    apply(payload: unknown) {
       if (installing) throw Error('Installation in progress')
       checkRoot()
       if (store.current || !isDeepStrictEqual(report, analyzeProject(root)))
         throw Error('Project changed')
+      let setup = payload
+      let extra: Change[] = []
+      if (payload && typeof payload === 'object' && 'skills' in payload) {
+        if (!('setup' in payload) || Object.keys(payload).length !== 2)
+          throw Error('Invalid setup review')
+        setup = payload.setup
+        extra = agents.confirmed(payload.skills)
+      }
+      const input = setup
+      function combined(changes: Change[], dirs: string[], launch?: Launch, manual = false) {
+        const all = [...changes, ...extra]
+        const directories = [...new Set([...dirs, ...verifyDestinations(root, extra)])].sort()
+        if (Buffer.byteLength(JSON.stringify({ changes: all, dirs: directories })) > 950000)
+          throw Error('Setup exceeds recovery size limit.')
+        applyFiles(all, directories, launch, manual)
+      }
       if (input && typeof input === 'object' && 'maintenance' in input) {
+        if (input !== payload) throw Error('Invalid maintenance request')
         const reviewed = maintenance
         if (!reviewed || !isDeepStrictEqual(input, { maintenance: reviewed.id }))
           throw Error('Review maintenance first')
@@ -347,11 +378,13 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
         const plan = prepareMigration(root, report, reviewed.plan.policy)
         if (!isDeepStrictEqual(plan, reviewed.plan)) throw Error('Migration changed')
         migration = undefined
-        return applyFiles(plan.changes, plan.dirs, plan.policy.launch)
+        return combined(plan.changes, plan.dirs, plan.policy.launch)
       }
       const partial = !!input && typeof input === 'object' && 'createOnly' in input
       if (partial && Object.keys(input).length !== 1) throw Error('Invalid partial setup')
       const policy = validatedPolicy(partial ? input.createOnly : input)
+      if (partial && extra.some((file) => file.from !== undefined))
+        throw Error('Cannot change existing agent files in create-only mode.')
       if (partial && policy.livePreview) throw Error('Live preview requires full setup')
       if (policy.viewPaths) verifyViewPages(scanRoutes(root), policy.viewPaths)
       const { files } = integrationPlan(report, policy)
@@ -365,9 +398,7 @@ export function setupChanges(directory: string, stateDirectory?: string, run = r
       }))
       if (!partial) applyCustomFiles(root, report, changes, 'plain', policy.livePreview)
       const dirs = verifyDestinations(root, changes)
-      if (Buffer.byteLength(JSON.stringify({ changes, dirs })) > 950000)
-        throw Error('Setup exceeds recovery size limit.')
-      applyFiles(changes, dirs, policy.launch, partial)
+      combined(changes, dirs, policy.launch, partial)
     },
     restart() {
       checkRoot()

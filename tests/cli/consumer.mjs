@@ -188,6 +188,13 @@ test(
           body: JSON.stringify(data),
         })
       assert.equal((await setup('scan', 'invalid')).status, 403)
+      assert.equal((await setup('agents', 'invalid', ['codex'])).status, 403)
+      const agents = await (await setup('agents', token, ['codex'])).json()
+      assert.ok(agents.id)
+      assert.ok(
+        agents.files.some((file) => file.path === '.agents/skills/i18n-studio-audit/SKILL.md'),
+      )
+      assert.ok(!existsSync(join(dir, '.i18n-studio/skills-manifest.json')))
       mkdirSync(join(dir, 'messages'))
       writeFileSync(join(dir, 'messages/en.json'), '{"title":"Project title"}')
       const selection = { directory: 'messages', locales: ['en'] }

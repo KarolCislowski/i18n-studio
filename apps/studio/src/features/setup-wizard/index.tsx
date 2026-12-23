@@ -1,3 +1,4 @@
+import AgentIntegration, { useAgents } from './AgentIntegration'
 import MediaDiscovery from '../media-discovery'
 import ThemePicker from '../../shared/ThemePicker'
 import { HelpLink } from '../../shared/HelpLink'
@@ -140,6 +141,9 @@ export default function SetupWizard({
       : {}
   const plan = { ...settings, ...preview, sourceLocale: locales[0] ?? '' }
   const files = step === 2 && !rules.length && !applied ? integrationPlan(report, plan).files : []
+  const agents = useAgents(initial.token, revision, step === 2 && !applied && !blocked)
+  const onlyNew = canCreateOnly(report, files) && !live
+  const editsAgents = agents.plan?.files.some((file) => file.from !== undefined)
   const plainPolicy = { locales, defaultLocale, strategy, ...selection, ...catalogs, ...preview }
   async function change(
     action: 'restart' | 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
@@ -157,7 +161,9 @@ export default function SetupWizard({
         },
         body: JSON.stringify(
           action === 'apply'
-            ? (reviewed ?? plainPolicy)
+            ? agents.id && !(reviewed && 'maintenance' in reviewed)
+              ? { setup: reviewed ?? plainPolicy, skills: agents.id }
+              : (reviewed ?? plainPolicy)
             : { confirm: action === 'restart' || action === 'keep' || action === 'install' },
         ),
       })
@@ -220,6 +226,7 @@ export default function SetupWizard({
       setSavedLaunch(result.launch)
       if (action === 'verify') return
       if (applied) {
+        agents.select([])
         setStep(0)
         setMessage(
           action === 'restart'
@@ -455,17 +462,26 @@ export default function SetupWizard({
                 </section>
               )}
               {step === 2 && !blocked && (
-                <Review
-                  scan={scan}
-                  token={initial.token}
-                  revision={revision}
-                  report={report}
-                  plan={plan}
-                  onMigration={(id) => change('apply', { migration: id })}
-                  busy={busy}
-                  onRefresh={() => change('refresh')}
-                  onInstall={() => change('install')}
-                />
+                <>
+                  <AgentIntegration agents={agents} busy={busy} />
+                  {onlyNew && editsAgents && (
+                    <p role="alert">
+                      This selection changes existing agent files. Skip agent integration or choose
+                      agents that only need new files.
+                    </p>
+                  )}
+                  <Review
+                    scan={scan}
+                    token={initial.token}
+                    revision={revision}
+                    report={report}
+                    plan={plan}
+                    onMigration={(id) => change('apply', { migration: id })}
+                    busy={busy || agents.blocked}
+                    onRefresh={() => change('refresh')}
+                    onInstall={() => change('install')}
+                  />
+                </>
               )}
               {submitted && invalid.length > 0 && (
                 <p role="alert">
@@ -497,17 +513,17 @@ export default function SetupWizard({
                   <button
                     className="primary"
                     type="button"
-                    disabled={busy || blocked}
+                    disabled={busy || blocked || agents.blocked}
                     onClick={() => change('apply')}
                   >
                     Apply changes
                   </button>
                 )}
-                {canCreateOnly(report, files) && !live && (
+                {onlyNew && (
                   <button
                     className="primary"
                     type="button"
-                    disabled={busy}
+                    disabled={busy || blocked || agents.blocked || editsAgents}
                     onClick={() => change('apply', { createOnly: plainPolicy })}
                   >
                     Create new files only

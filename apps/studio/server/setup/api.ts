@@ -48,6 +48,11 @@ export async function setupApi(
       res.writeHead(412).end()
       return
     }
+    if (req.url === '/api/setup/agents') {
+      const result = session.agents(JSON.parse(body))
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result))
+      return
+    }
     if (review) {
       const input = JSON.parse(body)
       if (body.length - selectionSize(input) > setupBodyLimit) {

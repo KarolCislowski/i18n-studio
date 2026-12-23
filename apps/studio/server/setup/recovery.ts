@@ -1,3 +1,4 @@
+import { manifest, validPath, validateChanges } from '../skills/ownership'
 import { validCopyUndo } from './copyLanguage'
 import { validUpgradeUndo } from './upgrades'
 import { validConfigUndo } from './customConfig'
@@ -72,9 +73,17 @@ function validMigrationChange(change: Change, changes: Change[]) {
 }
 
 function validChanges(changes: Change[]) {
+  const skills = changes.filter(
+    (c) => typeof c?.path === 'string' && (c.path === manifest || validPath(c.path)),
+  )
+  if (skills.length) {
+    if (!skills.some((c) => c.path === manifest)) return false
+    validateChanges(skills)
+  }
   const copy = validCopyUndo(changes)
   return changes.every(
     (change) =>
+      skills.includes(change) ||
       (copy && change.path.endsWith('.json')) ||
       validChange(change) ||
       validMigrationChange(change, changes) ||
@@ -145,7 +154,8 @@ export function recoveryStore(
         (dir) =>
           typeof dir === 'string' &&
           (/^(?:src\/)?shared(?:\/i18n)?$/.test(dir) ||
-            ((/^(?:src\/)?app\/\[locale\](?:\/|$)/.test(dir) ||
+            ((['.agents', '.github', '.claude', '.i18n-studio'].includes(dir.split('/')[0]!) ||
+              /^(?:src\/)?app\/\[locale\](?:\/|$)/.test(dir) ||
               /^(?:src\/)?features(?:\/[A-Za-z][A-Za-z0-9_-]{0,63}(?:\/i18n)?)?$/.test(dir)) &&
               record.changes.some((change) => change.path.startsWith(dir + '/')))),
       )

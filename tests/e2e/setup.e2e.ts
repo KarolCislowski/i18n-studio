@@ -1,7 +1,7 @@
 import { checkAccessibility } from './accessibility'
 import { createServer } from 'node:net'
 import { test, expect, type Page } from '@playwright/test'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -321,6 +321,16 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByRole('button', { name: 'Polish', exact: true }).click()
     await page.getByRole('button', { name: 'Review plan' }).click()
+    await page.getByRole('checkbox', { name: /Codex/ }).check()
+    await expect(
+      page.getByText('.agents/skills/i18n-studio-audit/SKILL.md', { exact: true }),
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Skip agent integration' }).click()
+    await expect(page.getByRole('checkbox', { name: /Codex/ })).not.toBeChecked()
+    await page.getByRole('checkbox', { name: /Claude Code/ }).check()
+    await expect(
+      page.getByText('.claude/skills/i18n-studio-audit/SKILL.md', { exact: true }),
+    ).toBeVisible()
     await page.getByText('app/layout.tsx', { exact: true }).click()
     await expect(page.locator('del')).toContainText('lang="en"')
     await expect(page.locator('details[open] ins')).toContainText('lang={locale}')
@@ -328,6 +338,9 @@ test('recovers setup after a CLI restart and protects edits and newer changes', 
     expect(readdirSync(cwd, { recursive: true })).toEqual(before)
     await page.getByRole('button', { name: 'Apply changes' }).click()
     await expect(page.getByRole('button', { name: 'Undo changes' })).toBeVisible()
+    expect(readFileSync(join(cwd, '.claude/skills/i18n-studio-audit/SKILL.md'), 'utf8')).toContain(
+      'i18n-studio-audit',
+    )
     await expect(page.getByRole('heading', { name: 'Integration checks' })).toBeVisible()
     await expect(
       page.getByText('Could not verify next-intl 4 in local node_modules.'),
@@ -1544,6 +1557,18 @@ test('offers new files only with persistent guidance for a manual merge', async 
   const layout = join(cwd, 'app/layout.tsx')
   writeFileSync(config, 'export default wrap({})')
   writeFileSync(layout, 'export default function Layout(){return null}')
+  const args = [
+    resolve('packages/cli/bin/dev-i18n-studio.mjs'),
+    'skills',
+    'init',
+    '--target',
+    'copilot',
+  ]
+  const options = { cwd, env: { ...process.env, HOME: cwd, USERPROFILE: cwd } }
+  const { revision } = JSON.parse(execFileSync(process.execPath, args, options).toString())
+  execFileSync(process.execPath, [...args, '--apply', revision], options)
+  const skill = join(cwd, '.github/skills/i18n-studio-audit/SKILL.md')
+  const original = readFileSync(skill, 'utf8')
   const child = spawn(
     process.execPath,
     [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
@@ -1559,6 +1584,14 @@ test('offers new files only with persistent guidance for a manual merge', async 
     await click('Review plan')
     await expect(page.getByText('Manual integration needed')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
+    const copilot = page.getByRole('checkbox', { name: /GitHub Copilot/ })
+    await expect(copilot).not.toBeChecked()
+    await copilot.check()
+    await expect(page.getByText('Selected skills already installed.')).toBeVisible()
+    await page.getByRole('checkbox', { name: /Codex/ }).check()
+    await expect(page.getByText(/This selection changes existing agent files/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create new files only' })).toBeDisabled()
+    await click('Skip agent integration')
     await click('Create new files only')
     await page.reload()
     await expect(page.getByText('Finish the integration')).toBeVisible()
@@ -1578,6 +1611,7 @@ test('offers new files only with persistent guidance for a manual merge', async 
     await expect(page.getByText('Plugin and provider detected.')).toBeVisible()
     await click('Undo changes')
     await expect(page.getByText('Changes undone.')).toBeVisible()
+    expect(readFileSync(skill, 'utf8')).toBe(original)
     expect(readdirSync(cwd)).not.toContain('shared')
     expect(readFileSync(config, 'utf8')).toContain('withNextIntl')
   } finally {

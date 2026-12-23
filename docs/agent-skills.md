@@ -1,6 +1,6 @@
 # Agent skills for i18n Studio
 
-The 1.4 development build includes a read-only audit command and a [skill source](../packages/cli/skills/i18n-studio-audit/SKILL.md). The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). The development CLI also manages project skills. Wizard integration, settings and change review are later [delivery stages](roadmap.md#140-delivery-order--ai-agent-integration).
+The 1.4 development build includes a read-only audit command and a [skill source](../packages/cli/skills/i18n-studio-audit/SKILL.md). The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). The development CLI also manages project skills. Settings and change review are later [delivery stages](roadmap.md#140-delivery-order--ai-agent-integration).
 
 ## Audit an application
 
@@ -25,6 +25,16 @@ Read stdout as one JSON document, including on exit 1. A version 1 audit include
 A complete comparison labels individual issues `known` or `new` using the existing baseline fingerprints and occurrence counts. Without a baseline, or on an incomplete scan, every issue is `unclassified`. A missing or malformed requested baseline fails the command. The audit never creates a baseline. Keep raw output private because it can contain source text and paths.
 
 For example, if the baseline includes one untranslated button and a Polish message later disappears, expect exit 1 with one known hardcoded occurrence and one new missing key. Fixing that key returns exit 0 while the known button remains.
+
+## Choose agents in the setup wizard
+
+Run `dev-i18n-studio init` from the application directory. In **Review**, find **AI Agent Integration**. All boxes start unchecked. Studio suggests Codex for `.codex` or `.agents`, Claude Code for `.claude` and GitHub Copilot for `.github/skills`. Suggestions use local directory names only. You can choose any supported agent even without a suggestion.
+
+1. Select the agents that should receive the read-only audit skill. Expand each proposed file to inspect its diff. Check for removals when an existing Copilot installation moves to a shared path.
+2. Apply the reviewed setup. Studio checks the selected files again before writing. **Create new files only** is unavailable if the selection would change existing agent files. To continue without any skill changes, choose **Skip agent integration**. Existing installations remain in place.
+3. Review the integration checks. **Undo changes** rolls back setup and skill changes together, including after a CLI restart. **Keep changes** closes that recovery window. Use the wizard for this undo. The separate `skills undo` command tracks CLI skill operations only.
+
+If a preview fails, run `dev-i18n-studio skills doctor` from the same directory. Check for unowned files, local edits or pending updates. Resolve the issue and choose **Retry agent review**, or skip the integration and install skills separately later.
 
 ## Install or upgrade project skills
 

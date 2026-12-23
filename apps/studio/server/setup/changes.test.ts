@@ -29,7 +29,12 @@ function stateDirectory(root: string) {
   return root + '-state'
 }
 function setupChanges(root: string) {
-  return openSession(root, stateDirectory(root))
+  return openSession(
+    root,
+    stateDirectory(root),
+    undefined,
+    join(process.cwd(), 'packages/cli/skills'),
+  )
 }
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'fika-'))
@@ -2771,4 +2776,76 @@ it('does not adopt an unrelated fallback file and preserves archived media varia
   archive.apply(review.id)
   expect(readFileSync(path, 'utf8')).toBe('{}\n')
   expect(readFileSync(join(media, 'manifest.json'), 'utf8')).toBe(source)
+})
+
+it('suggests project agents without writing and recovers skills with setup after restart', () => {
+  const root = fixture()
+  mkdirSync(join(root, '.codex'))
+  const before = readdirSync(root, { recursive: true })
+  const session = setupChanges(root)
+  expect(session.agents([]).suggested).toEqual(['codex'])
+  const plan = session.agents(['codex', 'copilot'])
+  const entry = '.agents/skills/i18n-studio-audit/SKILL.md'
+  expect(plan.files.map((file) => file.path)).toContain(entry)
+  expect(readdirSync(root, { recursive: true })).toEqual(before)
+  expect(() => session.apply({ setup: policy, skills: 'unknown' })).toThrow()
+  session.apply({ setup: policy, skills: plan.id })
+  expect(readFileSync(join(root, entry), 'utf8')).toContain('i18n-studio-audit')
+  const restarted = setupChanges(root)
+  expect(restarted.paths).toContain(entry)
+  restarted.undo()
+  expect(readdirSync(root, { recursive: true })).toEqual(before)
+})
+it('blocks changed skill previews without applying setup and allows skipping conflicts', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  const plan = session.agents(['claude'])
+  const dir = join(root, '.claude/skills/i18n-studio-audit')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'SKILL.md'), 'custom')
+  expect(() => session.apply({ setup: policy, skills: plan.id })).toThrow()
+  expect(readFileSync(join(root, 'app/layout.tsx'), 'utf8')).toBe(layout)
+  expect(() => session.agents(['claude'])).toThrow()
+  session.apply(policy)
+  session.undo()
+  expect(readFileSync(join(dir, 'SKILL.md'), 'utf8')).toBe('custom')
+})
+it('keeps already installed agent files through a second setup and undo', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  session.apply({ setup: policy, skills: session.agents(['copilot']).id })
+  session.keep()
+  const fresh = fixture()
+  for (const dir of ['.github', '.i18n-studio']) renameSync(join(root, dir), join(fresh, dir))
+  const other = setupChanges(fresh)
+  expect(other.agents(['copilot']).files).toEqual([])
+  const plan = other.agents(['codex'])
+  expect(plan.files.some((f) => f.to === undefined)).toBe(true)
+  other.apply({ setup: policy, skills: plan.id })
+  const restarted = setupChanges(fresh)
+  expect(restarted.paths).toContain('.github/skills/i18n-studio-audit/SKILL.md')
+  restarted.undo()
+  expect(restarted.agents(['copilot']).files).toEqual([])
+  expect(readdirSync(fresh)).not.toContain('.agents')
+})
+it('never relocates existing skills in create-only mode', () => {
+  const root = fixture()
+  const initial = setupChanges(root)
+  initial.apply({ setup: policy, skills: initial.agents(['copilot']).id })
+  initial.keep()
+  const fresh = fixture()
+  for (const dir of ['.github', '.i18n-studio']) renameSync(join(root, dir), join(fresh, dir))
+  writeFileSync(join(fresh, 'next.config.ts'), 'export default wrap({})')
+  const session = setupChanges(fresh)
+  expect(() =>
+    session.apply({ setup: { createOnly: policy }, skills: session.agents(['codex']).id }),
+  ).toThrow(/existing agent/)
+})
+it('keeps a reviewed selection valid when another tab requests suggestions', () => {
+  const root = fixture()
+  const session = setupChanges(root)
+  const { id } = session.agents(['codex'])
+  session.agents([])
+  session.apply({ setup: policy, skills: id })
+  session.undo()
 })

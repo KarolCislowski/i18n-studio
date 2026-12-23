@@ -13,7 +13,7 @@ export function targets(input: readonly string[]): Target[] {
   return [...new Set(input)].sort() as Target[]
 }
 
-function validPath(path: string) {
+export function validPath(path: string) {
   return Object.values(roots).some((base) => {
     if (!path.startsWith(base + '/')) return false
     const [name, ...parts] = path.slice(base.length + 1).split('/')
