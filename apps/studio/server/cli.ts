@@ -1,3 +1,5 @@
+import { skillsCommand } from './skills'
+import { resolve } from 'node:path'
 import { mediaInit } from './mediaInit'
 import { enabledWorkspaces } from './workspaces'
 import { Console } from 'node:console'
@@ -10,6 +12,15 @@ import { loadProject, parseCommand } from './project.ts'
 
 async function run() {
   const input = process.argv.slice(2)
+  if (input[0] === 'skills') {
+    process.exitCode = 2
+    process.exitCode = skillsCommand(
+      process.cwd(),
+      resolve(import.meta.dirname, '../../skills'),
+      input.slice(1),
+    )
+    return
+  }
   if (input[0] === 'media') return mediaInit(process.cwd(), input.slice(1))
   if (input[0] === 'init') return setupWizard(process.cwd(), input.slice(1))
   if (['check', 'scan', 'doctor', 'report', 'audit'].includes(input[0] ?? '')) {

@@ -27,7 +27,8 @@
   },
   "files": [
     "dist",
-    "bin"
+    "bin",
+    "skills"
   ],
   "bin": {
     "dev-i18n-studio": "bin/dev-i18n-studio.mjs"

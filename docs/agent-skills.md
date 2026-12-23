@@ -1,6 +1,6 @@
 # Agent skills for i18n Studio
 
-The 1.4 development build includes a read-only audit command and a [skill source](../packages/cli/skills/i18n-studio-audit/SKILL.md). The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). Skill installation, updates, settings and change review are later [delivery stages](roadmap.md#140-delivery-order--ai-agent-integration).
+The 1.4 development build includes a read-only audit command and a [skill source](../packages/cli/skills/i18n-studio-audit/SKILL.md). The published 1.3 CLI supports [project checks](../packages/cli/README.md#run-project-checks). The development CLI also manages project skills. Wizard integration, settings and change review are later [delivery stages](roadmap.md#140-delivery-order--ai-agent-integration).
 
 ## Audit an application
 
@@ -26,9 +26,43 @@ A complete comparison labels individual issues `known` or `new` using the existi
 
 For example, if the baseline includes one untranslated button and a Polish message later disappears, expect exit 1 with one known hardcoded occurrence and one new missing key. Fixing that key returns exit 0 while the known button remains.
 
+## Install or upgrade project skills
+
+Installing or upgrading the npm package leaves your project skills untouched. Run the local CLI from the directory where you want to manage them. Existing projects can skip the setup wizard. Use a single comma-separated target list.
+
+```sh
+dev-i18n-studio skills export
+dev-i18n-studio skills init --target codex,copilot
+```
+
+Export prints the bundle version and a map of relative filenames to contents as JSON. It works without a Studio configuration. Inspect the instructions before installing. The second command previews the changes. Check each path, old content (`from`) and new content (`to`). An omitted side means the file is absent. Copy the returned `revision` into the same command in place of REVISION.
+
+```sh
+dev-i18n-studio skills init --target codex,copilot --apply REVISION
+dev-i18n-studio skills doctor
+```
+
+Doctor prints the selected targets, installed and available bundle versions and issues. Exit 0 means healthy, 1 means attention required and 2 means the command failed, for example because the manifest is invalid. If you share the skills through Git, include the ownership manifest with the managed files.
+
+Use the same preview and confirmation process for each change below. A stale preview fails. Run the preview again and review any differences.
+
+```sh
+dev-i18n-studio skills init --target claude
+dev-i18n-studio skills update
+dev-i18n-studio skills remove --target copilot
+dev-i18n-studio skills remove
+dev-i18n-studio skills undo
+dev-i18n-studio skills recover
+```
+
+- Init adds targets. Update synchronizes managed files with the locally installed package. Review version differences before changing the target list.
+- Remove without a target removes all managed files and the manifest. Removing a target can leave a shared file discoverable by that tool.
+- Undo reverses the last successful change on this machine, including a previous undo. Recover rolls back an interrupted operation. The private journal under `~/.i18n-studio/skills` stores file contents. Both commands stop on conflicting edits.
+- If a managed file was edited or deleted, save your work separately and restore the managed version before retrying. Resolve unowned file conflicts manually. The installer expects regular UTF-8 files of at most 2,000,000 bytes.
+
 ## Project discovery
 
-These are documented project locations for planning the installer. Each directory contains a folder named after the skill with a SKILL.md entry point. Detection suggests targets only. A matching directory does not prove which agent is installed. No native agent runtime has been certified yet.
+The installer uses the following project locations. Each directory contains a folder named after the skill with a SKILL.md entry point. Detection suggests targets only. A matching directory does not prove which agent is installed. No native agent runtime has been certified yet.
 
 | Target                                                                                    | Preferred project directory | Discovery notes                                                                                                       |
 | ----------------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -37,13 +71,13 @@ These are documented project locations for planning the installer. Each director
 | [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills) | `.github/skills/`           | Also recognizes `.agents/skills/` and `.claude/skills/`.                                                              |
 | [Cursor skills reference](https://cursor.com/docs/context/skills)                         | `.cursor/skills/`           | The linked documentation now redirects to Grok Build. Verify the intended Cursor client before enabling installation. |
 
-For a shared discovery path, preview which tools may see the same files. Reuse an existing compatible installation and avoid duplicate names across visible directories. Never infer permission to edit global settings, AGENTS.md or CLAUDE.md. In a monorepo, keep per-app preferences separate from repository-wide skill discovery.
+Copilot shares the Codex entry when available, otherwise the Claude entry. When both tools are selected, both directories contain a skill that Copilot may discover. Check client behavior before enabling both. A foreign entry with the same name in any of these directories blocks Copilot installation. Never infer permission to edit global settings, AGENTS.md or CLAUDE.md. In a monorepo, keep per-app preferences separate from repository-wide skill discovery.
 
 ## Versioned files
 
 The [bundle index](../packages/cli/skills/bundle.json) lists the distributable relative files per skill. Its schema version describes the index format. The bundle version identifies the set of instructions independently of the CLI version. SKILL.md is portable. The optional agents/openai.yaml metadata is specific to Codex.
 
-The following files define the planned installer contract. Audit does not create or consume either file.
+The following files separate team preferences from installation state. Audit does not create or consume either file.
 
 - `i18n-studio.agents.json` belongs to the application team. Schema version 1 reserves optional key naming, tone and review preferences. Studio configuration owns languages, catalog locations and fallbacks. Read glossary and exclusions from existing project sources. Preferences cannot grant write permissions.
 - `.i18n-studio/skills-manifest.json` belongs to the installer at the selected project root. Record schema version 1, bundle version and one entry per managed file with skill name, selected targets, project-relative path and SHA-256 of the installed bytes. Keep shared ownership until the last selected target is removed. Never store original user content or credentials in the manifest.

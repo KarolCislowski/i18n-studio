@@ -1,3 +1,4 @@
+import { verifySkills } from './skills.mjs'
 import { verifyAudit } from './audit.mjs'
 import { verifyPage } from './security.mjs'
 import { verifyContract } from './contract.mjs'
@@ -84,6 +85,7 @@ test(
     const source = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
     const installed = join(dir, 'node_modules', source.name)
     verifyContract(installed)
+    verifySkills(dir, installed)
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
     assert.equal(manifest.name, 'dev-i18n-studio')
     assert.equal(manifest.version, source.version)

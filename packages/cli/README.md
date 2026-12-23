@@ -103,6 +103,10 @@ Exit code **0** means the command succeeded. **1** means `check` found issues. *
 
 The report uses `version: 1`. Its `languages` entries count affected messages, while `issues` contains one entry per difference. For instance, a message missing two variables produces two `mismatch` findings. Repeated phrases are already represented by their individual occurrences. Possible unused keys and dynamic references require human review and do not fail the check. The same [project health](#check-project-health) scan limits and exclusions apply.
 
+### Project skills (1.4 development build)
+
+Preview the audit skill with `dev-i18n-studio skills init --target codex`. Review the files, then repeat with `--apply REVISION` using the returned revision. Check the installation with `dev-i18n-studio skills doctor`. Installation and package upgrades never enable skills automatically. See [targets, updates and recovery](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#install-or-upgrade-project-skills).
+
 ### Read-only agent audit (1.4 development build)
 
 Run `dev-i18n-studio audit` for a source-only JSON scan without loading the app configuration. Use `dev-i18n-studio audit --trusted-config` for a trusted application. Append `--baseline FILE` in trusted mode to classify known and new issues. Exit 0 means no actionable findings in scope, 1 indicates findings and 2 means incomplete results or an error. Read `complete` before using issue statuses. See the [audit contract](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md).

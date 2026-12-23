@@ -21,3 +21,10 @@ it('indexes each bundled skill and its portable entry point exactly once', () =>
     expect(source.split('---')[1]?.split('\n')).toContain('name: ' + name)
   }
 })
+
+it('includes the skills directory in the npm distribution without lifecycle hooks', () => {
+  const pkg = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
+  expect(pkg.files).toContain('skills')
+  for (const hook of ['preinstall', 'install', 'postinstall'])
+    expect(pkg.scripts[hook]).toBeUndefined()
+})

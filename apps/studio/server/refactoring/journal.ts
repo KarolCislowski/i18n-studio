@@ -19,7 +19,7 @@ type RecordData = { id: string; label: string; time: string; files: Change[] }
 const invalid = 'Cannot verify the batch recovery file.'
 const pending = 'An interrupted batch needs attention. Open File history.'
 const busy = 'Another Studio session is updating files. Try again.'
-function validate(files: Change[]) {
+function validateBatch(files: Change[]) {
   if (
     !Array.isArray(files) ||
     !files.length ||
@@ -100,7 +100,12 @@ function exclusive<T>(path: string, run: () => T): T {
   }
 }
 
-export function batchJournal(root: string, directory = join(homedir(), '.i18n-studio', 'batches')) {
+export function batchJournal(
+  root: string,
+  directory = join(homedir(), '.i18n-studio', 'batches'),
+  options?: { validate: (files: Change[]) => void; retainLast: boolean },
+) {
+  const validate = options?.validate ?? validateBatch
   const { dev, ino } = lstatSync(root)
   const key = createHash('sha256')
     .update(JSON.stringify([root, dev, ino]))
@@ -121,9 +126,10 @@ export function batchJournal(root: string, directory = join(homedir(), '.i18n-st
     )
       throw new CatalogError(invalid)
   }
-  function read(): RecordData | undefined {
+  const last = path + '.last'
+  function readRecord(file: string): RecordData | undefined {
     check()
-    const stat = lstatSync(path, { throwIfNoEntry: false })
+    const stat = lstatSync(file, { throwIfNoEntry: false })
     if (!stat) return
     if (
       !stat.isFile() ||
@@ -133,7 +139,7 @@ export function batchJournal(root: string, directory = join(homedir(), '.i18n-st
       throw new CatalogError(invalid)
     let record: RecordData & { checksum: string }
     try {
-      record = JSON.parse(readFileSync(path, 'utf8'))
+      record = JSON.parse(readFileSync(file, 'utf8'))
     } catch {
       throw new CatalogError(invalid)
     }
@@ -149,6 +155,7 @@ export function batchJournal(root: string, directory = join(homedir(), '.i18n-st
     validate(data.files)
     return data
   }
+  const read = () => readRecord(path)
   function run<T>(label: string, files: Change[], apply: () => T) {
     if (!files.length) return apply()
     validate(files)
@@ -178,7 +185,8 @@ export function batchJournal(root: string, directory = join(homedir(), '.i18n-st
         else throw new CatalogError(pending)
         throw error
       }
-      unlinkSync(path)
+      if (options?.retainLast) renameSync(path, last)
+      else unlinkSync(path)
       return result
     })
   }
@@ -201,5 +209,5 @@ export function batchJournal(root: string, directory = join(homedir(), '.i18n-st
   function ensureReady() {
     if (read()) throw new CatalogError(pending)
   }
-  return { read, run, resolve, ensureReady }
+  return { read, run, resolve, ensureReady, last: () => readRecord(last) }
 }
