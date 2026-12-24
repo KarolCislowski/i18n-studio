@@ -9,15 +9,23 @@ export type MediaAccessibility = {
   captions?: string
   transcript?: string
 }
-export type MediaEntry = { type: MediaType; accessibility?: MediaAccessibility } & (
+export type MediaSources =
   | { shared: string; variants?: never }
   | { variants: Readonly<Record<string, string>>; shared?: never }
+type Markets = Readonly<Record<string, MediaSources>>
+export type MediaEntry = { type: MediaType; accessibility?: MediaAccessibility } & (
+  | (MediaSources & { markets?: Markets; marketRequired?: boolean })
+  | { markets: Markets; marketRequired: true; shared?: never; variants?: never }
 )
+export function validMarket(id: string) {
+  return /^[a-z][a-z0-9-]{0,62}$/.test(id) && id !== 'constructor' && id !== 'prototype'
+}
 export type MediaManifest = Readonly<Record<string, MediaEntry>>
+type MediaOrigin = { src: string; market?: string; marketFallback?: 'unlisted' | 'unavailable' }
 export type MediaResolution =
   | { status: 'missing' }
-  | { status: 'shared'; src: string }
-  | { status: 'exact' | 'fallback'; locale: string; src: string }
+  | (MediaOrigin & { status: 'shared' })
+  | (MediaOrigin & { status: 'exact' | 'fallback'; locale: string })
 
 export function validSource(value: unknown): value is string {
   if (typeof value !== 'string') return false
@@ -48,16 +56,36 @@ export function validSource(value: unknown): value is string {
 }
 
 // JSON imports widen the media type to string. Lookup only needs the source fields.
-type SourceEntry = Pick<MediaEntry, 'shared' | 'variants'>
+type SourceEntry = Pick<MediaEntry, 'shared' | 'variants' | 'markets' | 'marketRequired'>
 
 export function resolveMedia(
   manifest: Readonly<Record<string, SourceEntry>>,
   key: string,
   locale: string,
   fallbacks: Readonly<Record<string, string>> = {},
+  market?: string,
 ): MediaResolution {
   const entry = Object.hasOwn(manifest, key) ? manifest[key] : undefined
   if (!entry) return { status: 'missing' }
+  const sources =
+    market && validMarket(market) && entry.markets && Object.hasOwn(entry.markets, market)
+      ? entry.markets[market]
+      : undefined
+  if (market && sources) {
+    const result = lookup(sources, locale, fallbacks)
+    if (result.status !== 'missing') return { ...result, market }
+  }
+  if (entry.marketRequired) return { status: 'missing' }
+  const global = lookup(entry, locale, fallbacks)
+  if (!market || !entry.markets || global.status === 'missing') return global
+  return { ...global, marketFallback: sources ? 'unavailable' : 'unlisted' }
+}
+
+function lookup(
+  entry: Pick<SourceEntry, 'shared' | 'variants'>,
+  locale: string,
+  fallbacks: Readonly<Record<string, string>>,
+): MediaResolution {
   if (entry.shared !== undefined)
     return entry.variants === undefined && validSource(entry.shared)
       ? { status: 'shared', src: entry.shared }
@@ -77,6 +105,7 @@ export function resolveMediaDetails(
   key: string,
   locale: string,
   fallbacks: Readonly<Record<string, string>> = {},
+  market?: string,
 ) {
   const links = Object.hasOwn(manifest, key) ? manifest[key]?.accessibility : undefined
   const details: {
@@ -88,14 +117,17 @@ export function resolveMediaDetails(
     transcript?: string
   } = {}
   if (!links) return details
+  const parent = resolveMedia(manifest, key, locale, fallbacks, market)
+  if (parent.status === 'missing' && manifest[key]?.markets) return details
+  const scope = parent.status === 'missing' ? undefined : parent.market
   if (links.decorative === true) details.decorative = true
   else if (links.altKey) details.altKey = links.altKey
   if (links.labelKey) details.labelKey = links.labelKey
   for (const field of ['poster', 'transcript', 'captions'] as const) {
     const target = links[field]
     if (!target) continue
-    const result = resolveMedia(manifest, target, locale, fallbacks)
-    if (result.status === 'missing') continue
+    const result = resolveMedia(manifest, target, locale, fallbacks, scope)
+    if (result.status === 'missing' || result.market !== scope) continue
     if (field === 'captions') {
       if (result.status !== 'shared') details.captions = { src: result.src, srcLang: result.locale }
     } else details[field] = result.src

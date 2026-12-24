@@ -176,7 +176,7 @@ export default function LinkMedia({ target, locales, close, changed }: Props) {
                 (entry.shared !== undefined ? (
                   <p>All languages · {entry.shared}</p>
                 ) : (
-                  Object.entries(entry.variants).map(([code, url]) => (
+                  Object.entries(entry.variants ?? {}).map(([code, url]) => (
                     <p key={code}>
                       {code} · {url}
                     </p>

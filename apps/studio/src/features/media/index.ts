@@ -1,4 +1,4 @@
-export { parseMediaManifest, isVtt } from './parseMediaManifest'
+export { parseMediaManifest, isVtt, mediaUrls } from './parseMediaManifest'
 export {
   resolveMedia,
   resolveMediaDetails,

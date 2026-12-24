@@ -61,6 +61,55 @@ Localized results include the selected locale. A shared result has a source with
 
 Parsing and lookup perform no filesystem or network operations. A selected source can still point to a missing file. File access must separately verify project boundaries and symlinks.
 
+## Market overrides in the 1.5 development build
+
+The low-level resolver accepts an optional fifth argument for the store or market. Supply it explicitly from the application. Changing the language never selects a store. These examples target the new resolver only. The 1.4 parser rejects the new fields. The Next.js hooks and Studio controls do not yet select a market.
+
+```json
+{
+  "checkout.film": {
+    "type": "video",
+    "shared": "/intro.mp4",
+    "markets": {
+      "se": { "shared": "/se/checkout.mp4" },
+      "pl": { "variants": { "pl": "/pl/checkout.mp4" } }
+    },
+    "accessibility": { "captions": "checkout.captions" }
+  },
+  "checkout.captions": {
+    "type": "subtitles",
+    "marketRequired": true,
+    "markets": { "se": { "variants": { "pl": "/se/pl.vtt" } } }
+  },
+  "checkout.terms": {
+    "type": "document",
+    "marketRequired": true,
+    "markets": { "se": { "variants": { "sv": "/se/terms.pdf" } } }
+  }
+}
+```
+
+```ts
+const fallbacks = { 'pl-PL': 'pl' }
+const film = resolveMedia(manifest, 'checkout.film', 'pl-PL', fallbacks, 'se')
+const details = resolveMediaDetails(manifest, 'checkout.film', 'pl-PL', fallbacks, 'se')
+```
+
+The film is shared within Sweden. Its captions use Polish through the configured fallback and report `srcLang` as `pl`. A market ID starts with a lowercase ASCII letter and contains up to 63 lowercase ASCII letters, digits or hyphens. The names `constructor` and `prototype` are reserved. Each market has either one shared source or a nonempty locale map. Use the same path rules as global media.
+
+| Key            | Language | Market  | Outcome                                                       |
+| -------------- | -------- | ------- | ------------------------------------------------------------- |
+| checkout.film  | pl       | se      | /se/checkout.mp4                                              |
+| checkout.film  | pl       | pl      | /pl/checkout.mp4                                              |
+| checkout.film  | sv       | pl      | /intro.mp4 because the Polish market has no matching language |
+| checkout.film  | pl       | dk      | /intro.mp4 because this key has no Danish override            |
+| checkout.terms | sv       | se      | /se/terms.pdf                                                 |
+| checkout.terms | sv       | omitted | Missing                                                       |
+
+Try the selected market first, including its locale fallback chain. A market match includes `market` in the result. If it fails, ordinary entries retry the original global lookup. A successful global retry reports `marketFallback` as `unlisted` for an absent override or `unavailable` for a language miss. Entries without overrides keep the original result shape. Never search another market.
+
+With `marketRequired: true`, a nonempty market map is mandatory. The global source may be omitted and is never used. Missing or unmatched selections return `missing`. Poster, transcript and caption sources must match the resolved film or audio scope. Global playback uses global links. Market playback omits links without a matching market source. Every linked caption source must be localized WebVTT.
+
 ## Workspace playground
 
 Run `pnpm dev:i18n` from the workspace root. Open **Coffee shop** and select **Duna** for espresso or **Sol** for filter coffee. Switch **Preview language** between Swedish and Polish. The brewing card changes with the recipe. It repeats the text instructions, so its alternative text is empty. If a variant cannot be resolved, the text recipe remains available.

@@ -361,3 +361,29 @@ it('only previews declared local audio and video with matching signatures', () =
   writeFileSync(join(root, 'public/sound.mp3'), 'invalid')
   expect(store.clip('/sound.mp3')).toEqual({})
 })
+
+it('preserves market overrides when editing a global variant', () => {
+  const markets = { se: { shared: '/se.png' } }
+  writeFileSync(
+    manifest,
+    JSON.stringify({ 'shop.hero': { type: 'image', variants: { en: '/a.png' }, markets } }),
+  )
+  store.apply(store.preview(upload).token)
+  expect(JSON.parse(readFileSync(manifest, 'utf8'))['shop.hero'].markets).toEqual(markets)
+})
+
+it('previews market audio without allowing the global editor to add a misleading default', () => {
+  mkdirSync(join(root, 'public'))
+  const bytes = Buffer.from('ID3test')
+  writeFileSync(join(root, 'public/sound.mp3'), bytes)
+  writeFileSync(
+    manifest,
+    JSON.stringify({
+      clip: { type: 'audio', marketRequired: true, markets: { se: { shared: '/sound.mp3' } } },
+    }),
+  )
+  expect(store.clip('/sound.mp3')).toEqual({ type: 'audio', data: bytes.toString('base64') })
+  expect(() =>
+    store.preview({ key: 'clip', type: 'audio', locale: 'pl', source: '/sound.mp3' }),
+  ).toThrow(/market/i)
+})

@@ -6,7 +6,12 @@ import { randomUUID } from 'node:crypto'
 import { lstatSync, readdirSync } from 'node:fs'
 import { relative, sep } from 'node:path'
 import { CatalogError } from '@i18n-studio/adapter-json'
-import { mediaFiles, parseMediaManifest, type MediaEntry } from '../../src/features/media'
+import {
+  mediaFiles,
+  mediaUrls,
+  parseMediaManifest,
+  type MediaEntry,
+} from '../../src/features/media'
 import { record } from '../../src/shared/metadata'
 import { commit, projectFile, verifyDestinations } from '../setup/fileChanges'
 import type { Change } from '../setup/recovery'
@@ -57,11 +62,7 @@ export function mediaDiscovery(
     } catch {
       throw new CatalogError('Check media/manifest.json for invalid entries and duplicate keys.')
     }
-    const used = new Set(
-      Object.values(manifest).flatMap((entry) =>
-        entry.shared !== undefined ? [entry.shared] : Object.values(entry.variants),
-      ),
-    )
+    const used = new Set(Object.values(manifest).flatMap((entry) => mediaUrls(entry)))
     const items = data.items.filter(
       (item) => !used.has(item.source) && !excluded.includes(item.source),
     )

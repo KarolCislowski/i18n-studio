@@ -1,7 +1,7 @@
-import { validSource } from './resolveMedia'
+import { validMarket, validSource } from './resolveMedia'
 import { parseTree, type Node, type ParseError } from 'jsonc-parser'
 import { localeCode } from '../../shared/localeCode'
-import type { MediaAccessibility, MediaEntry, MediaManifest } from './resolveMedia'
+import type { MediaAccessibility, MediaEntry, MediaManifest, MediaSources } from './resolveMedia'
 
 function fields(node: Node, context: string) {
   if (node.type !== 'object') throw Error('Expected a media object at ' + context + '.')
@@ -36,10 +36,36 @@ function parseEntry(key: string, node: Node): MediaEntry {
   const metadata = entry.get('accessibility')
   entry.delete('accessibility')
   const extra = metadata ? { accessibility: bindings(metadata, type, key) } : {}
+  entry.delete('type')
+  const overrides = entry.get('markets')
+  const required = entry.get('marketRequired')
+  if (!overrides) return { type, ...extra, ...parseSources(entry, key) }
+  const markets: Record<string, MediaSources> = {}
+  for (const [id, value] of fields(overrides, key)) {
+    if (!validMarket(id)) throw Error('Invalid media market at ' + key + '.')
+    const path = key + ' (' + id + ')'
+    markets[id] = parseSources(fields(value, path), path)
+  }
+  if (!Object.keys(markets).length || (required && required.type !== 'boolean'))
+    throw Error('Invalid market settings at ' + key + '.')
+  entry.delete('markets')
+  entry.delete('marketRequired')
+  if (!entry.size && required?.value === true)
+    return { type, ...extra, markets, marketRequired: true }
+  return {
+    type,
+    ...extra,
+    ...parseSources(entry, key),
+    markets,
+    ...(required && { marketRequired: required.value === true }),
+  }
+}
+
+function parseSources(entry: Map<string, Node>, key: string): MediaSources {
   const shared = entry.get('shared')
   const variants = entry.get('variants')
-  if (entry.size === 2 && shared) return { type, ...extra, shared: source(shared, key) }
-  if (entry.size !== 2 || !variants)
+  if (entry.size === 1 && shared) return { shared: source(shared, key) }
+  if (entry.size !== 1 || !variants)
     throw Error('Expected either shared or variants at ' + key + '.')
   const locales = fields(variants, key)
   if (!locales.size) throw Error('Empty media variants at ' + key + '.')
@@ -48,7 +74,7 @@ function parseEntry(key: string, node: Node): MediaEntry {
     if (localeCode(locale) !== locale) throw Error('Invalid media locale at ' + key + '.')
     values[locale] = source(variant, key + ' (' + locale + ')')
   }
-  return { type, ...extra, variants: values }
+  return { variants: values }
 }
 
 export function parseMediaManifest(text: string): MediaManifest {
@@ -82,7 +108,9 @@ export function parseMediaManifest(text: string): MediaManifest {
       if (linked?.type !== type) throw Error('Choose a valid ' + field + ' key for ' + key + '.')
       if (
         field === 'captions' &&
-        (!linked.variants || !Object.values(linked.variants).every(isVtt))
+        mediaSources(linked).some(
+          (group) => !group.variants || !Object.values(group.variants).every(isVtt),
+        )
       )
         throw Error('Choose localized WebVTT captions for ' + key + '.')
     }
@@ -117,4 +145,15 @@ function bindings(node: Node, type: MediaEntry['type'], key: string) {
     else invalid()
   }
   return result
+}
+
+export function mediaSources(entry: MediaEntry): MediaSources[] {
+  const markets = Object.values(entry.markets ?? {})
+  return entry.shared !== undefined || entry.variants !== undefined ? [entry, ...markets] : markets
+}
+
+export function mediaUrls(entry: MediaEntry) {
+  return mediaSources(entry).flatMap((group) =>
+    group.shared !== undefined ? [group.shared] : Object.values(group.variants),
+  )
 }

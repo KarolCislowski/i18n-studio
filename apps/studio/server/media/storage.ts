@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, openSync, closeSync, readSync } from 'node:fs'
 import { relative, sep } from 'node:path'
 import { CatalogError } from '@i18n-studio/adapter-json'
-import { parseMediaManifest } from '../../src/features/media'
+import { mediaUrls, parseMediaManifest } from '../../src/features/media'
 import { record } from '../../src/shared/metadata'
 import { commit, matches, projectFile } from '../setup/fileChanges'
 import type { Reviews } from '../refactoring/reviews'
@@ -108,9 +108,7 @@ export function mediaStorage(
     if (typeof source !== 'string' || !source.startsWith('/')) return {}
     const { manifest } = read()
     const declared = Object.values(manifest).some(
-      (entry) =>
-        entry.type === 'image' &&
-        (entry.shared === source || Object.values(entry.variants ?? {}).includes(source)),
+      (entry) => entry.type === 'image' && mediaUrls(entry).includes(source),
     )
     if (!declared) return {}
     return rasterThumbnail(root, source)
@@ -128,6 +126,10 @@ export function mediaStorage(
     if (input.revision !== undefined && input.revision !== revision(from))
       throw new CatalogError('Media changed. Reload the library before editing.')
     const previous = Object.hasOwn(manifest, key) ? manifest[key] : undefined
+    if (previous?.marketRequired)
+      throw new CatalogError(
+        'This media key requires a market. Edit its market sources in the manifest.',
+      )
     if (
       previous &&
       (previous.type !== type ||
@@ -142,7 +144,7 @@ export function mediaStorage(
       throw new CatalogError('Upload destination unavailable. Choose a different file name.')
     const source = file ? file.path.slice('public'.length) : input.source
     if (typeof source !== 'string') throw new CatalogError('Enter a media source.')
-    const entry =
+    const sources =
       locale === undefined
         ? { type, shared: source }
         : {
@@ -154,6 +156,13 @@ export function mediaStorage(
               [locale]: source,
             },
           }
+    const entry = {
+      ...sources,
+      ...(previous?.markets && {
+        markets: previous.markets,
+        marketRequired: previous.marketRequired,
+      }),
+    }
     const accessibility =
       input.accessibility === undefined ? previous?.accessibility : input.accessibility
     const next =
@@ -181,11 +190,7 @@ export function mediaStorage(
     for (const field of ['poster', 'transcript', 'captions'] as const) {
       const target = links?.[field]
       const resource = target ? updated[target] : undefined
-      if (resource)
-        for (const url of resource.shared !== undefined
-          ? [resource.shared]
-          : Object.values(resource.variants))
-          checkResource(url, field === 'captions')
+      if (resource) for (const url of mediaUrls(resource)) checkResource(url, field === 'captions')
     }
     if (
       type === 'subtitles' &&
@@ -228,8 +233,7 @@ export function mediaStorage(
     if (typeof source !== 'string' || !source.startsWith('/')) return {}
     const entry = Object.values(read().manifest).find(
       (item) =>
-        (item.type === 'video' || item.type === 'audio') &&
-        (item.shared === source || Object.values(item.variants ?? {}).includes(source)),
+        (item.type === 'video' || item.type === 'audio') && mediaUrls(item).includes(source),
     )
     if (!entry) return {}
     try {

@@ -1,4 +1,4 @@
-import { parseMediaManifest, resolveMedia, type MediaManifest } from '../media'
+import { mediaUrls, parseMediaManifest, resolveMedia, type MediaManifest } from '../media'
 import { record } from '../../shared/metadata'
 
 export type Snapshot = {
@@ -31,7 +31,7 @@ export function libraryRows(
   const codes = filter.locale ? [filter.locale] : locales
   return Object.entries(manifest).flatMap(([key, entry]) => {
     if (filter.type && entry.type !== filter.type) return []
-    const sources = entry.shared !== undefined ? [entry.shared] : Object.values(entry.variants)
+    const sources = mediaUrls(entry)
     if (query && ![key, ...sources].some((value) => value.toLowerCase().includes(query))) return []
     const cells = codes.map((locale) => ({
       locale,

@@ -1,5 +1,16 @@
 # Roadmap
 
+## 1.5.0 delivery order · Markets for localized media
+
+A customer can watch a Swedish store’s checkout video with Polish captions. The application supplies the market separately from the language. This milestone focuses on media. Market-specific message catalogs remain a separate proposal.
+
+1. Define [market overrides and lookup](media-localization.md#market-overrides-in-the-15-development-build), including required markets, language fallbacks and matching accessibility assets.
+2. Connect market selection to generated Next.js helpers and project settings. Provide a reviewed upgrade path for existing integrations.
+3. Manage markets in Settings and edit overrides in the Media Library with preview and undo.
+4. Preview and compare stores independently of language in Studio and the playground.
+5. Report coverage in Media Health and update agent guidance.
+6. Verify existing projects and packaged consumers, update the illustrated handbook and prepare release checks.
+
 ## 1.4.0 delivery order · AI Agent Integration
 
 Released in [1.4.0](../CHANGELOG.md#140). Teams can delegate translation batches to coding agents and review selected proposals in Studio. See the [agent guide](agent-skills.md) for verified scope and limitations.
@@ -11,8 +22,6 @@ Released in [1.4.0](../CHANGELOG.md#140). Teams can delegate translation batches
 5. Add skills for setup, migration, translation, refactoring, language management, media and review. Use the same validation, preview and recovery rules for automated changes as for Studio edits.
 6. Add **Agent Review** for recorded batches. Compare changes in context, approve individual items or groups and export feedback. Distinguish existing issues from regressions.
 7. Test fresh installs, upgrades, conflicts and recovery with packaged consumers and synthetic projects. Document verified agent support, examples and limitations in the handbook.
-
-Independent market selection and advanced media tools remain candidates for later releases.
 
 ## 1.3.0 delivery order · Media localization
 

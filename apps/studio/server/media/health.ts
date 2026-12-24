@@ -79,7 +79,7 @@ export async function inspectMedia(
         else if (match !== locale) flag(key, 'Text fallback', locale + ' → ' + match + ' · ' + text)
       }
     }
-    const sources = entry.shared !== undefined ? { shared: entry.shared } : entry.variants
+    const sources = entry.shared !== undefined ? { shared: entry.shared } : (entry.variants ?? {})
     for (const [locale, source] of Object.entries(sources)) {
       const row: FileRow = { key, source, locale }
       files.push(row)
