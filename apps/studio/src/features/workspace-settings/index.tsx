@@ -1,3 +1,4 @@
+import { MarketSettings } from '../media-library'
 import AgentTip from '../agent-settings/AgentTip'
 import AgentSettings from '../agent-settings'
 import { MediaForm } from '../media-form'
@@ -45,9 +46,9 @@ function Picker({
   close,
 }: Props & { close: () => void }) {
   const ref = useModalDialog()
-  const [section, selectSection] = useState<'packages' | 'languages' | 'media' | 'agents'>(
-    'packages',
-  )
+  const [section, selectSection] = useState<
+    'packages' | 'languages' | 'media' | 'markets' | 'agents'
+  >('packages')
   const [scope, setScope] = useState<Scope>()
   const [chosen, select] = useState<string[]>([])
   const [error, fail] = useState('')
@@ -146,6 +147,16 @@ function Picker({
             <button
               type="button"
               disabled={saving}
+              aria-pressed={section === 'markets'}
+              onClick={() => selectSection('markets')}
+            >
+              Markets
+            </button>
+          )}
+          {allowMedia && (
+            <button
+              type="button"
+              disabled={saving}
               aria-pressed={section === 'media'}
               onClick={() => selectSection('media')}
             >
@@ -164,6 +175,8 @@ function Picker({
       )}
       {section === 'agents' ? (
         <AgentSettings busy={saving} wait={wait} />
+      ) : section === 'markets' ? (
+        <MarketSettings busy={saving} wait={wait} />
       ) : section === 'media' ? null : section === 'languages' && locales ? (
         <LanguageManager locales={locales} busy={saving} wait={wait} />
       ) : (

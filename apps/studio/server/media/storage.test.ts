@@ -1,3 +1,4 @@
+import { mediaFiles } from '../../src/features/media'
 import {
   mkdtempSync,
   mkdirSync,
@@ -386,4 +387,77 @@ it('previews market audio without allowing the global editor to add a misleading
   expect(() =>
     store.preview({ key: 'clip', type: 'audio', locale: 'pl', source: '/sound.mp3' }),
   ).toThrow(/market/i)
+})
+
+function marketProject() {
+  for (const [file, text] of Object.entries(mediaFiles()))
+    if (file !== 'manifest.json') writeFileSync(join(root, 'messages/media', file), text)
+  return join(root, 'messages/media/markets.json')
+}
+const add = { action: 'add', id: 'se', name: 'Sweden' }
+it('requires an upgrade and protects market edits against stale media and helper changes', async () => {
+  expect(() => store.previewMarkets(add)).toThrow(/upgrade/)
+  const path = marketProject()
+  const request = { ...add, revision: store.list().revision }
+  expect(() => store.previewMarkets({ ...request, id: 'SE' })).toThrow(/market/i)
+  const { token } = store.previewMarkets(request)
+  expect(readFileSync(path, 'utf8')).toBe('[]\n')
+  writeFileSync(manifest, '{}')
+  expect(() => store.apply(token)).toThrow(/changed/i)
+  writeFileSync(manifest, initial)
+  store.apply(store.previewMarkets(request).token)
+  expect(store.list().markets).toEqual([{ id: 'se', name: 'Sweden' }])
+  expect(() => store.previewMarkets(request)).toThrow(/changed/i)
+  await step('undo')
+  expect(store.list().markets).toEqual([])
+  const next = store.previewMarkets(request)
+  writeFileSync(join(root, 'messages/media/client.ts'), 'custom')
+  expect(() => store.apply(next.token)).toThrow(/helper/i)
+})
+it('edits scoped sources, protects required keys and prevents removing referenced IDs', async () => {
+  const path = marketProject()
+  writeFileSync(path, '[{"id":"se","name":"Sweden"}]')
+  const source = 'https://example.org/se.png'
+  const edit = { key: 'shop.hero', type: 'image', market: 'se', source, marketRequired: true }
+  const current = () => ({ revision: store.list().revision })
+  const save = (data: object) =>
+    store.apply(store.preview({ ...edit, ...current(), ...data }).token)
+  save({ accessibility: { decorative: true } })
+  expect(() => store.previewMarkets({ ...current(), action: 'remove', id: 'se' })).toThrow(
+    /shop.hero/,
+  )
+  expect(() => save({ market: 'xx' })).toThrow(/market/i)
+  save({ locale: 'pl', convert: true, source: 'https://example.org/pl.png' })
+  const entry = () => JSON.parse(store.list().manifest)['shop.hero']
+  expect(entry()).toMatchObject({
+    variants: { en: '/hero.png' },
+    marketRequired: true,
+    accessibility: { decorative: true },
+    markets: { se: { variants: { en: source, pl: 'https://example.org/pl.png' } } },
+  })
+  await step('undo')
+  expect(entry().markets.se.shared).toBe(source)
+  expect(() => save({ removeMarket: true })).toThrow(/required/i)
+  save({ marketRequired: false })
+  save({ removeMarket: true, marketRequired: false })
+  expect(entry().markets).toBeUndefined()
+  store.apply(store.previewMarkets({ ...current(), action: 'remove', id: 'se' }).token)
+  expect(store.list().markets).toEqual([])
+  writeFileSync(path, '[{"id":"se","name":"Sweden"}]')
+  save({ key: 'new' })
+  expect(() => save({ key: 'new', removeMarket: true, marketRequired: false })).toThrow(/global/i)
+})
+it('reports a recoverable conflict when the market list changes after upload review', () => {
+  const path = marketProject()
+  writeFileSync(path, '[{"id":"se","name":"Sweden"}]')
+  const review = store.preview({
+    ...upload,
+    revision: store.list().revision,
+    market: 'se',
+    marketRequired: false,
+  })
+  writeFileSync(path, '[]')
+  expect(() => store.apply(review.token)).toThrow(/Reload/i)
+  expect(existsSync(join(root, asset))).toBe(false)
+  expect(readFileSync(manifest, 'utf8')).toBe(initial)
 })

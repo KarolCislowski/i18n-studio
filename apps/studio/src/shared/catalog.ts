@@ -304,7 +304,7 @@ export async function applyImport(token: string, keys: string[]) {
 }
 
 export function mediaRequest(
-  action: 'preview' | 'apply' | 'list' | 'thumbnail' | 'discovery' | 'health' | 'clip',
+  action: 'markets' | 'preview' | 'apply' | 'list' | 'thumbnail' | 'discovery' | 'health' | 'clip',
   input: unknown,
 ) {
   return request({ operation: 'media', action, input }, undefined, true)

@@ -1,3 +1,4 @@
+import { registry, editMarkets, scopedSources } from './markets'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, openSync, closeSync, readSync } from 'node:fs'
 import { relative, sep } from 'node:path'
@@ -81,8 +82,34 @@ export function mediaStorage(
     const manifest = parse(from)
     return { from, manifest }
   }
+  function snapshot() {
+    const { from, manifest } = read()
+    const data = registry(root, path.slice(0, -'/manifest.json'.length))
+    const digest = revision(data ? JSON.stringify([from, data.from]) : from)
+    return { from, manifest, data, digest }
+  }
+  function previewMarkets(input: unknown) {
+    const { manifest, data, digest, from } = snapshot()
+    if (!data) throw new CatalogError('Run dev-i18n-studio media upgrade first.')
+    if (!record(input) || input.revision !== digest)
+      throw new CatalogError('Media changed. Reload markets.')
+    const changes = [
+      { path: data.path, from: data.from, to: editMarkets(input, data.markets, manifest) },
+    ]
+    const token = randomUUID()
+    const batch = reviews.stage(token, 'Media markets', changes)
+    pending = {
+      token,
+      save() {
+        data.verify()
+        if (read().from !== from) throw new CatalogError('Media changed. Reload markets.')
+        batch.apply(() => commit(root, changes))
+      },
+    }
+    return { token }
+  }
   function list() {
-    const { from } = read()
+    const { from, data: registration, digest } = snapshot()
     try {
       const data: unknown = JSON.parse(
         readFileSync(existing(root, path.replace(/manifest\.json$/, 'fallbacks.json')), 'utf8'),
@@ -99,7 +126,12 @@ export function mediaStorage(
         fallbacks[code] = target
       }
       for (const code of Object.keys(fallbacks)) fallbackChain(code, fallbacks)
-      return { manifest: from, revision: revision(from), fallbacks }
+      return {
+        manifest: from,
+        revision: digest,
+        fallbacks,
+        ...(registration && { markets: registration.markets }),
+      }
     } catch {
       throw new CatalogError('Check media/fallbacks.json for missing or invalid fallback settings.')
     }
@@ -122,49 +154,55 @@ export function mediaStorage(
       (typeof locale !== 'string' || !locales.includes(locale) || !/^\w[\w-]*$/.test(locale))
     )
       throw new CatalogError('Choose a configured language.')
-    const { from, manifest } = read()
-    if (input.revision !== undefined && input.revision !== revision(from))
+    const { from, manifest, data, digest: expected } = snapshot()
+    const market = input.market
+    const remove = input.removeMarket === true
+    const scoped = market !== undefined || input.marketRequired !== undefined || remove
+    if ((scoped || input.revision !== undefined) && input.revision !== expected)
       throw new CatalogError('Media changed. Reload the library before editing.')
-    const previous = Object.hasOwn(manifest, key) ? manifest[key] : undefined
-    if (previous?.marketRequired)
-      throw new CatalogError(
-        'This media key requires a market. Edit its market sources in the manifest.',
-      )
+    if (scoped && (!data || typeof input.marketRequired !== 'boolean'))
+      throw new CatalogError('Check market settings and upgrade the media helpers.')
     if (
-      previous &&
-      (previous.type !== type ||
-        (input.convert !== true && (previous.shared !== undefined) !== (locale === undefined)))
+      (remove || market !== undefined) &&
+      (typeof market !== 'string' || !data?.markets.some((item) => item.id === market))
+    )
+      throw new CatalogError('Choose a registered market.')
+    const previous = Object.hasOwn(manifest, key) ? manifest[key] : undefined
+    if (previous?.marketRequired && !scoped)
+      throw new CatalogError('Edit required market sources in Media Library.')
+    const group = market ? previous?.markets?.[market] : previous
+    if (
+      (previous && previous.type !== type) ||
+      (!remove &&
+        (group?.shared || group?.variants) &&
+        input.convert !== true &&
+        (group.shared !== undefined) !== (locale === undefined))
     )
       throw new CatalogError('Keep the existing media type and language mode or choose a new key.')
     const file =
-      'data' in input || 'name' in input
+      !remove && ('data' in input || 'name' in input)
         ? upload(input.name, input.data, type, locale ?? 'shared')
         : undefined
     if (file && ('source' in input || !matches(root, file)))
       throw new CatalogError('Upload destination unavailable. Choose a different file name.')
-    const source = file ? file.path.slice('public'.length) : input.source
+    const source = remove ? '' : file ? file.path.slice('public'.length) : input.source
     if (typeof source !== 'string') throw new CatalogError('Enter a media source.')
-    const sources =
-      locale === undefined
-        ? { type, shared: source }
+    const sources = remove
+      ? undefined
+      : locale === undefined
+        ? { shared: source }
         : {
-            type,
             variants: {
-              ...(previous?.shared
-                ? Object.fromEntries(locales.map((code) => [code, previous.shared]))
-                : previous?.variants),
+              ...(group?.shared
+                ? Object.fromEntries(locales.map((code) => [code, group.shared]))
+                : group?.variants),
               [locale]: source,
             },
           }
-    const entry = {
-      ...sources,
-      ...(previous?.markets && {
-        markets: previous.markets,
-        marketRequired: previous.marketRequired,
-      }),
-    }
+    const required = scoped ? input.marketRequired === true : !!previous?.marketRequired
+    const entry = { type, ...scopedSources(previous, market, required, sources) }
     const accessibility =
-      input.accessibility === undefined ? previous?.accessibility : input.accessibility
+      remove || input.accessibility === undefined ? previous?.accessibility : input.accessibility
     const next =
       accessibility === null || accessibility === undefined ? entry : { ...entry, accessibility }
     const to = JSON.stringify({ ...manifest, [key]: next }, null, 2) + '\n'
@@ -193,12 +231,15 @@ export function mediaStorage(
       if (resource) for (const url of mediaUrls(resource)) checkResource(url, field === 'captions')
     }
     if (
+      !remove &&
       type === 'subtitles' &&
       Object.values(updated).some((item) => item.accessibility?.captions === key)
     )
       checkResource(source, true)
-    const before = locale === undefined ? previous?.shared : previous?.variants?.[locale]
+    const before = locale === undefined ? group?.shared : group?.variants?.[locale]
     if (
+      !remove &&
+      required === !!previous?.marketRequired &&
       source === before &&
       !file &&
       JSON.stringify(links) === JSON.stringify(previous?.accessibility)
@@ -211,6 +252,7 @@ export function mediaStorage(
     pending = {
       token,
       save() {
+        data?.verify()
         verifyText()
         for (const [url, hash] of related)
           if (fingerprint(root, url) !== hash)
@@ -269,7 +311,7 @@ export function mediaStorage(
     baseline = hashes
     return report
   }
-  return { preview, apply, list, thumbnail, clip, health }
+  return { previewMarkets, preview, apply, list, thumbnail, clip, health }
 }
 
 export function rasterThumbnail(root: string, source: string) {

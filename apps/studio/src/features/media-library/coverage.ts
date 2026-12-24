@@ -1,7 +1,15 @@
-import { mediaUrls, parseMediaManifest, resolveMedia, type MediaManifest } from '../media'
+import {
+  parseMarkets,
+  type MediaMarket,
+  mediaUrls,
+  parseMediaManifest,
+  resolveMedia,
+  type MediaManifest,
+} from '../media'
 import { record } from '../../shared/metadata'
 
 export type Snapshot = {
+  markets?: MediaMarket[]
   manifest: MediaManifest
   fallbacks: Record<string, string>
   revision: string
@@ -19,7 +27,12 @@ export function readLibrary(data: unknown): Snapshot {
     if (typeof target !== 'string') throw Error('Invalid media fallback.')
     fallbacks[code] = target
   }
-  return { manifest: parseMediaManifest(data.manifest), fallbacks, revision: data.revision }
+  return {
+    ...(data.markets !== undefined && { markets: parseMarkets(data.markets) }),
+    manifest: parseMediaManifest(data.manifest),
+    fallbacks,
+    revision: data.revision,
+  }
 }
 export const emptyFilter = { query: '', locale: '', type: '', status: '' }
 export function libraryRows(

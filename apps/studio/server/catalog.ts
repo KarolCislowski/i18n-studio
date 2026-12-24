@@ -118,6 +118,7 @@ export function catalogApi(
           throw new CatalogError('Invalid media request.')
         if (body.action === 'discovery') return reply(200, await discovery.handle(body.input))
         if (body.action === 'list') return reply(200, media.list())
+        if (body.action === 'markets') return reply(200, media.previewMarkets(body.input))
         if (body.action === 'health') return reply(200, await media.health(body.input))
         if (body.action === 'clip') return reply(200, media.clip(body.input))
         if (body.action === 'thumbnail') return reply(200, media.thumbnail(body.input))

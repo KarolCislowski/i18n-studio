@@ -33,6 +33,10 @@ export function Matrix({ codes, rows, select, compare }: Props) {
                     <span>
                       {key}
                       <small>{entry.type}</small>
+                      {entry.markets && (
+                        <small>Markets · {Object.keys(entry.markets).join(', ')}</small>
+                      )}
+                      {entry.marketRequired && <small>Market required</small>}
                       {compare && (
                         <button
                           className="media-compare"
@@ -45,14 +49,20 @@ export function Matrix({ codes, rows, select, compare }: Props) {
                     </span>
                   </div>
                 </th>
-                {entry.shared !== undefined ? (
+                {entry.marketRequired || entry.shared !== undefined ? (
                   <td colSpan={codes.length}>
                     <button
                       className="asset-cell"
-                      onClick={() => select({ initialKey: key, locale: '' })}
+                      onClick={() =>
+                        select({
+                          initialKey: key,
+                          locale: entry.marketRequired ? (codes[0] ?? '') : '',
+                        })
+                      }
                     >
-                      <span className="asset-context">{key} · </span>All languages{' '}
-                      <small>{entry.shared}</small>
+                      <span className="asset-context">{key} · </span>
+                      {entry.marketRequired ? 'Edit market sources' : 'All languages'}{' '}
+                      {!entry.marketRequired && <small>{entry.shared}</small>}
                     </button>
                   </td>
                 ) : (

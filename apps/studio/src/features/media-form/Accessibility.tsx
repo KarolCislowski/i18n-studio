@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { listCatalog, type CatalogRow } from '../../shared/catalog'
-import { isVtt, plainMediaText, type MediaManifest, type MediaAccessibility } from '../media'
+import {
+  mediaSources,
+  isVtt,
+  plainMediaText,
+  type MediaManifest,
+  type MediaAccessibility,
+} from '../media'
 
 type Props = {
   type: string
@@ -91,7 +97,10 @@ export function Accessibility({ type, locales, manifest, value, change }: Props)
       const entry = manifest[key]
       return (
         entry?.type === kind &&
-        (field !== 'captions' || (entry.variants && Object.values(entry.variants).every(isVtt)))
+        (field !== 'captions' ||
+          mediaSources(entry).every(
+            (group) => group.variants && Object.values(group.variants).every(isVtt),
+          ))
       )
     })
     return (

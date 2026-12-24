@@ -1,3 +1,4 @@
+export { MarketSettings } from './MarketSettings'
 import MediaDiscovery from '../media-discovery'
 import { MediaReport } from './MediaReport'
 import LinkMedia from '../media-migration'

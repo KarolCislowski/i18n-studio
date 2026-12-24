@@ -110,6 +110,16 @@ Try the selected market first, including its locale fallback chain. A market mat
 
 With `marketRequired: true`, a nonempty market map is mandatory. The global source may be omitted and is never used. Missing or unmatched selections return `missing`. Poster, transcript and caption sources must match the resolved film or audio scope. Global playback uses global links. Market playback omits links without a matching market source. Every linked caption source must be localized WebVTT.
 
+### Manage markets in Studio
+
+1. Open **Settings → Markets**. If your app still uses the 1.4 helpers, follow the upgrade instructions below and click **Reload markets**. Opening Settings never creates files.
+2. Enter a permanent ID such as `se` and a display name such as `Sweden`. Click **Preview changes**, inspect `markets.json` under **Review files**, then click **Apply changes**. Renaming changes only the display name.
+3. Open **Media Library**, select an asset or click **Add media**, then choose **Media market**. **Global** edits the default. Choose **Sweden (se)** to edit only that override. Select the market before entering a URL or choosing a file. Switching markets reloads the saved source.
+4. Choose **All languages** or one language. Converting a shared source to language variants copies it to the other configured languages within this market. Switching back replaces those variants with one source. Accessibility bindings apply to the whole key.
+5. Check **Require a market for this key** to prevent global fallback for every market. A new key with only market sources requires this policy. To allow fallback, select **Global**, add a source and clear the checkbox. Review and apply the manifest and any upload together. Use **File history → Undo batch** to reverse one save.
+
+To retire a market, choose **Remove this override for all languages** on each affected key. Files remain on disk. Keep at least one source and turn off the required policy before removing the last override. Once the override count reaches zero, check your application code for references to the ID, then remove the market in Settings. If another edit changes the manifest, registry or generated helpers during review, reload and review the current files again.
+
 ### Select the application market
 
 In the 1.5 development build, `media init` creates `media/markets.json` with an empty list. Register the markets your app serves in this file. For example, use the following list with the checkout manifest above.
