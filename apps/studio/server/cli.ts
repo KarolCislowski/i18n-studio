@@ -21,7 +21,10 @@ async function run() {
     )
     return
   }
-  if (input[0] === 'media') return mediaInit(process.cwd(), input.slice(1))
+  if (input[0] === 'media') {
+    if (input[1] !== 'init') globalThis.console = new Console(process.stderr)
+    return mediaInit(process.cwd(), input.slice(1))
+  }
   if (input[0] === 'init') return setupWizard(process.cwd(), input.slice(1))
   if (['check', 'scan', 'doctor', 'report', 'audit'].includes(input[0] ?? '')) {
     // Keep logs from the trusted configuration off the report stream.

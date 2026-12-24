@@ -1,5 +1,6 @@
 import manifest from './manifest.json'
 import fallbacks from './fallbacks.json'
+import markets from './markets.json'
 
 type Fallbacks = Readonly<Record<string, string>>
 export function fallbackChain(locale: string, links: Fallbacks) {
@@ -36,6 +37,33 @@ export type MediaEntry = { type: MediaType; accessibility?: MediaAccessibility }
 export function validMarket(id: string) {
   return /^[a-z][a-z0-9-]{0,62}$/.test(id) && id !== 'constructor' && id !== 'prototype'
 }
+export type MediaMarket = { id: string; name: string }
+
+export function parseMarkets(value: unknown): MediaMarket[] {
+  if (!Array.isArray(value)) throw Error('Expected a list of media markets.')
+  const ids = new Set<string>()
+  return value.map((item: unknown) => {
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      !('id' in item) ||
+      !('name' in item) ||
+      Object.keys(item).length !== 2 ||
+      typeof item.id !== 'string' ||
+      !validMarket(item.id) ||
+      ids.has(item.id) ||
+      typeof item.name !== 'string' ||
+      !item.name ||
+      item.name.trim() !== item.name ||
+      item.name.length > 100 ||
+      /[\p{Cc}]/u.test(item.name)
+    )
+      throw Error('Use unique market IDs and nonempty display names up to 100 characters.')
+    ids.add(item.id)
+    return { id: item.id, name: item.name }
+  })
+}
+
 export type MediaManifest = Readonly<Record<string, MediaEntry>>
 type MediaOrigin = { src: string; market?: string; marketFallback?: 'unlisted' | 'unavailable' }
 export type MediaResolution =
@@ -153,10 +181,13 @@ export function resolveMediaDetails(
 
 export type MediaKey = keyof typeof manifest
 
-export function localizedMedia(locale: string) {
+const marketIds = new Set(parseMarkets(markets).map(({ id }) => id))
+
+export function localizedMedia(locale: string, market?: string) {
+  const selected = market && marketIds.has(market) ? market : undefined
   const lookup = (key: MediaKey): string | undefined => {
-    const result = resolveMedia(manifest, key, locale, fallbacks)
+    const result = resolveMedia(manifest, key, locale, fallbacks, selected)
     return result.status === 'missing' ? undefined : result.src
   }
-  return Object.assign(lookup, {details: (key: MediaKey) => resolveMediaDetails(manifest, key, locale, fallbacks)})
+  return Object.assign(lookup, {details: (key: MediaKey) => resolveMediaDetails(manifest, key, locale, fallbacks, selected)})
 }

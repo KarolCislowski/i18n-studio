@@ -1,3 +1,4 @@
+import { helperCheck } from './upgrade'
 import { exclusions, updateExclusions } from './exclusions'
 import type { Replacement, batchChanges } from './batch'
 import { mediaMigration } from './migration'
@@ -113,6 +114,7 @@ export function mediaDiscovery(
     const init = before === undefined
     const fallbackText =
       input.replace === true && !init ? read(root, folder + '/fallbacks.json') : undefined
+    let verifyHelpers: ReturnType<typeof helperCheck> | undefined
     function verify() {
       try {
         result.verify()
@@ -126,12 +128,8 @@ export function mediaDiscovery(
       )
         invalid()
       if (replacements.length && !init) {
-        const helpers = mediaFiles()
-        for (const name of ['client.ts', 'server.ts', 'resolveMedia.ts'] as const)
-          if (read(root, folder + '/' + name) !== helpers[name])
-            throw new CatalogError(
-              'Custom or missing media helpers. Import without replacing sources.',
-            )
+        verifyHelpers ??= helperCheck(root, folder)
+        verifyHelpers()
         if (!fallbackText || read(root, folder + '/fallbacks.json') !== fallbackText) invalid()
       }
       if (init) {

@@ -1,12 +1,27 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { mediaFiles } from '../src/features/media'
+import { mediaUpgrade } from './media/upgrade'
 import { loadProject } from './project'
 
 export async function mediaInit(root: string, args: string[]) {
-  if (args.length !== 1 || args[0] !== 'init') throw Error('Usage: dev-i18n-studio media init')
+  const [action, flag, revision] = args
+  if (
+    !(action === 'init' && args.length === 1) &&
+    !(
+      (action === 'upgrade' || action === 'undo' || action === 'recover') &&
+      (args.length === 1 || (args.length === 3 && flag === '--apply' && revision))
+    )
+  )
+    throw Error('Usage: dev-i18n-studio media init | media upgrade|undo|recover [--apply REVISION]')
   const project = await loadProject(root)
   const directory = join(project.directory, 'media')
+  if (action !== 'init') {
+    const manager = mediaUpgrade(root, relative(root, directory).split(sep).join('/'))
+    const result = revision ? manager.apply(action, revision) : manager.preview(action)
+    process.stdout.write(JSON.stringify(result, null, 2) + '\n')
+    return
+  }
   const files = mediaFiles(project.client.fallbacks)
   try {
     mkdirSync(directory)

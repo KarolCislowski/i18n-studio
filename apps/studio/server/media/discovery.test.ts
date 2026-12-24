@@ -416,3 +416,12 @@ it('offers saved custom image props for later linking and leaves style and confi
   const list = await session.migration.scan({})
   expect(list.rows.map((row) => row.attribute)).toEqual(['image'])
 })
+
+it('stops linking when a reviewed project market changes', async () => {
+  const scan = await session.scan()
+  session.apply(session.review({ id: scan.id, items: [] }).token)
+  const list = await session.migration.scan({ source: '/hero.png', type: 'image' })
+  const result = session.migration.review({ id: list.id, index: 0, key: 'card', mode: 'shared' })
+  writeFileSync(join(dir, 'media/markets.json'), '[{"id":"se","name":"Sweden"}]')
+  expect(() => session.migration.apply(result.token)).toThrow(/changed/i)
+})

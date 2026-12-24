@@ -1,5 +1,7 @@
 export { parseMediaManifest, isVtt, mediaUrls } from './parseMediaManifest'
 export {
+  parseMarkets,
+  type MediaMarket,
   resolveMedia,
   resolveMediaDetails,
   type MediaAccessibility,

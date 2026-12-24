@@ -3,6 +3,6 @@
 import { useLocale } from 'next-intl'
 import { localizedMedia } from './resolveMedia'
 
-export function useLocalizedMedia() {
-  return localizedMedia(useLocale())
+export function useLocalizedMedia(market?: string) {
+  return localizedMedia(useLocale(), market)
 }

@@ -2,7 +2,8 @@ import type { Asset } from './inventory'
 import { randomUUID } from 'node:crypto'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import { record } from '../../src/shared/metadata'
-import { mediaFiles, parseMediaManifest } from '../../src/features/media'
+import { helperCheck } from './upgrade'
+import { parseMediaManifest } from '../../src/features/media'
 import { commit, verifyDestinations } from '../setup/fileChanges'
 import type { Change } from '../setup/recovery'
 import type { Reviews } from '../refactoring/reviews'
@@ -132,7 +133,7 @@ export function mediaMigration(
       if (updated !== notes) files.push({ path: notesPath, from: notes, to: updated })
     }
     const digest = fingerprint(root, source)
-    const helpers = mediaFiles()
+    const verifyHelpers = helperCheck(root, folder)
     const fallbacks = read(root, folder + '/fallbacks.json')
     function verify() {
       result.verify()
@@ -143,10 +144,7 @@ export function mediaMigration(
         fingerprint(root, source) !== digest
       )
         invalid()
-      for (const name of ['client.ts', 'server.ts', 'resolveMedia.ts'] as const) {
-        if (read(root, folder + '/' + name) !== helpers[name])
-          throw new CatalogError('Custom or missing media helpers. Pass the resolved URL manually.')
-      }
+      verifyHelpers()
       if (!fallbacks || read(root, folder + '/fallbacks.json') !== fallbacks) invalid()
     }
     if (Buffer.byteLength(JSON.stringify(files)) > 1024 * 1024)

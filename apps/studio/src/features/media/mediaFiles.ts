@@ -13,21 +13,26 @@ const resolver = resolverSource.replace(
 
 export function mediaFiles(fallbacks: Readonly<Record<string, string>> = {}) {
   return {
+    'markets.json': '[]\n',
     'manifest.json': '{}\n',
     'fallbacks.json': JSON.stringify(fallbacks, null, 2) + '\n',
     'resolveMedia.ts': `import manifest from './manifest.json'
 import fallbacks from './fallbacks.json'
+import markets from './markets.json'
 
 type Fallbacks = Readonly<Record<string, string>>
 ${chain}${resolver}
 export type MediaKey = keyof typeof manifest
 
-export function localizedMedia(locale: string) {
+const marketIds = new Set(parseMarkets(markets).map(({ id }) => id))
+
+export function localizedMedia(locale: string, market?: string) {
+  const selected = market && marketIds.has(market) ? market : undefined
   const lookup = (key: MediaKey): string | undefined => {
-    const result = resolveMedia(manifest, key, locale, fallbacks)
+    const result = resolveMedia(manifest, key, locale, fallbacks, selected)
     return result.status === 'missing' ? undefined : result.src
   }
-  return Object.assign(lookup, {details: (key: MediaKey) => resolveMediaDetails(manifest, key, locale, fallbacks)})
+  return Object.assign(lookup, {details: (key: MediaKey) => resolveMediaDetails(manifest, key, locale, fallbacks, selected)})
 }
 `,
     'client.ts': `'use client'
@@ -35,15 +40,15 @@ export function localizedMedia(locale: string) {
 import { useLocale } from 'next-intl'
 import { localizedMedia } from './resolveMedia'
 
-export function useLocalizedMedia() {
-  return localizedMedia(useLocale())
+export function useLocalizedMedia(market?: string) {
+  return localizedMedia(useLocale(), market)
 }
 `,
     'server.ts': `import { getLocale } from 'next-intl/server'
 import { localizedMedia } from './resolveMedia'
 
-export async function getLocalizedMedia() {
-  return localizedMedia(await getLocale())
+export async function getLocalizedMedia(market?: string) {
+  return localizedMedia(await getLocale(), market)
 }
 `,
   }

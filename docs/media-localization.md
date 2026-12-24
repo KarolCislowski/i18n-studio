@@ -63,7 +63,7 @@ Parsing and lookup perform no filesystem or network operations. A selected sourc
 
 ## Market overrides in the 1.5 development build
 
-The low-level resolver accepts an optional fifth argument for the store or market. Supply it explicitly from the application. Changing the language never selects a store. These examples target the new resolver only. The 1.4 parser rejects the new fields. The Next.js hooks and Studio controls do not yet select a market.
+The low-level resolver accepts an optional fifth argument for the store or market. Supply it explicitly from the application. Changing the language never selects a store. These examples target the new resolver only. The 1.4 parser rejects the new fields. Use the [generated adapters](#select-the-application-market) to select a market in Next.js. Studio preview controls are still planned.
 
 ```json
 {
@@ -110,6 +110,43 @@ Try the selected market first, including its locale fallback chain. A market mat
 
 With `marketRequired: true`, a nonempty market map is mandatory. The global source may be omitted and is never used. Missing or unmatched selections return `missing`. Poster, transcript and caption sources must match the resolved film or audio scope. Global playback uses global links. Market playback omits links without a matching market source. Every linked caption source must be localized WebVTT.
 
+### Select the application market
+
+In the 1.5 development build, `media init` creates `media/markets.json` with an empty list. Register the markets your app serves in this file. For example, use the following list with the checkout manifest above.
+
+```json
+[
+  { "id": "se", "name": "Sweden" },
+  { "id": "pl", "name": "Poland" }
+]
+```
+
+Use a unique market ID and a trimmed display name of 1–100 characters without control characters. The list is public and validated when the generated module loads. Pass an ID from your application’s store selection. Pass the same ID to server and client components for the same visit.
+
+```ts
+// In an async Server Component
+const serverMedia = await getLocalizedMedia('se')
+const film = serverMedia('checkout.film')
+
+// In a Client Component
+const media = useLocalizedMedia('se')
+const captions = media.details('checkout.film').captions
+```
+
+For code that already knows the language, use `localizedMedia(locale, market)`. The adapters treat omitted and unregistered IDs as no selection, even if a manifest happens to contain a matching override. Ordinary keys use their global sources. Required keys return `undefined`. The ID does not change the app language, URL, currency or cookies. Existing calls without arguments remain valid. Automatic JSX replacements leave the market argument empty because only the app knows where to obtain it. Add it explicitly for market-specific content.
+
+### Upgrade existing helpers
+
+From the trusted application directory run `dev-i18n-studio media upgrade`. This prints a JSON preview with a revision and file changes. Inspect the old and new contents before applying. Replace REVISION with the exact value from that preview.
+
+```sh
+dev-i18n-studio media upgrade --apply REVISION
+```
+
+Only the original 1.4 helper set can be upgraded automatically. The change replaces client.ts, server.ts and resolveMedia.ts and creates an empty markets.json. It preserves manifest.json and fallbacks.json. An up-to-date installation returns no changes. Mixed, missing or customized helpers and an unexpected markets.json block the operation. Keep local edits and reconcile custom integrations manually. Rebuild the app after the update.
+
+Use `dev-i18n-studio media undo` to preview reversing the latest upgrade on this machine. Remove market arguments from application calls first. Market overrides in the manifest or later edits to generated files block undo. After an interrupted operation, use `dev-i18n-studio media recover` to inspect the remaining rollback. Repeat the chosen command with `--apply REVISION` after review. These commands use a separate local journal under `~/.i18n-studio/media`. Keep the journal private.
+
 ## Workspace playground
 
 Run `pnpm dev:i18n` from the workspace root. Open **Coffee shop** and select **Duna** for espresso or **Sol** for filter coffee. Switch **Preview language** between Swedish and Polish. The brewing card changes with the recipe. It repeats the text instructions, so its alternative text is empty. If a variant cannot be resolved, the text recipe remains available.
@@ -132,7 +169,7 @@ Ordinary setup and development commands leave media disabled. The command create
 
 1. Copy the example above into `media/manifest.json`. Keep actual files under the app’s public directory or on an HTTPS host.
 2. Review `media/fallbacks.json`. It starts with the configured language links. Generated installations can keep these links synchronized through [language settings](#language-changes).
-3. Commit both JSON files and the generated TypeScript modules with your application. Enable `resolveJsonModule` in TypeScript. Rebuild after editing the manifest. The client can read all entries, so use public URLs only.
+3. Commit all three JSON files and the generated TypeScript modules with your application. Enable `resolveJsonModule` in TypeScript. Rebuild after editing the manifest. The client can read all entries, so use public URLs only.
 
 The generated `MediaKey` type in `resolveMedia.ts` follows the keys of the imported JSON. An empty manifest accepts no keys. Both helpers return a lookup function with a `string | undefined` result. Omit optional elements when a source is missing. The runtime checks source safety but does not include Studio’s full JSON parser or check whether files exist.
 
