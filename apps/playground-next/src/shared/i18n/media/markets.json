@@ -1,1 +1,4 @@
-[]
+[
+  { "id": "se", "name": "Sweden" },
+  { "id": "pl", "name": "Poland" }
+]

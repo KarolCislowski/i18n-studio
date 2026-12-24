@@ -12,3 +12,4 @@ export {
 } from './resolveMedia'
 export { mediaFiles } from './mediaFiles'
 export { plainMediaText } from './plainMediaText'
+export { MarketSelect } from './MarketSelect'

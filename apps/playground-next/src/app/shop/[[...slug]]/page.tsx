@@ -24,13 +24,14 @@ export default async function Page({ params, searchParams }: Props) {
   const { default: Inspection } = await import('../../../features/inspection')
   const region = regionalPreview(query.__i18nRegion)
   const options = new URLSearchParams()
-  for (const key of ['__i18nLanguage', '__i18nStudio', '__i18nRegion']) {
+  for (const key of ['__i18nMarket', '__i18nLanguage', '__i18nStudio', '__i18nRegion']) {
     const value = query[key]
     if (typeof value === 'string') options.set(key, value)
   }
   return (
     <>
       <Shop
+        market={typeof query.__i18nMarket === 'string' ? query.__i18nMarket : undefined}
         page={page}
         locale={locale}
         messages={previewMessages(locale, query.__i18nStudio)}

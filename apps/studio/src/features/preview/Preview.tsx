@@ -1,3 +1,5 @@
+import { marketUrl } from './useMarkets'
+import { MarketSelect } from '../media'
 import { PreviewAddress } from './PreviewAddress'
 import { comparisonUrl } from './comparison'
 import { locales, languageName } from '../../shared/languages'
@@ -93,6 +95,17 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         {!preview.detached && (preview.language?.localeSimulator || preview.regional) && (
           <LocaleSimulator current={preview.regional} onChange={preview.changeRegional} />
         )}
+        {!preview.detached && !preview.comparing && !!preview.markets.length && (
+          <label className="preview-market">
+            Market
+            <MarketSelect
+              label="Preview market"
+              markets={preview.markets}
+              value={preview.market}
+              change={preview.changeMarket}
+            />
+          </label>
+        )}
         {preview.canCompare && (
           <button
             className="compare"
@@ -154,28 +167,44 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         ) : preview.comparing ? (
           preview.comparison.languages.map((locale, index) => (
             <div className="comparison-pane" key={index}>
-              <label>
-                {index + 1}
-                <select
-                  aria-label={'Language for preview ' + (index + 1)}
-                  value={locale}
-                  onChange={(event) => preview.comparison.change(index, event.target.value)}
-                >
-                  {locales.map((code) => (
-                    <option key={code} value={code}>
-                      {languageName(code)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="pane-options">
+                <label>
+                  {index + 1}
+                  <select
+                    aria-label={'Language for preview ' + (index + 1)}
+                    value={locale}
+                    onChange={(event) => preview.comparison.change(index, event.target.value)}
+                  >
+                    {locales.map((code) => (
+                      <option key={code} value={code}>
+                        {languageName(code)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <MarketSelect
+                  label={'Market for preview ' + (index + 1)}
+                  markets={preview.markets}
+                  value={preview.comparison.markets[index] ?? ''}
+                  change={(id) => preview.comparison.changeMarket(index, id)}
+                />
+              </div>
               {preview.comparison.unavailable.includes(index) && (
                 <span role="alert">Language unavailable on this route.</span>
               )}
               <PreviewFrame
-                key={[preview.version, locale, preview.comparison.revisions[index] ?? 0].join(':')}
+                key={[
+                  preview.version,
+                  locale,
+                  preview.comparison.markets[index],
+                  preview.comparison.revisions[index] ?? 0,
+                ].join(':')}
                 ref={(frame) => preview.comparison.register(index, frame)}
                 title={'Preview ' + (index + 1)}
-                src={comparisonUrl(preview.url, locale)}
+                src={marketUrl(
+                  comparisonUrl(preview.url, locale),
+                  preview.comparison.markets[index] ?? '',
+                )}
                 data-device={device}
               />
             </div>
@@ -183,9 +212,9 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
         ) : (
           <PreviewFrame
             ref={preview.frame}
-            key={preview.version + ':' + preview.renderingSample}
+            key={preview.version + ':' + preview.market + ':' + preview.renderingSample}
             title="Application preview"
-            src={preview.url}
+            src={marketUrl(preview.url, preview.market)}
             data-device={device}
           />
         )}

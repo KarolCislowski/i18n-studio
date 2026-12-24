@@ -1,3 +1,4 @@
+import type { MediaMarket } from '../media'
 import { useRef, useState } from 'react'
 import { locales } from '../../shared/languages'
 import { project } from '../../shared/project'
@@ -10,7 +11,9 @@ export function comparisonUrl(url: string, locale: string) {
   return target.href
 }
 
-export function useComparison() {
+export function useComparison(options: MediaMarket[]) {
+  const [ids, setIds] = useState<string[]>([])
+  const markets = ids.map((id) => (options.some((item) => item.id === id) ? id : ''))
   const [languages, setLanguages] = useState<string[]>([])
   const [revisions, setRevisions] = useState<number[]>([])
   const frames = useRef(new Map<number, HTMLIFrameElement>())
@@ -20,6 +23,7 @@ export function useComparison() {
     if (languages.length > 2) {
       const retained =
         source.current > 1 ? [languages[0], languages[source.current]] : languages.slice(0, 2)
+      setIds([markets[0] ?? '', markets[source.current > 1 ? source.current : 1] ?? ''])
       source.current = Math.min(source.current, 1)
       setLanguages(retained.filter((item): item is string => !!item))
       setUnavailable([])
@@ -84,7 +88,9 @@ export function useComparison() {
         const retained =
           typeof data.path === 'string' &&
           new URL(data.path, project.appOrigin).searchParams.get('__i18nLanguage') ===
-            languages[index]
+            languages[index] &&
+          (new URL(data.path, project.appOrigin).searchParams.get('__i18nMarket') ?? '') ===
+            (markets[index] ?? '')
         setRevisions((previous) =>
           languages.map((_, i) => (previous[i] ?? 0) + (retained && index === i ? 0 : 1)),
         )
@@ -119,6 +125,10 @@ export function useComparison() {
   }
   return {
     languages,
+    markets,
+    changeMarket(index: number, id: string) {
+      setIds(languages.map((_, i) => (i === index ? id : (markets[i] ?? ''))))
+    },
     revisions,
     unavailable,
     toggleGrid,
@@ -128,13 +138,12 @@ export function useComparison() {
       if (frame) frames.current.set(index, frame)
       else frames.current.delete(index)
     },
-    toggle(current: string) {
+    toggle(current: string, market: string) {
+      setIds([market, market])
       source.current = 0
       setUnavailable([])
       setLanguages(
-        languages.length
-          ? []
-          : [current, ...locales.filter((code) => code !== current)].slice(0, 2),
+        languages.length ? [] : [current, locales.find((code) => code !== current) ?? current],
       )
     },
     change(index: number, locale: string) {

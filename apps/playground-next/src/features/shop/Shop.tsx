@@ -11,7 +11,7 @@ import type { ShopContext } from './context'
 import './shop.css'
 
 type ShopPage = 'catalog' | 'cart' | Coffee
-type Props = Pick<ShopContext, 'locale' | 'messages'> & {
+type Props = Pick<ShopContext, 'locale' | 'messages' | 'market'> & {
   page: ShopPage
   suffix?: string
   direction?: 'ltr' | 'rtl'
@@ -21,6 +21,7 @@ type Props = Pick<ShopContext, 'locale' | 'messages'> & {
 const storageKey = 'fika.basket'
 export default function Shop({
   page,
+  market,
   locale,
   messages,
   suffix = '',
@@ -52,6 +53,7 @@ export default function Shop({
     maximumFractionDigits: 0,
   })
   const shop: ShopContext = {
+    market,
     locale,
     messages,
     href: (path = '') => '/shop' + (path ? '/' + path : '') + suffix,

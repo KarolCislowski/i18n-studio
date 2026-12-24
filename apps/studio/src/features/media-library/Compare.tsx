@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { listCatalog, mediaRequest, type CatalogRow } from '../../shared/catalog'
 import { record } from '../../shared/metadata'
 import { fallbackChain } from '../../shared/fallbacks'
-import { resolveMedia, resolveMediaDetails } from '../media'
+import { MarketSelect, resolveMedia, resolveMediaDetails } from '../media'
 import { Thumbnail } from '../media-thumbnail'
 import type { Snapshot } from './coverage'
 
@@ -46,6 +46,8 @@ export function Compare({
   const { manifest, fallbacks } = snapshot
   const entry = manifest[name]!
   const text = entry.accessibility?.altKey ?? entry.accessibility?.labelKey
+  const [leftMarket, setLeftMarket] = useState('')
+  const [rightMarket, setRightMarket] = useState('')
   const [left, setLeft] = useState(locales[0]!)
   const [right, setRight] = useState(locales[1] ?? locales[0]!)
   const [row, setRow] = useState<CatalogRow>()
@@ -60,9 +62,15 @@ export function Compare({
       })
     return () => controller.abort()
   }, [text])
-  function panel(side: string, locale: string, choose: (code: string) => void) {
-    const result = resolveMedia(manifest, name, locale, fallbacks)
-    const details = resolveMediaDetails(manifest, name, locale, fallbacks)
+  function panel(
+    side: string,
+    locale: string,
+    market: string,
+    change: (id: string) => void,
+    choose: (code: string) => void,
+  ) {
+    const result = resolveMedia(manifest, name, locale, fallbacks, market)
+    const details = resolveMediaDetails(manifest, name, locale, fallbacks, market)
     const translation = fallbackChain(locale, fallbacks).find((code) => row?.values[code]?.trim())
     const src = result.status === 'missing' ? undefined : result.src
     return (
@@ -75,6 +83,31 @@ export function Compare({
             ))}
           </select>
         </label>
+        {snapshot.markets && (
+          <MarketSelect
+            label={side + ' market'}
+            value={market}
+            markets={snapshot.markets}
+            change={change}
+          />
+        )}
+        {!!snapshot.markets?.length && (
+          <small aria-live="polite">
+            {result.status === 'missing'
+              ? entry.marketRequired
+                ? market
+                  ? 'No match in ' + market + ' · global fallback disabled'
+                  : 'Market required'
+                : 'No matching source'
+              : result.market
+                ? 'Market · ' + result.market
+                : result.marketFallback === 'unlisted'
+                  ? 'Global · no override for ' + market
+                  : result.marketFallback === 'unavailable'
+                    ? 'Global · no matching language in ' + market
+                    : 'Global source'}
+          </small>
+        )}
         <strong>
           {result.status === 'fallback'
             ? 'From ' + result.locale
@@ -124,12 +157,12 @@ export function Compare({
         {name} · {entry.type}
       </p>
       <div className="media-pair">
-        {panel('Left', left, (code) => {
-          if (code === right) setRight(left)
+        {panel('Left', left, leftMarket, setLeftMarket, (code) => {
+          if (!snapshot.markets?.length && code === right) setRight(left)
           setLeft(code)
         })}
-        {panel('Right', right, (code) => {
-          if (code === left) setLeft(right)
+        {panel('Right', right, rightMarket, setRightMarket, (code) => {
+          if (!snapshot.markets?.length && code === left) setLeft(right)
           setRight(code)
         })}
       </div>

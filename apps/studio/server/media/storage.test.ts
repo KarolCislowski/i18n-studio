@@ -461,3 +461,10 @@ it('reports a recoverable conflict when the market list changes after upload rev
   expect(existsSync(join(root, asset))).toBe(false)
   expect(readFileSync(manifest, 'utf8')).toBe(initial)
 })
+
+it('offers only registered preview markets and stays empty for legacy installations', () => {
+  expect(store.marketOptions()).toEqual([])
+  const path = marketProject()
+  writeFileSync(path, '[{"id":"se","name":"Sweden"}]')
+  expect(store.marketOptions()).toEqual([{ id: 'se', name: 'Sweden' }])
+})

@@ -10,7 +10,9 @@ import type { ShopContext } from './context'
 type Props = { shop: ShopContext; product: Coffee; basket: Basket; update: (next: Basket) => void }
 export function Product({ shop, product, basket, update }: Props) {
   const { locale, messages } = shop
-  const media = localizedMedia(locale)
+  const media = localizedMedia(locale, shop.market)
+  const lesson = product.method === 'espresso' ? media('shop.brew.lesson') : undefined
+  const captions = media.details('shop.brew.lesson').captions
   const guide =
     product.method === 'espresso' ? media('shop.brew.espresso') : media('shop.brew.filter')
   const t = createTranslator({ locale, messages, namespace: 'views.shop.product' })
@@ -62,6 +64,21 @@ export function Product({ shop, product, basket, update }: Props) {
           <details open>
             <summary>{t('brew')}</summary>
             {guide && <img className="brew-guide" src={guide} width={1200} height={352} alt="" />}
+            {lesson && (
+              <video
+                key={lesson + locale}
+                aria-label={t('brew')}
+                className="brew-guide"
+                controls
+                preload="metadata"
+                playsInline
+                src={lesson}
+              >
+                {captions && (
+                  <track kind="captions" src={captions.src} srcLang={captions.srcLang} default />
+                )}
+              </video>
+            )}
             <p>{t('recipe', { method: product.method })}</p>
           </details>
         </section>

@@ -82,9 +82,13 @@ export function mediaStorage(
     const manifest = parse(from)
     return { from, manifest }
   }
+  const folder = path.slice(0, -'/manifest.json'.length)
+  function marketOptions() {
+    return registry(root, folder)?.markets ?? []
+  }
   function snapshot() {
     const { from, manifest } = read()
-    const data = registry(root, path.slice(0, -'/manifest.json'.length))
+    const data = registry(root, folder)
     const digest = revision(data ? JSON.stringify([from, data.from]) : from)
     return { from, manifest, data, digest }
   }
@@ -311,7 +315,7 @@ export function mediaStorage(
     baseline = hashes
     return report
   }
-  return { previewMarkets, preview, apply, list, thumbnail, clip, health }
+  return { marketOptions, previewMarkets, preview, apply, list, thumbnail, clip, health }
 }
 
 export function rasterThumbnail(root: string, source: string) {

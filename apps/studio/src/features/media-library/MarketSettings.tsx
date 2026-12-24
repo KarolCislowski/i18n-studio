@@ -46,6 +46,7 @@ export function MarketSettings({ busy, wait }: Props) {
     try {
       if (token) {
         await mediaRequest('apply', token)
+        window.dispatchEvent(new Event('studio:markets'))
         reload()
         return
       }

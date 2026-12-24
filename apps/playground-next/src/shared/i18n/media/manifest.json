@@ -1,12 +1,55 @@
 {
   "shop.brew.espresso": {
     "type": "image",
-    "variants": { "sv": "/media/sv/espresso.png", "pl": "/media/pl/espresso.png" },
-    "accessibility": { "decorative": true }
+    "variants": {
+      "sv": "/media/sv/espresso.png",
+      "pl": "/media/pl/espresso.png"
+    },
+    "accessibility": {
+      "decorative": true
+    }
   },
   "shop.brew.filter": {
     "type": "image",
-    "variants": { "sv": "/media/sv/filter.png", "pl": "/media/pl/filter.png" },
-    "accessibility": { "decorative": true }
+    "variants": {
+      "sv": "/media/sv/filter.png",
+      "pl": "/media/pl/filter.png"
+    },
+    "accessibility": {
+      "decorative": true
+    }
+  },
+  "shop.brew.lesson": {
+    "type": "video",
+    "marketRequired": true,
+    "markets": {
+      "se": {
+        "shared": "/media/se/espresso.webm"
+      },
+      "pl": {
+        "shared": "/media/pl/espresso.webm"
+      }
+    },
+    "accessibility": {
+      "captions": "shop.brew.captions"
+    }
+  },
+  "shop.brew.captions": {
+    "type": "subtitles",
+    "marketRequired": true,
+    "markets": {
+      "se": {
+        "variants": {
+          "sv": "/media/se/sv.vtt",
+          "pl": "/media/se/pl.vtt"
+        }
+      },
+      "pl": {
+        "variants": {
+          "sv": "/media/pl/sv.vtt",
+          "pl": "/media/pl/pl.vtt"
+        }
+      }
+    }
   }
 }

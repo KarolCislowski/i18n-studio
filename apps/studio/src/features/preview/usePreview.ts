@@ -1,3 +1,4 @@
+import { useMarkets } from './useMarkets'
 import { createHistory } from './history'
 import { previewRoute } from './route'
 import { useComparison } from './comparison'
@@ -21,7 +22,9 @@ export function usePreview(
 ) {
   const [media, setMedia] = useState<{ type: string; source: string; locale: string }>()
   const restore = useRef(initialLanguage)
-  const comparison = useComparison()
+  const [version, setVersion] = useState(0)
+  const { markets, market, selectMarket } = useMarkets(version)
+  const comparison = useComparison(markets)
   const comparing = comparison.languages.length > 0
   const [history, setHistory] = useState(() => createHistory(initialView))
   const { route, back, forward } = history
@@ -33,7 +36,6 @@ export function usePreview(
   const pendingFocus = useRef<string | null>(null)
   const external = useRef<Window | null>(null)
   const [detached, setDetached] = useState(false)
-  const [version, setVersion] = useState(0)
   const [selection, setSelection] = useState<InspectorSelection | null>(null)
   const [language, setLanguage] = useState<LanguageState | null>(null)
   const [active, setActive] = useState(false)
@@ -148,8 +150,15 @@ export function usePreview(
         locales.includes(data.locale)
       )
         setMedia({ type: data.kind, source: data.source, locale: data.locale })
-      if (data.type === 'i18n:route' && 'path' in data)
-        followRoute(data.path, 'kind' in data ? data.kind : undefined)
+      if (data.type === 'i18n:route' && 'path' in data && typeof data.path === 'string') {
+        if (
+          followRoute(data.path, 'kind' in data ? data.kind : undefined) &&
+          market &&
+          !detached &&
+          new URL(data.path, origin).searchParams.get('__i18nMarket') !== market
+        )
+          setVersion((v) => v + 1)
+      }
       if (
         data.type === 'i18n:keys' &&
         'keys' in data &&
@@ -201,16 +210,25 @@ export function usePreview(
     }
   }, [])
   return {
+    market,
+    markets,
+    changeMarket(id: string) {
+      selectMarket(id)
+      open()
+    },
     media,
     closeMedia: () => setMedia(undefined),
     comparing,
-    canCompare: !detached && (comparing || Boolean(language?.comparison && locales.length > 1)),
+    canCompare:
+      !detached &&
+      (comparing || Boolean(language?.comparison && (locales.length > 1 || markets.length))),
     comparison,
     toggleComparison() {
       comparison.toggle(
         language?.mode === 'profile'
           ? language.profileLocale
           : (language?.mode ?? locales[0] ?? ''),
+        market,
       )
       open()
     },

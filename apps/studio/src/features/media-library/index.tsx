@@ -220,7 +220,7 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
                 codes={codes}
                 rows={rows.slice(page * pageSize, (page + 1) * pageSize)}
                 select={select}
-                compare={locales.length > 1 ? show : undefined}
+                compare={locales.length > 1 || snapshot?.markets?.length ? show : undefined}
               />
               <p>
                 Select a language cell to add or edit a source. “From” shows the fallback language.

@@ -63,7 +63,7 @@ Parsing and lookup perform no filesystem or network operations. A selected sourc
 
 ## Market overrides in the 1.5 development build
 
-The low-level resolver accepts an optional fifth argument for the store or market. Supply it explicitly from the application. Changing the language never selects a store. These examples target the new resolver only. The 1.4 parser rejects the new fields. Use the [generated adapters](#select-the-application-market) to select a market in Next.js. Studio preview controls are still planned.
+The low-level resolver accepts an optional fifth argument for the store or market. Supply it explicitly from the application. Changing the language never selects a store. These examples target the new resolver only. The 1.4 parser rejects the new fields. Use the [generated adapters](#select-the-application-market) to select a market in Next.js. See [Preview a market](#preview-a-market) for the development-only integration.
 
 ```json
 {
@@ -145,6 +145,21 @@ const captions = media.details('checkout.film').captions
 
 For code that already knows the language, use `localizedMedia(locale, market)`. The adapters treat omitted and unregistered IDs as no selection, even if a manifest happens to contain a matching override. Ordinary keys use their global sources. Required keys return `undefined`. The ID does not change the app language, URL, currency or cookies. Existing calls without arguments remain valid. Automatic JSX replacements leave the market argument empty because only the app knows where to obtain it. Add it explicitly for market-specific content.
 
+### Preview a market
+
+After registering a market, choose **Market** in the embedded preview toolbar. **Global** leaves the market parameter out. **Compare** starts with the current market in both panes. Set the same language on both sides to check store-specific content, or use one market with different languages to check captions. Leaving Compare restores the single preview selection. The market resets when Studio reloads. It stays out of Studio route history, external previews, cookies and saved profile preferences.
+
+Studio sends the selected ID as `__i18nMarket` on each embedded page request. The app must read that parameter to see the effect in its own preview. The Media Library comparison works directly from the manifest without this integration. For a Next.js page, use the following pattern where `storeMarket` is the application's normal selection.
+
+```ts
+const preview = process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN
+const override = preview ? (await searchParams).__i18nMarket : undefined
+const market = preview ? (typeof override === 'string' ? override : undefined) : storeMarket
+const media = localizedMedia(locale, market)
+```
+
+Pass the selected ID to client components too. Preserve the parameter on development links to avoid reloading the preview after navigation. Keep this override specific to media. Never use a preview parameter for authorization, pricing or checkout decisions.
+
 ### Upgrade existing helpers
 
 From the trusted application directory run `dev-i18n-studio media upgrade`. This prints a JSON preview with a revision and file changes. Inspect the old and new contents before applying. Replace REVISION with the exact value from that preview.
@@ -161,7 +176,9 @@ Use `dev-i18n-studio media undo` to preview reversing the latest upgrade on this
 
 Run `pnpm dev:i18n` from the workspace root. Open **Coffee shop** and select **Duna** for espresso or **Sol** for filter coffee. Switch **Preview language** between Swedish and Polish. The brewing card changes with the recipe. It repeats the text instructions, so its alternative text is empty. If a variant cannot be resolved, the text recipe remains available.
 
-Open **Media Library** and search for `shop.brew` to compare both language variants of `shop.brew.espresso` and `shop.brew.filter`. The [product page](../apps/playground-next/src/features/shop/Product.tsx) passes the active shop locale to the generated resolver. The [manifest](../apps/playground-next/src/shared/i18n/media/manifest.json) maps each variant to a PNG under `public/media`.
+Open **Coffee shop → Duna**, select **Sweden (se)** and switch the preview language to Polish. The Malmö espresso clip now uses Polish captions. Start **Compare**, choose Polish on both sides and select **Poland (pl)** on the right. The Warsaw clip and its captions appear only on that side. The two silent clips illustrate the same recipe in six seconds. **Global** hides the market-required lesson and leaves the recipe and guide visible.
+
+Open **Media Library** and search for `shop.brew` to compare both language variants of `shop.brew.espresso` and `shop.brew.filter`. The [product page](../apps/playground-next/src/features/shop/Product.tsx) passes the active shop locale to the generated resolver. The [manifest](../apps/playground-next/src/shared/i18n/media/manifest.json) maps the guides to PNG files and the lesson to market-specific WebM and WebVTT files under `public/media`.
 
 If the entire `apps/playground-next/src/shared/i18n/media` directory is absent, run `pnpm media:init` from the root to build Studio and initialize the playground. From `apps/playground-next`, the same script uses the already built CLI. Initialization refuses to overwrite an existing directory. Initialization creates an empty manifest. Restore the sample entries from version control before building the shop, preserving any local media entries.
 
@@ -327,7 +344,7 @@ Each upload is limited to 16 MiB to bound memory used for preview and recovery. 
 
 ## Compare two languages
 
-Open **Media Library** and choose **Compare** beside an asset. With at least two languages configured, **Left language** and **Right language** select the variants independently of the app preview. Selecting the opposite language swaps the two columns. Press Escape to return to the library.
+Open **Media Library** and choose **Compare** beside an asset. **Left language** and **Right language** work independently of the app preview. Without markets, selecting the opposite language swaps the two columns. With registered markets, choose each column’s market independently, even in a single-language project. Each column explains whether the selected market supplied the file or Studio used a global source because the override or matching language was missing. Required assets show a missing result when no market matches. Press Escape to return to the library.
 
 - **Exact** uses that language’s source. **From** identifies the fallback language. **All languages** indicates a shared source. **Missing** means that the chain has no usable source.
 - Compare local PNG, JPEG, GIF or WebP images up to 2 MiB. Supported local audio and video clips up to 16 MiB use independent browser controls. Playback depends on the browser’s codecs. An icon or path remains when a preview is unavailable.
