@@ -427,6 +427,7 @@ test('compares media variants and rescans local health without remote requests @
     await page.keyboard.press('Escape')
     await button('Media Health').click()
     const health = page.getByRole('dialog', { name: 'Media Health' })
+    await expect(health.getByLabel('Coverage market')).toHaveCount(0)
     await expect(health.locator('strong').filter({ hasText: 'Unavailable file' })).toBeVisible()
     await expect(health.getByText(/1 × 1/).first()).toBeVisible()
     await checkAccessibility(page, 'Media Health light')

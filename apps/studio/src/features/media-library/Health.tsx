@@ -1,8 +1,11 @@
+import { MarketBreakdown } from './MarketBreakdown'
+import type { Snapshot } from './coverage'
 import { useState, useEffect } from 'react'
 import { mediaRequest } from '../../shared/catalog'
 import type { HealthReport } from '../../../server/media/health'
 
-export function Health({ revision }: { revision: string }) {
+export function Health({ snapshot, locales }: { snapshot: Snapshot; locales: string[] }) {
+  const { revision } = snapshot
   const [report, set] = useState<HealthReport>()
   const [error, fail] = useState('')
   const [version, refresh] = useState(0)
@@ -22,13 +25,16 @@ export function Health({ revision }: { revision: string }) {
       active = false
     }
   }, [revision, version])
-  if (!report && !error) return <p role="status">Scanning media…</p>
+  const scanning = !report && !error
   const matches = (value: string) => value.toLowerCase().includes(query.trim().toLowerCase())
   const issues =
     report?.issues.filter(
       (item) => (!filter || item.code === filter) && matches(item.key + ' ' + item.detail),
     ) ?? []
-  const files = report?.files.filter((item) => matches(item.key + ' ' + item.source)) ?? []
+  const files =
+    report?.files.filter((item) =>
+      matches([item.key, item.source, item.market, item.locale].join(' ')),
+    ) ?? []
   return (
     <>
       <div className="library-summary">
@@ -38,7 +44,9 @@ export function Health({ revision }: { revision: string }) {
             skipped · {report.ignored} ignored directories
           </span>
         )}
+        {scanning && <p role="status">Scanning media…</p>}
         <button
+          disabled={scanning}
           onClick={() => {
             set(undefined)
             fail('')
@@ -51,8 +59,14 @@ export function Health({ revision }: { revision: string }) {
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {!error && !!snapshot.markets?.length && (
+        <div hidden={scanning}>
+          <MarketBreakdown snapshot={snapshot} locales={locales} />
+        </div>
+      )}
       {report && (
         <>
+          {!!snapshot.markets?.length && <h3>Project findings · all markets</h3>}
           <p>
             Changes are measured from the first scan of each source in this session. Check possible
             unused keys and accessibility in the app before editing.
@@ -96,22 +110,25 @@ export function Health({ revision }: { revision: string }) {
           {!filter && (
             <>
               <h3>Sources · {files.length}</h3>
-              {files.slice(0, limit).map(({ key, locale, bytes, width, height, source }, index) => (
-                <div className="media-finding" key={index}>
-                  <strong>
-                    {key} · {locale}
-                  </strong>
-                  <code>{source}</code>
-                  <span>
-                    {bytes !== undefined
-                      ? bytes.toLocaleString() + ' bytes'
-                      : source.startsWith('/')
-                        ? 'Unavailable'
-                        : 'Remote · unchecked'}
-                    {width && height ? ' · ' + width + ' × ' + height : ''}
-                  </span>
-                </div>
-              ))}
+              {files
+                .slice(0, limit)
+                .map(({ key, market, locale, bytes, width, height, source }, index) => (
+                  <div className="media-finding" key={index}>
+                    <strong>
+                      {key} · {market && market + ' · '}
+                      {locale}
+                    </strong>
+                    <code>{source}</code>
+                    <span>
+                      {bytes !== undefined
+                        ? bytes.toLocaleString() + ' bytes'
+                        : source.startsWith('/')
+                          ? 'Unavailable'
+                          : 'Remote · unchecked'}
+                      {width && height ? ' · ' + width + ' × ' + height : ''}
+                    </span>
+                  </div>
+                ))}
             </>
           )}
           {(issues.length > limit || (!filter && files.length > limit)) && (

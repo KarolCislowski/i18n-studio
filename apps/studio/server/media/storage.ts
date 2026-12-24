@@ -1,3 +1,4 @@
+import { read as readOptional } from './selection'
 import { registry, editMarkets, scopedSources } from './markets'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, openSync, closeSync, readSync } from 'node:fs'
@@ -89,8 +90,9 @@ export function mediaStorage(
   function snapshot() {
     const { from, manifest } = read()
     const data = registry(root, folder)
-    const digest = revision(data ? JSON.stringify([from, data.from]) : from)
-    return { from, manifest, data, digest }
+    const rules = data ? readOptional(root, folder + '/fallbacks.json') : undefined
+    const digest = revision(data ? JSON.stringify([from, data.from, rules]) : from)
+    return { from, manifest, data, digest, rules }
   }
   function previewMarkets(input: unknown) {
     const { manifest, data, digest, from } = snapshot()
@@ -113,10 +115,10 @@ export function mediaStorage(
     return { token }
   }
   function list() {
-    const { from, data: registration, digest } = snapshot()
+    const { from, data: registration, digest, rules } = snapshot()
     try {
       const data: unknown = JSON.parse(
-        readFileSync(existing(root, path.replace(/manifest\.json$/, 'fallbacks.json')), 'utf8'),
+        rules ?? readFileSync(existing(root, folder + '/fallbacks.json'), 'utf8'),
       )
       if (!record(data)) throw Error()
       const fallbacks: Record<string, string> = {}

@@ -1,13 +1,25 @@
 import { scanSources } from '../setup/scanSources'
 import { scanExclusions } from '../setup/scanExclusions'
-import { parseMediaManifest, plainMediaText, resolveMedia } from '../../src/features/media'
+import {
+  type MediaEntry,
+  type MediaMarket,
+  parseMediaManifest,
+  plainMediaText,
+  resolveMedia,
+} from '../../src/features/media'
 import { fallbackChain } from '../../src/shared/fallbacks'
 import { mediaReferences } from './mediaReferences'
 import { fileFacts } from './fileFacts'
 import { publicFile } from './storage'
 
-type Snapshot = { revision: string; manifest: string; fallbacks: Record<string, string> }
+type Snapshot = {
+  markets?: MediaMarket[]
+  revision: string
+  manifest: string
+  fallbacks: Record<string, string>
+}
 type FileRow = {
+  market?: string
   key: string
   source: string
   locale: string
@@ -16,6 +28,16 @@ type FileRow = {
   height?: number
 }
 type Issue = { key: string; code: string; detail: string }
+function* filesFor(key: string, entry: MediaEntry): Generator<FileRow> {
+  for (const [market, group] of [['', entry] as const, ...Object.entries(entry.markets ?? {})]) {
+    const sources = group.shared !== undefined ? { shared: group.shared } : (group.variants ?? {})
+    for (const [locale, source] of Object.entries(sources))
+      yield { key, locale, source, ...(market && { market }) }
+  }
+}
+function location(row: FileRow) {
+  return row.market ? row.market + ' · ' + row.locale : row.locale
+}
 export async function inspectMedia(
   root: string,
   locales: string[],
@@ -25,6 +47,7 @@ export async function inspectMedia(
 ) {
   const manifest = parseMediaManifest(snapshot.manifest)
   const { fallbacks } = snapshot
+  const registered = new Set(snapshot.markets?.map((item) => item.id))
   const issues: Issue[] = [],
     files: FileRow[] = []
   const used = new Set<string>()
@@ -68,7 +91,7 @@ export async function inspectMedia(
     }
     for (const locale of locales) {
       const result = resolveMedia(manifest, key, locale, fallbacks)
-      if (result.status === 'missing') flag(key, 'Missing variant', locale)
+      if (!entry.marketRequired && result.status === 'missing') flag(key, 'Missing variant', locale)
       if (result.status === 'fallback') flag(key, 'Fallback', locale + ' → ' + result.locale)
       const text = links?.altKey ?? links?.labelKey
       if (text) {
@@ -79,17 +102,21 @@ export async function inspectMedia(
         else if (match !== locale) flag(key, 'Text fallback', locale + ' → ' + match + ' · ' + text)
       }
     }
-    const sources = entry.shared !== undefined ? { shared: entry.shared } : (entry.variants ?? {})
-    for (const [locale, source] of Object.entries(sources)) {
-      const row: FileRow = { key, source, locale }
+    for (const id of Object.keys(entry.markets ?? {})) {
+      if (!registered.has(id))
+        flag(key, 'Unregistered market', id + ' · Check Settings → Markets and the override ID.')
+    }
+    for (const row of filesFor(key, entry)) {
+      const { source, locale, market } = row
       files.push(row)
-      const identity = JSON.stringify([key, locale])
+      const identity = JSON.stringify([key, market, locale])
+      const detail = market ? location(row) + ' · ' + source : source
       let digest = source
       if (source.startsWith('/')) {
         try {
           const path = 'public' + decodeURIComponent(source.split(/[?#]/, 1)[0]!)
           if ([...exclusions.ignored].some((dir) => path.startsWith(dir + '/'))) {
-            flag(key, 'Excluded file', source)
+            flag(key, 'Excluded file', detail)
             continue
           }
           const file = publicFile(root, source)
@@ -101,20 +128,24 @@ export async function inspectMedia(
             row.width = facts.width
             row.height = facts.height
           }
-          if (entry.type === 'subtitles' && !facts.vtt) flag(key, 'Invalid WebVTT', source)
+          if (entry.type === 'subtitles' && !facts.vtt) flag(key, 'Invalid WebVTT', detail)
         } catch {
-          flag(key, 'Unavailable file', source)
+          flag(key, 'Unavailable file', detail)
           continue
         }
       }
       const first = seen.get(digest)
       if (first)
-        flag(key, 'Duplicate', locale + ' · same as ' + first.key + ' (' + first.locale + ')')
+        flag(
+          key,
+          'Duplicate',
+          location(row) + ' · same as ' + first.key + ' (' + location(first) + ')',
+        )
       else seen.set(digest, row)
       const version = JSON.stringify([source, digest])
       if (!hashes.has(identity)) hashes.set(identity, version)
       else if (hashes.get(identity) !== version)
-        flag(key, 'Changed source', locale + ' · ' + source)
+        flag(key, 'Changed source', location(row) + ' · ' + source)
     }
   }
   scan.checkExclusions()

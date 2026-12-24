@@ -36,7 +36,7 @@ export function MediaReport({
       {name ? (
         <Compare snapshot={snapshot} locales={locales} name={name} />
       ) : (
-        <Health revision={snapshot.revision} />
+        <Health snapshot={snapshot} locales={locales} />
       )}
     </dialog>,
     document.body,

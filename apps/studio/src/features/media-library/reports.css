@@ -73,3 +73,39 @@ dialog.workspace-picker.media-report {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.market-breakdown {
+  padding: 16px;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--subtle);
+}
+.market-breakdown h3 {
+  margin: 0 0 12px;
+}
+.market-breakdown label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.market-breakdown .coverage-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.market-breakdown button[aria-pressed='true'] {
+  color: var(--purple);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.market-breakdown .media-finding div code {
+  display: block;
+}
+.market-breakdown .media-finding div small {
+  display: inline;
+}
+.market-breakdown .media-finding div code ~ small {
+  display: block;
+  color: var(--purple);
+}

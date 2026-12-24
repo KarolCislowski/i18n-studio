@@ -468,3 +468,53 @@ it('offers only registered preview markets and stays empty for legacy installati
   writeFileSync(path, '[{"id":"se","name":"Sweden"}]')
   expect(store.marketOptions()).toEqual([{ id: 'se', name: 'Sweden' }])
 })
+
+it('audits every market file with separate baselines and no false required global gaps', async () => {
+  const path = marketProject()
+  writeFileSync(path, '[{"id":"se","name":"Sweden"},{"id":"pl","name":"Poland"}]')
+  mkdirSync(join(root, 'public'))
+  const asset = join(root, 'public/se.vtt')
+  writeFileSync(asset, 'WEBVTT\n\n')
+  writeFileSync(
+    manifest,
+    JSON.stringify({
+      track: {
+        type: 'subtitles',
+        marketRequired: true,
+        markets: {
+          se: { variants: { en: '/se.vtt' } },
+          pl: { variants: { en: '/missing.vtt' } },
+          dk: { shared: 'https://example.org/shared.vtt' },
+        },
+      },
+    }),
+  )
+  const scan = () => store.health(store.list().revision)
+  const report = await scan()
+  expect(report.files).toContainEqual(
+    expect.objectContaining({ key: 'track', locale: 'en', market: 'se', bytes: 8 }),
+  )
+  expect(report.issues.some((i) => i.code === 'Missing variant')).toBe(false)
+  expect(report.issues).toContainEqual(
+    expect.objectContaining({ code: 'Unregistered market', detail: expect.stringContaining('dk') }),
+  )
+  expect(report.issues).toContainEqual(
+    expect.objectContaining({ code: 'Unavailable file', detail: expect.stringContaining('pl') }),
+  )
+  writeFileSync(asset, 'invalid')
+  const changed = (await scan()).issues
+  for (const code of ['Invalid WebVTT', 'Changed source'])
+    expect(changed).toContainEqual(
+      expect.objectContaining({ code, detail: expect.stringContaining('se') }),
+    )
+  expect(changed.filter((i) => i.code === 'Changed source')).toHaveLength(1)
+})
+it('rejects stale market and fallback rules before scanning', async () => {
+  const path = marketProject()
+  const first = store.list().revision
+  writeFileSync(path, '[{"id":"se","name":"Sweden"}]')
+  await expect(store.health(first)).rejects.toThrow(/Reload/)
+  const second = store.list().revision
+  writeFileSync(join(root, 'messages/media/fallbacks.json'), '{"pl":"en"}')
+  await expect(store.health(second)).rejects.toThrow(/Reload/)
+})

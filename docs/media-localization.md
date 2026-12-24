@@ -355,15 +355,32 @@ Open **Media Library** and choose **Compare** beside an asset. **Left language**
 
 Choose **Media Library → Media Health** for a read-only scan. Search by key or source, filter findings and choose **Show more** for large reports. Clear the finding filter to see the source inventory again. **Scan again** refreshes the report.
 
-| Finding                     | What to check                                                                                                                                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unknown key                 | Review the literal lookup at the reported file and line. Check the key against the manifest.                                                                                                                                    |
-| Unavailable file            | Check the public path and file permissions. Symlinks and hard links are rejected. Excluded files are reported separately.                                                                                                       |
-| Missing variant or fallback | Add the intended language variant or verify the configured fallback chain. A fallback can be intentional.                                                                                                                       |
-| Duplicate                   | Local files have matching bytes or remote entries have identical URLs. Confirm the intended usage before sharing a key.                                                                                                         |
-| Changed source              | The URL or local bytes differ from the first successful scan of this key and language in the current Studio server session. Review other variants against the new original. Restarting Studio resets this in-memory comparison. |
-| Possibly unused             | No recognized literal lookup or linked media reference was found. Check custom helpers, external packages and indirect consumers before removing a key.                                                                         |
-| Accessibility               | Review missing descriptions, labels, captions, transcripts, catalog text and text fallbacks. Check player and component markup for manually supplied alternatives. An invalid local WebVTT header needs manual review.          |
+### Market coverage
+
+In the 1.5 development build, projects with registered markets can select **Coverage market** and **Coverage language**. This changes only the report. **Global** excludes keys that require a market and shows the excluded count. Select a market to include those keys. Each key contributes to one source category.
+
+- **Exact** and **Shared** indicate a direct language match or a source for all languages. A key without any market overrides uses its normal global language rules.
+- **Language fallback** names the language that provided the file within the selected scope.
+- **Global fallback** means an ordinary key has overrides but the selected market lacks an override or a matching language. The row shows which global language or shared source was used. A global retry can also use a language fallback. It counts only once, under **Global fallback**.
+- **Missing** means there was no permitted match. Add a variant for the selected language or review its fallback chain. Required keys cannot retry globally.
+
+**Missing links** counts keys with at least one linked poster, caption or transcript that cannot resolve in the same scope as playback. This filter overlaps the source categories. For example, a Swedish film with only global Polish captions needs a Polish caption variant in the Swedish market. When playback itself falls back globally, check its global links instead.
+
+Select a count to narrow the list and select it again to clear the filter. Search by key, resolved path or missing linked key. **Scan again** retains the coverage selection. If the registry, manifest or fallback configuration changed outside Studio, close the report and reload the library.
+
+### Project findings
+
+The project findings and source inventory cover all markets regardless of the coverage selection. A resolved manifest path does not guarantee a readable file. Check local files below the coverage report and verify remote assets separately. **Unregistered market** indicates an override whose ID is absent from the registry. Check **Settings → Markets** and correct the ID or register the intended market.
+
+| Finding                     | What to check                                                                                                                                                                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unknown key                 | Review the literal lookup at the reported file and line. Check the key against the manifest.                                                                                                                                            |
+| Unavailable file            | Check the public path and file permissions. Symlinks and hard links are rejected. Excluded files are reported separately.                                                                                                               |
+| Missing variant or fallback | Add the intended language variant or verify the configured fallback chain. A fallback can be intentional.                                                                                                                               |
+| Duplicate                   | Local files have matching bytes or remote entries have identical URLs. Confirm the intended usage before sharing a key.                                                                                                                 |
+| Changed source              | The URL or local bytes differ from the first successful scan of this key, market and language in the current Studio server session. Review other variants against the new original. Restarting Studio resets this in-memory comparison. |
+| Possibly unused             | No recognized literal lookup or linked media reference was found. Check custom helpers, external packages and indirect consumers before removing a key.                                                                                 |
+| Accessibility               | Review missing descriptions, labels, captions, transcripts, catalog text and text fallbacks. Check player and component markup for manually supplied alternatives. An invalid local WebVTT header needs manual review.                  |
 
 The scanner follows direct calls to the generated media helpers, local aliases and `media.details` in the configured source scope. Dynamic calls, skipped files and ignored source directories suppress unused suggestions. The report covers manifest entries. Use **Discover media** to find public files outside the manifest. Invalid manifest structure or unsafe paths must be corrected before the library can load.
 

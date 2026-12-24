@@ -91,3 +91,64 @@ test('explains global fallback when an override or its requested language is abs
     await expect(dialog.getByText('/global.png', { exact: true })).toHaveCount(2)
   })
 })
+
+test('reviews market language coverage and scoped links, then rejects stale scans @a11y', async ({
+  page,
+}) => {
+  await withStudio(page, async (cwd, manifest) => {
+    for (const file of ['client.ts', 'server.ts', 'resolveMedia.ts', 'markets.json'])
+      copyFileSync(
+        join('apps/playground-next/src/shared/i18n/media', file),
+        join(cwd, 'messages/media', file),
+      )
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        film: {
+          type: 'video',
+          marketRequired: true,
+          markets: { se: { shared: '/film.webm' } },
+          accessibility: { captions: 'cc' },
+        },
+        cc: { type: 'subtitles', variants: { en: '/cc.vtt' } },
+        cover: {
+          type: 'image',
+          shared: '/world.png',
+          markets: { pl: { variants: { pl: '/pl.png' } } },
+        },
+      }),
+    )
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Media Library').click()
+    await button('Media Health').click()
+    const health = page.getByRole('dialog', { name: 'Media Health' })
+    const coverage = health.getByRole('region', { name: 'Market coverage' })
+    await expect(coverage).toBeVisible({ timeout: 4000 })
+    await expect(coverage).toContainText('1 market-only key excluded')
+    await health.getByLabel('Coverage market').press('ArrowDown')
+    await health.getByLabel('Coverage language').selectOption('pl')
+    await expect(coverage).toContainText('Language fallback · 1')
+    await expect(coverage).toContainText('Global fallback · 1')
+    await expect(coverage).toContainText('Missing captions · cc')
+    const links = button('Missing links · 1')
+    await links.click()
+    await expect(coverage.getByText('film', { exact: true })).toBeVisible()
+    await expect(coverage.getByText('cover', { exact: true })).toHaveCount(0)
+    await button('Scan again').click()
+    await expect(health.getByLabel('Coverage market')).toHaveValue('se', { timeout: 2000 })
+    await expect(health.getByLabel('Coverage language')).toHaveValue('pl')
+    await expect(links).toHaveAttribute('aria-pressed', 'true')
+    await checkAccessibility(page, 'Market coverage dark')
+    await page.setViewportSize({ width: 375, height: 780 })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await health.getByLabel('Coverage market').selectOption('pl')
+    await expect(coverage).toContainText('Missing · 1')
+    await expect(coverage).toContainText('Market required')
+    await expect.poll(() => health.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await checkAccessibility(page, 'Market coverage mobile light')
+    writeFileSync(join(cwd, 'messages/media/markets.json'), '[]')
+    await button('Scan again').click()
+    await expect(health.getByRole('alert')).toContainText('Reload')
+    await expect(coverage).toHaveCount(0)
+  })
+})

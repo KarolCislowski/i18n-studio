@@ -242,3 +242,23 @@ it('upgrades the shared audit-only installation without adopting new foreign fil
   expect(legacy.doctor().issues).toEqual([])
   expect(existsSync(join(root, file))).toBe(false)
 })
+
+it('ships a working required market example with matching caption scope in the media skill', async () => {
+  const { parseMediaManifest, resolveMedia, resolveMediaDetails } =
+    await import('../../src/features/media')
+  const guide = bundle.files['i18n-studio-media/SKILL.md']!
+  const example = guide.split('```json')[1]?.split('```')[0]
+  expect(example).toBeTruthy()
+  const media = parseMediaManifest(example!)
+  expect(resolveMedia(media, 'tour.film', 'pl', {}, 'dk')).toEqual({ status: 'missing' })
+  expect(resolveMediaDetails(media, 'tour.film', 'pl', {}, 'se').captions).toEqual({
+    srcLang: 'pl',
+    src: '/media/se/pl.vtt',
+  })
+})
+it('connects the review workflow to the bundled market guidance', () => {
+  const review = bundle.files['i18n-studio-review/SKILL.md']!
+  const companion = review.match(/\$(i18n-studio-media)\b/)?.[1]
+  expect(companion).toBeDefined()
+  expect(bundle.files[companion + '/SKILL.md']).toBeTruthy()
+})
