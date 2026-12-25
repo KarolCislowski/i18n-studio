@@ -16,6 +16,11 @@ export const media: Article = {
       'Enable media in your app',
       'Open Media Library in the sidebar. Choose Discover media even if the manifest is missing. Applying an empty selection initializes the library. You can also run dev-i18n-studio media init once from the configured app directory. If the media folder already exists, check manifest.json and fallbacks.json there before trying again.',
     ),
+    section(
+      'window',
+      'Keep the preview in view',
+      'In Studio 1.6, drag the Media Library title to move the window. Drag an edge or corner to resize it. You can interact with the exposed preview. For keyboard control, focus Move window or Resize window and press an arrow key. Hold Shift for one-pixel steps. Double-click the title to maximize or restore. Minimize keeps your draft open until you close the tool or reload Studio. Use Restore Media Library at the bottom right to return. Studio remembers the window position, size and maximized state in this browser when storage is available. Reset window restores the default size and position.',
+    ),
     {
       ...section(
         'upgrade-media',
@@ -101,8 +106,8 @@ export const media: Article = {
   figure: shot(
     'library',
     'library',
-    1040,
-    724,
+    1140,
+    800,
     'Two brewing guides with Swedish and Polish images, followed by a market-specific lesson and captions.',
     'Choose a cell to edit one language or Compare to inspect the pair.',
   ),
@@ -118,8 +123,8 @@ export const media: Article = {
     shot(
       'override',
       'override',
-      1040,
-      1304,
+      1600,
+      1480,
       'The Swedish espresso lesson uses one file for all languages and requires a market.',
       'The source belongs to Sweden. The linked captions have their own variants.',
     ),

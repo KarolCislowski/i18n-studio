@@ -1,5 +1,15 @@
 # Roadmap
 
+## 1.6.0 delivery order · Workspace and Inspector (in development)
+
+1. Introduce movable, resizable tool windows with keyboard controls, minimize, maximize, reset and per-project placement. Start with Media Library. Keep confirmations modal.
+2. Adapt Media Library content to its container width, including compact panels and touch screens.
+3. Inspect media sources alongside text attributes, market variants and accessibility resources. Explain ambiguous matches.
+4. Introduce right-side tool tabs with docking and detaching. Preserve unsaved input.
+5. Migrate remaining workspace tools and verify interactions between them.
+6. Add vertical splits, layout presets, pinned inspection and a temporary unobstructed preview.
+7. Verify accessibility, migrations, regressions and package compatibility. Refresh the illustrated handbook and prepare release evidence.
+
 ## 1.5.0 delivery order · Markets for localized media
 
 A customer can watch a Swedish store’s checkout video with Polish captions. The application supplies the market separately from the language. This milestone focuses on media. Market-specific message catalogs remain a separate proposal.

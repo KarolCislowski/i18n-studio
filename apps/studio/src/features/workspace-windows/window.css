@@ -1,0 +1,111 @@
+dialog.workspace-picker.workspace-window {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  max-height: none;
+  max-width: none;
+  overflow: hidden;
+  z-index: 100;
+}
+.workspace-window[open] {
+  display: flex;
+  flex-direction: column;
+}
+.window-bar {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  gap: 3px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.workspace-window .window-bar h2 {
+  flex: 1;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  padding: 6px;
+  min-width: 0;
+  font-size: 16px;
+}
+.workspace-window .window-bar button,
+.window-restore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  color: var(--text);
+  background: transparent;
+  touch-action: none;
+}
+.window-bar button:hover {
+  background: var(--subtle);
+}
+.window-bar svg,
+.window-restore svg {
+  width: 16px;
+  height: 16px;
+}
+.window-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  padding: clamp(12px, 2vw, 24px);
+}
+.window-restore {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  z-index: 100;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px #18183624;
+  cursor: pointer;
+}
+.workspace-window > [data-edge] {
+  position: absolute;
+  touch-action: none;
+  z-index: 5;
+}
+.workspace-window > [data-edge='n'],
+.workspace-window > [data-edge='s'] {
+  left: 10px;
+  right: 10px;
+  height: 6px;
+}
+.workspace-window > [data-edge='e'],
+.workspace-window > [data-edge='w'] {
+  top: 10px;
+  bottom: 10px;
+  width: 6px;
+}
+.workspace-window > [data-edge^='n'] {
+  top: 0;
+}
+.workspace-window > [data-edge^='s'] {
+  bottom: 0;
+}
+.workspace-window > [data-edge$='w'] {
+  left: 0;
+}
+.workspace-window > [data-edge$='e'] {
+  right: 0;
+}
+.workspace-window > [data-edge='nw'],
+.workspace-window > [data-edge='sw'],
+.workspace-window > [data-edge='ne'],
+.workspace-window > [data-edge='se'] {
+  width: 12px;
+  height: 12px;
+}
+@media (max-width: 380px) {
+  .workspace-window .window-bar button {
+    padding: 5px;
+  }
+  .workspace-window .window-bar h2 {
+    font-size: 14px;
+  }
+}

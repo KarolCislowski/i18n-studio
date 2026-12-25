@@ -2,9 +2,9 @@ export { MarketSettings } from './MarketSettings'
 import MediaDiscovery from '../media-discovery'
 import { MediaReport } from './MediaReport'
 import LinkMedia from '../media-migration'
-import { useEffect, useMemo, useState } from 'react'
-import { Images, Plus, RefreshCw, X, ArrowLeft } from 'lucide-react'
-import { useModalDialog } from '../../shared/useModalDialog'
+import { useEffect, useMemo, useState, useRef } from 'react'
+import { Plus, RefreshCw, ArrowLeft } from 'lucide-react'
+import { WorkspaceWindow } from '../workspace-windows'
 import { mediaRequest } from '../../shared/catalog'
 import { MediaForm } from '../media-form'
 import { emptyFilter, libraryRows, readLibrary, type Snapshot } from './coverage'
@@ -12,13 +12,19 @@ import { Matrix } from './Matrix'
 import './library.css'
 
 const pageSize = 10
-type Props = { locales: string[]; close: () => void; changed: () => void }
+type Props = {
+  scope: string
+  request: number
+  locales: string[]
+  close: () => void
+  changed: () => void
+}
 type Edit = { initialKey: string; locale: string }
 
-export default function MediaLibrary({ locales, close, changed }: Props) {
+export default function MediaLibrary({ scope, request, locales, close, changed }: Props) {
   const [report, show] = useState<string>()
   const [migrating, migrate] = useState(false)
-  const ref = useModalDialog()
+  const ref = useRef<HTMLDialogElement>(null)
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [error, fail] = useState('')
   const [loading, load] = useState(true)
@@ -78,17 +84,16 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
     changed()
   }
   return (
-    <dialog
+    <WorkspaceWindow
+      id={scope + '.media'}
+      title="Media Library"
+      className="media-library"
+      request={request}
+      preferred={{ width: 1140, height: 800 }}
       ref={ref}
-      className="workspace-picker media-library"
-      aria-label="Media Library"
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!busy) {
-          if (edit) select(undefined)
-          else close()
-        }
-      }}
+      busy={busy}
+      close={close}
+      cancel={() => (edit ? select(undefined) : close())}
     >
       {snapshot && report !== undefined && (
         <MediaReport
@@ -100,8 +105,6 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
       )}
       {migrating && <LinkMedia locales={locales} close={() => migrate(false)} changed={saved} />}
       <div className="library-heading">
-        <Images />
-        <h2>Media Library</h2>
         {edit ? (
           <button type="button" disabled={busy} onClick={() => select(undefined)}>
             <ArrowLeft />
@@ -137,9 +140,6 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
             </button>
           </>
         )}
-        <button type="button" aria-label="Close media library" disabled={busy} onClick={close}>
-          <X />
-        </button>
       </div>
       {loading ? (
         <p role="status">Loading media…</p>
@@ -243,6 +243,6 @@ export default function MediaLibrary({ locales, close, changed }: Props) {
           )}
         </>
       )}
-    </dialog>
+    </WorkspaceWindow>
   )
 }

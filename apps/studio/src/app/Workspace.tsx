@@ -67,10 +67,11 @@ export default function Workspace() {
   function findRepeated(text: string, choose?: (candidate: Candidate) => void) {
     setRepeated({ text, choose })
   }
-  const [tool, setTool] = useState<'activity' | 'table' | 'health' | 'media' | null>(null)
+  const [tool, setTool] = useState<'activity' | 'table' | 'health' | null>(null)
   const openActivity = () => setTool('activity')
   const openTable = () => setTool('table')
-  const openMedia = () => setTool('media')
+  const [mediaRequest, requestMedia] = useState(0)
+  const openMedia = () => requestMedia((n) => n + 1)
   const openHealth = () => setTool('health')
   const addKey = () => explorer.setDialog({ key: '', locale })
   const openView = (path: string) => preview.open(false, path)
@@ -315,10 +316,12 @@ export default function Workspace() {
           changed={preview.filesChanged}
         />
       )}
-      {tool === 'media' && (
+      {mediaRequest > 0 && (
         <MediaLibrary
+          scope={project.activity?.scope ?? 'local'}
+          request={mediaRequest}
           locales={locales}
-          close={() => setTool(null)}
+          close={() => requestMedia(0)}
           changed={() => preview.filesChanged()}
         />
       )}

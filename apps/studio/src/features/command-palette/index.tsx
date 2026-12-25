@@ -32,7 +32,7 @@ export default function CommandPalette(props: Props) {
         return
       const target = event.target
       if (
-        document.querySelector('dialog[open]') ||
+        document.querySelector('dialog:modal') ||
         (target instanceof HTMLElement &&
           (target.isContentEditable || target.closest('input,textarea,select,[role="textbox"]')))
       )

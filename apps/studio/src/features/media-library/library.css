@@ -1,7 +1,3 @@
-dialog.workspace-picker.media-library {
-  width: min(1040px, 96vw);
-  padding: clamp(12px, 2vw, 24px);
-}
 .library-heading,
 .library-summary,
 .asset-title {
@@ -144,9 +140,7 @@ dialog.workspace-picker.media-library {
   .library-heading {
     gap: 6px;
   }
-  .library-heading h2 {
-    flex-basis: 80%;
-  }
+
   .asset-title {
     flex-wrap: wrap;
   }
