@@ -2,7 +2,7 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## 1.5.0 (unreleased)
+## 1.5.0
 
 - Register markets in Settings and manage [market-specific media](docs/media-localization.md#market-overrides-in-15) independently of language. Review and undo edits from File history.
 - Compare stores in the embedded preview and Media Library. Check language and global fallbacks, required markets and linked accessibility resources in Media Health.
