@@ -1,6 +1,6 @@
 # Agent skills for i18n Studio
 
-Studio 1.4 ships eight project skills in bundle 1.1.1. The CLI also supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
+Studio 1.5 ships eight project skills in bundle 1.2.0. The CLI also supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
 
 In a disposable project, Codex CLI 0.179.0 returned all eight enabled project skills through its local skills list. This checks discovery only. Claude Code and GitHub Copilot have file placement tests only. Cursor installation is unavailable.
 
@@ -16,7 +16,7 @@ Use the following examples in a client that supports named skills. The links ope
 | [Translation](../packages/cli/skills/i18n-studio-translate/SKILL.md) | Use `$i18n-studio-translate` to prepare a Polish import for missing checkout messages.                |
 | [Refactoring](../packages/cli/skills/i18n-studio-refactor/SKILL.md)  | Use `$i18n-studio-refactor` to plan splitting the invoice uses of actions.send into billing.send.     |
 | [Languages](../packages/cli/skills/i18n-studio-languages/SKILL.md)   | Use `$i18n-studio-languages` to plan a de-AT draft with de fallback and identify activation risks.    |
-| [Media](../packages/cli/skills/i18n-studio-media/SKILL.md)           | Use `$i18n-studio-media` to check localized captions for our shared onboarding video.                 |
+| [Media](../packages/cli/skills/i18n-studio-media/SKILL.md)           | Use `$i18n-studio-media` to check Polish captions for our Swedish and Polish store videos.            |
 | [Review](../packages/cli/skills/i18n-studio-review/SKILL.md)         | Use `$i18n-studio-review` to inspect the checkout diff for new regressions without editing files.     |
 
 Audit checks project health. Review investigates a specific change set. Both skills are read-only. Direct filesystem edits have no Studio undo record. Preserve a separate checkpoint.

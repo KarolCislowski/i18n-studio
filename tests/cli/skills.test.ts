@@ -6,6 +6,7 @@ it('indexes each bundled skill and its portable entry point exactly once', () =>
   const root = resolve('packages/cli/skills')
   const bundle = JSON.parse(readFileSync(resolve(root, 'bundle.json'), 'utf8'))
   expect(bundle.schemaVersion).toBe(1)
+  expect(bundle.version).toBe('1.2.0')
   expect(bundle.version).toMatch(/^\d+\.\d+\.\d+$/)
   const folders = readdirSync(root, { withFileTypes: true })
     .filter((item) => item.isDirectory())

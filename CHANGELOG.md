@@ -2,6 +2,13 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
+## 1.5.0 (unreleased)
+
+- Register markets in Settings and manage [market-specific media](docs/media-localization.md#market-overrides-in-15) independently of language. Review and undo edits from File history.
+- Compare stores in the embedded preview and Media Library. Check language and global fallbacks, required markets and linked accessibility resources in Media Health.
+- Upgrade unmodified 1.4 media helpers with a reviewed CLI plan. Existing calls without a market keep their global behavior. New helpers accept a registered store ID.
+- Update the media and review skills in bundle 1.2.0 with market coverage checks. Try the Swedish and Polish espresso lessons in the coffee shop.
+
 ## 1.4.0
 
 - Install eight optional [project skills](docs/agent-skills.md) during setup or through Settings → AI Agents. Preview updates, preserve local edits and undo changes.

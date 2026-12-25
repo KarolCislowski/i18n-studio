@@ -7,14 +7,27 @@ export const media: Article = {
   title: 'Manage localized media',
   icon: 'Columns2',
   description:
-    'Give an image, video, audio clip, document or subtitle file one key and choose what visitors receive in each language. Media tools require i18n Studio 1.3 or later.',
+    'Give an image, video, audio clip, document or subtitle file one key and choose what visitors receive in each language. Media tools start in 1.3. In 1.5, you can show a Swedish store’s film with Polish captions.',
   keywords:
-    'Media Library Discover media Media Health upload alt text captions transcript poster variants fallback',
+    'Media Library Discover media Media Health upload alt text captions transcript poster variants fallback markets store marketRequired upgrade',
   sections: [
     section(
       'start',
       'Enable media in your app',
       'Open Media Library in the sidebar. Choose Discover media even if the manifest is missing. Applying an empty selection initializes the library. You can also run dev-i18n-studio media init once from the configured app directory. If the media folder already exists, check manifest.json and fallbacks.json there before trying again.',
+    ),
+    {
+      ...section(
+        'upgrade-media',
+        'Upgrade a 1.4 media folder',
+        'Updating the package keeps your existing helpers. From the app directory, preview the upgrade and inspect the four changes. The plan replaces client.ts, server.ts and resolveMedia.ts and creates an empty markets.json. Substitute the returned revision on the second line only after review. Restart Next.js. The manifest and language fallbacks stay intact. If Studio reports custom or missing helpers, preserve your edits and reconcile them manually.',
+      ),
+      code: 'dev-i18n-studio media upgrade\ndev-i18n-studio media upgrade --apply REVISION',
+    },
+    section(
+      'markets',
+      'Register your stores',
+      'Open Settings → Markets. Enter se as the permanent ID and Sweden as the display name. Select Preview changes → Review files, inspect markets.json and apply. Repeat with pl and Poland. These IDs represent stores. A Polish speaker can visit either one. Rename changes only the display name. Before removing a store, remove its overrides in Media Library and check your application for references to the ID.',
     ),
     section(
       'discover',
@@ -37,14 +50,47 @@ export const media: Article = {
       'Choose Add media for a new key or select a cell to update it. Choose the type and language, then drop a file, enter a public path such as /media/pl/espresso.png or paste a public HTTPS URL. Avoid private links and tokens. Select Preview changes and inspect Review files before Apply changes. Replacing a reference leaves the previous file on disk.',
     ),
     section(
+      'override',
+      'Give a store its own source',
+      'Select a key or choose Add media. Set Media market before entering a source. Choose Sweden (se), select All languages and link /media/se/espresso.webm. Save the Swedish clip, then reopen the same key and repeat for Poland. Choose a language instead of All languages to give just that language its own file. Switching a group back to All languages replaces the variants in that group. Review the diff before applying.',
+    ),
+    section(
+      'policy',
+      'Decide whether a global file is safe',
+      'Use Require a market for this key when store-specific instructions must never fall back to another source. With no market or no matching variant, the app receives undefined. Render a text alternative or hide the player. A new key without a global source requires a market. To allow global fallback, select Global, add a file and clear the checkbox. Studio never searches a different store.',
+    ),
+    section(
       'access',
       'Describe images and videos',
       'For an informative image, choose Describe with a translation and select an Alternative text key. Check each language. The brewing cards repeat the adjacent recipe, so Decorative image works here. Choose Set in component if the description depends on context. For a shared film, create separate keys for the poster, captions and transcript. Link those keys under Accessibility and render the corresponding resources in your player.',
+    ),
+    {
+      ...section(
+        'preview-market',
+        'Connect the preview to your app',
+        'Pass the store ID to getLocalizedMedia on the server or useLocalizedMedia on the client. The embedded Market selector sends __i18nMarket to your page. The example uses the normal storeMarket outside Studio. In development, Global omits the parameter. Forward the same selection to client components and preserve it on preview links. Keep prices, permissions and saved preferences independent of this preview.',
+      ),
+      code: "const preview = process.env.NODE_ENV === 'development' && process.env.I18N_STUDIO_ORIGIN\nconst id = preview ? (await searchParams).__i18nMarket : undefined\nconst market = preview ? (typeof id === 'string' ? id : undefined) : storeMarket\nconst media = await getLocalizedMedia(market)\nconst clip = media('shop.brew.lesson')\nconst captions = media.details('shop.brew.lesson').captions",
+    },
+    section(
+      'stores',
+      'Compare two stores in Polish',
+      'In the playground, open Coffee shop → Duna. Choose Sweden and Polish. Start Compare, keep Polish in both panes and select Poland on the right. Check that the clips and subtitles change together. For a file-level check, open Media Library → Compare shop.brew.lesson. Set both languages to pl. The two caption paths should end in /se/pl.vtt and /pl/pl.vtt. This comparison reads the manifest directly, even before your app uses the preview parameter.',
     ),
     section(
       'compare',
       'Compare two variants',
       'Choose Compare on a row. Set Left language and Right language and check the paths, labels and crop. A fallback can show the same image on both sides. Local raster previews support files up to 2 MiB. Studio displays remote URLs without contacting their hosts.',
+    ),
+    section(
+      'coverage',
+      'Check one market and language',
+      'Open Media Health. Set Coverage market to Sweden and Coverage language to pl. Select a count to filter the results. Language fallback identifies another language within the same scope. Global fallback means the market has no matching source and the global file is allowed. Global excludes market-only keys. Missing links identifies players whose linked poster, captions or transcript cannot resolve in the playback scope. Add the missing variant to that scope. Check file availability in the project findings below.',
+    ),
+    section(
+      'recovery',
+      'Recover from a blocked change',
+      'If Studio asks you to reload, close the report, reload Media Library and review the current files. For an unregistered market, check the ID in Settings and the manifest. Use File history → Undo batch for Studio edits. To reverse a helper upgrade, remove market arguments and overrides first, then preview dev-i18n-studio media undo. For an interrupted upgrade use dev-i18n-studio media recover. Review the plan before repeating the command with --apply REVISION. Later edits can block reversal.',
     ),
     section(
       'health',
@@ -56,11 +102,44 @@ export const media: Article = {
     'library',
     'library',
     1040,
-    470,
-    'Two brewing keys with exact sources in the Swedish and Polish columns.',
+    724,
+    'Two brewing guides with Swedish and Polish images, followed by a market-specific lesson and captions.',
     'Choose a cell to edit one language or Compare to inspect the pair.',
   ),
   additionalFigures: [
+    shot(
+      'markets',
+      'markets',
+      520,
+      872,
+      'Settings lists Sweden and Poland with permanent IDs, override counts and controls to add a market.',
+      'Use a stable ID for each store. You can rename the display label later.',
+    ),
+    shot(
+      'override',
+      'override',
+      1040,
+      1304,
+      'The Swedish espresso lesson uses one file for all languages and requires a market.',
+      'The source belongs to Sweden. The linked captions have their own variants.',
+    ),
+    shot(
+      'stores',
+      'stores',
+      890,
+      756,
+      'Malmö and Warsaw espresso clips side by side, each with a Polish caption path.',
+      'Keep the language fixed to isolate differences between stores.',
+    ),
+    shot(
+      'coverage',
+      'coverage',
+      840,
+      656,
+      'All four keys resolve in Sweden for Polish speakers. The film is shared and the captions match Polish exactly.',
+      'The two global illustrations use Polish files. The lesson and captions come from the Swedish store.',
+    ),
+
     shot(
       'discover',
       'discovery',
@@ -73,7 +152,7 @@ export const media: Article = {
       'compare',
       'compare',
       890,
-      758,
+      842,
       'Swedish and Polish espresso cards show Bryggtid and Czas parzenia for the same extraction time.',
       'Both paths end in espresso.png. The language folders and labels differ.',
     ),

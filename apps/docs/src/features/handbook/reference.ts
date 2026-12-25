@@ -3,6 +3,10 @@ import { screenshots, section, type Article } from './guide'
 export const commands = [
   ['init --port 4401 --no-open', 'Open setup on a fixed port without launching a browser'],
   ['dev -- next dev --hostname localhost --port 3000', 'Launch Studio and Next.js together'],
+  ['media init', 'Create an empty media library and generated helpers'],
+  ['media upgrade', 'Preview adding market support to unmodified 1.4 helpers'],
+  ['media undo', 'Preview reversing a media helper upgrade'],
+  ['media recover', 'Inspect an interrupted media helper change'],
   ['scan', 'Find hardcoded text before or after setup'],
   ['audit', 'Scan sources without loading configuration'],
   ['skills init --target codex', 'Preview project instructions for Codex'],
@@ -114,7 +118,7 @@ export const reference: Article[] = [
     icon: 'BookOpen',
     group: 'Reference',
     description:
-      'Use the seven public entry points in dev-i18n-studio 1.4.0. Keep internal server bundles and wizard endpoints out of application code.',
+      'Use the seven public entry points in dev-i18n-studio 1.5.0. Keep internal server bundles and wizard endpoints out of application code.',
     sections: [
       {
         ...section(
@@ -238,7 +242,7 @@ export const reference: Article[] = [
     title: 'License and notices',
     group: 'Reference',
     icon: 'BookOpen',
-    description: 'Locate the license and third-party notices shipped with dev-i18n-studio 1.4.0.',
+    description: 'Locate the license and third-party notices shipped with dev-i18n-studio 1.5.0.',
     sections: [
       section(
         'license',
@@ -259,7 +263,7 @@ export const reference: Article[] = [
           'Inspect the archive',
           'For a local release archive, list the matching files and print the project license directly. Archive paths start with package/. Use the archive name for the version you are reviewing.',
         ),
-        code: "tar -tzf dev-i18n-studio-1.4.0.tgz | grep -E 'LICENSE|THIRD-PARTY-NOTICES'\ntar -xOf dev-i18n-studio-1.4.0.tgz package/LICENSE",
+        code: "tar -tzf dev-i18n-studio-1.5.0.tgz | grep -E 'LICENSE|THIRD-PARTY-NOTICES'\ntar -xOf dev-i18n-studio-1.5.0.tgz package/LICENSE",
       },
     ],
   },

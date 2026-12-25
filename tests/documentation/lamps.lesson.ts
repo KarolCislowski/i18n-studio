@@ -18,7 +18,7 @@ test('Lamps setup, migration and launch', async ({ page }) => {
     writeFileSync(resolve(cwd, '.yarnrc.yml'), 'nodeLinker: node-modules\n')
     const yarn = (...args: string[]) =>
       execFileSync('yarn', args, { cwd, env: { ...process.env, YARN_ENABLE_SCRIPTS: '0' } })
-    yarn('add', '-D', 'dev-i18n-studio@file:' + resolve('dist/dev-i18n-studio-1.4.0.tgz'))
+    yarn('add', '-D', 'dev-i18n-studio@file:' + resolve('dist/dev-i18n-studio-1.5.0.tgz'))
     yarn('add', 'next-intl@4.17.2')
     mkdirSync(resolve(repo, 'packages/ui/src'), { recursive: true })
     writeFileSync(

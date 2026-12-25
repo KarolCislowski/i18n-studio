@@ -2,7 +2,11 @@
 
 Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+, Next.js 16 and React 19.
 
-## Localize media in 1.3
+## Localize media by language and market
+
+In 1.5, register stores in **Settings → Markets**. In **Media Library**, choose a market and language for an override. Enable **Require a market** to prevent global fallback. Use **Compare** and **Media Health** to check clips and captions independently of the visitor’s language.
+
+For existing 1.4 helpers, preview `dev-i18n-studio media upgrade` and review the files before running `dev-i18n-studio media upgrade --apply REVISION` with the returned revision. Preserve customized helpers and integrate them manually. Existing calls keep their global behavior. Pass the store ID explicitly to `getLocalizedMedia('se')`, `useLocalizedMedia('se')` or `localizedMedia(locale, 'se')`. See the [market preview integration](https://dev-i18n-studio.cislowski-karol.com/docs/media/library/#preview-market) for development previews.
 
 Open **Media Library → Discover media** to group existing files by language. Review the selected uses before applying changes. To initialize an empty library from the configured app directory, run `dev-i18n-studio media init`. This creates a media folder beside the catalogs without overwriting existing files.
 
@@ -24,12 +28,12 @@ Use fictional server samples. Review URLs, logs and JSON reports before sharing 
 
 ## Install the stable release
 
-Install [i18n Studio 1.4.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
+Install [i18n Studio 1.5.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
 
 ```sh
-yarn add -D dev-i18n-studio@1.4.0
-npm install -D dev-i18n-studio@1.4.0
-pnpm add -D dev-i18n-studio@1.4.0
+yarn add -D dev-i18n-studio@1.5.0
+npm install -D dev-i18n-studio@1.5.0
+pnpm add -D dev-i18n-studio@1.5.0
 ```
 
 For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
@@ -45,11 +49,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-1.4.0.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.5.0.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.4.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.4.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.5.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.5.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 

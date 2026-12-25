@@ -1,4 +1,4 @@
-dialog.media-library {
+dialog.workspace-picker.media-library {
   width: min(1040px, 96vw);
   padding: clamp(12px, 2vw, 24px);
 }

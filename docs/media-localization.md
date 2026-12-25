@@ -61,7 +61,7 @@ Localized results include the selected locale. A shared result has a source with
 
 Parsing and lookup perform no filesystem or network operations. A selected source can still point to a missing file. File access must separately verify project boundaries and symlinks.
 
-## Market overrides in the 1.5 development build
+## Market overrides in 1.5
 
 The low-level resolver accepts an optional fifth argument for the store or market. Supply it explicitly from the application. Changing the language never selects a store. These examples target the new resolver only. The 1.4 parser rejects the new fields. Use the [generated adapters](#select-the-application-market) to select a market in Next.js. See [Preview a market](#preview-a-market) for the development-only integration.
 
@@ -122,7 +122,7 @@ To retire a market, choose **Remove this override for all languages** on each af
 
 ### Select the application market
 
-In the 1.5 development build, `media init` creates `media/markets.json` with an empty list. Register the markets your app serves in this file. For example, use the following list with the checkout manifest above.
+In 1.5, `media init` creates `media/markets.json` with an empty list. Register the markets your app serves in this file. For example, use the following list with the checkout manifest above.
 
 ```json
 [
@@ -357,7 +357,7 @@ Choose **Media Library → Media Health** for a read-only scan. Search by key or
 
 ### Market coverage
 
-In the 1.5 development build, projects with registered markets can select **Coverage market** and **Coverage language**. This changes only the report. **Global** excludes keys that require a market and shows the excluded count. Select a market to include those keys. Each key contributes to one source category.
+In 1.5, projects with registered markets can select **Coverage market** and **Coverage language**. This changes only the report. **Global** excludes keys that require a market and shows the excluded count. Select a market to include those keys. Each key contributes to one source category.
 
 - **Exact** and **Shared** indicate a direct language match or a source for all languages. A key without any market overrides uses its normal global language rules.
 - **Language fallback** names the language that provided the file within the selected scope.
