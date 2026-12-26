@@ -51,7 +51,6 @@ export declare function Inspection({ origin, locale, mode, profileLocale, catalo
 }): null;
 
 dist/config.d.ts
-import type { NextConfig } from 'next';
 export type StudioView = {
     name: string;
     path: string;
@@ -70,7 +69,24 @@ export type StudioConfig = ClientConfig & {
     studioPort?: number;
 };
 export declare function defineConfig(config: StudioConfig): StudioConfig;
-type Rules = NonNullable<NonNullable<NextConfig['turbopack']>['rules']>;
+type Rules = Record<string, {
+    condition: {
+        all: ['development', {
+            not: 'foreign';
+        }];
+    };
+    loaders: {
+        loader: string;
+        options: {
+            root: string;
+            markerVersion: number;
+            workspaces: {
+                directory: string;
+                path: string;
+            }[];
+        };
+    }[];
+}>;
 export declare function studioRules(): Rules;
 export type { RegionalSettings } from './regional.js';
 

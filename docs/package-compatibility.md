@@ -18,6 +18,12 @@ The optional `comparison` field returned by `getStudioLanguage` lets the wizard 
 
 The development loader uses `useRefreshMessages(origin, locale, messages)` in the generated client module. Existing wizard installations only need a Studio and Next.js restart after upgrading. The loader accepts an optional `addDependency` callback to watch the preview module.
 
+## Shared imports in development for 1.7
+
+The [isolated consumer](../tests/cli/shared-consumer.mjs) checks the root, bridge and pseudo imports before the Next.js fixture supplies its peers. It uses strict TypeScript with declaration checking enabled. This verifies import isolation only. Next.js is still a required peer at this stage. See the [React and Vite plan](react-vite.md).
+
+The return type of `studioRules()` describes the loader rule Studio produces. Existing assignments to `NextConfig.turbopack.rules` continue to work. If you add unrelated rules, merge them in the Next.js configuration with `rules: { ...studioRules(), ...customRules }` instead of mutating the inferred result. The playground checks assignability against the installed Next.js types.
+
 ## Fallback preview additions for 1.1
 
 The optional `ClientConfig.fallbacks` field maps each language to its next fallback. The inspector follows these links when reading original values. The optional `Connection.renderedCatalog` field supplies the effective messages to `connectStudio` and `Inspection` for rendered text detection. Keep `catalogs` unchanged so missing translations remain editable.

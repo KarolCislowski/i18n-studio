@@ -1,3 +1,4 @@
+import { verifySharedImports } from './shared-consumer.mjs'
 import { verifySkills } from './skills.mjs'
 import { verifyAudit } from './audit.mjs'
 import { verifyPage } from './security.mjs'
@@ -84,6 +85,7 @@ test(
     install(dir, archive)
     const source = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'))
     const installed = join(dir, 'node_modules', source.name)
+    verifySharedImports(dir)
     verifyContract(installed)
     verifySkills(dir, installed)
     const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))

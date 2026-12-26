@@ -1,5 +1,4 @@
 import { enableFrameLanguages } from './frameLanguage.js'
-import type { NextConfig } from 'next'
 
 export type StudioView = { name: string; path: string }
 export type ClientConfig = {
@@ -19,7 +18,21 @@ export function defineConfig(config: StudioConfig): StudioConfig {
   return config
 }
 
-type Rules = NonNullable<NonNullable<NextConfig['turbopack']>['rules']>
+// Describe only the rule Studio emits. Importing defineConfig must not require Next.js types.
+type Rules = Record<
+  string,
+  {
+    condition: { all: ['development', { not: 'foreign' }] }
+    loaders: {
+      loader: string
+      options: {
+        root: string
+        markerVersion: number
+        workspaces: { directory: string; path: string }[]
+      }
+    }[]
+  }
+>
 
 export function studioRules(): Rules {
   if (process.env.NODE_ENV !== 'development' || !process.env.I18N_STUDIO_ORIGIN) return {}

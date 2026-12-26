@@ -1,6 +1,10 @@
 # Roadmap
 
-## 1.6.0 delivery order · Workspace and Inspector (in development)
+## 1.7.0 delivery order · React and Vite (in development)
+
+Follow the [dependency audit and ordered acceptance criteria](react-vite.md). Keep a single public package and wizard. Establish shared imports and adapter contracts first. Preserve Next.js compatibility before adding the React playground, Vite integration, route discovery, setup, editing and agent support. Finish with cross-framework consumer tests and illustrated guides.
+
+## 1.6.0 delivery order · Workspace and Inspector
 
 1. Introduce movable, resizable tool windows with keyboard controls, minimize, maximize, reset and per-project placement. Start with Media Library. Keep confirmations modal.
 2. Adapt Media Library content to its container width, including compact panels and touch screens.
