@@ -2,6 +2,16 @@
 
 The [feature-first layout](decisions/0001-feature-first-architecture.md) is a project convention. The runtime design below is proposed for the first prototype. Package boundaries, transport and build tooling remain open.
 
+## Integration selection
+
+The internal selector in [server/integrations](../apps/studio/server/integrations/index.ts) consumes evidence for one application. The caller must verify both the catalog files and ICU message semantics before passing `verified-icu`. A JSON extension alone is insufficient. Selection performs no project I/O. It returns capabilities and lazy loaders so callers can decide which actions to show before importing adapter implementations.
+
+- **Live** identifies the supported Next.js App Router, Turbopack, next-intl and verified JSON combination. The framework scans routes, the bundler instruments JSX, the runtime identifies translation references and storage reads catalogs. Each operation still needs its own project checks.
+- **Catalog** exposes only `list` and `read` for compatible catalogs when the bundler or runtime is missing or the combination is unsupported. A reason identifies the limitation.
+- **Blocked** exposes no operations when framework evidence is missing, candidates conflict, storage is unsupported or the catalog is unverified. Repeated evidence for one candidate counts once.
+
+The [React and Vite roadmap](react-vite.md) tracks adoption. The current wizard still uses its existing checks. React and Vite have no live adapter yet.
+
 ## Setup wizard
 
 The CLI dispatches `init` before loading the editor configuration. It reads package metadata and checks known paths, then embeds a limited report in a separate HTML entry served on loopback. The report includes original source only for narrowly recognized layout and config templates. Downloads are for review. Apply and undo accept same-origin JSON requests with a session token. The server validates the language policy, rebuilds the plan from its own project report and checks target contents before writing. The client cannot specify file paths or replacements. Before writing, the server saves a local recovery record keyed by the project directory path and filesystem identity. The record tracks applying, applied and undoing phases. Recovery validates relative paths and original templates, checks the revision supplied by the tab and compares all affected files before restoring any. Completed operations require an exact match. For interrupted operations, files already in their original state are skipped. Keeping changes clears the record after confirmation. Multi-file updates are not atomic. The plan is separate from the executable Studio configuration.
