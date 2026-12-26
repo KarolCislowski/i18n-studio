@@ -1,3 +1,4 @@
+import { RightDock, useDock } from '../features/workspace-docking'
 import AgentReview from '../features/agent-review'
 import { MediaInspector } from '../features/media-inspector'
 import MediaLibrary from '../features/media-library'
@@ -33,9 +34,11 @@ export default function Workspace() {
   const explorer = useExplorer()
   const layout = useLayout(catalogOnly)
   const { left, right } = layout
-  const showInspector = () => {
+  const scope = project.activity?.scope ?? 'local'
+  const dock = useDock(scope, () => {
     if (!right) layout.update({ right: true })
-  }
+  })
+  const showInspector = () => dock.select('inspector')
   const activity = useActivity(project, catalogOnly, explorer.rows, explorer.ready)
   const preview = usePreview(
     explorer.addStatic,
@@ -70,8 +73,7 @@ export default function Workspace() {
   const [tool, setTool] = useState<'activity' | 'table' | 'health' | null>(null)
   const openActivity = () => setTool('activity')
   const openTable = () => setTool('table')
-  const [mediaRequest, requestMedia] = useState(0)
-  const openMedia = () => requestMedia((n) => n + 1)
+  const openMedia = dock.showMedia
   const openHealth = () => setTool('health')
   const addKey = () => explorer.setDialog({ key: '', locale })
   const openView = (path: string) => preview.open(false, path)
@@ -254,39 +256,56 @@ export default function Workspace() {
           />
         )}
         {right && !catalogOnly && <Splitter panel={layout.inspector} />}
-        <Inspector
-          media={
-            preview.media && (
-              <MediaInspector
-                key={JSON.stringify(preview.media)}
-                target={preview.media}
-                openLibrary={openMedia}
-                changed={preview.filesChanged}
-                onPart={(key) => preview.send({ type: 'i18n:focus', key })}
-                create={(text, locale) => explorer.addStatic({ text }, locale)}
-                onKey={(key, locale) => {
-                  const row = explorer.rows.find((item) => item.key === key)
-                  if (row) edit(row, locale)
-                  else explorer.setDialog({ key, locale })
-                }}
-              />
-            )
+        <RightDock
+          dock={dock}
+          visible={right}
+          inspector={
+            <Inspector
+              media={
+                preview.media && (
+                  <MediaInspector
+                    key={JSON.stringify(preview.media)}
+                    target={preview.media}
+                    openLibrary={openMedia}
+                    changed={preview.filesChanged}
+                    onPart={(key) => preview.send({ type: 'i18n:focus', key })}
+                    create={(text, locale) => explorer.addStatic({ text }, locale)}
+                    onKey={(key, locale) => {
+                      const row = explorer.rows.find((item) => item.key === key)
+                      if (row) edit(row, locale)
+                      else explorer.setDialog({ key, locale })
+                    }}
+                  />
+                )
+              }
+              hidden={!right}
+              selection={preview.selection}
+              onDraft={({ key, locale }) => {
+                const row = explorer.rows.find((item) => item.key === key)
+                preview.selectKey(key, row?.values ?? {}, locale)
+              }}
+              onPart={(key) => preview.send({ type: 'i18n:focus', key })}
+              showSample={right && dock.active === 'inspector' ? preview.showSample : undefined}
+              onAdd={(key, locale) => explorer.setDialog({ key, locale })}
+              onSaved={activity.saved}
+              onCatalogValue={(entry, value) => {
+                preview.updateValue(entry, value)
+                explorer.update(entry, value)
+              }}
+            />
           }
-          hidden={!right}
-          selection={preview.selection}
-          onDraft={({ key, locale }) => {
-            const row = explorer.rows.find((item) => item.key === key)
-            preview.selectKey(key, row?.values ?? {}, locale)
-          }}
-          onPart={(key) => preview.send({ type: 'i18n:focus', key })}
-          showSample={right ? preview.showSample : undefined}
-          onAdd={(key, locale) => explorer.setDialog({ key, locale })}
-          onSaved={activity.saved}
-          onCatalogValue={(entry, value) => {
-            preview.updateValue(entry, value)
-            explorer.update(entry, value)
-          }}
-        />
+        >
+          {' '}
+          {dock.request > 0 && (
+            <MediaLibrary
+              scope={scope}
+              request={dock.request}
+              locales={locales}
+              close={dock.close}
+              changed={() => preview.filesChanged()}
+            />
+          )}
+        </RightDock>{' '}
       </div>
       {tool === 'activity' && (
         <ActivityDialog
@@ -323,15 +342,6 @@ export default function Workspace() {
                   />
                 )
           }
-        />
-      )}
-      {mediaRequest > 0 && (
-        <MediaLibrary
-          scope={project.activity?.scope ?? 'local'}
-          request={mediaRequest}
-          locales={locales}
-          close={() => requestMedia(0)}
-          changed={() => preview.filesChanged()}
         />
       )}
       {tool === 'health' && (

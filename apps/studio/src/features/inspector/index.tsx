@@ -42,7 +42,7 @@ export default function Inspector({
   const historyFor = useSaveHistory()
   const issues = selection ? diagnose(selection.values, locales) : []
   return (
-    <section hidden={hidden} aria-label="Translation inspector">
+    <section className="translation-inspector" hidden={hidden} aria-label="Translation inspector">
       <h2>
         <SlidersHorizontal />
         Inspector

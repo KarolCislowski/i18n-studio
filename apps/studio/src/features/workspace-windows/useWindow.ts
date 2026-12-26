@@ -25,10 +25,11 @@ function read(key: string): Placement {
 }
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight })
 type Gesture = { id: number; action: Action; x: number; y: number; start: Bounds }
-export function useWindow(key: string, preferred: Viewport) {
+export function useWindow(key: string, preferred: Viewport, dock?: () => void) {
   const [saved, save] = useState(() => read(key))
   const [screen, setScreen] = useState(viewport)
   const [live, preview] = useState<Bounds>()
+  const [docking, guide] = useState(false)
   const gesture = useRef<Gesture | null>(null)
   useEffect(() => {
     const resize = () => setScreen(viewport())
@@ -57,14 +58,22 @@ export function useWindow(key: string, preferred: Viewport) {
       start: bounds,
     }
   }
+  function atEdge(g: Gesture, event: PointerEvent) {
+    return (
+      !!dock && g.action === 'move' && event.clientX >= screen.width - 48 && event.clientX - g.x > 6
+    )
+  }
   function move(event: PointerEvent) {
     const g = gesture.current
-    if (g?.id === event.pointerId)
-      preview(transform(g.start, g.action, event.clientX - g.x, event.clientY - g.y, screen))
+    if (g?.id !== event.pointerId) return
+    guide(atEdge(g, event))
+    preview(transform(g.start, g.action, event.clientX - g.x, event.clientY - g.y, screen))
   }
   function finish(event: PointerEvent) {
     if (gesture.current?.id !== event.pointerId) return
-    if (event.type === 'pointerup' && live) save({ bounds, maximized: false })
+    guide(false)
+    if (event.type === 'pointerup' && atEdge(gesture.current, event)) dock?.()
+    else if (event.type === 'pointerup' && live) save({ bounds, maximized: false })
     gesture.current = null
     preview(undefined)
   }
@@ -79,6 +88,7 @@ export function useWindow(key: string, preferred: Viewport) {
   }
   return {
     bounds,
+    docking,
     maximized,
     start,
     keyboard,

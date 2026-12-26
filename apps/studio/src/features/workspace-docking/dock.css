@@ -1,0 +1,57 @@
+.undocked,
+.undocked > div {
+  display: contents;
+}
+.right-dock:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  width: var(--inspector-width);
+  flex: none;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+.right-dock > [role='tabpanel'] {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+.right-dock #panel-inspector > section {
+  width: 100%;
+  border: 0;
+}
+.dock-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.dock-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 9px 3px;
+  cursor: grab;
+}
+.dock-tabs [aria-selected='true'] {
+  background: var(--subtle);
+  color: var(--purple);
+  box-shadow: inset 0 -2px var(--purple);
+}
+@media (max-width: 960px) {
+  .right-dock:not([hidden]) {
+    grid-column: 2;
+    width: auto;
+    height: 70dvh;
+  }
+}
+@media (min-width: 961px) {
+  .catalog-workspace .right-dock:not([hidden]) {
+    flex: 1;
+  }
+}

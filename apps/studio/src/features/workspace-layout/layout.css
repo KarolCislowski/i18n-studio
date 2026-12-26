@@ -91,11 +91,11 @@
 .workspace[data-compact='true'] .canvas {
   padding: 8px;
 }
-.workspace[data-compact='true'] > section h2 {
+.workspace[data-compact='true'] .translation-inspector h2 {
   height: 40px;
   margin-bottom: 10px;
 }
-.workspace[data-compact='true'] > section dl {
+.workspace[data-compact='true'] .translation-inspector dl {
   gap: 6px;
   margin-block: 10px;
 }

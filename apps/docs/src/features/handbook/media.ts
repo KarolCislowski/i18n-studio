@@ -32,6 +32,11 @@ export const media: Article = {
       'In Studio 1.6, drag the Media Library title to move the window. Drag an edge or corner to resize it. You can interact with the exposed preview. For keyboard control, focus Move window or Resize window and press an arrow key. Hold Shift for one-pixel steps. Double-click the title to maximize or restore. Minimize keeps your draft open until you close the tool or reload Studio. Use Restore Media Library at the bottom right to return. Studio remembers the window position, size and maximized state in this browser when storage is available. Reset window restores the default size and position.',
     ),
     section(
+      'dock',
+      'Dock Media Library beside the preview',
+      'Choose Dock Media Library in the title bar or drag the title to the right edge until Release to dock appears. Switch between Inspector and Media Library with the tabs or the left and right arrow keys. Drag a tab over the other tab to reorder them, or press Ctrl+Shift with a left or right arrow. Detach Media Library restores the floating window. Your draft stays open while you switch tabs or detach. When browser storage is available, Studio remembers the project’s tab order and selection after a reload. Reloading discards unsaved edits.',
+    ),
+    section(
       'compact',
       'Work in a narrow window',
       'When the library is narrow or shows more than four languages, each asset has a card. The language code appears beside each status. Select a variant to edit it. Use Filter language to focus on one language across all assets. Widening the window keeps your filters and drafts. With enough space and up to four visible languages, Studio shows the columns again.',
@@ -136,6 +141,14 @@ export const media: Article = {
       'Edit the matching source or link a component to a media key.',
     ),
 
+    shot(
+      'dock',
+      'docked',
+      384,
+      938,
+      'Media Library selected beside Inspector with the espresso image filtered by key.',
+      'Use the arrow beside the close button to detach the library and keep the current filter.',
+    ),
     shot(
       'compact',
       'compact',

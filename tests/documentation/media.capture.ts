@@ -79,6 +79,9 @@ test('compact media window with language labels', async ({ page }) => {
   await expect(library).toHaveCSS('width', '404px')
   await expect(library.locator('canvas:visible')).toHaveCount(1)
   await capture(page, 'media/compact.png', library)
+  await button(page, 'Dock Media Library').click()
+  await expect(page.getByRole('tab', { name: 'Media Library' })).toBeFocused()
+  await capture(page, 'media/docked.png', page.locator('.right-dock'))
 })
 
 test('inspects the active language source on a product page', async ({ page }) => {

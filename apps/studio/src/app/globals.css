@@ -280,8 +280,10 @@ iframe[data-device='Mobile'] {
 iframe[data-device='Tablet'] {
   max-width: 768px;
 }
-section {
+section:where(.translation-inspector) {
   width: var(--inspector-width);
+}
+section {
   border-left: 1px solid var(--line);
   padding: 0 20px 20px;
 }

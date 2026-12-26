@@ -109,3 +109,33 @@ dialog.workspace-picker.workspace-window {
     font-size: 14px;
   }
 }
+dialog.workspace-picker.workspace-window[data-docked] {
+  position: static;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  z-index: auto;
+}
+.workspace-window[data-docked] .window-bar h2 {
+  cursor: auto;
+  touch-action: auto;
+}
+.workspace-window[data-docked] .window-content {
+  padding: 12px;
+}
+.dock-guide {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 101;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: min(280px, 50vw);
+  color: var(--purple);
+  background: var(--surface);
+  opacity: 0.94;
+  border: 2px dashed var(--purple);
+  font-weight: 600;
+}
