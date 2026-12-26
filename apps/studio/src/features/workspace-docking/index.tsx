@@ -2,6 +2,10 @@ import { HorizontalDivider } from './HorizontalDivider'
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Activity,
+  CircleHelp,
+  Star,
+  Table2,
+  Settings,
   Copy,
   Earth,
   History,
@@ -14,6 +18,10 @@ import {
 import './dock.css'
 
 const tools = {
+  activity: { name: 'Favorites and recent activity', icon: Star },
+  table: { name: 'Translation table', icon: Table2 },
+  settings: { name: 'Settings', icon: Settings },
+  help: { name: 'Help', icon: CircleHelp },
   health: { name: 'Project health', icon: Activity },
   usage: { name: 'Key usage', icon: Search },
   repeated: { name: 'Repeated project text', icon: Copy },

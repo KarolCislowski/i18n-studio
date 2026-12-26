@@ -5,8 +5,9 @@ import { MediaForm } from '../media-form'
 import { LanguageManager } from './LanguageManager'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Settings, X, Package } from 'lucide-react'
 import { useModalDialog } from '../../shared/useModalDialog'
+import { Settings, X, Package } from 'lucide-react'
+import { ToolDialog } from '../workspace-windows'
 import { workspaceRequest } from '../../shared/catalog'
 import './settings.css'
 
@@ -30,14 +31,15 @@ export default function WorkspaceSettings(props: Props) {
         <Settings size={16} />{' '}
         {props.setupRequest || props.packagesOnly ? 'Shared packages' : 'Settings'}
       </button>
-      {open && createPortal(<Picker {...props} close={() => setOpen(false)} />, document.body)}
+      {open &&
+        createPortal(<SettingsDialog {...props} close={() => setOpen(false)} />, document.body)}
     </>
   )
 }
 async function load(request: (input: object) => Promise<unknown>, input: object) {
   return (await request(input)) as Scope
 }
-function Picker({
+export function SettingsDialog({
   allowMedia,
   projectScope,
   locales,
@@ -45,7 +47,6 @@ function Picker({
   packagesOnly,
   close,
 }: Props & { close: () => void }) {
-  const ref = useModalDialog()
   const [section, selectSection] = useState<
     'packages' | 'languages' | 'media' | 'markets' | 'agents'
   >('packages')
@@ -100,23 +101,10 @@ function Picker({
     scope &&
     (scope.selected.length !== chosen.length ||
       scope.selected.some((path) => !chosen.includes(path)))
-  return (
-    <dialog
-      ref={ref}
-      className="workspace-picker"
-      aria-label={setupRequest || packagesOnly ? 'Shared packages' : 'Settings'}
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!saving) close()
-      }}
-    >
-      <header>
-        <Package size={20} />
-        <h2>{setupRequest || packagesOnly ? 'Shared packages' : 'Settings'}</h2>
-        <button type="button" aria-label="Close settings" disabled={saving} onClick={close}>
-          <X size={18} />
-        </button>
-      </header>
+  const nested = !!(setupRequest || packagesOnly)
+  const ref = useModalDialog(undefined, !nested)
+  const content = (
+    <>
       {locales && (
         <div className="settings-sections">
           <button
@@ -255,6 +243,38 @@ function Picker({
           {error && <p role="alert">{error}</p>}
         </>
       )}
+    </>
+  )
+  if (!nested)
+    return (
+      <ToolDialog
+        title="Settings"
+        className="settings-window"
+        close={close}
+        busy={saving}
+        width={700}
+      >
+        {content}
+      </ToolDialog>
+    )
+  return (
+    <dialog
+      ref={ref}
+      className="workspace-picker"
+      aria-label="Shared packages"
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!saving) close()
+      }}
+    >
+      <header>
+        <Package size={20} />
+        <h2>Shared packages</h2>
+        <button type="button" aria-label="Close settings" disabled={saving} onClick={close}>
+          <X size={18} />
+        </button>
+      </header>
+      {content}
     </dialog>
   )
 }

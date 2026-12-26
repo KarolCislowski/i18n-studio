@@ -171,3 +171,34 @@ test('keeps an Inspector draft through detaching, minimizing and docking again',
   await expect(editor).toHaveValue('Local draft')
   await expect(page.getByRole('button', { name: 'Detach Inspector' })).toBeFocused()
 })
+
+for (const name of ['Translation table', 'Settings', 'Favorites and recent activity', 'Help']) {
+  test('manages ' + name + ' as a workspace window', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: name === 'Help' ? /^Help/ : name, exact: true }).click()
+    const frame = page.getByRole('dialog', { name, exact: true })
+    const action = (label: string) => frame.getByRole('button', { name: label, exact: true })
+    await expect(action('Dock ' + name)).toBeVisible({ timeout: 2000 })
+    await expect(page.locator('dialog:modal')).toHaveCount(0)
+    await action('Maximize window').click()
+    await action('Restore window').click()
+    const search = frame.getByRole('searchbox')
+    if (name === 'Translation table') await search.fill('pay')
+    await action('Dock ' + name).click()
+    await expect(page.getByRole('tab', { name, exact: true })).toBeFocused()
+    await page.getByRole('separator', { name: 'Inspector width' }).press('Home')
+    await expect
+      .poll(() =>
+        frame.locator('.window-content').evaluate((el) => el.scrollWidth - el.clientWidth),
+      )
+      .toBeLessThanOrEqual(1)
+    await action('Detach ' + name).click()
+    if (name === 'Translation table') {
+      await expect(search).toHaveValue('pay')
+      await frame.getByRole('button', { name: 'Key usage' }).first().click()
+      await expect(page.locator('dialog:modal')).toHaveAccessibleName('Key usage')
+      await page.keyboard.press('Escape')
+      await expect(frame).toBeVisible()
+    }
+  })
+}

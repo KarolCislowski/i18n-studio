@@ -1,5 +1,4 @@
-.favorite-row,
-.activity-heading {
+.favorite-row {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -43,23 +42,10 @@
 .activity-star:has(:focus-visible) {
   outline: 2px solid var(--purple);
 }
-.activity-dialog {
-  width: min(520px, 94vw);
-  max-height: 85dvh;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  padding: 18px;
-}
-.activity-dialog[open] {
+.activity-dialog .window-content {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-.activity-dialog::backdrop {
-  background: #12192b66;
-}
-.activity-heading h2 {
-  font-size: 17px;
 }
 .activity-items {
   overflow: auto;

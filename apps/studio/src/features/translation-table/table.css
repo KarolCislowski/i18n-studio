@@ -1,17 +1,11 @@
-dialog.translation-table {
-  width: min(1180px, 96vw);
-  padding: 20px;
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
-.translation-table[open] {
-  display: flex;
-  flex-direction: column;
+.translation-table .window-content {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
-.translation-table::backdrop {
-  background: #16193366;
+.table-transfer {
+  justify-self: end;
 }
 .translation-table :is(p, h3) {
   margin: 0;

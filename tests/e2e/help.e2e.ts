@@ -23,7 +23,9 @@ test('offers a replayable practice translation and remembers release notices @a1
   await expect(help).toHaveAccessibleName("Help · What's new")
   await help.click()
   await dialog.getByText("What's new").click()
-  await expect(dialog.getByRole('heading')).toContainText('Studio 1.')
+  await expect(dialog.getByRole('heading', { level: 2, name: /^Studio/ })).toContainText(
+    'Studio 1.',
+  )
   await expect(dialog).toContainText('Settings → AI Agents')
   await expect(dialog).toContainText('Agent Review')
   await expect(dialog.getByRole('link')).toHaveAttribute('href', /\/docs\/agents\/review\/$/)

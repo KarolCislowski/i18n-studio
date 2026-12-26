@@ -160,8 +160,8 @@ export const media: Article = {
     shot(
       'markets',
       'markets',
-      520,
-      872,
+      700,
+      836,
       'Settings lists Sweden and Poland with permanent IDs, override counts and controls to add a market.',
       'Use a stable ID for each store. You can rename the display label later.',
     ),

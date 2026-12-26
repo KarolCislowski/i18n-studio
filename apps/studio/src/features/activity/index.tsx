@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import { FileText, KeyRound, Star, X } from 'lucide-react'
+import { FileText, KeyRound, Star } from 'lucide-react'
 import type { CatalogRow } from '../../shared/catalog'
-import { useModalDialog } from '../../shared/useModalDialog'
+import { ToolDialog } from '../workspace-windows'
 import type { Activity } from './useActivity'
 import './activity.css'
 export { useActivity, useRecent } from './useActivity'
@@ -58,7 +58,6 @@ type Props = {
   clear: () => void
 }
 export function ActivityDialog({ activity, openView, edit, close, clear }: Props) {
-  const ref = useModalDialog()
   const { state, keys, views } = activity
   function group(title: string, ids: string[]) {
     const entries = ids
@@ -102,18 +101,14 @@ export function ActivityDialog({ activity, openView, edit, close, clear }: Props
     )
   }
   return (
-    <dialog
+    <ToolDialog
+      title="Favorites and recent activity"
       className="activity-dialog"
-      ref={ref}
-      aria-label="Favorites and recent activity"
-      onCancel={close}
+      closeLabel="Close activity"
+      close={close}
+      width={560}
+      height={560}
     >
-      <div className="activity-heading">
-        <h2>Favorites and recent activity</h2>
-        <button aria-label="Close activity" onClick={close}>
-          <X />
-        </button>
-      </div>
       <div className="activity-items">
         {group('Favorites', state.pins)}
         {group('Recent views', state.recentViews)}
@@ -127,6 +122,6 @@ export function ActivityDialog({ activity, openView, edit, close, clear }: Props
       ) : (
         <p>No recent activity</p>
       )}
-    </dialog>
+    </ToolDialog>
   )
 }

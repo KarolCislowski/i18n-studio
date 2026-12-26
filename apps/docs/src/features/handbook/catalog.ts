@@ -81,7 +81,7 @@ export const guides: Article[] = [
       section: 'filter',
       file: 'translations/table.png',
       width: 1180,
-      height: 582,
+      height: 820,
       alt: 'Translation table filtered to three navigation keys with Swedish and Polish columns.',
       caption:
         'Choose views.shop.nav to isolate the navigation labels. Swedish is the review language in this example.',

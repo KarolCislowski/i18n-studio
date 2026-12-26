@@ -4,11 +4,11 @@ import { MediaInspector } from '../features/media-inspector'
 import MediaLibrary from '../features/media-library'
 import type { Candidate } from '../shared/candidate'
 import { ActivityProvider, ActivityDialog, useActivity, useRecent } from '../features/activity'
-import Help from '../features/help'
+import { HelpButton, HelpDialog, useHelp } from '../features/help'
 import CommandPalette from '../features/command-palette'
 import { LayoutMenu, Splitter, useLayout } from '../features/workspace-layout'
 import ThemePicker from '../shared/ThemePicker'
-import WorkspaceSettings from '../features/workspace-settings'
+import { SettingsDialog } from '../features/workspace-settings'
 import ProjectHealth from '../features/project-health'
 import type { CatalogRow } from '../shared/catalog'
 import { FileHistory, HistoryDialog } from '../features/file-review'
@@ -26,7 +26,16 @@ import TranslationExplorer, {
   useExplorer,
 } from '../features/translation-explorer'
 import { useMemo, useState } from 'react'
-import { Activity, ListChecks, Images, Star, Table2, Languages, MousePointer2 } from 'lucide-react'
+import {
+  Settings,
+  Activity,
+  ListChecks,
+  Images,
+  Star,
+  Table2,
+  Languages,
+  MousePointer2,
+} from 'lucide-react'
 import LanguagePreview from '../features/language-preview'
 import ViewCatalog from '../features/view-catalog'
 import Inspector from '../features/inspector'
@@ -77,9 +86,9 @@ export default function Workspace() {
   function findRepeated(text: string, choose?: (candidate: Candidate) => void) {
     setRepeated({ text, choose })
   }
-  const [tool, setTool] = useState<'activity' | 'table' | null>(null)
-  const openActivity = () => setTool('activity')
-  const openTable = () => setTool('table')
+  const help = useHelp()
+  const openActivity = () => dock.show('activity')
+  const openTable = () => dock.show('table')
   const openMedia = () => dock.show('media')
   const openHealth = () => dock.show('health')
   const addKey = () => explorer.setDialog({ key: '', locale })
@@ -111,7 +120,7 @@ export default function Workspace() {
             {preview.language ? 'Connected' : 'Connecting'}
           </div>
         )}
-        <Help />
+        <HelpButton help={help} open={() => dock.show('help')} />
         <CommandPalette
           views={views}
           rows={explorer.rows}
@@ -219,11 +228,9 @@ export default function Workspace() {
               <button className="view" onClick={() => dock.show('review')}>
                 <ListChecks /> Agent Review
               </button>{' '}
-              <WorkspaceSettings
-                projectScope={project.activity?.scope}
-                locales={locales}
-                allowMedia={!catalogOnly}
-              />
+              <button className="view" onClick={() => dock.show('settings')}>
+                <Settings size={16} /> Settings
+              </button>
               <FileHistory
                 active={dock.request('history') > 0}
                 open={() => dock.show('history')}
@@ -320,6 +327,60 @@ export default function Workspace() {
                 />
               </ToolDialog>
             ),
+            activity: (
+              <ActivityDialog
+                activity={activity}
+                edit={edit}
+                openView={openView}
+                close={() => dock.close('activity')}
+                clear={() => {
+                  activity.clear()
+                  preview.clearHistory()
+                }}
+              />
+            ),
+            table: (
+              <TranslationTable
+                close={() => dock.close('table')}
+                changed={() => {
+                  explorer.refresh()
+                  preview.filesChanged()
+                }}
+                edit={edit}
+                sources={
+                  catalogOnly
+                    ? undefined
+                    : (key, close, changed) => (
+                        <UsageDialog
+                          initialKey={key}
+                          close={close}
+                          saved={(name, mergedInto) => {
+                            changed()
+                            explorer.refresh()
+                            preview.keyChanged(name, mergedInto)
+                          }}
+                        />
+                      )
+                }
+              />
+            ),
+            settings: (
+              <SettingsDialog
+                projectScope={project.activity?.scope}
+                locales={locales}
+                allowMedia={!catalogOnly}
+                close={() => dock.close('settings')}
+              />
+            ),
+            help: (
+              <HelpDialog
+                acknowledge={help.acknowledge}
+                close={() => {
+                  help.acknowledge()
+                  dock.close('help')
+                }}
+              />
+            ),
             formats: <PlaygroundDialog onClose={() => dock.close('formats')} />,
             locale: (
               <RegionalDialog
@@ -376,43 +437,6 @@ export default function Workspace() {
           }}
         />
       </div>
-      {tool === 'activity' && (
-        <ActivityDialog
-          activity={activity}
-          edit={edit}
-          openView={openView}
-          close={() => setTool(null)}
-          clear={() => {
-            activity.clear()
-            preview.clearHistory()
-          }}
-        />
-      )}
-      {tool === 'table' && (
-        <TranslationTable
-          close={() => setTool(null)}
-          changed={() => {
-            explorer.refresh()
-            preview.filesChanged()
-          }}
-          edit={edit}
-          sources={
-            catalogOnly
-              ? undefined
-              : (key, close, changed) => (
-                  <UsageDialog
-                    initialKey={key}
-                    close={close}
-                    saved={(name, mergedInto) => {
-                      changed()
-                      explorer.refresh()
-                      preview.keyChanged(name, mergedInto)
-                    }}
-                  />
-                )
-          }
-        />
-      )}
       {explorer.dialog && (
         <CreateDialog
           withPreviewMessage={preview.withPreviewMessage}

@@ -52,8 +52,8 @@ export const agents: Article = {
   figure: shot(
     'install',
     'install',
-    520,
-    712,
+    700,
+    740,
     'Codex selected in the AI Agents settings before installation.',
     'Check which clients will receive project instructions before previewing the files.',
   ),

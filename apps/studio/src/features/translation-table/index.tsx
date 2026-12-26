@@ -1,11 +1,11 @@
 import { SourceComparison } from '../../shared/SourceChange'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Table2, X } from 'lucide-react'
+import { DockContext } from '../workspace-docking'
 import { translationTable, type CatalogRow, type TableSnapshot } from '../../shared/catalog'
 import { locales } from '../../shared/languages'
 import { statuses, isStatus, type Status } from '../../shared/metadata'
-import { useModalDialog } from '../../shared/useModalDialog'
+import { ToolDialog } from '../workspace-windows'
 import { Grid } from './Grid'
 import { namespaces, filterRows } from './rows'
 import './table.css'
@@ -23,7 +23,6 @@ export default function TranslationTable({
   close,
   changed,
 }: Props & { close: () => void }) {
-  const dialog = useModalDialog('input[type="search"]')
   const [data, setData] = useState<TableSnapshot>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -94,27 +93,20 @@ export default function TranslationTable({
     }
   }
   return (
-    <dialog
-      ref={dialog}
+    <ToolDialog
       className="translation-table repeat-dialog"
-      aria-label="Translation table"
-      onCancel={(event) => {
-        if (event.target !== event.currentTarget) return
-        event.preventDefault()
-        if (!saving) {
-          if (review) confirm(null)
-          else close()
-        }
-      }}
+      title="Translation table"
+      close={close}
+      cancel={() => (review ? confirm(null) : close())}
+      busy={saving}
+      width={1180}
+      height={820}
     >
-      <div className="repeat-title">
-        <Table2 />
-        <h2>Translation table</h2>
-        {data && !review && <button onClick={() => openTransfer(true)}>Import &amp; export</button>}
-        <button aria-label="Close translation table" disabled={saving} onClick={close}>
-          <X />
+      {data && !review && (
+        <button className="table-transfer" onClick={() => openTransfer(true)}>
+          Import &amp; export
         </button>
-      </div>
+      )}
       {error && (
         <p role="alert">
           {error}{' '}
@@ -314,9 +306,11 @@ export default function TranslationTable({
       {source &&
         sources &&
         createPortal(
-          sources(source, () => show(''), close),
+          <DockContext.Provider value={null}>
+            {sources(source, () => show(''), close)}
+          </DockContext.Provider>,
           document.body,
         )}
-    </dialog>
+    </ToolDialog>
   )
 }

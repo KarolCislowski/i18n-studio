@@ -12,18 +12,6 @@
   background: var(--purple);
   border-radius: 50%;
 }
-.help-dialog {
-  width: min(420px, 94vw);
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
-.help-dialog::backdrop {
-  background: #12192b66;
-}
-.help-close {
-  float: right;
-}
 .help-dialog h2 {
   font-size: 20px;
 }

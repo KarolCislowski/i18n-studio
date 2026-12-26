@@ -57,7 +57,7 @@ const topics: Guide[] = [
       section(
         'floating',
         'Keep an editor beside the preview',
-        'Choose Detach Inspector beside the Inspector heading. Move the window by its title and resize it from an edge. Minimize it to reveal the preview, then select Restore Inspector at the bottom of Studio. Dock it again with the title bar button or drag its title to the right edge. Closing the floating Inspector returns it to the panel. Media Library, File history, Find repeated text, Agent Review, Formats and Locale simulator also support docking. Tools opened inside another dialog stay with that task.',
+        'Choose Detach Inspector beside the Inspector heading. Move the window by its title and resize it from an edge. Minimize it to reveal the preview, then select Restore Inspector at the bottom of Studio. Dock it again with the title bar button or drag its title to the right edge. Closing the floating Inspector returns it to the panel. Media Library, File history, Find repeated text, Agent Review, Formats, Locale simulator, Translation table, Settings, Favorites and recent activity, and Help also support docking. Tools opened inside another dialog stay with that task.',
       ),
       section(
         'layout',
@@ -94,8 +94,8 @@ const topics: Guide[] = [
       shot(
         'help',
         'practice',
-        420,
-        434,
+        500,
+        502,
         'Practice translation in Help with a Polish checkout label.',
         'Type a translation to update the sample preview. Finish discards the exercise.',
       ),
@@ -183,8 +183,8 @@ const topics: Guide[] = [
       shot(
         'favorites',
         'activity',
-        520,
-        582,
+        560,
+        608,
         'Pinned Checkout view and payment key in Favorites and recent activity.',
         'Return to a pinned view or key even after clearing recent activity.',
       ),

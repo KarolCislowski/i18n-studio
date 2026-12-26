@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { CircleHelp, X, GraduationCap, Sparkles } from 'lucide-react'
+import { CircleHelp, GraduationCap, Sparkles } from 'lucide-react'
 import { handbookOrigin, HelpLink } from '../../shared/HelpLink'
-import { useModalDialog } from '../../shared/useModalDialog'
+import { ToolDialog } from '../workspace-windows'
 import './help.css'
 
 declare const __STUDIO_VERSION__: string
@@ -17,9 +17,8 @@ function notice() {
   return ''
 }
 
-export default function Help() {
+export function useHelp() {
   const [badge, setBadge] = useState(notice)
-  const [open, setOpen] = useState(false)
   const label = badge ? 'Help · ' + badge : 'Help'
   function acknowledge() {
     setBadge('')
@@ -29,41 +28,29 @@ export default function Help() {
       // The badge stays dismissed for this session.
     }
   }
+  return { badge, label, acknowledge }
+}
+
+export function HelpButton({ help, open }: { help: ReturnType<typeof useHelp>; open: () => void }) {
   return (
-    <>
-      <button
-        className="help-trigger"
-        data-notice={Boolean(badge)}
-        aria-label={label}
-        title={label}
-        onClick={() => setOpen(true)}
-      >
-        <CircleHelp />
-      </button>
-      {open && (
-        <HelpDialog
-          close={() => {
-            acknowledge()
-            setOpen(false)
-          }}
-          acknowledge={acknowledge}
-        />
-      )}
-    </>
+    <button
+      className="help-trigger"
+      data-notice={Boolean(help.badge)}
+      aria-label={help.label}
+      title={help.label}
+      onClick={open}
+    >
+      <CircleHelp />
+    </button>
   )
 }
 
-function HelpDialog({ close, acknowledge }: { close: () => void; acknowledge: () => void }) {
+export function HelpDialog({ close, acknowledge }: { close: () => void; acknowledge: () => void }) {
   const [screen, show] = useState<'menu' | 'practice' | 'news'>('menu')
-  const dialog = useModalDialog()
   return (
-    <dialog className="help-dialog" aria-label="Help" ref={dialog} onCancel={close}>
-      <button className="help-close" aria-label="Close help" onClick={close}>
-        <X />
-      </button>
+    <ToolDialog className="help-dialog" title="Help" close={close} width={500} height={470}>
       {screen === 'menu' ? (
         <>
-          <h2>Help</h2>
           <p>Practice with a sample translation. Your project stays unchanged.</p>
           <button autoFocus className="help-primary" onClick={() => show('practice')}>
             <GraduationCap />
@@ -97,7 +84,7 @@ function HelpDialog({ close, acknowledge }: { close: () => void; acknowledge: ()
           </button>
         </>
       )}
-    </dialog>
+    </ToolDialog>
   )
 }
 

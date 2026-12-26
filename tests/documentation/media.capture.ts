@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { copyFileSync, unlinkSync } from 'node:fs'
-import { button, capture, checkout } from './captureTools'
+import { button, capture, checkout, fitTool } from './captureTools'
 import { root } from './demoFiles'
 
 test('media library, comparison and suggested groups', async ({ page }) => {
@@ -38,6 +38,7 @@ test('market registry, required media, independent comparison and coverage', asy
   await button(page, 'Settings').click()
   await button(page, 'Markets').click()
   await expect(button(page, 'Rename Sweden')).toBeVisible()
+  await fitTool(page)
   await capture(page, 'media/markets.png', page.locator('dialog.workspace-picker[open]'))
   await button(page, 'Close settings').click()
   await button(page, 'Media Library').click()

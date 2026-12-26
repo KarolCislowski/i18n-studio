@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { button, capture, checkout } from './captureTools'
+import { button, capture, checkout, fitTool } from './captureTools'
 
 test('dark Studio, compact layout and handbook search', async ({ page }) => {
   await checkout(page)
@@ -23,6 +23,7 @@ test('practice translation in Help', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Checkout' }).click()
   await dialog.getByLabel('Practice translation').fill('Do kasy')
   await dialog.getByLabel('Practice translation').blur()
+  await fitTool(page)
   await capture(page, 'workspace/practice.png', dialog)
 })
 
@@ -32,6 +33,7 @@ test('favorite view and key in recent activity', async ({ page }) => {
   await button(page, 'ui.common.pay').click()
   await page.getByRole('checkbox', { name: 'Favorite key ui.common.pay' }).check()
   await button(page, 'Favorites and recent activity').click()
+  await fitTool(page, '.activity-items')
   await capture(page, 'workspace/activity.png', page.getByRole('dialog'))
 })
 

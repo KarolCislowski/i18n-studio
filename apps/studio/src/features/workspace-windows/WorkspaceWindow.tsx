@@ -72,7 +72,8 @@ export function WorkspaceWindow({
   const wasFloating = useRef(false)
   const opener = useRef(document.activeElement)
   useLayoutEffect(() => {
-    const trigger = opener.current
+    // A command palette action can unmount its input in the same commit.
+    const trigger = opener.current?.isConnected ? opener.current : document.activeElement
     return () => {
       if (trigger instanceof HTMLElement) trigger.focus()
     }

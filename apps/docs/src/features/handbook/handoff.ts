@@ -33,7 +33,7 @@ export const changes: Article = {
     'compare',
     'changes',
     1180,
-    604,
+    820,
     'Translation table filtered to one changed Swedish source for Polish review with nu highlighted.',
     'Read the source difference before approving the Polish button. The filter follows the review language.',
   ),

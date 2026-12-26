@@ -30,9 +30,9 @@ export async function checkout(page: Page) {
   return frame
 }
 
-export async function fitTool(page: Page) {
+export async function fitTool(page: Page, selector = '.window-content') {
   const dialog = page.getByRole('dialog')
-  const content = dialog.locator('.window-content')
+  const content = dialog.locator(selector)
   const resize = button(page, 'Resize window')
   const overflow = () => content.evaluate((el) => el.scrollHeight - el.clientHeight)
   const steps = Math.ceil((await overflow()) / 16)
