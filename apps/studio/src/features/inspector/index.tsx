@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { fallbackChain, messageOrigin } from '../../shared/fallbacks'
 import type { SampleProps } from '../../shared/SamplePreview'
 import { useEditors, type EditorId } from './useEditors'
@@ -21,6 +22,7 @@ type EntryProps = SampleProps & {
 }
 
 export default function Inspector({
+  media,
   onAdd,
   hidden,
   onPart,
@@ -30,6 +32,7 @@ export default function Inspector({
   onSaved,
   onCatalogValue,
 }: Omit<EntryProps, 'selection'> & {
+  media: ReactNode
   onDraft: (id: EditorId) => void
   onPart: (key: string) => void
   hidden: boolean
@@ -84,15 +87,17 @@ export default function Inspector({
           unsaved={unsaved}
         />
       ) : (
-        <div className="empty">
-          <MousePointerClick />
-          <strong>Select a translation</strong>
-          <p>
-            {catalogOnly
-              ? 'Choose a key or add a new translation.'
-              : 'Choose a key on the left or turn on Inspect and click a label in the preview.'}
-          </p>
-        </div>
+        (media ?? (
+          <div className="empty">
+            <MousePointerClick />
+            <strong>Select a translation</strong>
+            <p>
+              {catalogOnly
+                ? 'Choose a key or add a new translation.'
+                : 'Choose a key on the left or turn on Inspect and click a label in the preview.'}
+            </p>
+          </div>
+        ))
       )}
       {editors.map((id) => {
         const { key, locale } = id

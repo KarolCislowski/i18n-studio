@@ -3360,6 +3360,10 @@ test('inspects optimized images, video and audio and reviews a real client sourc
         [tag, url],
       )
       await frame.locator('#inspect-media').click()
+      await page
+        .getByRole('region', { name: 'Media inspector' })
+        .getByRole('button', { name: 'Link media' })
+        .click()
       const dialog = page.getByRole('dialog', { name: 'Link media' })
       await expect(dialog, tag).toBeVisible()
       if (tag !== 'img') {

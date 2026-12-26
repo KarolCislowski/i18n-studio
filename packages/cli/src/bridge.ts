@@ -1,3 +1,4 @@
+import { inspectedMedia, mediaHint } from './inspectMedia.js'
 import { renderedText } from './renderedText.js'
 import { watchRoute } from './route.js'
 import { scrollSync } from './scrollSync.js'
@@ -99,7 +100,9 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
     else rendered.clear()
     host.postMessage({ type: 'i18n:keys', keys, texts, sampleKeys }, origin)
   }
+  const hint = mediaHint()
   function inspect(active: boolean) {
+    if (!active) hint.clear()
     document.body.classList.toggle('inspecting', active)
     if (!active) selected?.removeAttribute('data-studio-selected')
     host.postMessage({ type: 'i18n:mode', active }, origin)
@@ -181,28 +184,16 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
   function click(event: MouseEvent) {
     if (!document.body.classList.contains('inspecting') || !(event.target instanceof Element))
       return
-    const media = event.target.closest('img,video,audio')
-    if (
-      (media instanceof HTMLImageElement || media instanceof HTMLMediaElement) &&
-      (event.shiftKey || !elementParts(media).length)
-    ) {
-      const raw = media.currentSrc || media.getAttribute('src')
-      if (raw && URL.canParse(raw, document.baseURI)) {
-        const url = new URL(raw, document.baseURI)
-        const local = url.origin === location.origin
-        const src =
-          local && url.pathname === '/_next/image'
-            ? url.searchParams.get('url')
-            : local
-              ? url.pathname + url.search + url.hash
-              : url.href
-        event.preventDefault()
-        event.stopPropagation()
-        const kind = media instanceof HTMLImageElement ? 'image' : media.localName
-        const source = src && /^(?:\/(?!\/)|https:\/\/)/i.test(src) && src.length <= 4096 ? src : ''
-        host.postMessage({ type: 'i18n:media', kind, source, locale }, origin)
-        return
-      }
+    const media = inspectedMedia(event.target)
+    if (media) {
+      const { node, ...info } = media
+      event.preventDefault()
+      event.stopPropagation()
+      selected?.removeAttribute('data-studio-selected')
+      selected = node
+      node.setAttribute('data-studio-selected', '')
+      host.postMessage({ type: 'i18n:media', ...info, locale }, origin)
+      return
     }
     const target = event.target.closest<HTMLElement>(inspectable + ', [data-i18n-static]')
     if (!target) {
@@ -276,6 +267,7 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
   publish()
   inspect(document.body.classList.contains('inspecting'))
   return () => {
+    hint.dispose()
     route.dispose()
     scroll?.dispose()
     observer.disconnect()

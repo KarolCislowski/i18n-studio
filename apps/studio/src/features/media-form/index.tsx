@@ -21,6 +21,7 @@ type LibraryEdit = {
   markets?: MediaMarket[]
   manifest: MediaManifest
   revision: string
+  initialMarket?: string
   initialKey: string
   locale: string
   saved: () => void
@@ -37,10 +38,12 @@ export function MediaForm({ locales, busy, wait, library }: Props) {
   const [accessibility, change] = useState<MediaAccessibility>(initial?.accessibility ?? {})
   const [key, setKey] = useState(library?.initialKey ?? '')
   const [type, setType] = useState<string>(initial?.type ?? 'image')
-  const [market, setMarket] = useState(() =>
-    initial?.marketRequired
-      ? (library?.markets?.find(({ id }) => initial.markets?.[id])?.id ?? '')
-      : '',
+  const [market, setMarket] = useState(
+    () =>
+      library?.initialMarket ??
+      (initial?.marketRequired
+        ? (library?.markets?.find(({ id }) => initial.markets?.[id])?.id ?? '')
+        : ''),
   )
   const [required, requireMarket] = useState(!!initial?.marketRequired)
   const [remove, setRemove] = useState(false)

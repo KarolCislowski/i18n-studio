@@ -80,3 +80,18 @@ test('compact media window with language labels', async ({ page }) => {
   await expect(library.locator('canvas:visible')).toHaveCount(1)
   await capture(page, 'media/compact.png', library)
 })
+
+test('inspects the active language source on a product page', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'Coffee shop').click()
+  const shop = page.frameLocator('iframe[title="Application preview"]')
+  await shop.getByRole('link', { name: /Duna/ }).click()
+  const image = shop.locator('details img')
+  await expect(image).toHaveAttribute('src', '/media/sv/espresso.png')
+  await button(page, 'Inspect translations').click()
+  await image.click()
+  const panel = page.getByRole('region', { name: 'Media inspector' })
+  await expect(panel.locator('canvas')).toBeVisible()
+  await expect(button(page, 'Edit shop.brew.espresso')).toBeVisible()
+  await capture(page, 'media/inspector.png', panel)
+})

@@ -288,7 +288,11 @@ Static imports and stylesheet URLs that point into the app's public directory ca
 
 ## Link a component to media
 
-Initialize media first. To migrate a visible image, video or audio player, turn on **Inspect** and click the element. If the element already has translated attributes, use **Shift + click** to inspect its media source. Studio reads the current URL and unwraps the standard Next Image optimizer URL. To work from saved Discovery selections using the keyboard, open **Media Library → Link selected uses**.
+In Studio 1.6, turn on **Inspect** and click an image, video or audio player. The right panel shows the media source even when the element has translated attributes. Select **Alternative text**, **Title** or another marked property to edit its translation. For an unmarked attribute, **Create translation** adds catalog text only. Connect it in the component. Earlier versions used Shift + click for media with translated attributes.
+
+Studio reads the current URL and unwraps standard Next Image optimizer URLs. It looks for the same media type and source in the manifest, then resolves the current language and market of the clicked pane. A matching URL cannot prove that the component uses a particular key. Review every candidate before choosing **Edit**. A fallback opens the file actually used, so changes can affect other languages. To add a dedicated variant instead, open **Media Library** and choose the desired language. Linked posters, captions and transcripts follow the player’s market. Missing links need review in the library.
+
+Initialize media before linking sources. Choose **Link media** in the inspector to review direct references or use **Media Library → Link selected uses** for saved Discovery selections. A single CSS background URL on an empty element can be inspected, but changing CSS requires manual integration. Inline data, blob URLs and unsupported sources cannot be linked from the preview.
 
 1. Choose one matching reference by file, line, offset and component. A URL can be shared across pages. Check that the selected component actually forwards `src` to the element you want.
 2. Choose **New localized media** and confirm the language of the original file, **New universal media** for a shared asset, or **Existing media** to reuse a key of the same type. Check the listed URLs for an existing key. Only use public URLs suitable for committing to the project.

@@ -1,0 +1,56 @@
+.inspected-media,
+.media-match,
+.media-match > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.inspected-media h3 {
+  margin: 18px 0 0;
+}
+.inspected-media p,
+.inspected-media .element-parts {
+  margin: 0;
+  color: var(--muted);
+}
+.inspected-media code {
+  display: block;
+  font-size: 12px;
+}
+.inspected-media button {
+  background: var(--tint);
+  color: var(--purple);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.media-match > .edit-source,
+.inspected-media .link-source {
+  background: var(--primary);
+  color: white;
+}
+.inspected-media .asset-thumbnail {
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+  padding: 8px;
+}
+.inspected-media canvas {
+  max-height: 144px;
+  object-fit: contain;
+}
+.media-match {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+}
+.inspected-editor header {
+  margin-bottom: 14px;
+}
+.inspected-editor footer {
+  flex-wrap: wrap;
+}

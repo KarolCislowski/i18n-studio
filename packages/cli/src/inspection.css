@@ -50,3 +50,18 @@
 .inspecting video::-webkit-media-controls {
   pointer-events: none;
 }
+.inspecting .studio-media-hint {
+  position: fixed;
+  z-index: 2147483647;
+  pointer-events: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: white;
+  background: #1554ae;
+  font:
+    600 12px/16px system-ui,
+    sans-serif;
+}
+.inspecting :is(img, video, audio):is(:hover, [data-studio-selected]) {
+  outline: 3px solid #2274e0;
+}

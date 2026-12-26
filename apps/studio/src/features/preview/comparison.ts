@@ -11,7 +11,7 @@ export function comparisonUrl(url: string, locale: string) {
   return target.href
 }
 
-export function useComparison(options: MediaMarket[]) {
+export function useComparison(options: MediaMarket[], clearMedia: () => void) {
   const [ids, setIds] = useState<string[]>([])
   const markets = ids.map((id) => (options.some((item) => item.id === id) ? id : ''))
   const [languages, setLanguages] = useState<string[]>([])
@@ -20,6 +20,7 @@ export function useComparison(options: MediaMarket[]) {
   const source = useRef(0)
   const [unavailable, setUnavailable] = useState<number[]>([])
   function toggleGrid() {
+    clearMedia()
     if (languages.length > 2) {
       const retained =
         source.current > 1 ? [languages[0], languages[source.current]] : languages.slice(0, 2)
@@ -119,14 +120,20 @@ export function useComparison(options: MediaMarket[]) {
     if (data.type === 'i18n:keys' && index !== source.current)
       post(index, { type: 'i18n:exclusions', ids: excluded })
     if (data.type === 'i18n:escape') broadcast({ type: 'i18n:inspect', active: false })
-    if (data.type === 'i18n:static' || data.type === 'i18n:media')
-      return 'locale' in data && data.locale === languages[index]
+    if (data.type === 'i18n:media') {
+      if (!active || !('locale' in data) || data.locale !== languages[index]) return false
+      source.current = index
+      return true
+    }
+    if (data.type === 'i18n:static') return 'locale' in data && data.locale === languages[index]
     return index === source.current
   }
   return {
     languages,
     markets,
+    selectedMarket: () => markets[source.current] ?? '',
     changeMarket(index: number, id: string) {
+      clearMedia()
       setIds(languages.map((_, i) => (i === index ? id : (markets[i] ?? ''))))
     },
     revisions,
@@ -147,6 +154,7 @@ export function useComparison(options: MediaMarket[]) {
       )
     },
     change(index: number, locale: string) {
+      clearMedia()
       setUnavailable((previous) => previous.filter((i) => i !== index))
       setLanguages((previous) => previous.map((lang, i) => (i === index ? locale : lang)))
     },

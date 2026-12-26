@@ -1,5 +1,5 @@
 import AgentReview from '../features/agent-review'
-import LinkMedia from '../features/media-migration'
+import { MediaInspector } from '../features/media-inspector'
 import MediaLibrary from '../features/media-library'
 import type { Candidate } from '../shared/candidate'
 import { ActivityProvider, ActivityDialog, useActivity, useRecent } from '../features/activity'
@@ -255,6 +255,23 @@ export default function Workspace() {
         )}
         {right && !catalogOnly && <Splitter panel={layout.inspector} />}
         <Inspector
+          media={
+            preview.media && (
+              <MediaInspector
+                key={JSON.stringify(preview.media)}
+                target={preview.media}
+                openLibrary={openMedia}
+                changed={preview.filesChanged}
+                onPart={(key) => preview.send({ type: 'i18n:focus', key })}
+                create={(text, locale) => explorer.addStatic({ text }, locale)}
+                onKey={(key, locale) => {
+                  const row = explorer.rows.find((item) => item.key === key)
+                  if (row) edit(row, locale)
+                  else explorer.setDialog({ key, locale })
+                }}
+              />
+            )
+          }
           hidden={!right}
           selection={preview.selection}
           onDraft={({ key, locale }) => {
@@ -306,14 +323,6 @@ export default function Workspace() {
                   />
                 )
           }
-        />
-      )}
-      {preview.media && (
-        <LinkMedia
-          target={preview.media}
-          locales={locales}
-          close={preview.closeMedia}
-          changed={preview.filesChanged}
         />
       )}
       {mediaRequest > 0 && (

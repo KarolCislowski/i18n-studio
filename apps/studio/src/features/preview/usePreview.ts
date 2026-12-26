@@ -1,3 +1,4 @@
+import { readTarget, type MediaTarget } from '../media-inspector/target'
 import { useMarkets } from './useMarkets'
 import { createHistory } from './history'
 import { previewRoute } from './route'
@@ -20,11 +21,11 @@ export function usePreview(
   initialView: string,
   initialLanguage: string,
 ) {
-  const [media, setMedia] = useState<{ type: string; source: string; locale: string }>()
+  const [media, setMedia] = useState<MediaTarget>()
   const restore = useRef(initialLanguage)
   const [version, setVersion] = useState(0)
   const { markets, market, selectMarket } = useMarkets(version)
-  const comparison = useComparison(markets)
+  const comparison = useComparison(markets, () => setMedia(undefined))
   const comparing = comparison.languages.length > 0
   const [history, setHistory] = useState(() => createHistory(initialView))
   const { route, back, forward } = history
@@ -77,6 +78,7 @@ export function usePreview(
     pendingFocus.current = null
     external.current = target
     setRequestSample(undefined)
+    setMedia(undefined)
     setDetached(outside)
     setVersion((v) => v + 1)
     setError('')
@@ -102,6 +104,7 @@ export function usePreview(
     if (next.split('#')[0] !== route.split('#')[0]) {
       pendingFocus.current = null
       setSelection(null)
+      setMedia(undefined)
     }
     setHistory((current) => current.visit(next, kind))
     return true
@@ -117,6 +120,7 @@ export function usePreview(
       restore.current = ''
       if (preferred && !comparing && preferred !== data.mode)
         send({ type: 'i18n:preview', mode: preferred })
+      setMedia(undefined)
       setLanguage(data)
       setError('')
       const locale = data.mode === 'profile' ? data.profileLocale : data.mode
@@ -132,24 +136,21 @@ export function usePreview(
           : current,
       )
     } else if (isSelection(data, locales)) {
+      setMedia(undefined)
       onInspect()
       const { type, key, locale, values, parts } = data
       if (comparing) setLanguage((current) => (current ? { ...current, mode: locale } : current))
       setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
     } else if (data && typeof data === 'object' && 'type' in data) {
-      if (
-        active &&
-        data.type === 'i18n:media' &&
-        'kind' in data &&
-        (data.kind === 'image' || data.kind === 'video' || data.kind === 'audio') &&
-        'source' in data &&
-        typeof data.source === 'string' &&
-        data.source.length <= 4096 &&
-        'locale' in data &&
-        typeof data.locale === 'string' &&
-        locales.includes(data.locale)
-      )
-        setMedia({ type: data.kind, source: data.source, locale: data.locale })
+      if (active && data.type === 'i18n:media') {
+        const target = readTarget(data, locales, comparing ? comparison.selectedMarket() : market)
+        if (target) {
+          pendingFocus.current = null
+          setSelection(null)
+          setMedia(target)
+          onInspect()
+        }
+      }
       if (data.type === 'i18n:route' && 'path' in data && typeof data.path === 'string') {
         if (
           followRoute(data.path, 'kind' in data ? data.kind : undefined) &&
@@ -190,8 +191,10 @@ export function usePreview(
         'locale' in data &&
         typeof data.locale === 'string' &&
         locales.includes(data.locale)
-      )
+      ) {
+        setMedia(undefined)
         onStatic(data.text, data.locale)
+      }
       if (data.type === 'i18n:mode' && 'active' in data && typeof data.active === 'boolean')
         setActive(data.active)
     }
@@ -217,7 +220,6 @@ export function usePreview(
       open()
     },
     media,
-    closeMedia: () => setMedia(undefined),
     comparing,
     canCompare:
       !detached &&
@@ -292,6 +294,7 @@ export function usePreview(
       open()
     },
     selectKey(key: string, values: Record<string, string>, editing?: string) {
+      setMedia(undefined)
       const locale =
         language && (language.mode === 'profile' ? language.profileLocale : language.mode)
       setSelection({

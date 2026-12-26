@@ -102,9 +102,9 @@ The 80 guide pages below are grouped in sidebar order. **D** targets developers 
 
 ### Media localization
 
-| Page and exported path                                    | Task and example                                                      | Visual or artifact                                   | Evidence                                           |
-| --------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------- |
-| **Manage localized media** (E) <br> `/docs/media/library` | Group sources, review replacements and compare languages and markets. | Discovery, library, markets, comparison and coverage | [Capture](../tests/documentation/media.capture.ts) |
+| Page and exported path                                    | Task and example                                                      | Visual or artifact                                              | Evidence                                           |
+| --------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| **Manage localized media** (E) <br> `/docs/media/library` | Group sources, review replacements and compare languages and markets. | Inspector, discovery, library, markets, comparison and coverage | [Capture](../tests/documentation/media.capture.ts) |
 
 ### AI agents
 

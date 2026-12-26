@@ -9,12 +9,22 @@ export const media: Article = {
   description:
     'Give an image, video, audio clip, document or subtitle file one key and choose what visitors receive in each language. Media tools start in 1.3. In 1.5, you can show a Swedish store’s film with Polish captions.',
   keywords:
-    'Media Library Discover media Media Health upload alt text captions transcript poster variants fallback markets store marketRequired upgrade',
+    'Media inspector Link media Media Library Discover media Media Health upload alt text captions transcript poster variants fallback markets store marketRequired upgrade',
   sections: [
     section(
       'start',
       'Enable media in your app',
       'Open Media Library in the sidebar. Choose Discover media even if the manifest is missing. Applying an empty selection initializes the library. You can also run dev-i18n-studio media init once from the configured app directory. If the media folder already exists, check manifest.json and fallbacks.json there before trying again.',
+    ),
+    section(
+      'inspect-media',
+      'Inspect media on the page',
+      'In Studio 1.6, turn on Inspect and click an image, video or audio player. Try Coffee shop → Duna and click the brewing illustration. Check the source, language and market in the right panel. If several keys use that URL, verify the component before choosing Edit. A fallback opens the file currently in use. Open Media Library to add a separate language variant instead.',
+    ),
+    section(
+      'inspect-parts',
+      'Choose what to change',
+      'Choose Alternative text or Title to edit a marked translation. Create translation for an unmarked attribute adds catalog text only. Connect it in your component. For video, check the linked poster, captions and transcript. In Compare, click the player in the pane you want to edit. To connect a literal source, choose Link media and review the file and line before applying. CSS backgrounds require manual integration.',
     ),
     section(
       'window',
@@ -117,6 +127,15 @@ export const media: Article = {
     'Choose a language to edit its file or Compare to inspect the pair.',
   ),
   additionalFigures: [
+    shot(
+      'inspect-media',
+      'inspector',
+      343,
+      578,
+      'Media inspector showing the Swedish espresso guide and its matching key.',
+      'Edit the matching source or link a component to a media key.',
+    ),
+
     shot(
       'compact',
       'compact',

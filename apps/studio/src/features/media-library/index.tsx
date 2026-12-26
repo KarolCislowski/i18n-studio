@@ -1,3 +1,4 @@
+export { readLibrary, type Snapshot } from './coverage'
 export { MarketSettings } from './MarketSettings'
 import MediaDiscovery from '../media-discovery'
 import { MediaReport } from './MediaReport'

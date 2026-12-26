@@ -87,7 +87,7 @@ test('checks the media walkthrough and illustrated guide in both themes', async 
     await expect(page.locator('video')).toHaveCount(1)
     await checkAccessibility(page, 'Media tutorial ' + colorScheme)
     await page.goto('/docs/media/library/')
-    await expect(page.locator('figure .art img')).toHaveCount(8)
+    await expect(page.locator('figure .art img')).toHaveCount(9)
     await checkAccessibility(page, 'Media Library ' + colorScheme)
   }
 })
