@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
-import { open, button, panel, checkout, capture } from './captureTools'
+import { open, button, panel, checkout, capture, fitTool } from './captureTools'
 test('coffee shop overview', async ({ page }) => {
   const shop = await open(page, 'Coffee shop')
   await expect(shop.getByRole('article')).toHaveCount(6)
@@ -106,10 +106,12 @@ test('workspace regional preview', async ({ page }) => {
   const frame = await checkout(page)
   await page.getByLabel('Preview language').selectOption('pl')
   await expect(frame.getByRole('heading')).toHaveText('Twój koszyk')
+  await page.setViewportSize({ width: 1600, height: 1320 })
   await button(page, 'Locale simulator').click()
   const dialog = page.getByRole('dialog', { name: 'Locale simulator' })
   await dialog.getByLabel('Regional preset').selectOption('sv-SE')
   await dialog.getByLabel('Regional preset').blur()
+  await fitTool(page)
   await capture(page, 'workspace/regional.png', dialog)
   await button(page, 'Apply settings').click()
   await expect(frame.locator('time')).toHaveText([/01:30/, /03:30/])

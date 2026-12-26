@@ -11,11 +11,13 @@ import ThemePicker from '../shared/ThemePicker'
 import WorkspaceSettings from '../features/workspace-settings'
 import ProjectHealth from '../features/project-health'
 import type { CatalogRow } from '../shared/catalog'
-import { FileHistory } from '../features/file-review'
+import { FileHistory, HistoryDialog } from '../features/file-review'
 import TranslationTable from '../features/translation-table'
-import KeyUsage, { UsageDialog } from '../features/key-usage'
+import { UsageDialog } from '../features/key-usage'
 import { RepeatedDialog } from '../features/repeated-copy'
-import FormatPlayground from '../features/format-playground'
+import { RegionalDialog } from '../features/locale-simulator'
+import { ToolDialog } from '../features/workspace-windows'
+import FormatPlayground, { PlaygroundDialog } from '../features/format-playground'
 import { project, catalogOnly } from '../shared/project'
 import { locales } from '../shared/languages'
 import TranslationExplorer, {
@@ -24,7 +26,7 @@ import TranslationExplorer, {
   useExplorer,
 } from '../features/translation-explorer'
 import { useMemo, useState } from 'react'
-import { Activity, Images, Star, Table2, Languages, MousePointer2 } from 'lucide-react'
+import { Activity, ListChecks, Images, Star, Table2, Languages, MousePointer2 } from 'lucide-react'
 import LanguagePreview from '../features/language-preview'
 import ViewCatalog from '../features/view-catalog'
 import Inspector from '../features/inspector'
@@ -38,7 +40,12 @@ export default function Workspace() {
   const dock = useDock(scope, () => {
     if (!right) layout.update({ right: true })
   })
-  const showInspector = () => dock.select('inspector')
+  const showInspector = () => dock.show('inspector')
+  const detached = !dock.tabs.includes('inspector')
+  const changed = () => {
+    explorer.refresh()
+    preview.filesChanged()
+  }
   const activity = useActivity(project, catalogOnly, explorer.rows, explorer.ready)
   const preview = usePreview(
     explorer.addStatic,
@@ -70,14 +77,14 @@ export default function Workspace() {
   function findRepeated(text: string, choose?: (candidate: Candidate) => void) {
     setRepeated({ text, choose })
   }
-  const [tool, setTool] = useState<'activity' | 'table' | 'health' | null>(null)
+  const [tool, setTool] = useState<'activity' | 'table' | null>(null)
   const openActivity = () => setTool('activity')
   const openTable = () => setTool('table')
-  const openMedia = dock.showMedia
-  const openHealth = () => setTool('health')
+  const openMedia = () => dock.show('media')
+  const openHealth = () => dock.show('health')
   const addKey = () => explorer.setDialog({ key: '', locale })
   const openView = (path: string) => preview.open(false, path)
-  const repeat = () => findRepeated('')
+  const repeat = () => dock.show('repeated')
   const inspect = () => preview.send({ type: 'i18n:inspect', active: !preview.active })
   const views = catalogOnly ? [] : project.views
   function edit(row: CatalogRow, editing?: string) {
@@ -145,7 +152,7 @@ export default function Workspace() {
         />
         <LayoutMenu layout={layout} catalogOnly={catalogOnly} />
         <ThemePicker />
-        <FormatPlayground />
+        <FormatPlayground open={() => dock.show('formats')} />
         {preview.language && !preview.comparing && (
           <LanguagePreview
             state={preview.language}
@@ -199,31 +206,24 @@ export default function Workspace() {
                 <Activity />
                 Project health
               </button>
-              <AgentReview
-                changed={() => {
-                  explorer.refresh()
-                  preview.filesChanged()
-                }}
-              />
+              <button className="view" onClick={() => dock.show('review')}>
+                <ListChecks /> Agent Review
+              </button>{' '}
               <WorkspaceSettings
                 projectScope={project.activity?.scope}
                 locales={locales}
                 allowMedia={!catalogOnly}
               />
               <FileHistory
-                changed={() => {
-                  explorer.refresh()
-                  preview.filesChanged()
-                }}
+                active={dock.request('history') > 0}
+                open={() => dock.show('history')}
+                changed={changed}
               />
               {!catalogOnly && (
-                <KeyUsage
-                  saved={(key, mergedInto) => {
-                    explorer.refresh()
-                    preview.keyChanged(key, mergedInto)
-                  }}
-                />
-              )}
+                <button className="view" onClick={() => dock.show('usage')}>
+                  Key usage
+                </button>
+              )}{' '}
               {!catalogOnly && (
                 <HardcodedText
                   texts={preview.texts}
@@ -248,64 +248,122 @@ export default function Workspace() {
         {left && <Splitter panel={layout.catalog} />}
         {!catalogOnly && (
           <Preview
+            openLocale={() => dock.show('locale')}
             preview={preview}
             left={left}
-            right={right}
+            right={right && !!dock.tabs.length}
             toggleLeft={() => layout.update({ left: !left })}
-            toggleRight={() => layout.update({ right: !right })}
+            toggleRight={() =>
+              dock.tabs.length ? layout.update({ right: !right }) : dock.attach('inspector')
+            }
           />
         )}
-        {right && !catalogOnly && <Splitter panel={layout.inspector} />}
+        {right && dock.tabs.length > 0 && !catalogOnly && <Splitter panel={layout.inspector} />}
         <RightDock
           dock={dock}
           visible={right}
-          inspector={
-            <Inspector
-              media={
-                preview.media && (
-                  <MediaInspector
-                    key={JSON.stringify(preview.media)}
-                    target={preview.media}
-                    openLibrary={openMedia}
-                    changed={preview.filesChanged}
-                    onPart={(key) => preview.send({ type: 'i18n:focus', key })}
-                    create={(text, locale) => explorer.addStatic({ text }, locale)}
-                    onKey={(key, locale) => {
-                      const row = explorer.rows.find((item) => item.key === key)
-                      if (row) edit(row, locale)
-                      else explorer.setDialog({ key, locale })
-                    }}
-                  />
-                )
-              }
-              hidden={!right}
-              selection={preview.selection}
-              onDraft={({ key, locale }) => {
-                const row = explorer.rows.find((item) => item.key === key)
-                preview.selectKey(key, row?.values ?? {}, locale)
-              }}
-              onPart={(key) => preview.send({ type: 'i18n:focus', key })}
-              showSample={right && dock.active === 'inspector' ? preview.showSample : undefined}
-              onAdd={(key, locale) => explorer.setDialog({ key, locale })}
-              onSaved={activity.saved}
-              onCatalogValue={(entry, value) => {
-                preview.updateValue(entry, value)
-                explorer.update(entry, value)
-              }}
-            />
-          }
-        >
-          {' '}
-          {dock.request > 0 && (
-            <MediaLibrary
-              scope={scope}
-              request={dock.request}
-              locales={locales}
-              close={dock.close}
-              changed={() => preview.filesChanged()}
-            />
-          )}
-        </RightDock>{' '}
+          panels={{
+            inspector: (
+              <ToolDialog
+                title="Inspector"
+                width={420}
+                className="inspector-window"
+                close={() => dock.attach('inspector')}
+              >
+                <Inspector
+                  media={
+                    preview.media && (
+                      <MediaInspector
+                        key={JSON.stringify(preview.media)}
+                        target={preview.media}
+                        openLibrary={openMedia}
+                        changed={preview.filesChanged}
+                        onPart={(key) => preview.send({ type: 'i18n:focus', key })}
+                        create={(text, locale) => explorer.addStatic({ text }, locale)}
+                        onKey={(key, locale) => {
+                          const row = explorer.rows.find((item) => item.key === key)
+                          if (row) edit(row, locale)
+                          else explorer.setDialog({ key, locale })
+                        }}
+                      />
+                    )
+                  }
+                  hidden={!right && !detached}
+                  selection={preview.selection}
+                  onDraft={({ key, locale }) => {
+                    const row = explorer.rows.find((item) => item.key === key)
+                    preview.selectKey(key, row?.values ?? {}, locale)
+                  }}
+                  onPart={(key) => preview.send({ type: 'i18n:focus', key })}
+                  showSample={
+                    detached || (right && dock.active === 'inspector')
+                      ? preview.showSample
+                      : undefined
+                  }
+                  onAdd={(key, locale) => explorer.setDialog({ key, locale })}
+                  onSaved={activity.saved}
+                  onCatalogValue={(entry, value) => {
+                    preview.updateValue(entry, value)
+                    explorer.update(entry, value)
+                  }}
+                />
+              </ToolDialog>
+            ),
+            formats: <PlaygroundDialog onClose={() => dock.close('formats')} />,
+            locale: (
+              <RegionalDialog
+                current={preview.regional}
+                onChange={preview.changeRegional}
+                onClose={() => dock.close('locale')}
+              />
+            ),
+            review: <AgentReview changed={changed} close={() => dock.close('review')} />,
+            history: <HistoryDialog changed={changed} close={() => dock.close('history')} />,
+            usage: (
+              <UsageDialog
+                close={() => dock.close('usage')}
+                saved={(key, mergedInto) => {
+                  explorer.refresh()
+                  preview.keyChanged(key, mergedInto)
+                }}
+              />
+            ),
+            health: (
+              <ProjectHealth
+                close={() => dock.close('health')}
+                preview={preview.language && !preview.comparing ? visibleSources : undefined}
+                locale={locale}
+                edit={edit}
+                add={(candidate) => explorer.addStatic(candidate, locale)}
+                exclude={explorer.exclude}
+                repeat={findRepeated}
+              />
+            ),
+            repeated: (
+              <RepeatedDialog
+                withPreviewMessage={preview.withPreviewMessage}
+                initial=""
+                visible={visibleSources.occurrences}
+                locate={(occurrence) => preview.send({ type: 'i18n:locate', occurrence })}
+                onClose={() => dock.close('repeated')}
+                onChoose={(candidate) => {
+                  dock.close('repeated')
+                  explorer.setDialog({ key: '', locale, candidate })
+                }}
+                onSaved={changed}
+              />
+            ),
+            media: (
+              <MediaLibrary
+                scope={scope}
+                request={dock.request('media')}
+                locales={locales}
+                close={() => dock.close('media')}
+                changed={() => preview.filesChanged()}
+              />
+            ),
+          }}
+        />
       </div>
       {tool === 'activity' && (
         <ActivityDialog
@@ -342,17 +400,6 @@ export default function Workspace() {
                   />
                 )
           }
-        />
-      )}
-      {tool === 'health' && (
-        <ProjectHealth
-          close={() => setTool(null)}
-          preview={preview.language && !preview.comparing ? visibleSources : undefined}
-          locale={locale}
-          edit={edit}
-          add={(candidate) => explorer.addStatic(candidate, locale)}
-          exclude={explorer.exclude}
-          repeat={findRepeated}
         />
       )}
       {explorer.dialog && (

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { button, capture, checkout } from './captureTools'
+import { button, capture, checkout, fitTool } from './captureTools'
 test('agent installation and selected checkout proposals', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1550 })
   await checkout(page)
   await button(page, 'Settings').click()
   await button(page, 'AI Agents').click()
@@ -38,5 +39,6 @@ test('agent installation and selected checkout proposals', async ({ page }) => {
   })
   await button(page, 'Select views').click()
   await expect(page.getByText('New issues', { exact: true })).toBeVisible()
+  await fitTool(page)
   await capture(page, 'agents/review.png', dialog)
 })

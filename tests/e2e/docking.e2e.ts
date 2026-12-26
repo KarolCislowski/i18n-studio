@@ -78,3 +78,96 @@ test('reveals inspection from a collapsed dock without discarding the filter whe
     true,
   )
 })
+
+test('keeps multiple tools and floats Inspector independently', async ({ page }) => {
+  await page.goto('/')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click('Formats')
+  await page.getByLabel('Format preset').selectOption({ index: 1 })
+  const chosen = await page.getByLabel('Format preset').inputValue()
+  await click('Dock Format playground')
+  await click('Media Library')
+  await click('Dock Media Library')
+  await expect(page.getByRole('tab')).toHaveCount(3)
+  await page.getByRole('tab', { name: 'Inspector' }).click()
+  await click('Detach Inspector')
+  const inspector = page.getByRole('dialog', { name: 'Inspector', exact: true })
+  await expect(inspector).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(2)
+  await inspector.getByRole('button', { name: 'Dock Inspector' }).click()
+  await page.getByRole('tab', { name: 'Format playground' }).click()
+  await expect(page.getByLabel('Format preset')).toHaveValue(chosen)
+  await checkAccessibility(page, 'Multiple tools')
+})
+
+for (const [trigger, name] of [
+  ['Project health', 'Project health'],
+  ['Key usage', 'Key usage'],
+  ['Find repeated text', 'Repeated project text'],
+  ['File history', 'File history'],
+  ['Agent Review', 'Agent Review'],
+  ['Locale simulator', 'Locale simulator'],
+] as const) {
+  test('docks ' + name + ' from the workspace', async ({ page }) => {
+    await page.goto('/')
+    const click = (label: string) => page.getByRole('button', { name: label, exact: true }).click()
+    if (trigger === 'Locale simulator') await click('Checkout')
+    await click(trigger)
+    await click('Dock ' + name)
+    const panel = page.getByRole('tabpanel', { name })
+    await expect(panel).toBeVisible()
+    const content = panel.locator('.window-content')
+    await page.getByRole('separator', { name: 'Inspector width' }).press('Home')
+    await expect
+      .poll(() => content.evaluate((el) => el.scrollWidth - el.clientWidth), { timeout: 1500 })
+      .toBe(0)
+    await click('Detach ' + name)
+    await expect(page.getByRole('dialog', { name })).toBeVisible()
+  })
+}
+
+test('raises the requested tool and keeps independent restore controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 960 })
+  await page.goto('/')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const media = page.getByRole('dialog', { name: 'Media Library' })
+  const formats = page.getByRole('dialog', { name: 'Format playground' })
+  await click('Media Library')
+  await expect(media.getByRole('searchbox')).toBeVisible()
+  await click('Formats')
+  await expect(formats).toBeVisible()
+  const front = () =>
+    page.evaluate(
+      () =>
+        document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('dialog')?.ariaLabel,
+    )
+  await expect.poll(front, { timeout: 1500 }).toBe('Format playground')
+  await click('Media Library')
+  await expect.poll(front, { timeout: 1500 }).toBe('Media Library')
+  await media.getByLabel('Minimize window').click()
+  await formats.getByLabel('Minimize window').click()
+  await click('Restore Format playground')
+  await click('Restore Media Library')
+  await page.keyboard.press('Escape')
+  await expect(media).toBeHidden()
+  await expect(formats).toBeVisible()
+})
+
+test('keeps an Inspector draft through detaching, minimizing and docking again', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click('Checkout')
+  await click('views.checkout.title')
+  const editor = page.getByRole('textbox', { name: 'Translation', exact: true })
+  await editor.fill('Local draft')
+  await click('Detach Inspector')
+  await expect(editor).toHaveValue('Local draft')
+  await click('Minimize window')
+  await expect(editor).toBeHidden()
+  await click('Restore Inspector')
+  await click('Dock Inspector')
+  await expect(editor).toHaveValue('Local draft')
+  await expect(page.getByRole('button', { name: 'Detach Inspector' })).toBeFocused()
+})

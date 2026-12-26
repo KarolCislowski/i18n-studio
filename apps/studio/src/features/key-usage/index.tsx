@@ -1,25 +1,10 @@
-import { useModalDialog } from '../../shared/useModalDialog'
+import { ToolDialog } from '../workspace-windows'
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Search, X } from 'lucide-react'
 import { keyUsage } from '../../shared/catalog'
 import { Results } from './Results'
 import { Manage } from './Manage'
 import './usage.css'
 type Props = { saved: (key: string, mergedInto?: string) => void }
-
-export default function KeyUsage({ saved }: Props) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button className="view" type="button" onClick={() => setOpen(true)}>
-        Key usage
-      </button>
-      {open &&
-        createPortal(<UsageDialog saved={saved} close={() => setOpen(false)} />, document.body)}
-    </>
-  )
-}
 
 export function UsageDialog({
   close,
@@ -29,7 +14,7 @@ export function UsageDialog({
   const [selected, select] = useState<string>()
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
-  const dialog = useModalDialog()
+
   const [report, setReport] = useState<Awaited<ReturnType<typeof keyUsage>>>()
   const [error, setError] = useState('')
   const [attempt, retry] = useState(0)
@@ -46,22 +31,13 @@ export function UsageDialog({
   }, [attempt])
   const busy = !report && !error
   return (
-    <dialog
+    <ToolDialog
       className="repeat-dialog repeat-copy usage"
-      aria-label="Key usage"
-      ref={dialog}
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!saving) close()
-      }}
+      title="Key usage"
+      close={close}
+      busy={saving}
     >
-      <div className="repeat-title">
-        <Search />
-        <h2>Key usage</h2>
-        <button type="button" aria-label="Close key usage" disabled={saving} onClick={close}>
-          <X />
-        </button>
-      </div>
+      {' '}
       {selected && report ? (
         <Manage
           name={selected}
@@ -99,6 +75,6 @@ export function UsageDialog({
           </button>
         </>
       )}
-    </dialog>
+    </ToolDialog>
   )
 }

@@ -39,10 +39,18 @@ type Props = {
   preview: ReturnType<typeof usePreview>
   left: boolean
   right: boolean
+  openLocale: () => void
   toggleLeft: () => void
   toggleRight: () => void
 }
-export default function Preview({ preview, left, right, toggleLeft, toggleRight }: Props) {
+export default function Preview({
+  preview,
+  left,
+  right,
+  openLocale,
+  toggleLeft,
+  toggleRight,
+}: Props) {
   const [device, setDevice] = useState('Desktop')
   return (
     <main>
@@ -93,7 +101,7 @@ export default function Preview({ preview, left, right, toggleLeft, toggleRight 
             </select>
           )}
         {!preview.detached && (preview.language?.localeSimulator || preview.regional) && (
-          <LocaleSimulator current={preview.regional} onChange={preview.changeRegional} />
+          <LocaleSimulator current={preview.regional} open={openLocale} />
         )}
         {!preview.detached && !preview.comparing && !!preview.markets.length && (
           <label className="preview-market">

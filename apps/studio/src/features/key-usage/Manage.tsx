@@ -1,3 +1,4 @@
+import { Confirmation } from '../../shared/Confirmation'
 import type { KeyPreview } from '../../../server/keyUsage/changes'
 import { locales } from '../../shared/languages'
 import { Split } from './Split'
@@ -58,6 +59,13 @@ export function Manage({ name, report, back, saving, setSaving, done }: Props) {
       setSaving(false)
     }
   }
+  const review = preview && (
+    <ChangePreview
+      preview={preview}
+      back={() => setPreview(undefined)}
+      apply={() => submit(preview.target)}
+    />
+  )
   return (
     <fieldset disabled={saving}>
       <h3>{name}</h3>
@@ -88,11 +96,13 @@ export function Manage({ name, report, back, saving, setSaving, done }: Props) {
         </div>
       )}
       {preview ? (
-        <ChangePreview
-          preview={preview}
-          back={() => setPreview(undefined)}
-          apply={() => submit(preview.target)}
-        />
+        preview.target ? (
+          review
+        ) : (
+          <Confirmation title="Review deletion" busy={saving} cancel={() => setPreview(undefined)}>
+            {review}
+          </Confirmation>
+        )
       ) : mode !== 'manage' ? null : (
         <>
           <p>

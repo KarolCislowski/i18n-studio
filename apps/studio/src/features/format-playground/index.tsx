@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { ToolDialog } from '../workspace-windows'
+import { useState } from 'react'
 import { SlidersHorizontal, X, RotateCcw } from 'lucide-react'
 import { locales, languageName } from '../../shared/languages'
 import {
@@ -11,42 +12,35 @@ import {
 } from './presets'
 import './formats.css'
 
-export default function FormatPlayground() {
-  const [open, setOpen] = useState(false)
+export default function FormatPlayground({ open }: { open: () => void }) {
   return (
-    <>
-      <button
-        className="formats-trigger"
-        aria-label="Formats"
-        title="Format playground"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        <SlidersHorizontal />
-        <span>Formats</span>
-      </button>
-      {open && <PlaygroundDialog onClose={() => setOpen(false)} />}
-    </>
+    <button
+      className="formats-trigger"
+      aria-label="Formats"
+      title="Format playground"
+      aria-haspopup="dialog"
+      onClick={open}
+    >
+      <SlidersHorizontal />
+      <span>Formats</span>
+    </button>
   )
 }
-
-function PlaygroundDialog({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
+export function PlaygroundDialog({ onClose }: { onClose: () => void }) {
   const [kind, setKind] = useState<PresetId>('number')
   const [samples, setSamples] = useState<Partial<Record<PresetId, Values>>>({})
   const values = samples[kind] ?? sampleFor(kind)
   const update = (sample: Values) => setSamples({ ...samples, [kind]: sample })
   return (
-    <dialog ref={ref} className="formats" aria-labelledby="formats-title" onClose={onClose}>
-      <div className="formats-heading">
-        <h2 id="formats-title">Format playground</h2>
-        <button aria-label="Close" onClick={() => ref.current?.close()}>
-          <X />
-        </button>
-      </div>
+    <ToolDialog
+      className="formats"
+      title="Format playground"
+      closeLabel="Close"
+      close={onClose}
+      width={740}
+      height={600}
+    >
+      {' '}
       <div className="formats-grid">
         <div className="formats-inputs">
           <label>
@@ -98,7 +92,7 @@ function PlaygroundDialog({ onClose }: { onClose: () => void }) {
         </div>
         <Comparison kind={kind} values={values} />
       </div>
-    </dialog>
+    </ToolDialog>
   )
 }
 

@@ -1,5 +1,6 @@
 .undocked,
-.undocked > div {
+.undocked > .tool-slot:not([hidden]),
+.floating-slot {
   display: contents;
 }
 .right-dock:not([hidden]) {
@@ -21,6 +22,8 @@
   border: 0;
 }
 .dock-tabs {
+  overflow-x: auto;
+  flex: none;
   display: flex;
   gap: 4px;
   padding: 6px;
@@ -35,7 +38,9 @@
   background: transparent;
   color: var(--muted);
   font-size: 13px;
-  padding: 9px 3px;
+  white-space: nowrap;
+  min-width: max-content;
+  padding: 9px 8px;
   cursor: grab;
 }
 .dock-tabs [aria-selected='true'] {

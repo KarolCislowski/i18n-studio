@@ -29,3 +29,14 @@ export async function checkout(page: Page) {
   await expect(frame.getByRole('heading', { name: 'Din varukorg' })).toBeVisible()
   return frame
 }
+
+export async function fitTool(page: Page) {
+  const dialog = page.getByRole('dialog')
+  const content = dialog.locator('.window-content')
+  const resize = button(page, 'Resize window')
+  const overflow = () => content.evaluate((el) => el.scrollHeight - el.clientHeight)
+  const steps = Math.ceil((await overflow()) / 16)
+  for (let step = 0; step < steps; step++) await resize.press('ArrowDown')
+  await resize.blur()
+  await expect.poll(overflow).toBe(0)
+}

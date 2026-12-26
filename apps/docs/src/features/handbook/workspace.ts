@@ -50,6 +50,16 @@ const topics: Guide[] = [
         'Use Toggle catalog to hide the left panel and Toggle inspector to hide the right one. Select the same controls to bring them back. Hiding the Inspector preserves unfinished edits in this tab. Inspecting a label opens the Inspector again.',
       ),
       section(
+        'tools',
+        'Work with several tools',
+        'In Studio 1.6, open Project health and choose Dock Project health. Open Key usage and dock it too. Both tools share the right panel with Inspector. Select a tab to switch tools. Scroll the tab strip if you have more tabs than fit. Drag tabs to reorder them or use Ctrl+Shift with a left or right arrow. Switching tabs preserves unfinished work. Reloading Studio clears drafts.',
+      ),
+      section(
+        'floating',
+        'Keep an editor beside the preview',
+        'Choose Detach Inspector beside the Inspector heading. Move the window by its title and resize it from an edge. Minimize it to reveal the preview, then select Restore Inspector at the bottom of Studio. Dock it again with the title bar button or drag its title to the right edge. Closing the floating Inspector returns it to the panel. Media Library, File history, Find repeated text, Agent Review, Formats and Locale simulator also support docking. Tools opened inside another dialog stay with that task.',
+      ),
+      section(
         'layout',
         'Customize the workspace',
         'In Studio 1.2, drag either divider or open Workspace layout in the top bar and adjust the width sliders. With a divider focused, use Left or Right to move it by 10 pixels. Hold Shift for one pixel. Home and End select the minimum and maximum panel widths. In a catalog without a preview, one divider separates the catalog and Inspector. Narrow windows use automatic sizing.',
@@ -316,8 +326,8 @@ const topics: Guide[] = [
     figure: shot(
       'preset',
       'regional',
-      476,
-      590,
+      475,
+      780,
       'Locale simulator with the sv-SE preset, Europe/Stockholm time zone, SEK currency and left-to-right direction.',
       'Review the regional choices before applying them. The preview language remains Polish.',
     ),
@@ -349,7 +359,7 @@ const topics: Guide[] = [
       'currency',
       'formats',
       740,
-      498,
+      600,
       'Format playground comparing 12345.6 USD in Swedish, Polish and US English.',
       'The US result is $12,345.60. All three rows use the same amount.',
     ),

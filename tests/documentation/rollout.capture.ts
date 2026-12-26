@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { button, checkout, capture, panel } from './captureTools'
+import { button, checkout, capture, panel, fitTool } from './captureTools'
 import { isolated, root } from './demoFiles'
 const sv = root + 'src/shared/i18n/sv.json'
 const pl = root + 'src/shared/i18n/pl.json'
@@ -88,6 +88,7 @@ test('health and current view migration', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Project health' })
   const migration = dialog.getByRole('region', { name: 'Migration progress' })
   await expect(migration).toBeVisible()
+  await fitTool(page)
   await capture(page, 'quality/health.png', dialog)
   await migration.getByLabel('Migration scope').selectOption('preview')
   await migration.getByLabel('Migration scope').blur()

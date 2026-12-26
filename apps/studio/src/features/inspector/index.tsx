@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { DockContext } from '../workspace-docking'
+import { ExternalLink } from 'lucide-react'
+import { useContext, type ReactNode } from 'react'
 import { fallbackChain, messageOrigin } from '../../shared/fallbacks'
 import type { SampleProps } from '../../shared/SamplePreview'
 import { useEditors, type EditorId } from './useEditors'
@@ -39,14 +41,25 @@ export default function Inspector({
   selection: InspectorSelection | null
 }) {
   const { editors, drafts, editing, unsaved, edit, markDirty } = useEditors(selection)
+  const dock = useContext(DockContext)
   const historyFor = useSaveHistory()
   const issues = selection ? diagnose(selection.values, locales) : []
   return (
     <section className="translation-inspector" hidden={hidden} aria-label="Translation inspector">
-      <h2>
-        <SlidersHorizontal />
-        Inspector
-      </h2>
+      {dock?.docked && (
+        <h2>
+          <SlidersHorizontal />
+          Inspector
+          <button
+            className="detach-inspector"
+            title="Detach Inspector"
+            aria-label="Detach Inspector"
+            onClick={dock.detach}
+          >
+            <ExternalLink />
+          </button>
+        </h2>
+      )}
       {drafts.length > 0 && (
         <details className="drafts">
           <summary>Drafts ({drafts.length})</summary>

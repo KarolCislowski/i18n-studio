@@ -62,7 +62,7 @@ export const agents: Article = {
       'review',
       'review',
       820,
-      918,
+      996,
       'Agent Review selects the Polish discount hint and blocks a price missing the currency variable.',
       'Keep the improved hint. Ask the agent to restore {currency} in the price.',
     ),

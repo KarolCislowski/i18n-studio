@@ -303,7 +303,7 @@ const topics: Guide[] = [
     figure: shot(
       'review',
       'files',
-      800,
+      770,
       547,
       'Swedish catalog diff showing the addition of delivery with the value Frakt.',
       'The comma changes the previous line too. Review the Polish file separately before undoing the batch.',

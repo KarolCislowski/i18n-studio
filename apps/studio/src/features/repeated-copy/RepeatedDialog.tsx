@@ -1,11 +1,10 @@
+import { ToolDialog } from '../workspace-windows'
 import type { WithPreviewMessage } from '../../shared/catalog'
 import { SourceMatches } from './SourceMatches'
 import type { Candidate } from '../../shared/candidate'
-import { useModalDialog } from '../../shared/useModalDialog'
 import { useProjectScan, ScanStatus } from './useProjectScan'
 import { ScanSummary } from './ScanSummary'
 import { useEffect, useState } from 'react'
-import { Copy, X } from 'lucide-react'
 import { projectText } from '../../shared/catalog'
 import type { CopyReport, CopyPreview } from '../../../server/setup/copyReview'
 import { RepeatedCopy } from './RepeatedCopy'
@@ -32,7 +31,7 @@ export function RepeatedDialog({
     locate(row?.occurrence ?? null)
     setLocated(row)
   }
-  const ref = useModalDialog()
+
   const scan = useProjectScan()
   const { report, start } = scan
   const [message, setMessage] = useState('')
@@ -40,28 +39,19 @@ export function RepeatedDialog({
     void start()
   }, [start])
   return (
-    <dialog
+    <ToolDialog
       className={located ? 'repeat-dialog locating' : 'repeat-dialog'}
-      ref={ref}
-      aria-label="Repeated project text"
-      onCancel={(event) => {
-        event.preventDefault()
-        if (located) show()
-        else onClose()
-      }}
+      title="Repeated project text"
+      closeLabel="Close repeated text"
+      close={onClose}
+      cancel={() => (located ? show() : onClose())}
     >
+      {' '}
       {located && (
         <button type="button" onClick={() => show()}>
           Back to selection
         </button>
       )}
-      <div className="repeat-title">
-        <Copy />
-        <h2>Repeated project text</h2>
-        <button type="button" aria-label="Close repeated text" onClick={onClose}>
-          <X />
-        </button>
-      </div>
       {message ? (
         <p role="status">{message}</p>
       ) : report ? (
@@ -94,6 +84,6 @@ export function RepeatedDialog({
           )}
         </>
       )}
-    </dialog>
+    </ToolDialog>
   )
 }

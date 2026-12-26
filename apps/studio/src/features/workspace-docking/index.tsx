@@ -1,8 +1,25 @@
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Images, SlidersHorizontal } from 'lucide-react'
+import {
+  Activity,
+  Copy,
+  Earth,
+  History,
+  Images,
+  ListChecks,
+  Search,
+  Settings2,
+  SlidersHorizontal,
+} from 'lucide-react'
 import './dock.css'
 
 const tools = {
+  health: { name: 'Project health', icon: Activity },
+  usage: { name: 'Key usage', icon: Search },
+  repeated: { name: 'Repeated project text', icon: Copy },
+  history: { name: 'File history', icon: History },
+  review: { name: 'Agent Review', icon: ListChecks },
+  formats: { name: 'Format playground', icon: Settings2 },
+  locale: { name: 'Locale simulator', icon: Earth },
   inspector: { name: 'Inspector', icon: SlidersHorizontal },
   media: { name: 'Media Library', icon: Images },
 }
@@ -10,6 +27,13 @@ type Tool = keyof typeof tools
 type Placement = { tabs: Tool[]; active: Tool }
 const initial: Placement = { tabs: ['inspector'], active: 'inspector' }
 export const DockContext = createContext<{
+  scope: string
+  tool: Tool
+  request: number
+  shelf: HTMLDivElement | null
+  layer: number
+  raise: () => void
+  front: boolean
   docked: boolean
   dock: () => void
   detach: () => void
@@ -20,10 +44,10 @@ function read(key: string): Placement {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
     if (
       Array.isArray(saved?.tabs) &&
-      saved.tabs.includes('inspector') &&
-      saved.tabs.includes('media') &&
-      saved.tabs.length === 2 &&
-      saved.tabs.includes(saved.active)
+      saved.tabs.every((id: unknown) => typeof id === 'string' && Object.hasOwn(tools, id)) &&
+      new Set(saved.tabs).size === saved.tabs.length &&
+      saved.tabs.includes(saved.active) &&
+      saved.tabs.includes('inspector')
     )
       return { tabs: saved.tabs, active: saved.active }
   } catch {
@@ -36,11 +60,34 @@ export function useDock(scope: string, reveal: () => void) {
   const key = 'i18n-studio.dock.' + scope
   const [placement, set] = useState(() => read(key))
   const { tabs, active } = placement
-  const docked = tabs.includes('media')
-  const [request, open] = useState(docked ? 1 : 0)
+  const [requests, open] = useState<Partial<Record<Tool, number>>>({})
+  const request = (tool: Tool) => requests[tool] ?? (tabs.includes(tool) ? 1 : 0)
+  function show(tool: Tool) {
+    if (tabs.includes(tool)) select(tool)
+    else open((prev) => ({ ...prev, [tool]: (prev[tool] ?? 0) + 1 }))
+  }
+  function remove(tool: Tool) {
+    const remaining = tabs.filter((t) => t !== tool)
+    set({ tabs: remaining, active: active === tool ? (remaining[0] ?? 'inspector') : active })
+  }
+  function close(tool: Tool) {
+    open((prev) => ({ ...prev, [tool]: 0 }))
+    if (tabs.includes(tool)) remove(tool)
+  }
+  function attach(tool: Tool) {
+    reveal()
+    set({ tabs: tabs.includes(tool) ? tabs : [...tabs, tool], active: tool })
+  }
+  function detach(tool: Tool) {
+    open((prev) => ({ ...prev, [tool]: (prev[tool] ?? 0) + 1 }))
+    remove(tool)
+  }
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(placement))
+      const saved = placement.tabs.includes('inspector')
+        ? placement
+        : { ...placement, tabs: ['inspector', ...placement.tabs] }
+      localStorage.setItem(key, JSON.stringify(saved))
     } catch {
       // Keep the current layout in memory.
     }
@@ -54,27 +101,7 @@ export function useDock(scope: string, reveal: () => void) {
     next.splice(index, 0, tool)
     set({ tabs: next, active: tool })
   }
-  return {
-    tabs,
-    active,
-    docked,
-    request,
-    select,
-    reorder,
-    showMedia: () => {
-      if (docked) select('media')
-      else open((n) => n + 1)
-    },
-    close: () => {
-      open(0)
-      set(initial)
-    },
-    dock: () => {
-      reveal()
-      set({ tabs: [...tabs, 'media'], active: 'media' })
-    },
-    detach: () => set(initial),
-  }
+  return { tabs, active, request, select, reorder, show, attach, close, detach, scope }
 }
 
 type Dock = ReturnType<typeof useDock>
@@ -146,32 +173,58 @@ function Tabs({ dock }: { dock: Dock }) {
 export function RightDock({
   dock,
   visible,
-  inspector,
-  children,
+  panels,
 }: {
   dock: Dock
   visible: boolean
-  inspector: ReactNode
-  children: ReactNode
+  panels: Record<Tool, ReactNode>
 }) {
-  const { docked, active } = dock
-  function panel(tool: Tool) {
-    return docked
-      ? {
-          role: 'tabpanel',
-          id: 'panel-' + tool,
-          'aria-labelledby': 'tab-' + tool,
-          hidden: active !== tool,
-        }
-      : undefined
+  const { tabs, active, scope } = dock
+  const [shelf, setShelf] = useState<HTMLDivElement | null>(null)
+  const [stack, setStack] = useState<Tool[]>([])
+  function raise(tool: Tool) {
+    setStack((prev) => (prev.at(-1) === tool ? prev : [...prev.filter((t) => t !== tool), tool]))
   }
+  const floating = stack.filter((t) => dock.request(t) && !tabs.includes(t))
+  const grouped = tabs.length > 1 || !tabs.includes('inspector')
   return (
-    <div className={docked ? 'right-dock' : 'undocked'} hidden={docked && !visible}>
-      {docked && <Tabs dock={dock} />}
-      <div {...panel('inspector')}>{inspector}</div>
-      <div {...panel('media')}>
-        <DockContext.Provider value={dock}>{children}</DockContext.Provider>
-      </div>
+    <div className={grouped && tabs.length && visible ? 'right-dock' : 'undocked'}>
+      <div ref={setShelf} className="window-shelf" />
+      {grouped && visible && tabs.length > 0 && <Tabs dock={dock} />}
+      {(Object.keys(tools) as Tool[]).map((tool) => {
+        const docked = tabs.includes(tool)
+        const request = dock.request(tool)
+        if (!request) return null
+        const panel = grouped && docked
+        const hidden = docked && (!visible || active !== tool)
+        return (
+          <div
+            key={tool}
+            className={docked ? 'tool-slot' : 'floating-slot'}
+            hidden={hidden}
+            {...(panel && visible
+              ? { role: 'tabpanel', id: 'panel-' + tool, 'aria-labelledby': 'tab-' + tool }
+              : {})}
+          >
+            <DockContext.Provider
+              value={{
+                scope,
+                tool,
+                request,
+                shelf,
+                layer: 100 + floating.indexOf(tool),
+                front: floating.at(-1) === tool,
+                raise: () => raise(tool),
+                docked,
+                dock: () => dock.attach(tool),
+                detach: () => dock.detach(tool),
+              }}
+            >
+              {panels[tool]}
+            </DockContext.Provider>
+          </div>
+        )
+      })}
     </div>
   )
 }

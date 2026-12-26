@@ -300,8 +300,8 @@ const topics: Guide[] = [
     figure: shot(
       'filter',
       'usage',
-      720,
-      448,
+      820,
+      740,
       'Key usage filtered to actions.start with one direct reference in ContactForm.',
       'The contact form appears in the results even though Checkout is open in the preview.',
     ),
@@ -331,8 +331,8 @@ const topics: Guide[] = [
     figure: shot(
       'review',
       'move',
-      720,
-      662,
+      820,
+      740,
       'Move review showing checkout.begin, two language values and a changed ContactForm reference.',
       'Check the new full key and the source replacement together before choosing Apply move.',
     ),
@@ -362,8 +362,8 @@ const topics: Guide[] = [
     figure: shot(
       'compare',
       'merge',
-      720,
-      838,
+      820,
+      852,
       'Merge comparison selecting Skicka from the source and Prześlij from the destination.',
       'Both languages will share one key even though their chosen translations came from different sides.',
     ),
@@ -393,8 +393,8 @@ const topics: Guide[] = [
     figure: shot(
       'select',
       'split',
-      720,
-      704,
+      820,
+      740,
       'Second page of ContactForm usages showing three of fifteen selected for actions.confirm.',
       'One checked row is visible here. The selection count also includes the two rows on the previous page.',
     ),

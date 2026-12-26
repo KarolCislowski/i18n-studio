@@ -1,27 +1,19 @@
+import { ToolDialog } from '../workspace-windows'
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
-import { ListChecks, X } from 'lucide-react'
 import { locales, languageName } from '../../shared/languages'
-import { useModalDialog } from '../../shared/useModalDialog'
 import { downloadJson } from '../../shared/downloadJson'
 import { listCatalog, reviewAgentBatch } from '../../shared/catalog'
 import { template } from './model'
 import Proposals from './Proposals'
 import './review.css'
 
-export default function AgentReview({ changed }: { changed: () => void }) {
-  const [open, show] = useState(false)
-  return (
-    <>
-      <button className="view" onClick={() => show(true)}>
-        <ListChecks /> Agent Review
-      </button>
-      {open && createPortal(<Dialog changed={changed} close={() => show(false)} />, document.body)}
-    </>
-  )
-}
-function Dialog({ close, changed }: { close: () => void; changed: () => void }) {
-  const ref = useModalDialog()
+export default function AgentReview({
+  close,
+  changed,
+}: {
+  close: () => void
+  changed: () => void
+}) {
   const [locale, choose] = useState(locales[1] ?? '')
   const [prefix, filter] = useState('')
   const [busy, wait] = useState(false)
@@ -52,21 +44,8 @@ function Dialog({ close, changed }: { close: () => void; changed: () => void }) 
     }
   }
   return (
-    <dialog
-      ref={ref}
-      aria-label="Agent Review"
-      className="agent-review"
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!busy) close()
-      }}
-    >
-      <header className="ar-line">
-        <h2>Agent Review</h2>
-        <button aria-label="Close agent review" disabled={busy} onClick={close}>
-          <X size={18} />
-        </button>
-      </header>
+    <ToolDialog className="agent-review" title="Agent Review" close={close} busy={busy}>
+      {' '}
       {batch ? (
         <Proposals
           batch={batch}
@@ -134,6 +113,6 @@ function Dialog({ close, changed }: { close: () => void; changed: () => void }) 
           )}
         </div>
       )}
-    </dialog>
+    </ToolDialog>
   )
 }

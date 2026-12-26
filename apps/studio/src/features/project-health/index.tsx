@@ -1,7 +1,7 @@
+import { ToolDialog } from '../workspace-windows'
 import { DiagnosticReport } from './DiagnosticReport'
-import { useModalDialog } from '../../shared/useModalDialog'
 import { useState } from 'react'
-import { Activity, RefreshCw, X } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import type { CatalogRow } from '../../shared/catalog'
 import type { Candidate } from '../../shared/candidate'
 import { useHealth } from './useHealth'
@@ -17,31 +17,18 @@ export type Actions = {
   exclude: (id: string, excluded: boolean) => Promise<void>
 }
 export default function ProjectHealth({ close, ...actions }: Actions & { close: () => void }) {
-  const ref = useModalDialog()
   const { snapshot, progress, error, refresh } = useHealth()
   const [busy, wait] = useState(false)
   return (
-    <dialog
-      ref={ref}
-      aria-label="Project health"
-      className="health repeat-copy"
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) close()
-      }}
-    >
+    <ToolDialog className="health repeat-copy" title="Project health" close={close} busy={busy}>
       <div className="repeat-title">
-        <Activity />
-        <h2>Project health</h2>
+        {' '}
         {(snapshot || error) && (
           <button type="button" disabled={busy} onClick={refresh}>
             <RefreshCw size={15} />
             Scan again
           </button>
         )}
-        <button type="button" aria-label="Close project health" disabled={busy} onClick={close}>
-          <X size={18} />
-        </button>
       </div>
       {(snapshot || error) && <DiagnosticReport snapshot={snapshot} />}
       {error ? (
@@ -56,6 +43,6 @@ export default function ProjectHealth({ close, ...actions }: Actions & { close: 
           </button>
         </>
       )}
-    </dialog>
+    </ToolDialog>
   )
 }

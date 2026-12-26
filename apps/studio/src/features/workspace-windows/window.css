@@ -55,10 +55,7 @@ dialog.workspace-picker.workspace-window {
   padding: clamp(12px, 2vw, 24px);
 }
 .window-restore {
-  position: fixed;
-  bottom: 12px;
-  right: 12px;
-  z-index: 100;
+  pointer-events: auto;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -128,7 +125,7 @@ dialog.workspace-picker.workspace-window[data-docked] {
 .dock-guide {
   position: fixed;
   inset: 0 0 0 auto;
-  z-index: 101;
+  z-index: 130;
   pointer-events: none;
   display: grid;
   place-items: center;
@@ -138,4 +135,57 @@ dialog.workspace-picker.workspace-window[data-docked] {
   opacity: 0.94;
   border: 2px dashed var(--purple);
   font-weight: 600;
+}
+.inspector-host {
+  display: contents;
+}
+.inspector-window:not([open]) {
+  display: none;
+}
+.inspector-window[open] {
+  position: fixed;
+  inset: auto;
+  z-index: 100;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 48px #18183624;
+  overflow: hidden;
+}
+.inspector-window .translation-inspector {
+  border: 0;
+  width: 100%;
+  padding: 0;
+}
+.detach-inspector {
+  margin-left: auto;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px;
+  display: flex;
+}
+.detach-inspector svg {
+  width: 16px;
+  height: 16px;
+}
+.workspace-window .window-content {
+  container-type: inline-size;
+}
+@container (max-width:540px) {
+  .formats .formats-grid,
+  .simulator .region-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.window-shelf {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  z-index: 120;
+  pointer-events: none;
 }

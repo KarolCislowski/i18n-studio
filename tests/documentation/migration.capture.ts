@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
-import { button, checkout, capture } from './captureTools'
+import { button, checkout, capture, fitTool } from './captureTools'
 
 import { root, isolated } from './demoFiles'
 const component = root + 'src/features/checkout/index.tsx'
@@ -168,6 +168,7 @@ for (const action of ['move', 'merge', 'split']) {
         ),
       )
       await checkout(page)
+      if (action === 'merge') await page.setViewportSize({ width: 1600, height: 1400 })
       await button(page, 'Key usage').click()
       const dialog = page.getByRole('dialog', { name: 'Key usage' })
       const key = action === 'move' ? 'actions.start' : 'actions.send'
@@ -184,6 +185,7 @@ for (const action of ['move', 'merge', 'split']) {
         await button(page, 'Compare keys').click()
         await dialog.getByRole('radio', { name: /Skicka/ }).check()
         await dialog.getByRole('radio', { name: /Prześlij/ }).check()
+        await fitTool(page)
         await shot(page, 'merge')
       } else {
         await button(page, 'Split key').click()

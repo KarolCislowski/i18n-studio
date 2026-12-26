@@ -1,6 +1,7 @@
+import { ToolDialog } from '../workspace-windows'
 import type { RegionalSettings } from 'dev-i18n-studio'
-import { useEffect, useRef, useState } from 'react'
-import { Earth, X } from 'lucide-react'
+import { useState } from 'react'
+import { Earth } from 'lucide-react'
 import { currencies, initial, presets, regions, zones } from './presets'
 import './simulator.css'
 
@@ -8,32 +9,25 @@ type Props = {
   current: RegionalSettings | undefined
   onChange: (settings: RegionalSettings | undefined) => void
 }
-export default function LocaleSimulator({ current, onChange }: Props) {
-  const [open, setOpen] = useState(false)
+export default function LocaleSimulator({
+  current,
+  open,
+}: Pick<Props, 'current'> & { open: () => void }) {
   return (
-    <>
-      <button
-        className="region-trigger"
-        aria-haspopup="dialog"
-        aria-label="Locale simulator"
-        title="Locale simulator"
-        aria-pressed={!!current}
-        onClick={() => setOpen(true)}
-      >
-        <Earth />
-        {current?.region ?? 'Locale'}
-      </button>
-      {open && (
-        <RegionalDialog current={current} onChange={onChange} onClose={() => setOpen(false)} />
-      )}
-    </>
+    <button
+      className="region-trigger"
+      aria-haspopup="dialog"
+      aria-label="Locale simulator"
+      title="Locale simulator"
+      aria-pressed={!!current}
+      onClick={open}
+    >
+      <Earth />
+      {current?.region ?? 'Locale'}
+    </button>
   )
 }
-function RegionalDialog({ current, onChange, onClose }: Props & { onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
+export function RegionalDialog({ current, onChange, onClose }: Props & { onClose: () => void }) {
   const [draft, setDraft] = useState(current ?? initial)
   const preset = presets.find(
     (item) =>
@@ -44,17 +38,19 @@ function RegionalDialog({ current, onChange, onClose }: Props & { onClose: () =>
       item.hourCycle === draft.hourCycle,
   )
   function apply(value: RegionalSettings | undefined) {
-    ref.current?.close()
+    onClose()
     onChange(value)
   }
   return (
-    <dialog className="simulator" ref={ref} onClose={onClose} aria-labelledby="region-title">
-      <div className="region-heading">
-        <h2 id="region-title">Locale simulator</h2>
-        <button aria-label="Close" onClick={() => ref.current?.close()}>
-          <X />
-        </button>
-      </div>
+    <ToolDialog
+      className="simulator"
+      title="Locale simulator"
+      closeLabel="Close"
+      close={onClose}
+      width={475}
+      height={620}
+    >
+      {' '}
       <p>Apply regional settings to the embedded preview. The preview language stays the same.</p>
       <label>
         Regional preset
@@ -142,6 +138,6 @@ function RegionalDialog({ current, onChange, onClose }: Props & { onClose: () =>
           Apply settings
         </button>
       </footer>
-    </dialog>
+    </ToolDialog>
   )
 }
