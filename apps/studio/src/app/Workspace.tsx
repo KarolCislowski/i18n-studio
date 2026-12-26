@@ -150,7 +150,16 @@ export default function Workspace() {
               : []),
           ]}
         />
-        <LayoutMenu layout={layout} catalogOnly={catalogOnly} />
+        <LayoutMenu
+          layout={layout}
+          catalogOnly={catalogOnly}
+          dock={dock}
+          pinned={preview.pinned}
+          pin={preview.pin}
+          canPin={!!(preview.selection || preview.media)}
+        />
+        {layout.peeking && <button onClick={layout.endPeek}>End peek</button>}
+        {preview.pinned && <button onClick={() => preview.pin(false)}>Unpin inspection</button>}
         <ThemePicker />
         <FormatPlayground open={() => dock.show('formats')} />
         {preview.language && !preview.comparing && (
@@ -178,6 +187,7 @@ export default function Workspace() {
       <div
         style={layout.style}
         data-compact={layout.compact}
+        data-peek={layout.peeking}
         className={catalogOnly ? 'workspace catalog-workspace' : 'workspace'}
       >
         {left && (
@@ -278,7 +288,7 @@ export default function Workspace() {
                         target={preview.media}
                         openLibrary={openMedia}
                         changed={preview.filesChanged}
-                        onPart={(key) => preview.send({ type: 'i18n:focus', key })}
+                        onPart={preview.focusPart}
                         create={(text, locale) => explorer.addStatic({ text }, locale)}
                         onKey={(key, locale) => {
                           const row = explorer.rows.find((item) => item.key === key)
@@ -294,9 +304,10 @@ export default function Workspace() {
                     const row = explorer.rows.find((item) => item.key === key)
                     preview.selectKey(key, row?.values ?? {}, locale)
                   }}
-                  onPart={(key) => preview.send({ type: 'i18n:focus', key })}
+                  onPart={preview.focusPart}
                   showSample={
-                    detached || (right && dock.active === 'inspector')
+                    detached ||
+                    (right && (dock.active === 'inspector' || dock.lower === 'inspector'))
                       ? preview.showSample
                       : undefined
                   }

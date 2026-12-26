@@ -1,3 +1,4 @@
+import { presets, type Dock, type Preset } from '../workspace-docking'
 import { PanelsTopLeft, RotateCcw } from 'lucide-react'
 import { useRef } from 'react'
 import type { Layout } from './useLayout'
@@ -59,14 +60,87 @@ export function Splitter({ panel }: { panel: Panel }) {
   )
 }
 
-export function LayoutMenu({ layout, catalogOnly }: { layout: Layout; catalogOnly: boolean }) {
+export function LayoutMenu({
+  layout,
+  catalogOnly,
+  dock,
+  pinned,
+  pin,
+  canPin,
+}: {
+  layout: Layout
+  catalogOnly: boolean
+  dock: Dock
+  pinned: boolean
+  pin: (value: boolean) => void
+  canPin: boolean
+}) {
+  const menu = useRef<HTMLDivElement>(null)
+  function apply(name: Preset, reset = false) {
+    menu.current?.hidePopover()
+    layout.endPeek()
+    dock.preset(name)
+    if (reset) {
+      layout.reset()
+      pin(false)
+    } else layout.update({ left: name !== 'Focus', right: name !== 'Focus' })
+  }
+
   return (
     <>
       <button aria-label="Workspace layout" title="Workspace layout" popoverTarget="layout-options">
         <PanelsTopLeft />
       </button>
-      <div popover="auto" id="layout-options" role="group" aria-label="Workspace layout">
+      <div ref={menu} popover="auto" id="layout-options" role="group" aria-label="Workspace layout">
         <strong>Workspace layout</strong>
+        <div className="layout-presets" role="group" aria-label="Layout presets">
+          {presets
+            .filter((name) => !catalogOnly || (name !== 'Media' && name !== 'Focus'))
+            .map((name) => (
+              <button key={name} onClick={() => apply(name)}>
+                {name}
+              </button>
+            ))}
+          {!catalogOnly && (
+            <button
+              aria-keyshortcuts="Alt+p"
+              title="Hold Alt+P for a temporary preview"
+              onClick={() => {
+                menu.current?.hidePopover()
+                layout.togglePeek()
+              }}
+            >
+              {layout.peeking ? 'End peek' : 'Peek preview'}
+            </button>
+          )}
+        </div>
+        {dock.choices.length > 0 && (
+          <label>
+            Lower panel
+            <select
+              value={dock.lower ?? ''}
+              onChange={(event) => dock.split(event.currentTarget.value)}
+            >
+              <option value="">No split</option>
+              {dock.choices.map(({ tool, label }) => (
+                <option key={tool} value={tool}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!catalogOnly && (
+          <label>
+            <input
+              type="checkbox"
+              checked={pinned}
+              disabled={!canPin}
+              onChange={(event) => pin(event.target.checked)}
+            />
+            Pin inspection
+          </label>
+        )}
         <label>
           <input
             type="checkbox"
@@ -90,7 +164,7 @@ export function LayoutMenu({ layout, catalogOnly }: { layout: Layout; catalogOnl
             </label>
           ),
         )}
-        <button onClick={layout.reset}>
+        <button onClick={() => apply('Default', true)}>
           <RotateCcw /> Reset layout
         </button>
       </div>

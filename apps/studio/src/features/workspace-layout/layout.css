@@ -99,3 +99,28 @@
   gap: 6px;
   margin-block: 10px;
 }
+.layout-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+#layout-options .layout-presets button {
+  font-size: 13px;
+  padding: 8px 4px;
+}
+#layout-options select {
+  max-width: 100%;
+  margin-left: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  padding: 6px;
+}
+.workspace[data-peek='true'] > :not(main) {
+  display: none !important;
+}
+.workspace[data-peek='true'] > main {
+  grid-column: 1/-1;
+}

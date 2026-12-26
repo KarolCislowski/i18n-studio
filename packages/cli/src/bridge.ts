@@ -77,6 +77,7 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
       ? scrollSync(host, origin)
       : null
   let located: HTMLElement | undefined
+  let pinned = false
   let selected: HTMLElement | undefined
   const elements = () =>
     Array.from(document.querySelectorAll<HTMLElement>(inspectable)).filter(
@@ -130,6 +131,8 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
       Object.hasOwn(readValues(data.key, catalogs), locale)
     )
       samples.update(data, elements())
+    if (data.type === 'i18n:pin' && 'pinned' in data && typeof data.pinned === 'boolean')
+      pinned = data.pinned
     if (data.type === 'i18n:inspect' && 'active' in data && typeof data.active === 'boolean')
       inspect(data.active)
     if (
@@ -189,6 +192,7 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
       const { node, ...info } = media
       event.preventDefault()
       event.stopPropagation()
+      if (pinned) return
       selected?.removeAttribute('data-studio-selected')
       selected = node
       node.setAttribute('data-studio-selected', '')
@@ -201,6 +205,7 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
       if (match) {
         event.preventDefault()
         event.stopPropagation()
+        if (pinned) return
         host.postMessage({ type: 'i18n:static', text: match, locale }, origin)
       }
       return
@@ -212,11 +217,12 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
         'input:not([type=button],[type=submit],[type=reset],[type=image]),textarea,select',
       )
     ) {
-      select(target)
+      if (!pinned) select(target)
       return
     }
     event.preventDefault()
     event.stopPropagation()
+    if (pinned) return
     if (text) host.postMessage({ type: 'i18n:static', text, locale }, origin)
     else select(target)
   }

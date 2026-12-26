@@ -80,9 +80,9 @@ test('keeps the active editing article visible in a long navigation list', async
   await expect(current).toBeInViewport()
 })
 
-test('illustrates the 1.2 workspace and local diagnostic report', async ({ page }) => {
+test('illustrates the workspace and local diagnostic report', async ({ page }) => {
   for (const [guide, images] of [
-    ['workspace/tour', ['theme', 'layout', 'commands', 'practice']],
+    ['workspace/tour', ['theme', 'layout', 'split', 'commands', 'practice']],
     ['quality/health', ['report']],
     ['migration/detect', ['source-preview']],
     ['workspace/routes', ['activity']],

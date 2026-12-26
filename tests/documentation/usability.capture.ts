@@ -52,3 +52,20 @@ test('review the local diagnostic report', async ({ page }) => {
   await page.getByText('Diagnostic report', { exact: true }).click()
   await capture(page, 'quality/report.png', page.locator('details.diagnostic-report'))
 })
+
+test('keeps a translation visible above the media library', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1600 })
+  await checkout(page)
+  await button(page, 'views.checkout.title').click()
+  await expect(page.getByRole('textbox', { name: 'Translation', exact: true })).toBeVisible()
+  await button(page, 'Workspace layout').click()
+  await page.getByLabel('Pin inspection').check()
+  await page
+    .getByRole('group', { name: 'Workspace layout' })
+    .getByRole('button', { name: 'Media', exact: true })
+    .click()
+  await page.getByLabel('Search media').fill('shop.brew.espresso')
+  await expect(page.locator('.media-library canvas:visible')).toHaveCount(1)
+  await page.getByLabel('Search media').blur()
+  await capture(page, 'workspace/split.png', page.locator('.right-dock'))
+})

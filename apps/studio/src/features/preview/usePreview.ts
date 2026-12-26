@@ -21,6 +21,7 @@ export function usePreview(
   initialView: string,
   initialLanguage: string,
 ) {
+  const [pinned, pin] = useState(false)
   const [media, setMedia] = useState<MediaTarget>()
   const restore = useRef(initialLanguage)
   const [version, setVersion] = useState(0)
@@ -62,6 +63,10 @@ export function usePreview(
     }
     target.postMessage(data, origin)
   }
+  const syncPin = useEffectEvent(() => {
+    if (language) send({ type: 'i18n:pin', pinned })
+  })
+  useEffect(() => syncPin(), [language, pinned])
   const syncExclusions = useEffectEvent(() => {
     if (texts.length) send({ type: 'i18n:exclusions', ids: excluded })
   })
@@ -76,6 +81,7 @@ export function usePreview(
       return
     }
     pendingFocus.current = null
+    pin(false)
     external.current = target
     setRequestSample(undefined)
     setMedia(undefined)
@@ -102,6 +108,7 @@ export function usePreview(
     const next = previewRoute(path, origin)
     if (!next || next === route) return false
     if (next.split('#')[0] !== route.split('#')[0]) {
+      pin(false)
       pendingFocus.current = null
       setSelection(null)
       setMedia(undefined)
@@ -120,6 +127,7 @@ export function usePreview(
       restore.current = ''
       if (preferred && !comparing && preferred !== data.mode)
         send({ type: 'i18n:preview', mode: preferred })
+      if (media) pin(false)
       setMedia(undefined)
       setLanguage(data)
       setError('')
@@ -136,13 +144,14 @@ export function usePreview(
           : current,
       )
     } else if (isSelection(data, locales)) {
+      if (pinned) return
       setMedia(undefined)
       onInspect()
       const { type, key, locale, values, parts } = data
       if (comparing) setLanguage((current) => (current ? { ...current, mode: locale } : current))
       setSelection({ type, key, locale, values, ...(parts ? { parts } : {}) })
     } else if (data && typeof data === 'object' && 'type' in data) {
-      if (active && data.type === 'i18n:media') {
+      if (!pinned && active && data.type === 'i18n:media') {
         const target = readTarget(data, locales, comparing ? comparison.selectedMarket() : market)
         if (target) {
           pendingFocus.current = null
@@ -184,6 +193,7 @@ export function usePreview(
         if (pending && data.keys.includes(pending)) send({ type: 'i18n:focus', key: pending })
       }
       if (
+        !pinned &&
         data.type === 'i18n:static' &&
         'text' in data &&
         isCandidate(data.text) &&
@@ -200,7 +210,11 @@ export function usePreview(
     }
   })
   const escape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !document.querySelector('dialog[open]'))
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      !document.querySelector('dialog[open], :popover-open')
+    )
       send({ type: 'i18n:inspect', active: false })
   })
   useEffect(() => {
@@ -218,6 +232,12 @@ export function usePreview(
     changeMarket(id: string) {
       selectMarket(id)
       open()
+    },
+    pinned,
+    pin,
+    focusPart(key: string) {
+      pin(false)
+      send({ type: 'i18n:focus', key })
     },
     media,
     comparing,
@@ -294,6 +314,7 @@ export function usePreview(
       open()
     },
     selectKey(key: string, values: Record<string, string>, editing?: string) {
+      pin(false)
       setMedia(undefined)
       const locale =
         language && (language.mode === 'profile' ? language.profileLocale : language.mode)

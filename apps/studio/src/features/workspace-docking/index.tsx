@@ -1,3 +1,4 @@
+import { HorizontalDivider } from './HorizontalDivider'
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Activity,
@@ -24,8 +25,11 @@ const tools = {
   media: { name: 'Media Library', icon: Images },
 }
 type Tool = keyof typeof tools
-type Placement = { tabs: Tool[]; active: Tool }
-const initial: Placement = { tabs: ['inspector'], active: 'inspector' }
+type Placement = { tabs: Tool[]; active: Tool; lower: Tool | null; height: number }
+export const presets = ['Default', 'Translation', 'Media', 'Review', 'Focus'] as const
+export type Preset = (typeof presets)[number]
+const clamp = (height: number) => Math.max(25, Math.min(75, Math.round(height)))
+const initial: Placement = { tabs: ['inspector'], active: 'inspector', lower: null, height: 50 }
 export const DockContext = createContext<{
   scope: string
   tool: Tool
@@ -49,7 +53,13 @@ function read(key: string): Placement {
       saved.tabs.includes(saved.active) &&
       saved.tabs.includes('inspector')
     )
-      return { tabs: saved.tabs, active: saved.active }
+      return {
+        tabs: saved.tabs,
+        active: saved.active,
+        lower:
+          saved.lower !== saved.active && saved.tabs.includes(saved.lower) ? saved.lower : null,
+        height: Number.isFinite(saved.height) ? clamp(saved.height) : 50,
+      }
   } catch {
     // Layout storage is optional.
   }
@@ -59,16 +69,24 @@ function read(key: string): Placement {
 export function useDock(scope: string, reveal: () => void) {
   const key = 'i18n-studio.dock.' + scope
   const [placement, set] = useState(() => read(key))
-  const { tabs, active } = placement
+  const { tabs, active, lower } = placement
   const [requests, open] = useState<Partial<Record<Tool, number>>>({})
-  const request = (tool: Tool) => requests[tool] ?? (tabs.includes(tool) ? 1 : 0)
+  const request = (tool: Tool) => requests[tool] || (tabs.includes(tool) ? 1 : 0)
   function show(tool: Tool) {
-    if (tabs.includes(tool)) select(tool)
+    if (tool === lower) reveal()
+    else if (tabs.includes(tool)) select(tool)
     else open((prev) => ({ ...prev, [tool]: (prev[tool] ?? 0) + 1 }))
   }
   function remove(tool: Tool) {
     const remaining = tabs.filter((t) => t !== tool)
-    set({ tabs: remaining, active: active === tool ? (remaining[0] ?? 'inspector') : active })
+    const next =
+      active === tool ? (remaining.find((t) => t !== lower) ?? remaining[0] ?? 'inspector') : active
+    set({
+      ...placement,
+      tabs: remaining,
+      active: next,
+      lower: tool === lower || lower === next ? null : lower,
+    })
   }
   function close(tool: Tool) {
     open((prev) => ({ ...prev, [tool]: 0 }))
@@ -76,7 +94,7 @@ export function useDock(scope: string, reveal: () => void) {
   }
   function attach(tool: Tool) {
     reveal()
-    set({ tabs: tabs.includes(tool) ? tabs : [...tabs, tool], active: tool })
+    set({ ...placement, tabs: tabs.includes(tool) ? tabs : [...tabs, tool], active: tool })
   }
   function detach(tool: Tool) {
     open((prev) => ({ ...prev, [tool]: (prev[tool] ?? 0) + 1 }))
@@ -94,17 +112,58 @@ export function useDock(scope: string, reveal: () => void) {
   }, [placement, key])
   function select(tool: Tool) {
     reveal()
-    set({ tabs, active: tool })
+    set({ ...placement, active: tool, lower: tool === lower ? active : lower })
   }
   function reorder(tool: Tool, index: number) {
     const next = tabs.filter((t) => t !== tool)
     next.splice(index, 0, tool)
-    set({ tabs: next, active: tool })
+    set({ ...placement, tabs: next, active: tool, lower: tool === lower ? active : lower })
   }
-  return { tabs, active, request, select, reorder, show, attach, close, detach, scope }
+  function preset(name: Preset) {
+    const primary: Tool = name === 'Review' ? 'health' : 'inspector'
+    const secondary: Tool | null =
+      name === 'Media'
+        ? 'media'
+        : name === 'Translation'
+          ? 'formats'
+          : name === 'Review'
+            ? 'history'
+            : null
+    const opened = (Object.keys(tools) as Tool[]).filter((tool) => request(tool))
+    const order = Array.from(
+      new Set<Tool>([primary, ...(secondary ? [secondary] : []), 'inspector', ...tabs, ...opened]),
+    )
+    set({ tabs: order, active: primary, lower: secondary, height: 50 })
+  }
+  function split(value: string) {
+    const tool = tabs.find((t) => t === value && t !== active)
+    set({ ...placement, lower: tool ?? null })
+    if (tool) reveal()
+  }
+  function resize(value: number) {
+    set((prev) => ({ ...prev, height: clamp(value) }))
+  }
+  const choices = tabs
+    .filter((tool) => tool !== active)
+    .map((tool) => ({ tool, label: tools[tool].name }))
+  return {
+    ...placement,
+    choices,
+    split,
+    resize,
+    preset,
+    request,
+    select,
+    reorder,
+    show,
+    attach,
+    close,
+    detach,
+    scope,
+  }
 }
 
-type Dock = ReturnType<typeof useDock>
+export type Dock = ReturnType<typeof useDock>
 function Tabs({ dock }: { dock: Dock }) {
   const ref = useRef<HTMLDivElement>(null)
   const dragging = useRef<Tool | null>(null)
@@ -191,17 +250,24 @@ export function RightDock({
     <div className={grouped && tabs.length && visible ? 'right-dock' : 'undocked'}>
       <div ref={setShelf} className="window-shelf" />
       {grouped && visible && tabs.length > 0 && <Tabs dock={dock} />}
+      {visible && dock.lower && <HorizontalDivider height={dock.height} resize={dock.resize} />}
       {(Object.keys(tools) as Tool[]).map((tool) => {
         const docked = tabs.includes(tool)
         const request = dock.request(tool)
         if (!request) return null
         const panel = grouped && docked
-        const hidden = docked && (!visible || active !== tool)
+        const bottom = dock.lower === tool
+        const hidden = docked && (!visible || (active !== tool && !bottom))
         return (
           <div
             key={tool}
             className={docked ? 'tool-slot' : 'floating-slot'}
             hidden={hidden}
+            style={
+              panel && dock.lower
+                ? { order: bottom ? 3 : 1, flexGrow: bottom ? 100 - dock.height : dock.height }
+                : undefined
+            }
             {...(panel && visible
               ? { role: 'tabpanel', id: 'panel-' + tool, 'aria-labelledby': 'tab-' + tool }
               : {})}

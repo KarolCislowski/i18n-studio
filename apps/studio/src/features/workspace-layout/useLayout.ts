@@ -1,3 +1,4 @@
+import { usePeek } from './usePeek'
 import { useEffect, useState, type CSSProperties } from 'react'
 
 type Preferences = {
@@ -31,6 +32,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export function useLayout(catalogOnly: boolean) {
+  const peek = usePeek(catalogOnly)
   const key = catalogOnly ? 'i18n-studio.catalog-layout' : 'i18n-studio.layout'
   const [prefs, setPrefs] = useState(() => read(key))
   const [width, setWidth] = useState(window.innerWidth)
@@ -67,6 +69,7 @@ export function useLayout(catalogOnly: boolean) {
     : panel('catalog', 218, Math.min(480, 218 + spare), Math.min(286, width * 0.19))
   const inspector = panel('inspector', 288, Math.min(560, 288 + spare), Math.min(390, width * 0.24))
   return {
+    ...peek,
     left: catalogOnly || prefs.left,
     right: catalogOnly || prefs.right,
     compact: prefs.compact,

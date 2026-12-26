@@ -74,6 +74,8 @@ After a completed configuration apply, the server compares files with the genera
 
 Studio mounts each open tool in a stable slot. The right panel changes visibility and positioning when a user docks or detaches a tool. Keeping the same React subtree preserves editor state and pending work. The browser stores tab order, selection and window bounds by project. Floating tools close on reload and Inspector returns to the panel. Drafts are session state.
 
+The dock stores the selected tab, optional lower tool and upper height percentage alongside tab order. Presets reuse existing tool slots, including floating tools, to preserve in-memory drafts. Peek temporarily hides the panels without writing preferences. Pinning belongs to the current inspection session. Studio broadcasts `i18n:pin` to the preview frames so another inspection click cannot move the highlight away from the editor.
+
 The workspace owns stacking and the restore controls. A standalone tool can move over the preview. Tools opened from another dialog, such as key usage from the translation table, keep modal focus. Confirmations for deleting a key or discarding a recovery copy consume Escape before it reaches the parent.
 
 ## Current inspection prototype

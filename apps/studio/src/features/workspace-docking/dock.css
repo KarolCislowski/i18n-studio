@@ -60,3 +60,26 @@
     flex: 1;
   }
 }
+.dock-divider {
+  order: 2;
+  position: relative;
+  flex: 0 0 12px;
+  background: var(--subtle);
+  touch-action: none;
+  cursor: row-resize;
+  display: grid;
+  place-items: center;
+}
+.dock-divider::before {
+  content: '';
+  background: var(--field-line);
+  width: 44px;
+  height: 4px;
+  border-radius: 4px;
+}
+.dock-divider:is(:hover, :active, :focus-visible)::before {
+  background: var(--purple);
+}
+.dock-divider:focus-visible {
+  outline-offset: -2px;
+}

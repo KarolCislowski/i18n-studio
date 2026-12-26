@@ -65,9 +65,29 @@ const topics: Guide[] = [
         'In Studio 1.2, drag either divider or open Workspace layout in the top bar and adjust the width sliders. With a divider focused, use Left or Right to move it by 10 pixels. Hold Shift for one pixel. Home and End select the minimum and maximum panel widths. In a catalog without a preview, one divider separates the catalog and Inspector. Narrow windows use automatic sizing.',
       ),
       section(
+        'presets',
+        'Choose a workspace preset',
+        'In Studio 1.6, open Workspace layout. Translation puts Formats below Inspector. Media puts Media Library below Inspector. Review pairs Project health with File history. Focus hides both side panels. Default brings back both panels with Inspector selected. Presets dock your open tools as tabs so you can return to unfinished work. Media and Focus require an app preview.',
+      ),
+      section(
+        'split',
+        'Stack two tools',
+        'Dock at least two tools. In Workspace layout, choose a Lower panel. Select a different tab to change the upper tool. Selecting the lower tool’s tab swaps the two. Drag the horizontal divider or focus it and press Up or Down to move it by five percentage points. Hold Shift for one point. Home and End set the upper tool to 25% or 75%. Choose No split to return to a single tool. The browser remembers the split for this project when storage is available.',
+      ),
+      section(
+        'pin',
+        'Keep the current inspection',
+        'Select a translation or a media source. Turn on Pin inspection in Workspace layout. Clicks in Inspect mode leave that selection in place. Choose Unpin inspection in the top bar to resume following clicks. Selecting another catalog key or navigating to another page also releases the pin.',
+      ),
+      section(
+        'peek',
+        'See the preview without covering it',
+        'Choose Peek preview from Workspace layout, then End peek to restore the panels and floating windows. You can also hold Alt+P while Studio has focus and release either key to return. Escape ends Peek when Studio has focus. The shortcut leaves typing fields and modal dialogs alone.',
+      ),
+      section(
         'density',
         'Save or reset the layout',
-        'Turn on Compact mode to reduce spacing. The browser remembers panel widths, visibility and density for this address and port when storage is available. Reset layout restores both panels, automatic widths and normal spacing. Your Studio theme stays the same.',
+        'Turn on Compact mode to reduce spacing. The browser remembers panel widths, visibility and density for this address and port when storage is available. Reset layout clears the split and pin, then restores both panels, automatic widths and normal spacing. Open tools remain available as tabs. Your Studio theme stays the same.',
       ),
     ],
     additionalFigures: [
@@ -99,9 +119,17 @@ const topics: Guide[] = [
         'layout',
         'layout',
         280,
-        271,
-        'Workspace layout with compact mode enabled and two panel width sliders.',
+        439,
+        'Workspace layout showing five presets, Peek preview, inspection pinning and panel width controls.',
         'Adjust the catalog and Inspector independently. Reset layout returns to the default widths.',
+      ),
+      shot(
+        'split',
+        'split',
+        384,
+        1538,
+        'Inspector showing the Swedish checkout title above a filtered Media Library.',
+        'Drag the divider between tools to give the editor or the asset list more room.',
       ),
     ],
     figure: shot(

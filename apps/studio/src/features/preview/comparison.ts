@@ -46,6 +46,7 @@ export function useComparison(options: MediaMarket[], clearMedia: () => void) {
       typeof data === 'object' &&
       'type' in data &&
       (data.type === 'i18n:inspect' ||
+        data.type === 'i18n:pin' ||
         data.type === 'i18n:exclusions' ||
         data.type === 'i18n:prepare-message' ||
         data.type === 'i18n:cancel-message')
