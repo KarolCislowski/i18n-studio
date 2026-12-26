@@ -2,15 +2,10 @@ import { readdirSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { routingInfo } from './analyze'
 
-export type RouteInventory = {
-  app: string | null
-  files: string[]
-  warnings: string[]
-  routingFiles?: string[]
-  publicAssets?: string[]
-}
+import type { FrameworkAdapter, RouteInventory } from '../integrations/contracts'
+export const nextFramework: FrameworkAdapter = { scanRoutes }
 
-export function scanRoutes(root: string): RouteInventory {
+function scanRoutes(root: string): RouteInventory {
   const { app, pages, routingFiles } = routingInfo(root)
   if (!app)
     return {

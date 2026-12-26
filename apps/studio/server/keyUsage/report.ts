@@ -2,7 +2,8 @@ import { mediaTextKeys } from '../media/textKeys'
 import { createHash } from 'node:crypto'
 import type { CatalogRow } from '@i18n-studio/adapter-json'
 import { scanSources, type FileIndex } from '../setup/scanSources'
-import { references, type Reference, type DirectUse } from './references'
+import type { Reference, DirectUse } from '../integrations/contracts'
+import { loaders } from '../integrations/loaders'
 
 export type ScannedUse = DirectUse & { fileRevision: string }
 export function usageScanner(
@@ -15,6 +16,7 @@ export function usageScanner(
   return async (signal: AbortSignal) => {
     const draft = new Map(index)
     signal.throwIfAborted()
+    const runtime = await loaders.runtime()
     const catalog = new Map(list().map((row) => [row.key, row.values]))
     const groups = new Set<string>()
     for (const key of catalog.keys()) {
@@ -27,7 +29,7 @@ export function usageScanner(
       root,
       draft,
       signal,
-      references,
+      runtime.references,
       (ref, _path, fileRevision) => {
         if ('prefix' in ref) dynamic.push(ref)
         else if (ref.raw && groups.has(ref.key)) dynamic.push({ ...ref, prefix: ref.key + '.' })

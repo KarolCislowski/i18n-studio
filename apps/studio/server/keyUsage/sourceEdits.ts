@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import { projectFile } from '../setup/fileChanges'
-import { references, type CallSite } from './references'
+import { nextIntl, type CallSite } from './references'
 
 type Edit = { start: number; end: number; text: string }
 function removeNamespace(factory: ts.CallExpression): Edit {
@@ -45,7 +45,7 @@ export function sourceEdit(
     throw new CatalogError('Source changed. Scan again.')
   const positions = new Set(expected.map((use) => use.line + ':' + use.column))
   const sites: CallSite[] = []
-  const before = references(path, from, (site) => sites.push(site))
+  const before = nextIntl.references(path, from, (site) => sites.push(site))
   const selected = sites.filter(
     ({ key: name, reference }) =>
       name === key && positions.has(reference.line + ':' + reference.column),
@@ -87,7 +87,7 @@ export function sourceEdit(
   let to = from
   for (const { start, end, text } of edits.sort((a, b) => b.start - a.start))
     to = to.slice(0, start) + text + to.slice(end)
-  const after = references(path, to)
+  const after = nextIntl.references(path, to)
   if (
     Buffer.byteLength(to) > 256 * 1024 ||
     before.length !== after.length ||

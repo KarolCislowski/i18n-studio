@@ -10,7 +10,13 @@ The internal selector in [server/integrations](../apps/studio/server/integration
 - **Catalog** exposes only `list` and `read` for compatible catalogs when the bundler or runtime is missing or the combination is unsupported. A reason identifies the limitation.
 - **Blocked** exposes no operations when framework evidence is missing, candidates conflict, storage is unsupported or the catalog is unverified. Repeated evidence for one candidate counts once.
 
-The [React and Vite roadmap](react-vite.md) tracks adoption. The current wizard still uses its existing checks. React and Vite have no live adapter yet.
+### Existing Next.js projects
+
+The setup wizard uses the Next.js framework adapter synchronously for view discovery, validation, URL migration and language prefix checks. These operations can run before a translation runtime exists. The inventory includes public assets and routing files so migration checks can detect collisions. Pages Router projects retain the existing catalog connection.
+
+The [public loader](../packages/cli/src/loader.ts) reads Turbopack options once per file and passes the workspace roots and dependency watcher to the [instrumentation adapter](../packages/cli/src/turbopack.ts). Calls without a resource path still produce preview markers. The key usage scanner loads the next-intl adapter once per scan. Source edits use the same implementation with a callback to collect TypeScript call sites for validation. Health commands load the JSON reader for configured projects. Writes still go through their existing validation and recovery paths.
+
+These callers use the known Next.js stack directly. Automatic selection across frameworks and a live Vite adapter are planned in the [React and Vite roadmap](react-vite.md).
 
 ## Setup wizard
 

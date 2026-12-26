@@ -264,3 +264,19 @@ it('includes local translator namespaces with source markers for creator suggest
   const marker = result.match(/data-i18n-static=\{(".*?")\}>/)?.[1]
   expect(JSON.parse(JSON.parse(marker!)).namespaces).toEqual(['ui.nav'])
 })
+
+it('takes a single loader options snapshot for workspace markers and refresh', () => {
+  let reads = 0
+  const result = instrument.call(
+    {
+      resourcePath: '/project/ui/Button.tsx',
+      getOptions() {
+        reads++
+        return { root: '/project/app', workspaces: [{ directory: '/project/ui', path: 'ui' }] }
+      },
+    },
+    '<button>Submit</button>',
+  )
+  expect(result).toContain('@workspace/ui/Button.tsx')
+  expect(reads).toBe(1)
+})

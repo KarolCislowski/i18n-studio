@@ -1,9 +1,4 @@
-import { refreshLoader } from './refreshLoader.js'
-import { literalCopy } from './staticText.js'
-import { occurrenceIds } from './occurrence.js'
-import { createHash } from 'node:crypto'
-import { relative, isAbsolute, sep } from 'node:path'
-import { localTranslators, visitLabels } from './jsx.js'
+import { turbopack } from './turbopack.js'
 
 type LoaderContext = {
   resourcePath: string
@@ -12,59 +7,12 @@ type LoaderContext = {
 }
 
 export default function instrument(this: LoaderContext | void, source: string) {
-  let path = this?.resourcePath
-    ? relative(this.getOptions().root, this.resourcePath).split(sep).join('/')
-    : ''
-  if (this?.resourcePath && (path.startsWith('../') || isAbsolute(path))) {
-    for (const entry of this.getOptions().workspaces ?? []) {
-      const local = relative(entry.directory, this.resourcePath).split(sep).join('/')
-      if (local && !local.startsWith('../') && !isAbsolute(local)) {
-        path = '@workspace/' + entry.path + '/' + local
-        break
-      }
-    }
-  }
-  const identify = occurrenceIds(path)
-  let revision: string | undefined
-  const edits: { position: number; attribute: string }[] = []
-  visitLabels(
-    source,
-    (element, child, checker, binding) => {
-      const position = element.openingElement.tagName.end
-      if (!path || path.startsWith('../') || isAbsolute(path)) {
-        edits.push({ position, attribute: 'data-i18n-static=""' })
-        return
-      }
-      revision ??= createHash('sha256').update(source).digest('hex')
-      const offset = child.getStart()
-      const line = child.getSourceFile().getLineAndCharacterOfPosition(offset).line + 1
-      const expected =
-        !binding && /^[A-Z]/.test(element.openingElement.tagName.getText())
-          ? literalCopy(child).trim().replace(/\s+/gu, ' ')
-          : undefined
-      const namespaces = source.includes('next-intl')
-        ? localTranslators(child, checker()).map((item) => item.namespace)
-        : []
-      const marker = JSON.stringify({
-        ...(namespaces.some(Boolean) ? { namespaces } : {}),
-        path,
-        line,
-        offset,
-        revision,
-        occurrence: identify(child),
-        expected,
-        binding,
-      })
-      edits.push({ position, attribute: 'data-i18n-static={' + JSON.stringify(marker) + '}' })
-    },
-    (position, key, marker) =>
-      edits.push({ position, attribute: marker + '={' + JSON.stringify(key) + '}' }),
-    path && !path.startsWith('../') && !isAbsolute(path) ? 'instrument' : 'preview',
-  )
-  for (const { position, attribute } of edits.reverse()) {
-    source = source.slice(0, position) + ' ' + attribute + source.slice(position)
-  }
-  return this?.resourcePath
-    ? refreshLoader(path, source, this.getOptions().root, this.addDependency?.bind(this))
-    : source
+  if (!this?.resourcePath) return turbopack.instrument(source, { root: '', path: '' })
+  const { root, workspaces } = this.getOptions()
+  return turbopack.instrument(source, {
+    root,
+    path: this.resourcePath,
+    ...(workspaces && { workspaces }),
+    ...(this.addDependency && { watch: this.addDependency.bind(this) }),
+  })
 }

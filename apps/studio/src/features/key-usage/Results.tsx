@@ -1,4 +1,4 @@
-import type { UsageLocation } from '../../../server/keyUsage/references'
+import type { UsageLocation } from '../../../server/integrations/contracts'
 import { useState } from 'react'
 import type { UsageReport } from '../../../server/keyUsage/report'
 import { ResultPages } from '../../shared/ResultPages'

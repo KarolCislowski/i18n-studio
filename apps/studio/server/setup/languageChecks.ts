@@ -2,7 +2,7 @@ import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, basename, join } from 'node:path'
 import { routePlan } from '../../src/features/setup-wizard/routePlan'
 import { projectFile } from './fileChanges'
-import { scanRoutes } from './routes'
+import { nextFramework } from './routes'
 import { proxySource, type PrefixSetup } from './urlTemplates'
 
 export class LanguageConflict extends Error {}
@@ -23,7 +23,7 @@ export function catalogConflict(root: string, path: string) {
 
 // Reconstruct the original routes and require the current proxy to match the inventory.
 export function checkPrefix(root: string, policy: PrefixSetup, added: string[]) {
-  const inventory = scanRoutes(root)
+  const inventory = nextFramework.scanRoutes(root)
   const { app, routingFiles, warnings, publicAssets = [] } = inventory
   const proxy = app === 'src/app' ? 'src/proxy.ts' : 'proxy.ts'
   if (

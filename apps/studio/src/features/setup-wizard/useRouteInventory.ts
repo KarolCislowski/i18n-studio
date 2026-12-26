@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { RouteInventory } from '../../../server/setup/routes'
+import type { RouteInventory } from '../../../server/integrations/contracts'
 
 export function useRouteInventory(token: string, revision: string, enabled: boolean) {
   const [inventory, setInventory] = useState<RouteInventory>()

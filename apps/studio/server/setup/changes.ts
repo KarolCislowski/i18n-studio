@@ -12,7 +12,7 @@ import { installationInfo, maintenancePlan } from './maintenance'
 import { existingCatalogs, currentSelection, type CatalogSelection } from './existing'
 import { prepareMigration, migrationReason, type MigrationReview } from './urlMigration'
 import { verifyViewPages } from '../../src/features/setup-wizard/viewRoutes'
-import { scanRoutes } from './routes'
+import { nextFramework } from './routes'
 import { alreadyRestored, verifyIntegration } from './verification'
 import { runPackageTool } from './packageTool'
 import { recoveryStore, type Change } from './recovery'
@@ -316,7 +316,7 @@ export function setupChanges(
       checkRoot()
       store.check()
       if (installing || store.current) throw Error('Route preview unavailable')
-      return scanRoutes(root)
+      return nextFramework.scanRoutes(root)
     },
     refresh() {
       if (installing) throw Error('Installation in progress')
@@ -386,7 +386,7 @@ export function setupChanges(
       if (partial && extra.some((file) => file.from !== undefined))
         throw Error('Cannot change existing agent files in create-only mode.')
       if (partial && policy.livePreview) throw Error('Live preview requires full setup')
-      if (policy.viewPaths) verifyViewPages(scanRoutes(root), policy.viewPaths)
+      if (policy.viewPaths) verifyViewPages(nextFramework.scanRoutes(root), policy.viewPaths)
       const { files } = integrationPlan(report, policy)
       if (!(partial ? canCreateOnly(report, files) : canApply(report, files)))
         throw Error('Manual setup required')

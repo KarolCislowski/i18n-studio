@@ -1,4 +1,4 @@
-import type { RouteInventory } from '../../../server/setup/routes'
+import type { RouteInventory } from '../../../server/integrations/contracts'
 import { validSegment } from './urlPath'
 
 type Parameter = { name: string; multiple: boolean; optional: boolean }

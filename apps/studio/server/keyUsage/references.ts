@@ -1,3 +1,4 @@
+import type { RuntimeAdapter, DirectUse, Reference } from '../integrations/contracts'
 import ts from 'typescript'
 import { translatedAttributes } from '../../../../packages/cli/src/attributes'
 
@@ -8,19 +9,6 @@ const markers = new Set([
   'data-i18n-key',
   ...[...translatedAttributes.keys()].map((name) => 'data-i18n-' + name),
 ])
-export type UsageLocation = {
-  path: string
-  component: string | undefined
-  line: number
-  column: number
-}
-export type DirectUse = UsageLocation & {
-  role: string | undefined
-  key: string
-  raw: boolean
-  call: string
-}
-export type Reference = DirectUse | (UsageLocation & { prefix: string })
 
 export type CallSite = {
   reference: DirectUse
@@ -29,7 +17,9 @@ export type CallSite = {
   base: string
   key: string
 }
-export function references(path: string, source: string, collect?: (site: CallSite) => void) {
+export const nextIntl = { references } satisfies RuntimeAdapter
+
+function references(path: string, source: string, collect?: (site: CallSite) => void) {
   const found: Reference[] = []
   if (!source.includes('next-intl') && !source.includes('data-i18n-')) return found
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)

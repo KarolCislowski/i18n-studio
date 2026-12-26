@@ -2,27 +2,13 @@ import type { AdapterLoaders } from './contracts'
 
 export const loaders: AdapterLoaders = {
   async framework() {
-    const { scanRoutes } = await import('../setup/routes')
-    return { scanRoutes }
+    return (await import('../setup/routes')).nextFramework
   },
   async bundler() {
-    const { default: instrument } = await import('../../../../packages/cli/src/loader')
-    return {
-      instrument(source, { root, path, workspaces, watch }) {
-        return instrument.call(
-          {
-            resourcePath: path,
-            getOptions: () => ({ root, ...(workspaces && { workspaces }) }),
-            ...(watch && { addDependency: watch }),
-          },
-          source,
-        )
-      },
-    }
+    return (await import('../../../../packages/cli/src/turbopack')).turbopack
   },
   async runtime() {
-    const { references } = await import('../keyUsage/references')
-    return { references }
+    return (await import('../keyUsage/references')).nextIntl
   },
   async storage() {
     const { jsonCatalogs } = await import('@i18n-studio/adapter-json')

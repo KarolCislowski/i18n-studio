@@ -1,6 +1,6 @@
 import type { routePlan } from './routePlan'
 import type { UrlPolicy } from './urlPath'
-import type { RouteInventory } from '../../../server/setup/routes'
+import type { RouteInventory } from '../../../server/integrations/contracts'
 const excluded = ['api', 'webhook', 'webhooks', 'assets', '_next', '.well-known']
 export function excludedPath(parts: string[]) {
   return excluded.includes(parts[0] ?? '') || /\.[^/.[\]]+$/.test(parts.at(-1) ?? '')

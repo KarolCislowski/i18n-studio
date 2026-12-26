@@ -1,4 +1,4 @@
-import type { RouteInventory } from '../../../server/setup/routes'
+import type { RouteInventory } from '../../../server/integrations/contracts'
 import { excludedPath } from './proxyPlan'
 import { publishingPlan } from './routePublishing'
 import { pattern, RouteIndex } from './routeIndex'

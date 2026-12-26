@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { jsonCatalogs } from '@i18n-studio/adapter-json'
+import { loaders } from '../integrations/loaders'
 import { loadProject } from '../project'
 import { scanExclusions } from '../setup/scanExclusions'
 import { metadataStore } from '../metadata'
@@ -40,7 +40,8 @@ async function catalogs(root: string) {
     throw Error('Missing i18n-studio.config.ts. Run dev-i18n-studio init first.')
   const project = await loadProject(root)
   const locales = Object.keys(project.client.languages)
-  const rows = jsonCatalogs(project.directory, locales, project.featureCatalogs).list()
+  const storage = await loaders.storage()
+  const rows = storage.open(project.directory, locales, project.featureCatalogs).list()
   return { locales, rows, directory: project.directory }
 }
 export async function healthCommand(root: string, args: string[]) {

@@ -1,3 +1,6 @@
+import type { BundlerAdapter } from '../../../../packages/cli/src/turbopack'
+export type { BundlerAdapter }
+
 export type Evidence = {
   frameworks: readonly string[]
   bundlers: readonly string[]
@@ -6,27 +9,34 @@ export type Evidence = {
   catalog: 'verified-icu' | 'unverified'
 }
 
-export type FrameworkAdapter = {
-  scanRoutes(root: string): { files: string[]; warnings: string[] }
+export type RouteInventory = {
+  app: string | null
+  files: string[]
+  warnings: string[]
+  routingFiles?: string[]
+  publicAssets?: string[]
 }
 
-export type BundlerAdapter = {
-  instrument(
-    source: string,
-    context: {
-      root: string
-      path: string
-      workspaces?: { directory: string; path: string }[]
-      watch?: (file: string) => void
-    },
-  ): string
+export type FrameworkAdapter = {
+  scanRoutes(root: string): RouteInventory
 }
+
+export type UsageLocation = {
+  path: string
+  component: string | undefined
+  line: number
+  column: number
+}
+export type DirectUse = UsageLocation & {
+  role: string | undefined
+  key: string
+  raw: boolean
+  call: string
+}
+export type Reference = DirectUse | (UsageLocation & { prefix: string })
 
 export type RuntimeAdapter = {
-  references(
-    path: string,
-    source: string,
-  ): Array<({ key: string } | { prefix: string }) & { path: string; line: number; column: number }>
+  references(path: string, source: string): Reference[]
 }
 
 export type StorageAdapter = {

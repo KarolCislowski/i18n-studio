@@ -18,7 +18,7 @@ import {
 } from '../../src/features/setup-wizard/integrationPlan'
 import { urlPlan } from '../../src/features/setup-wizard/urlDraft'
 import { validatedPolicy, featureSettings } from './policy'
-import { scanRoutes } from './routes'
+import { nextFramework } from './routes'
 import type { ProjectReport } from './analyze'
 import type { Change } from './recovery'
 import { projectFile, verifyDestinations } from './fileChanges'
@@ -166,7 +166,7 @@ export function prepareMigration(root: string, report: ProjectReport, raw: unkno
     manual(
       'Automatic migration requires Next.js 16 App Router, next-intl 4 in dependencies, a supported server layout and a static Next.js configuration. For custom integrations, wrap the exported settings with withNextIntl and place NextIntlClientProvider around the existing body contents manually.',
     )
-  const inventory = scanRoutes(root)
+  const inventory = nextFramework.scanRoutes(root)
   if (policy.viewPaths) verifyViewPages(inventory, policy.viewPaths)
   const app = inventory.app
   if (!app || inventory.routingFiles?.length)
@@ -253,7 +253,7 @@ function finalize(
   root: string,
   report: ProjectReport,
   changes: Change[],
-  inventory: ReturnType<typeof scanRoutes>,
+  inventory: ReturnType<typeof nextFramework.scanRoutes>,
   files: MigrationReview['files'],
   moves: MigrationReview['moves'],
   policy: PrefixSetup | MixedPolicy,
