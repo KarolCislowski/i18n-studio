@@ -5,6 +5,8 @@ const studio = 'http://localhost:4411'
 const playground = 'http://localhost:3011'
 
 export default defineConfig({
+  // Source edits and catalog writes trigger Fast Refresh in every open preview.
+  workers: 1,
   testDir: 'tests/e2e',
   testMatch: '**/*.e2e.ts',
   webServer: {

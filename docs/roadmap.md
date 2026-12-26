@@ -8,7 +8,7 @@
 4. Introduce right-side tool tabs with docking and detaching. Preserve unsaved input.
 5. Migrate remaining workspace tools and verify interactions between them.
 6. Add vertical splits, layout presets, pinned inspection and a temporary unobstructed preview.
-7. Verify accessibility, migrations, regressions and package compatibility. Refresh the illustrated handbook and prepare release evidence.
+7. Verify accessibility, migrations, regressions and package compatibility. Refresh the illustrated handbook and follow the [release checklist](release-1.6.md).
 
 ## 1.5.0 delivery order · Markets for localized media
 

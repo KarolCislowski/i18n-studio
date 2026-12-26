@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 
 test('install the archive and launch the lamp shop through setup', async ({ page }) => {
   const cwd = mkdtempSync(resolve(tmpdir(), 'studio-docs-'))
-  const archive = resolve('dist/dev-i18n-studio-1.5.0.tgz')
+  const archive = resolve('dist/dev-i18n-studio-1.6.0.tgz')
   const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', YARN_ENABLE_SCRIPTS: '0' }
   const yarn = (...args: string[]) => execFileSync('yarn', args, { cwd, env, stdio: 'inherit' })
   try {

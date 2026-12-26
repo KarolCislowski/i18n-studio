@@ -131,7 +131,7 @@ dialog.health {
 }
 @media (min-width: 650px) {
   .health .health-languages {
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   }
 }
 .diagnostic-report {

@@ -13,7 +13,8 @@ test('source comparison and review', async ({ page }) => {
     await button(page, 'Track source changes').click()
     await button(page, 'Save baseline').click()
     await expect(table.getByRole('status')).toContainText('Source baseline saved')
-    await page.keyboard.press('Escape')
+    await button(page, 'Close translation table').click()
+    await expect(table).toBeHidden()
     const messages = JSON.parse(readFileSync(sv, 'utf8'))
     messages.ui.checkout.pay = 'Betala nu'
     writeFileSync(sv, JSON.stringify(messages))

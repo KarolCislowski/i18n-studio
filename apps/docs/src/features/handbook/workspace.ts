@@ -27,7 +27,7 @@ const topics: Guide[] = [
       section(
         'commands',
         'Open the command palette',
-        'In Studio 1.2, select the magnifying glass in the top bar or press Ctrl+K (⌘K on Mac). The shortcut works when Studio has focus outside an input or dialog. If you are typing or using the embedded app, click the magnifying glass. Type a view name, path, translation key or action. Try /shop, ui.common.pay or Translation table. Use the arrow keys and Enter to choose a result, or Escape to return to the previous control.',
+        'Select the magnifying glass in the top bar or press Ctrl+K (⌘K on Mac). The shortcut works in floating and docked tools when Studio has focus outside a form field or modal dialog. If you are typing or using the embedded app, click the magnifying glass. Type a view name, path, translation key or action. Try /shop, ui.common.pay or Translation table. Use the arrow keys and Enter to choose a result, or Escape to return to the previous control.',
       ),
       section(
         'keys',

@@ -89,7 +89,7 @@ Follow the setup capture prerequisites below, including `pnpm pack:cli`. Reserve
 
 ### Capture the setup wizard
 
-Run `pnpm pack:cli` to prepare the verified 1.5.0 archive and build the local CLI. Keep ports 3014 and 4414 free. Install Chromium and make Yarn 4.18.0 available through Corepack. Run `pnpm docs:setup:check` to compare 17 wizard images, 8 language management images, 3 integration images and 3 setup troubleshooting images. Use `pnpm docs:setup` to regenerate them deliberately, inspect the results and repeat the check. These commands use the same rendering settings as the playground captures below.
+Run `pnpm pack:cli` to prepare the verified 1.6.0 archive and build the local CLI. Keep ports 3014 and 4414 free. Install Chromium and make Yarn 4.18.0 available through Corepack. Run `pnpm docs:setup:check` to compare 17 wizard images, 8 language management images, 3 integration images and 3 setup troubleshooting images. Use `pnpm docs:setup` to regenerate them deliberately, inspect the results and repeat the check. These commands use the same rendering settings as the playground captures below.
 
 The [walkthrough](tests/documentation/setup.walkthrough.ts) copies the lamp shop into a temporary directory, installs the archive and next-intl with Yarn, scans the source, previews route choices, applies browser preferences and launches the app. It reviews two “Add to cart” buttons while leaving the third occurrence unchecked. The repeated replacements are previewed only. Yarn may download dependencies. After setup, the [language walkthrough](tests/documentation/languageWalkthrough.ts) seeds two shop keys and restarts the temporary installation to verify drafts, comparison, activation, archiving, reactivation and fallback lookup. Allow both servers to exit between runs. The second scenario uses a separate Pages Router fixture and the built CLI. The other scenarios use a synthetic workspace with server functions and a restart with pending setup changes. All scenarios isolate recovery records and clean up their temporary projects. Review the PNGs under `apps/docs/public/screenshots/setup/` and update [the setup guides](apps/docs/src/features/handbook/setup.ts) if dimensions or behavior change.
 
@@ -134,14 +134,14 @@ Run `pnpm test:rc` before publishing a release. It repeats the consumer test wit
 Before a registry release, check the package name and version again. A missing registry entry does not reserve the name. To simulate a stable release, replace the example filename with the archive printed by the successful build.
 
 ```sh
-npm publish --dry-run --offline --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-1.5.0.tgz
+npm publish --dry-run --offline --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org ./dist/dev-i18n-studio-1.6.0.tgz
 ```
 
 This offline check cannot verify account permissions. Obtain explicit approval before publishing any archive.
 
 ## Browser tests
 
-Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. Playwright uses the built CLI to start dedicated Studio and playground servers on localhost ports 4411 and 3011. The servers use a disposable copy under `apps/playground-next/.next-e2e/site` so browser tests can edit catalogs without changing tracked files. The copy uses fixed catalogs from `tests/e2e/fixtures` to preserve the identical-label scenario during live editing. Keep these ports available. Run this suite separately from `pnpm check` for changes to the inspection workflow.
+Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. Playwright uses the built CLI to start dedicated Studio and playground servers on localhost ports 4411 and 3011. The servers use a disposable copy under `apps/playground-next/.next-e2e/site` so browser tests can edit catalogs without changing tracked files. The copy uses fixed catalogs from `tests/e2e/fixtures` to preserve the identical-label scenario during live editing. Keep these ports available. Use the default single worker because edits in one test can reload another test’s preview. Run this suite separately from `pnpm check` for changes to the inspection workflow.
 
 Run `pnpm test:e2e tests/e2e/urlMigration.e2e.ts` to check production URL migrations. The tests link workspace dependencies into temporary projects, apply the wizard, connect page-specific navigation and metadata, and run Next.js with webpack. Prefix tests verify prerendered files and browser behavior on localhost and IPv4 loopback. The IPv4 and mixed-rule fixtures also copy the built Studio package and verify development overrides with a preview cookie before the production build. The mixed-rule test type-checks generated files, connects a fixture-owned session adapter and verifies dynamic language selection, persistence and URL switching in production.
 

@@ -131,12 +131,16 @@ function Highlights() {
   return (
     <>
       <h2>Studio {__STUDIO_VERSION__}</h2>
-      <p>Open Settings → AI Agents to preview and install eight optional project skills.</p>
       <p>
-        In Agent Review, download a translation template for your agent. Review the completed file,
-        apply selected translations and export feedback.
+        Move and resize tools, or dock them beside the preview. In Workspace layout, choose Media to
+        stack Inspector and Media Library.
       </p>
-      <HelpLink topic="agentReview" />
+      <p>
+        Inspect an image or video to see its sources. Turn on Pin inspection to keep your selection
+        while you check the page.
+      </p>
+      <p>Hold Alt+P in Studio to hide the tools temporarily. Release to bring them back.</p>
+      <HelpLink topic="workspace" />
     </>
   )
 }

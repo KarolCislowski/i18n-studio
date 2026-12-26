@@ -7,7 +7,7 @@ export function handbookOrigin() {
 
 const articles = {
   handbook: ['Browse the handbook', '/docs/'],
-  agentReview: ['Review agent translations', 'agents/review/'],
+  workspace: ['Arrange workspace tools', 'workspace/tour/#tools'],
   tutorial: ['Your first five minutes', '/learn/first-preview/'],
   project: ['Check project detection', 'setup/detect/'],
   selection: ['Choose a language strategy', 'setup/selection/'],

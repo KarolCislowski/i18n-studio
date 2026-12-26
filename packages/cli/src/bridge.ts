@@ -79,6 +79,7 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
   let located: HTMLElement | undefined
   let pinned = false
   let selected: HTMLElement | undefined
+  let selectedKey: string | undefined
   const elements = () =>
     Array.from(document.querySelectorAll<HTMLElement>(inspectable)).filter(
       (node) => node.getClientRects().length,
@@ -91,6 +92,12 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
     const keys = [...new Set(visible.flatMap((node) => elementParts(node).map((part) => part.key)))]
     const candidates = new Map<string, Candidate>()
     const inspecting = document.body.classList.contains('inspecting')
+    if (inspecting && pinned && selectedKey && !selected?.isConnected) {
+      const replacement = visible.find((node) =>
+        elementParts(node).some((part) => part.key === selectedKey),
+      )
+      if (replacement) select(replacement, selectedKey, true)
+    }
     for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-static]')) {
       const candidate = staticCopy(node)
       node.toggleAttribute('data-studio-copy', inspecting && !!candidate)
@@ -114,6 +121,7 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
     if (!key) return
     selected?.removeAttribute('data-studio-selected')
     selected = node
+    selectedKey = key
     node.setAttribute('data-studio-selected', '')
     if (silent) return
     host.postMessage(
@@ -195,6 +203,7 @@ export function connectStudio({ origin, locale, catalogs, renderedCatalog }: Con
       if (pinned) return
       selected?.removeAttribute('data-studio-selected')
       selected = node
+      selectedKey = undefined
       node.setAttribute('data-studio-selected', '')
       host.postMessage({ type: 'i18n:media', ...info, locale }, origin)
       return

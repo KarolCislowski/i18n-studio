@@ -2,6 +2,13 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
+## 1.6.0 (unreleased)
+
+- Move, resize, maximize and minimize Studio tools with the pointer or keyboard. Dock tools on the right, reorder tabs and split the panel vertically without losing drafts.
+- Choose Default, Translation, Media, Review or Focus in Workspace layout. Pin an inspection or hold Alt+P to temporarily uncover the preview.
+- Inspect images, video and audio directly in the preview. Check localized sources, market overrides and related text. Review ambiguous matches before editing.
+- Use Media Library at narrow widths and on touch screens. See the [illustrated workspace guide](https://dev-i18n-studio.cislowski-karol.com/docs/workspace/tour/#tools).
+
 ## 1.5.0
 
 - Register markets in Settings and manage [market-specific media](docs/media-localization.md#market-overrides-in-15) independently of language. Review and undo edits from File history.

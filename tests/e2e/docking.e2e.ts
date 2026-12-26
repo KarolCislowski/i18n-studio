@@ -116,6 +116,9 @@ for (const [trigger, name] of [
     await click('Dock ' + name)
     const panel = page.getByRole('tabpanel', { name })
     await expect(panel).toBeVisible()
+    if (name === 'Project health') {
+      await expect(panel.getByRole('heading', { name: 'Project sources' })).toBeVisible()
+    }
     const content = panel.locator('.window-content')
     await page.getByRole('separator', { name: 'Inspector width' }).press('Home')
     await expect

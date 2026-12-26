@@ -4,9 +4,15 @@ i18n Studio is a local developer tool for inspecting and editing translations in
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
 
+## Arrange your workspace in Studio 1.6
+
+Choose **Workspace layout → Media** to see Inspector above Media Library. Turn on **Inspect** and select an image or video in your app. Use **Pin inspection** to keep that selection, then hold **Alt+P** with Studio focused to see the uncovered page.
+
+Drag a tool by its title, resize from an edge or use the window controls with the keyboard. Dock tools as tabs or choose a **Lower panel** to view two at once. The browser remembers the layout per project. Save edits before reloading. See the [illustrated workspace guide](https://dev-i18n-studio.cislowski-karol.com/docs/workspace/tour/#tools).
+
 ## Explore the handbook
 
-Open the [hosted handbook](https://dev-i18n-studio.cislowski-karol.com/docs/) or try the [first tutorial](https://dev-i18n-studio.cislowski-karol.com/learn/first-preview/). The 1.2 workspace includes an optional practice exercise under **Help** and local guide search via **Ctrl+K** or **⌘K**, then `?`.
+Open the [hosted handbook](https://dev-i18n-studio.cislowski-karol.com/docs/) or try the [first tutorial](https://dev-i18n-studio.cislowski-karol.com/learn/first-preview/). The workspace includes an optional practice exercise under **Help** and local guide search via **Ctrl+K** or **⌘K**, then `?`.
 
 After installing workspace dependencies, run `pnpm dev:docs`. Open the [feature gallery](http://localhost:4402/explore/), follow [your first translation](http://localhost:4402/learn/first-preview/) or browse the [guide inventory](docs/documentation-map.md). See [contextual help](CONTRIBUTING.md#contextual-help) to connect the local handbook to Studio.
 

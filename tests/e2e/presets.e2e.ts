@@ -88,6 +88,7 @@ test('pins a selection until unpinned', async ({ page }) => {
     .first()
   await expect(pay).toBeVisible()
   await button(page, 'views.checkout.title').click()
+  await expect(button(page, 'Inspect translations')).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Workspace layout').click()
   await page.getByLabel('Pin inspection').check()
   await page.keyboard.press('Escape')
@@ -95,9 +96,16 @@ test('pins a selection until unpinned', async ({ page }) => {
   await pay.click()
   const inspector = page.getByRole('region', { name: 'Translation inspector' })
   await expect(inspector).toContainText('views.checkout.title')
-  await expect(
-    page.frameLocator('iframe[title="Application preview"]').locator('[data-studio-selected]'),
-  ).toHaveAttribute('data-i18n-key', 'views.checkout.title', { timeout: 1500 })
+  const title = page
+    .frameLocator('iframe[title="Application preview"]')
+    .locator('[data-studio-selected]')
+  await expect(title).toHaveAttribute('data-i18n-key', 'views.checkout.title', { timeout: 1500 })
+  await title.evaluate((node) => {
+    const replacement = node.cloneNode(true) as Element
+    replacement.removeAttribute('data-studio-selected')
+    node.replaceWith(replacement)
+  })
+  await expect(title).toHaveAttribute('data-i18n-key', 'views.checkout.title', { timeout: 1500 })
   await button(page, 'Workspace layout').click()
   await page.getByLabel('Pin inspection').uncheck()
   await page.keyboard.press('Escape')
@@ -153,9 +161,11 @@ test('keeps pinned media selected until navigation', async ({ page }) => {
   await button(page, 'Coffee shop').click()
   const shop = page.frameLocator('iframe[title="Application preview"]')
   await shop.getByRole('link', { name: /Duna/ }).click()
+  await expect(page.getByRole('combobox', { name: 'Preview address' })).toHaveValue('/shop/duna')
   const image = shop.locator('details img')
   await expect(image).toHaveAttribute('src', '/media/sv/espresso.png')
   await button(page, 'Inspect translations').click()
+  await expect(shop.locator('body')).toHaveClass(/inspecting/)
   await image.click()
   await expect(button(page, 'Edit shop.brew.espresso')).toBeVisible()
   await button(page, 'Workspace layout').click()
