@@ -21,6 +21,11 @@ export const media: Article = {
       'Keep the preview in view',
       'In Studio 1.6, drag the Media Library title to move the window. Drag an edge or corner to resize it. You can interact with the exposed preview. For keyboard control, focus Move window or Resize window and press an arrow key. Hold Shift for one-pixel steps. Double-click the title to maximize or restore. Minimize keeps your draft open until you close the tool or reload Studio. Use Restore Media Library at the bottom right to return. Studio remembers the window position, size and maximized state in this browser when storage is available. Reset window restores the default size and position.',
     ),
+    section(
+      'compact',
+      'Work in a narrow window',
+      'When the library is narrow or shows more than four languages, each asset has a card. The language code appears beside each status. Select a variant to edit it. Use Filter language to focus on one language across all assets. Widening the window keeps your filters and drafts. With enough space and up to four visible languages, Studio shows the columns again.',
+    ),
     {
       ...section(
         'upgrade-media',
@@ -46,8 +51,8 @@ export const media: Article = {
     ),
     section(
       'library',
-      'Read the language columns',
-      'Search Media Library for shop.brew. Exact means the language has its own file. From sv means the visitor receives the Swedish fallback. Select that cell to add a dedicated variant while keeping Swedish intact. Filter by a language and Missing to find keys with no usable source. All languages indicates a shared file.',
+      'Read language coverage',
+      'Search Media Library for shop.brew. Exact means the language has its own file. From sv means the visitor receives the Swedish fallback. Select From sv to add a file for the chosen language and keep the Swedish original. Filter by a language and Missing to find keys with no usable source. All languages indicates a shared file.',
     ),
     section(
       'edit',
@@ -109,9 +114,17 @@ export const media: Article = {
     1140,
     800,
     'Two brewing guides with Swedish and Polish images, followed by a market-specific lesson and captions.',
-    'Choose a cell to edit one language or Compare to inspect the pair.',
+    'Choose a language to edit its file or Compare to inspect the pair.',
   ),
   additionalFigures: [
+    shot(
+      'compact',
+      'compact',
+      404,
+      800,
+      'Compact Media Library with Swedish and Polish sources for the espresso guide.',
+      'Search for one asset and select a language directly on its card.',
+    ),
     shot(
       'markets',
       'markets',

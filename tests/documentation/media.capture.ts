@@ -68,3 +68,15 @@ test('market registry, required media, independent comparison and coverage', asy
   await expect(report).toContainText('/media/se/pl.vtt')
   await capture(page, 'media/coverage.png', report)
 })
+
+test('compact media window with language labels', async ({ page }) => {
+  await checkout(page)
+  await button(page, 'Media Library').click()
+  const library = page.getByRole('dialog', { name: 'Media Library' })
+  await library.getByLabel('Search media').fill('shop.brew.espresso')
+  const resize = button(page, 'Resize window')
+  for (let i = 0; i < 46; i++) await resize.press('ArrowLeft')
+  await expect(library).toHaveCSS('width', '404px')
+  await expect(library.locator('canvas:visible')).toHaveCount(1)
+  await capture(page, 'media/compact.png', library)
+})

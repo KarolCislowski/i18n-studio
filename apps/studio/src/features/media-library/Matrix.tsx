@@ -9,7 +9,13 @@ type Props = {
 }
 export function Matrix({ codes, rows, select, compare }: Props) {
   return (
-    <div className="library-scroll" role="region" aria-label="Media coverage" tabIndex={0}>
+    <div
+      className="library-scroll"
+      data-many-languages={codes.length > 4 || undefined}
+      role="region"
+      aria-label="Media coverage"
+      tabIndex={0}
+    >
       <table>
         <thead>
           <tr>
@@ -83,6 +89,9 @@ export function Matrix({ codes, rows, select, compare }: Props) {
                         >
                           <span className="asset-context">
                             {key} · {locale} ·{' '}
+                          </span>
+                          <span className="asset-locale" aria-hidden="true">
+                            {locale}
                           </span>
                           {label} <small>{detail}</small>
                         </button>

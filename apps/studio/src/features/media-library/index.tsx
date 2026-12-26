@@ -122,6 +122,7 @@ export default function MediaLibrary({ scope, request, locales, close, changed }
               }}
             >
               <RefreshCw />
+              <span className="reload-label">Reload media</span>
             </button>
             <MediaDiscovery onSaved={saved} />
             <button disabled={loading || !!error} onClick={() => show('')}>
@@ -222,9 +223,7 @@ export default function MediaLibrary({ scope, request, locales, close, changed }
                 select={select}
                 compare={locales.length > 1 || snapshot?.markets?.length ? show : undefined}
               />
-              <p>
-                Select a language cell to add or edit a source. “From” shows the fallback language.
-              </p>
+              <p>Select a language to add or edit a source. “From” shows the fallback language.</p>
               {rows.length > pageSize && (
                 <div className="library-summary">
                   <button disabled={!page} onClick={() => go(page - 1)}>

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 export async function withStudio(
   page: Page,
   run: (cwd: string, manifest: string) => Promise<void>,
+  languages: Record<string, string> = { en: 'English', pl: 'Polish', sv: 'Swedish' },
 ) {
   const cwd = mkdtempSync(join(tmpdir(), 'studio-settings-'))
   const probe = createServer().listen(0, 'localhost')
@@ -18,7 +19,7 @@ export async function withStudio(
   mkdirSync(join(cwd, 'messages/media'), { recursive: true })
   const manifest = join(cwd, 'messages/media/manifest.json')
   writeFileSync(manifest, '{}')
-  for (const code of ['en', 'pl', 'sv'])
+  for (const code of Object.keys(languages))
     writeFileSync(join(cwd, 'messages/' + code + '.json'), '{}')
   writeFileSync(join(cwd, 'messages/media/fallbacks.json'), '{"pl":"en"}')
   writeFileSync(
@@ -26,7 +27,7 @@ export async function withStudio(
     'export default ' +
       JSON.stringify({
         messages: 'messages',
-        languages: { en: 'English', pl: 'Polish', sv: 'Swedish' },
+        languages,
         views: [{ path: '/', name: 'Store' }],
         groups: {},
         appOrigin: 'http://localhost:3011',
