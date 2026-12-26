@@ -2,7 +2,7 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## 1.6.0 (unreleased)
+## 1.6.0
 
 - Move, resize, maximize and minimize Studio tools with the pointer or keyboard. Dock tools on the right, reorder tabs and split the panel vertically without losing drafts.
 - Choose Default, Translation, Media, Review or Focus in Workspace layout. Pin an inspection or hold Alt+P to temporarily uncover the preview.
