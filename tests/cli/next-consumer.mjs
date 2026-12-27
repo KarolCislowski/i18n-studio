@@ -1,3 +1,4 @@
+import { verifyIsolation } from './isolation.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { rmSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -37,6 +38,7 @@ function verifyMediaUpgrade(dir, name, media) {
 }
 export function buildNextConsumer(dir, name, { installed = false, src = false } = {}) {
   if (!installed) linkPeers(dir)
+  verifyIsolation(dir, ['vite'])
   const app = src ? 'src/app' : 'app'
   const catalogs = installed ? 'messages' : 'translations'
   const media = join(dir, catalogs, 'media')

@@ -1,6 +1,6 @@
 # i18n Studio for Next.js
 
-Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+, Next.js 16 and React 19.
+Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+. Keep Next.js 16, React 19 and React DOM 19 in your app dependencies. Shared configuration, bridge and pseudo helpers can be imported without Next.js. Live inspection currently requires Next.js.
 
 ## Arrange your workspace in Studio 1.6
 

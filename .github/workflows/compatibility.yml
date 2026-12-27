@@ -63,7 +63,7 @@ jobs:
       matrix:
         node: [24, 26]
         manager: [npm, yarn, pnpm]
-        stack: [previous, workspace]
+        stack: [previous, workspace, vite]
     steps:
       - uses: actions/checkout@v4
         with:

@@ -61,15 +61,7 @@ function install(dir, archive) {
   writeFileSync(join(dir, 'package.json'), '{"type":"module","private":true}')
   execFileSync(
     'npm',
-    [
-      'install',
-      '--offline',
-      '--ignore-scripts',
-      '--legacy-peer-deps',
-      '--no-audit',
-      '--no-fund',
-      archive,
-    ],
+    ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', archive],
     { cwd: dir },
   )
 }

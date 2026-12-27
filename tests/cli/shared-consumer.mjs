@@ -1,13 +1,11 @@
-import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, rmSync, writeFileSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
+import { verifyIsolation } from './isolation.mjs'
 import { join, resolve } from 'node:path'
 
 export function verifySharedImports(dir) {
   // Exercise the packed declarations before linkPeers supplies the Next.js fixture.
-  for (const peer of ['next', 'next-intl', 'vite']) {
-    assert.equal(existsSync(join(dir, 'node_modules', peer)), false, peer + ' is already installed')
-  }
+  verifyIsolation(dir, ['next', 'next-intl', 'react', 'react-dom', 'vite'])
   const fixture = join(dir, 'shared.mts')
   writeFileSync(
     fixture,

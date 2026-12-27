@@ -20,7 +20,9 @@ The development loader uses `useRefreshMessages(origin, locale, messages)` in th
 
 ## Shared imports in development for 1.7
 
-The [isolated consumer](../tests/cli/shared-consumer.mjs) checks the root, bridge and pseudo imports before the Next.js fixture supplies its peers. It uses strict TypeScript with declaration checking enabled. This verifies import isolation only. Next.js is still a required peer at this stage. See the [React and Vite plan](react-vite.md).
+Next.js and React are optional peers in the development package. A clean installation can use the root, bridge and pseudo helpers without either framework. The [isolated consumer](../tests/cli/shared-consumer.mjs) checks these imports with strict TypeScript and declaration checking before linking the Next.js fixture. It checks dependency resolution from both the app and Studio.
+
+Existing Next.js applications should keep Next.js 16, React 19 and React DOM 19 in their own dependencies. If you relied on automatic peer installation, declare those dependencies explicitly before upgrading. Keep existing Studio imports and configuration. The client and Next.js entry points still require the Next.js stack. The [React and Vite plan](react-vite.md) tracks live preview support separately.
 
 The return type of `studioRules()` describes the loader rule Studio produces. Existing assignments to `NextConfig.turbopack.rules` continue to work. If you add unrelated rules, merge them in the Next.js configuration with `rules: { ...studioRules(), ...customRules }` instead of mutating the inferred result. The playground checks assignability against the installed Next.js types.
 
@@ -51,14 +53,17 @@ Run `pnpm test:e2e tests/e2e/media*.e2e.ts tests/e2e/market*.e2e.ts tests/e2e/sh
 
 ## Compatibility matrix
 
-[GitHub Actions](../.github/workflows/compatibility.yml) builds and verifies the archive once. Each downstream job installs that same artifact in an isolated application with its own framework dependencies. The [consumer](../tests/cli/compatibility.mjs) runs `doctor`, builds an App Router page with webpack and TypeScript, verifies a translated message from next-intl in the static HTML and checks for development markers.
+[GitHub Actions](../.github/workflows/compatibility.yml) builds and verifies the archive once. Each downstream job installs that same artifact in an isolated application with its own framework dependencies. For Next.js, the [consumer](../tests/cli/compatibility.mjs) checks that Vite is absent, runs `doctor`, builds an App Router page with webpack and TypeScript, verifies a translated message from next-intl in the static HTML and checks for development markers.
 
-Run both dependency sets on Node.js 24 and 26 with npm bundled with Node, Yarn 4.18.0 using the node-modules linker, and pnpm 12.18.0. These twelve combinations are regression targets. They sample the documented major versions and do not establish compatibility with every patch release or Yarn Plug'n'Play.
+The [Vite consumer](../tests/cli/vite-consumer.mjs) checks that Next.js and next-intl are absent, imports the shared helpers and builds a React app. The production bundle must contain the page title and omit inspection markers. This checks packaging only.
 
-| Set       | Next.js | React and React DOM | next-intl | TypeScript |
-| --------- | ------- | ------------------- | --------- | ---------- |
-| previous  | 16.4.6  | 19.2.9              | 4.16.4    | 5.9.3      |
-| workspace | 16.5.1  | 19.3.1              | 4.17.2    | 6.0.3      |
+Run all three dependency sets on Node.js 24 and 26 with npm bundled with Node, Yarn 4.18.0 using the node-modules linker, and pnpm 12.18.0. These eighteen combinations are regression targets. They sample the documented major versions and do not establish compatibility with every patch release or Yarn Plug'n'Play.
+
+| Set       | Next.js | Vite  | React and React DOM | next-intl | TypeScript |
+| --------- | ------- | ----- | ------------------- | --------- | ---------- |
+| previous  | 16.4.6  | —     | 19.2.9              | 4.16.4    | 5.9.3      |
+| workspace | 16.5.1  | —     | 19.3.1              | 4.17.2    | 6.0.3      |
+| vite      | —       | 8.4.2 | 19.3.1              | —         | 6.0.3      |
 
 To reproduce one job, select the Node version, ensure the package manager is on PATH and pass the exact archive printed by `pnpm pack:cli`. A registry connection is required. The fixture disables dependency install scripts.
 

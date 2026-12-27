@@ -1,3 +1,4 @@
+import { buildViteConsumer } from './vite-consumer.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
@@ -7,12 +8,13 @@ import { buildNextConsumer } from './next-consumer.mjs'
 
 const [, , archive, manager, stack] = process.argv
 const stacks = {
+  vite: { vite: '8.4.2', react: '19.3.1', ts: '6.0.3' },
   previous: { next: '16.4.6', react: '19.2.9', intl: '4.16.4', ts: '5.9.3' },
   workspace: { next: '16.5.1', react: '19.3.1', intl: '4.17.2', ts: '6.0.3' },
 }
 assert.ok(Object.hasOwn(stacks, stack))
 assert.ok(['npm', 'pnpm', 'yarn'].includes(manager))
-const { next, react, intl, ts } = stacks[stack]
+const { next, react, intl, ts, vite } = stacks[stack]
 const dir = mkdtempSync(join(tmpdir(), 'studio-matrix-'))
 const name = 'dev-i18n-studio'
 const env = {
@@ -31,6 +33,7 @@ try {
       packageManager: { pnpm: 'pnpm@12.18.0', yarn: 'yarn@4.18.0' }[manager],
       dependencies: { next, react, 'react-dom': react, 'next-intl': intl },
       devDependencies: {
+        vite,
         [name]: 'file:' + resolve(archive),
         typescript: ts,
         '@types/node': '24',
@@ -40,12 +43,20 @@ try {
     }),
   )
   run(manager, manager === 'yarn' ? ['install', '--no-immutable'] : ['install', '--ignore-scripts'])
-  for (const dependency of [name, 'next', 'react', 'react-dom', 'next-intl', 'typescript']) {
+  const stackDependencies = vite ? ['vite'] : ['next', 'next-intl']
+  for (const dependency of [name, ...stackDependencies, 'react', 'react-dom', 'typescript']) {
     const { version } = JSON.parse(
       readFileSync(join(dir, 'node_modules', dependency, 'package.json'), 'utf8'),
     )
     console.log(dependency, version)
   }
+  if (vite) buildViteConsumer(dir, run)
+  else verifyNext()
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}
+
+function verifyNext() {
   mkdirSync(join(dir, 'messages'))
   writeFileSync(join(dir, 'messages/en.json'), JSON.stringify({ title: 'Independent consumer' }))
   writeFileSync(
@@ -60,6 +71,4 @@ try {
   const html = readFileSync(join(dir, '.next/server/app/index.html'), 'utf8')
   assert.match(html, /Independent consumer/)
   assert.doesNotMatch(html, /data-i18n-key|i18n:select|__i18nSample/)
-} finally {
-  rmSync(dir, { recursive: true, force: true })
 }
