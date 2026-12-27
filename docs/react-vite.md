@@ -8,6 +8,18 @@ Studio stays a development dependency. The app owns its production translation r
 
 The target first runtime is `use-intl`, subject to ICU compatibility tests. Detect existing runtimes before offering installation. Preserve unsupported projects and explain their options. Full `react-i18next` editing is a separate milestone. Never rewrite its plural suffixes or interpolation as ICU automatically.
 
+## Try the React playground
+
+Run `pnpm dev:i18n:react` at the repository root and open [Studio](http://localhost:4403). The [React shop](http://localhost:5173/shop) uses Vite and ordinary links. Its [four views](../apps/playground-react/i18n-studio.config.ts) are configured manually.
+
+1. Open **Coffee shop** and filter by **Espresso**. Select **Duna** or open **Product details** from Studio.
+2. Select **Polski** in the shop, then **Dodaj do koszyka**. Open **Shopping cart** and increase the quantity to two. Delivery becomes free at 250 SEK.
+3. Open **Empty cart** to see a sample empty state. Return to **Shopping cart** to find both bags. The test order clears the cart without taking payment.
+
+The shop reads its own Swedish and Polish JSON files. The language and cart persist across page loads in the same tab when session storage is available. If storage is blocked, changes last only on the current page. Use the shop buttons to change language. Studio-controlled languages, inspection and Compare for Vite are still planned.
+
+Run `pnpm test:react` with Chromium installed and ports 4403, 5173 and 4173 available. The [browser suite](../tests/playground/react.e2e.ts) checks manual views, shopping, mobile layout, blocked storage and direct navigation in the production build. For the existing Next.js shop, use `pnpm dev:i18n:next` or `pnpm dev:i18n` and open [Studio on port 4400](http://localhost:4400).
+
 ## Planned wizard choices
 
 Run `yarn add -D dev-i18n-studio` and `yarn dev-i18n-studio init` in the application workspace. The wizard should present its findings before proposing changes. A workspace root may contain both Next.js and Vite. Resolve the selected application's dependencies and scripts before suggesting an integration.

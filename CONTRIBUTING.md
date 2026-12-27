@@ -15,7 +15,10 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 | `pnpm test:help`              | Follow contextual links from Studio and setup to the exported handbook  |
 | `pnpm test:docs`              | Build and test the exported documentation in Chromium                   |
 | `pnpm media:init`             | Build Studio and create a missing playground media directory            |
-| `pnpm dev:i18n`               | Build and run the CLI with the Next.js playground                       |
+| `pnpm dev:i18n`               | Alias for `pnpm dev:i18n:next`                                          |
+| `pnpm dev:i18n:next`          | Start Studio on port 4400 with the Next.js playground on port 3000      |
+| `pnpm dev:i18n:react`         | Start Studio on port 4403 with the React playground on port 5173        |
+| `pnpm test:react`             | Test the React shop in Chromium with Studio and Vite preview            |
 | `pnpm dev:workspace`          | Run the playground, Studio with hot reload and the linked handbook      |
 | `pnpm build:studio`           | Build the CLI, browser integration and editor                           |
 | `pnpm benchmark:scale`        | Build and measure scans, review and rollback in a temporary project     |

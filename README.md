@@ -16,6 +16,10 @@ Open the [hosted handbook](https://dev-i18n-studio.cislowski-karol.com/docs/) or
 
 After installing workspace dependencies, run `pnpm dev:docs`. Open the [feature gallery](http://localhost:4402/explore/), follow [your first translation](http://localhost:4402/learn/first-preview/) or browse the [guide inventory](docs/documentation-map.md). See [contextual help](CONTRIBUTING.md#contextual-help) to connect the local handbook to Studio.
 
+## Try the React playground
+
+Run `pnpm dev:i18n:react` in this repository and open [Studio on port 4403](http://localhost:4403). The [React and Vite shop](docs/react-vite.md#try-the-react-playground) has four manual views and its own language switcher. Live inspection is currently available in the Next.js playground via `pnpm dev:i18n:next` or `pnpm dev:i18n`.
+
 ## Install in another project
 
 Install [i18n Studio](https://www.npmjs.com/package/dev-i18n-studio) in your Next.js application with `yarn add -D dev-i18n-studio@latest`. Start the wizard with `yarn dev-i18n-studio init`. See [installation options](packages/cli/README.md#install-the-stable-release) for npm and pnpm.

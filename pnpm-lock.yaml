@@ -234,6 +234,22 @@ importers:
         specifier: workspace:*
         version: link:../../packages/cli
 
+  apps/playground-react:
+    dependencies:
+      react:
+        specifier: ^19
+        version: 19.3.1
+      react-dom:
+        specifier: ^19
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      dev-i18n-studio:
+        specifier: workspace:*
+        version: link:../../packages/cli
+      vite:
+        specifier: ^8
+        version: 8.4.2(@types/node@24.19.5)
+
   apps/studio:
     dependencies:
       '@i18n-studio/core':

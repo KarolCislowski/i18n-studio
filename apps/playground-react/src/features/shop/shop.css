@@ -1,0 +1,294 @@
+:root {
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  color: #173c34;
+  background: #fcfaf4;
+  --pine: #173c34;
+  --rule: 1px solid #d6ddd4;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  width: min(1140px, 93%);
+  padding-bottom: 4rem;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+button,
+input,
+select,
+.cartLink {
+  font: inherit;
+  font-size: 0.88rem;
+  color: inherit;
+  background: transparent;
+  border: var(--rule);
+  padding: 0.6rem 1rem;
+  border-radius: 2rem;
+  min-height: 40px;
+  max-width: 100%;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:hover,
+select:hover,
+.cartLink:hover {
+  border-color: var(--pine);
+}
+button[aria-pressed='true'],
+.primary,
+.cartLink {
+  background: var(--pine);
+  color: white;
+  border-color: transparent;
+}
+.primary {
+  padding: 0.8rem 1.6rem;
+  font-weight: 650;
+  font-size: 1rem;
+}
+button:disabled {
+  opacity: 0.5;
+}
+header,
+.row,
+.filters,
+.tools,
+.line,
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+header,
+.line {
+  padding: 1.2rem 0;
+  border-bottom: var(--rule);
+}
+header {
+  margin-bottom: 1.5rem;
+  gap: 1.2rem;
+}
+header .filters {
+  margin-left: auto;
+}
+.brand,
+h1,
+h2,
+.label {
+  font-family: Georgia, serif;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.brand {
+  font-size: 2.4rem;
+  font-weight: bold;
+}
+h1 {
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  margin: 0.3em 0;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 1.65rem;
+  margin: 0.5em 0;
+}
+.hero,
+.row,
+.line {
+  justify-content: space-between;
+}
+.hero {
+  background: var(--pine);
+  color: #fff8df;
+  border-radius: 24px;
+  overflow: hidden;
+  padding: 0 6%;
+  flex-wrap: nowrap;
+}
+.hero div {
+  padding: 1em 0;
+}
+.hero h1 {
+  margin-bottom: 0;
+}
+.hero svg {
+  overflow: visible;
+  width: 37%;
+  align-self: stretch;
+}
+.tools {
+  margin: 1.7rem 0;
+}
+.tools input {
+  margin-left: auto;
+  min-width: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 276px), 1fr));
+  gap: 2rem 1.35rem;
+}
+article a {
+  display: block;
+}
+article a:hover {
+  text-decoration: none;
+}
+article a:hover .bag {
+  transform: rotate(-5deg);
+}
+article p {
+  margin: 0.25em 0;
+  color: #52675e;
+}
+article span {
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.art {
+  display: grid;
+  place-items: center;
+  min-height: 256px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.bag {
+  transition: transform 0.2s;
+  display: grid;
+  place-items: center;
+  width: 133px;
+  height: 188px;
+  background-image: linear-gradient(
+    90deg,
+    #0002,
+    transparent 6%,
+    #fff5 18%,
+    transparent 65%,
+    #0002 97%,
+    #0004
+  );
+  border-radius: 6px 6px 10px 10px;
+  box-shadow: 0 15px 13px -11px #42120077;
+  position: relative;
+}
+.bag:before,
+.bag:after {
+  content: '';
+  position: absolute;
+  inset: 8px 0 auto;
+  height: 5px;
+  border-block: 1px solid #0002;
+  box-shadow: 0 1px #fff5;
+}
+.bag:after {
+  inset: auto 0 7px;
+}
+.label {
+  background: #fffaee;
+  display: grid;
+  gap: 5px;
+  width: 98px;
+  text-align: center;
+  padding: 9px 0;
+  box-shadow: 1px 2px 6px #0001;
+}
+.label b {
+  font-size: 1.35rem;
+}
+.label strong {
+  font-size: 1.12rem;
+}
+.label small {
+  font: 10px system-ui;
+  letter-spacing: 0.1em;
+}
+.detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  margin-top: 1.5rem;
+}
+.detail .art {
+  min-height: 400px;
+}
+.detail .bag {
+  scale: 1.6;
+}
+.cart {
+  max-width: 720px;
+  margin: 2.5rem auto;
+}
+.line a {
+  font:
+    bold 1.5rem Georgia,
+    serif;
+}
+.cart > a {
+  display: inline-block;
+  margin: 1.5rem 0;
+}
+@media (max-width: 860px) {
+  .tools .filters {
+    width: 100%;
+  }
+  .tools input {
+    margin: 0;
+    flex: 1 1 11rem;
+  }
+}
+@media (max-width: 640px) {
+  .detail {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .detail .art {
+    min-height: 260px;
+  }
+  .detail .bag {
+    scale: 1;
+  }
+  header {
+    gap: 0.65rem;
+  }
+  header .filters {
+    order: 1;
+    width: 100%;
+  }
+  .cartLink {
+    margin-left: auto;
+  }
+  button,
+  .cartLink {
+    padding: 0.55rem 0.8rem;
+  }
+  .hero {
+    position: relative;
+  }
+  .hero div {
+    width: 70%;
+    z-index: 1;
+  }
+  .hero svg {
+    position: absolute;
+    width: 60%;
+    right: -18%;
+    transform: rotate(-25deg);
+  }
+  .line .filters {
+    order: 1;
+    width: 100%;
+  }
+}

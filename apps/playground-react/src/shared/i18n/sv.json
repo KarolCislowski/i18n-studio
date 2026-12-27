@@ -1,0 +1,56 @@
+{
+  "views": {
+    "shop": {
+      "nav": {
+        "shop": "Kaffe",
+        "cart": "Varukorg"
+      },
+      "catalog": {
+        "title": "Vårt kaffe",
+        "intro": "Hela bönor, rostade i små satser i Malmö.",
+        "all": "Alla",
+        "filter": "Bryggkaffe",
+        "espresso": "Espresso",
+        "decaf": "Koffeinfritt",
+        "search": "Sök kaffe eller land",
+        "sort": "Sortera",
+        "featured": "Utvalda",
+        "low": "Lägst pris",
+        "high": "Högst pris",
+        "empty": "Inga träffar",
+        "clear": "Rensa filter"
+      },
+      "notes": {
+        "sol": "Hasselnöt, kola och mjölkchoklad",
+        "duna": "Mörk choklad, körsbär och mandel",
+        "luna": "Jasmin, persika och bergamott",
+        "rio": "Kakao, vanilj och röda äpplen",
+        "nora": "Rostad mandel, fikon och melass",
+        "alto": "Svarta vinbär, rabarber och honung"
+      },
+      "product": {
+        "back": "Alla kaffesorter",
+        "add": "Lägg i varukorgen",
+        "added": "Tillagt i varukorgen",
+        "open": "Visa varukorgen",
+        "origin": "Ursprung",
+        "method": "Bryggmetod"
+      },
+      "cart": {
+        "title": "Din varukorg",
+        "empty": "Varukorgen är tom",
+        "less": "Minska antal",
+        "more": "Öka antal",
+        "remove": "Ta bort",
+        "delivery": "Leverans",
+        "free": "Gratis",
+        "subtotal": "Delsumma",
+        "total": "Totalt",
+        "order": "Gör en testbeställning",
+        "confirmed": "Tack för din beställning!",
+        "demo": "Testbutik. Ingen betalning eller leverans sker.",
+        "continue": "Fortsätt handla"
+      }
+    }
+  }
+}
