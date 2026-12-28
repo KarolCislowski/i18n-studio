@@ -33,18 +33,13 @@ export function selectIntegration(input: Evidence, adapters?: AdapterLoaders) {
   if (input.storage !== 'json') return blocked('unsupported-storage')
   if (input.catalog !== 'verified-icu') return blocked('unverified-catalog')
 
-  if (frameworks.has('react') && bundlers.has('vite') && runtimes.has('use-intl')) {
-    return {
-      mode: 'live',
-      capabilities: ['catalog', 'inspection', 'references'],
-      adapters: adapters ?? reactLoaders,
-    } as const
-  }
-  if (frameworks.has('next-app') && bundlers.has('turbopack') && runtimes.has('next-intl')) {
+  const react = frameworks.has('react') && bundlers.has('vite') && runtimes.has('use-intl')
+  const next = frameworks.has('next-app') && bundlers.has('turbopack') && runtimes.has('next-intl')
+  if (react || next) {
     return {
       mode: 'live',
       capabilities: ['catalog', 'views', 'inspection', 'references'],
-      adapters: adapters ?? loaders,
+      adapters: adapters ?? (react ? reactLoaders : loaders),
     } as const
   }
   return {

@@ -13,12 +13,13 @@ export type RouteInventory = {
   app: string | null
   files: string[]
   warnings: string[]
+  reactPatterns?: string[]
   routingFiles?: string[]
   publicAssets?: string[]
 }
 
 export type FrameworkAdapter = {
-  scanRoutes(root: string): RouteInventory
+  scanRoutes(root: string, signal?: AbortSignal): RouteInventory | Promise<RouteInventory>
 }
 
 export type UsageLocation = {

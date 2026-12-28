@@ -24,7 +24,7 @@ it('scans routes, instruments JSX and reads translator references without changi
   if (result.mode !== 'live') throw Error('Expected live preview')
   expect(result.capabilities).toEqual(['catalog', 'views', 'inspection', 'references'])
   const framework = await result.adapters.framework()
-  expect(framework.scanRoutes(root).files).toEqual(['app/page.tsx'])
+  expect((await framework.scanRoutes(root)).files).toEqual(['app/page.tsx'])
   const bundler = await result.adapters.bundler()
   expect(bundler.instrument('<h1>Home</h1>', { root, path: join(root, 'app/page.tsx') })).toContain(
     'data-i18n-static',

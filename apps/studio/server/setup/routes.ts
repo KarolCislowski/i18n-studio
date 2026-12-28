@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { routingInfo } from './analyze'
 
 import type { FrameworkAdapter, RouteInventory } from '../integrations/contracts'
-export const nextFramework: FrameworkAdapter = { scanRoutes }
+export const nextFramework = { scanRoutes } satisfies FrameworkAdapter
 
 function scanRoutes(root: string): RouteInventory {
   const { app, pages, routingFiles } = routingInfo(root)

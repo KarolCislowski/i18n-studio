@@ -24,13 +24,7 @@ export const loaders: AdapterLoaders = {
 export const reactLoaders: AdapterLoaders = {
   ...loaders,
   async framework() {
-    return {
-      scanRoutes: () => ({
-        app: null,
-        files: [],
-        warnings: ['Use configured views for React applications.'],
-      }),
-    }
+    return (await import('./react/routes')).reactFramework
   },
   async bundler() {
     return (await import('../../../../packages/cli/src/instrumentation')).createBundler()

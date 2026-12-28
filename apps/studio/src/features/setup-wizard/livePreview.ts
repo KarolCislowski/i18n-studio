@@ -1,3 +1,4 @@
+import { viewName } from './viewRoutes'
 import fallbackSource from '../../shared/fallbacks.ts?raw'
 import { appOrigin, type Launch } from './launch'
 import { matchRoute, type RouteRule } from './routeRules'
@@ -27,15 +28,7 @@ export function studioView(source: string, policy: ViewPolicy) {
   const path = localized
     ? publicPath(source, policy.defaultLocale, policy)
     : mount(source, policy.basePath)
-  const name =
-    source === '/'
-      ? 'Home'
-      : source
-          .slice(1)
-          .split('/')
-          .map((part) => part.charAt(0).toUpperCase() + part.slice(1).replaceAll('-', ' '))
-          .join(' / ')
-  return { name, path }
+  return { name: viewName(source), path }
 }
 
 export function studioSettings(directory: string, policy: CatalogPlan & ViewPolicy) {

@@ -29,7 +29,25 @@ These steps apply to the development build for 1.7. The published 1.6.0 package 
 3. Follow the [provider example](../apps/playground-react/src/shared/i18n/index.tsx). Only import `StudioPreview` from `dev-i18n-studio/react` and the inspection stylesheet when `import.meta.env.DEV` and `import.meta.env.I18N_STUDIO_ORIGIN` are both set. Pass the origin, the profile locale and a stable map of locale codes to messages. Render your own `IntlProvider` using the locale and messages passed to the child function. Outside Studio, render it directly with your app's locale and messages.
 4. Use `useTranslations` from `use-intl` with literal namespaces and keys for inspection. Run `dev-i18n-studio dev -- vite --host localhost --port 5173 --strictPort` through a package script, matching the configured app port.
 
-The plugin processes local JSX and TSX files. Dynamic calls can render without an inspectable key. Route discovery, automated setup and full source editing coverage are later steps. Test production with `vite build` and keep Studio out of your production imports.
+The plugin processes local JSX and TSX files. Dynamic calls can render without an inspectable key. Configure views manually until the wizard supports React. Automated setup and full source editing coverage are later steps. Test production with `vite build` and keep Studio out of your production imports.
+
+## View discovery
+
+The [React adapter](../apps/studio/server/integrations/react/routes.ts) can suggest views for setup. This is an internal planning step. The current wizard still uses Next.js discovery. Scanning reads source files without importing the app, running the router or writing configuration.
+
+- Without router declarations, the planner suggests Home at `/` if there are no configured views. For a shop using ordinary links, list each screen in `views`.
+- With React Router, the scanner recognizes imports from `react-router` and `react-router-dom`. It reads `<Routes>` and `<Route>`, route arrays passed to `createBrowserRouter` or `useRoutes`, and JSX passed through `createRoutesFromElements`. It follows same-file constants, nested routes, pathless layouts and index routes.
+- A literal `basename` on an enclosing `BrowserRouter` or in `createBrowserRouter` options prefixes the suggested paths. Check the prefix manually when the router and its routes live in separate modules. Use manual entries for computed paths, imported route arrays, hash routers and memory routers. The scan stops collecting new patterns at 1,000.
+
+The [view planner](../apps/studio/src/features/setup-wizard/reactViews.ts) preserves configured names, order and query strings. A configured path takes precedence over an identical suggestion. Supply public examples in parameter order. Never save tokens or private identifiers in views.
+
+| Pattern                   | Example values    | Preview path            |
+| ------------------------- | ----------------- | ----------------------- |
+| `/teams/:team/posts/:id?` | `['north']`       | `/teams/north/posts`    |
+| `/teams/:team/posts/:id?` | `['north', '42']` | `/teams/north/posts/42` |
+| `/files/*`                | `['guide/start']` | `/files/guide/start`    |
+
+Routes with required parameters wait for examples. If the pattern changes after examples are supplied, scan again before planning views.
 
 ## Planned wizard choices
 

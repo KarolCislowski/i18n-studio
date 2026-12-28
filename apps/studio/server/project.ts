@@ -1,3 +1,4 @@
+import { isLocalViewPath } from '../src/shared/viewPath'
 import { createHash } from 'node:crypto'
 import { fallbackPolicy } from './setup/fallbackPolicy'
 import { validateFeatureCatalogs } from '@i18n-studio/adapter-json'
@@ -60,10 +61,7 @@ export function resolveProject(root: string, input: unknown) {
       !record(view) ||
       !text(view.name) ||
       !text(view.path) ||
-      !view.path.startsWith('/') ||
-      view.path.startsWith('//') ||
-      view.path.includes('\\') ||
-      new URL(view.path, String(appOrigin)).origin !== appOrigin
+      !isLocalViewPath(view.path, String(appOrigin))
     )
       throw new Error('Each view needs a name and a local path.')
     return { name: view.name, path: view.path }
