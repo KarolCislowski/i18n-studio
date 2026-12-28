@@ -18,7 +18,7 @@ After installing workspace dependencies, run `pnpm dev:docs`. Open the [feature 
 
 ## Try the React playground
 
-Run `pnpm dev:i18n:react` in this repository and open [Studio on port 4403](http://localhost:4403). The [React and Vite shop](docs/react-vite.md#try-the-react-playground) has four manual views and its own language switcher. Live inspection is currently available in the Next.js playground via `pnpm dev:i18n:next` or `pnpm dev:i18n`.
+Run `pnpm dev:i18n:react` in this repository and open [Studio on port 4403](http://localhost:4403). The [React and Vite shop](docs/react-vite.md#try-the-react-playground) supports manual views, language preview, inspection and Compare. For the Next.js playground, run `pnpm dev:i18n:next` or `pnpm dev:i18n`.
 
 ## Install in another project
 

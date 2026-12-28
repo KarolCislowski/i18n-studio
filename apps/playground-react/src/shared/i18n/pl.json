@@ -18,7 +18,8 @@
         "low": "Cena rosnąco",
         "high": "Cena malejąco",
         "empty": "Brak wyników",
-        "clear": "Wyczyść filtry"
+        "clear": "Wyczyść filtry",
+        "results": "{count, plural, one {# kawa} few {# kawy} many {# kaw} other {# kawy}}"
       },
       "notes": {
         "sol": "Orzech laskowy, karmel i mleczna czekolada",
@@ -49,7 +50,8 @@
         "order": "Złóż zamówienie testowe",
         "confirmed": "Dziękujemy za zamówienie!",
         "demo": "Sklep demonstracyjny. Nie pobieramy płatności ani nie wysyłamy produktów.",
-        "continue": "Kontynuuj zakupy"
+        "continue": "Kontynuuj zakupy",
+        "count": "{count, plural, one {# opakowanie} few {# opakowania} many {# opakowań} other {# opakowania}}"
       }
     }
   }

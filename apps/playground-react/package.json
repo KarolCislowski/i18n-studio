@@ -10,10 +10,12 @@
   },
   "dependencies": {
     "react": "^19",
-    "react-dom": "^19"
+    "react-dom": "^19",
+    "use-intl": "^4.16.2"
   },
   "devDependencies": {
     "dev-i18n-studio": "workspace:*",
+    "typescript": "^6",
     "vite": "^8"
   }
 }

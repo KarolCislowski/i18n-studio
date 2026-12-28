@@ -15,7 +15,7 @@ export function buildViteConsumer(dir, run) {
     import React from 'react'
     import {createRoot} from 'react-dom/client'
     if (import.meta.env.DEV) {
-      import('dev-i18n-studio/bridge').then(({connectStudio}) => console.log(typeof connectStudio))
+      import('dev-i18n-studio/react').then(({StudioPreview}) => console.log(typeof StudioPreview))
     }
     createRoot(document.getElementById('root')).render(<h1>Independent Vite consumer</h1>)
   `,
@@ -24,12 +24,31 @@ export function buildViteConsumer(dir, run) {
     join(dir, 'vite.config.mjs'),
     `
     import {defineConfig} from 'dev-i18n-studio'
+    import {studioVite} from 'dev-i18n-studio/vite'
+    import {StudioPreview} from 'dev-i18n-studio/react'
+    if (typeof StudioPreview !== 'function') throw Error('Missing React export')
     import {previewCatalog} from 'dev-i18n-studio/pseudo'
     import {connectStudio} from 'dev-i18n-studio/bridge'
     if (typeof connectStudio !== 'function' || typeof previewCatalog !== 'function' || typeof defineConfig !== 'function') throw Error('Missing Studio export')
-    export default {}
+    export default {plugins:[studioVite()]}
   `,
   )
+  run(process.execPath, [
+    '--input-type=module',
+    '-e',
+    `
+    import assert from 'node:assert/strict'
+    import {createServer} from 'vite'
+    process.env.I18N_STUDIO_ORIGIN='http://localhost:4403'
+    const server=await createServer({server:{middlewareMode:true,hmr:false}, optimizeDeps:{noDiscovery:true}})
+    try {
+      const result=await server.transformRequest('/src.jsx')
+      assert.match(result.code,/data-i18n-static/)
+    } finally {
+      await server.close()
+    }
+  `,
+  ])
   run(join(dir, 'node_modules/.bin/vite'), ['build'])
   const assets = join(dir, 'dist/assets')
   const bundle = readdirSync(assets)
@@ -37,5 +56,8 @@ export function buildViteConsumer(dir, run) {
     .map((name) => readFileSync(join(assets, name), 'utf8'))
     .join('\n')
   assert.match(bundle, /Independent Vite consumer/)
-  assert.doesNotMatch(bundle, /data-i18n-key|i18n:select|__i18nSample/)
+  assert.doesNotMatch(
+    bundle,
+    /data-i18n-key|data-i18n-static|i18n:select|i18n:language|__i18nSample/,
+  )
 }

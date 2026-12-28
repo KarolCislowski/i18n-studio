@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
 test('opens the configured React views from Studio', async ({ page }) => {
@@ -77,4 +78,69 @@ test('renders a direct product address in production without Studio', async ({ p
   await expect(page.locator('[data-i18n-key],[data-i18n-static]')).toHaveCount(0)
   await page.goto(origin + '/shop')
   await expect(page.getByRole('article')).toHaveCount(6)
+})
+
+test('switches the live locale, keeps Compare frames independent and restores the profile', async ({
+  page,
+}) => {
+  await page.goto('http://localhost:4403')
+  const frame = page.frameLocator('iframe[title="Application preview"]')
+  const language = page.getByRole('combobox', { name: 'Preview language' })
+  await expect(language).toBeVisible()
+  await expect(frame.locator('h1')).toHaveAttribute('data-i18n-key', 'views.shop.catalog.title')
+  await language.selectOption('pl')
+  await expect(frame.getByRole('heading', { name: 'Nasze kawy' })).toBeVisible()
+  await page.getByRole('button', { name: 'Reload preview' }).click()
+  await expect(frame.locator('html')).toHaveAttribute('lang', 'pl')
+  await language.selectOption('profile')
+  await expect(frame.getByRole('heading', { name: 'Vårt kaffe' })).toBeVisible()
+  const compare = page.getByRole('button', { name: 'Compare languages' })
+  await compare.click()
+  const sv = page.frameLocator('iframe[title="Preview 1"]')
+  const pl = page.frameLocator('iframe[title="Preview 2"]')
+  await expect(sv.locator('h1')).toHaveText('Vårt kaffe')
+  await expect(pl.locator('h1')).toHaveText('Nasze kawy')
+  await pl.getByRole('link', { name: /Duna/ }).click()
+  await expect(pl.getByRole('button', { name: 'Dodaj do koszyka' })).toBeVisible()
+  await expect(sv.getByRole('button', { name: 'Lägg i varukorgen' })).toBeVisible()
+  await compare.click()
+  await expect(frame.locator('html')).toHaveAttribute('lang', 'sv')
+})
+
+test('reloads edited messages in the active preview without changing the saved language', async ({
+  page,
+}) => {
+  const file = 'apps/playground-react/.next-e2e/site/src/shared/i18n/pl.json'
+  const original = readFileSync(file, 'utf8')
+  await page.goto('http://localhost:4403')
+  const frame = page.frameLocator('iframe[title="Application preview"]')
+  const language = page.getByRole('combobox', { name: 'Preview language' })
+  await language.selectOption('pl')
+  await expect(frame.locator('h1')).toHaveText('Nasze kawy')
+  try {
+    writeFileSync(file, original.replace('Nasze kawy', 'Kawy sezonowe'))
+    await expect(frame.locator('h1')).toHaveText('Kawy sezonowe')
+    await expect(language).toHaveValue('pl')
+    await language.selectOption('profile')
+    await expect(frame.locator('h1')).toHaveText('Vårt kaffe')
+  } finally {
+    writeFileSync(file, original)
+  }
+})
+
+test('inspects an ICU result count and ignores preview messages sent by the wrong window', async ({
+  page,
+}) => {
+  await page.goto('http://localhost:4403')
+  const frame = page.frameLocator('iframe[title="Application preview"]')
+  const count = frame.locator('[data-i18n-key="views.shop.catalog.results"]')
+  await expect(count).toHaveText('6 kaffesorter')
+  await count.evaluate(() => {
+    window.postMessage({ type: 'i18n:preview', mode: 'pl' }, location.origin)
+  })
+  await page.getByRole('button', { name: 'Inspect translations' }).click()
+  await count.click()
+  const inspector = page.getByRole('region', { name: 'Translation inspector' })
+  await expect(inspector.getByText('views.shop.catalog.results', { exact: true })).toBeVisible()
+  await expect(frame.locator('html')).toHaveAttribute('lang', 'sv')
 })

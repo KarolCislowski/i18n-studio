@@ -17,11 +17,16 @@ export type CallSite = {
   base: string
   key: string
 }
-export const nextIntl = { references } satisfies RuntimeAdapter
+export const intlRuntime = { references } satisfies RuntimeAdapter
 
 function references(path: string, source: string, collect?: (site: CallSite) => void) {
   const found: Reference[] = []
-  if (!source.includes('next-intl') && !source.includes('data-i18n-')) return found
+  if (
+    !source.includes('next-intl') &&
+    !source.includes('use-intl') &&
+    !source.includes('data-i18n-')
+  )
+    return found
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
   const program = localProgram(file)
   if (program.getSyntacticDiagnostics(file).length) throw Error('Cannot parse source file.')
@@ -78,7 +83,7 @@ function references(path: string, source: string, collect?: (site: CallSite) => 
     return (
       !!node &&
       ts.isStringLiteralLike(node) &&
-      ['next-intl', 'next-intl/server'].includes(node.text)
+      ['next-intl', 'next-intl/server', 'use-intl'].includes(node.text)
     )
   }
   function visit(node: ts.Node) {

@@ -8,7 +8,7 @@ export const loaders: AdapterLoaders = {
     return (await import('../../../../packages/cli/src/turbopack')).turbopack
   },
   async runtime() {
-    return (await import('../keyUsage/references')).nextIntl
+    return (await import('../keyUsage/references')).intlRuntime
   },
   async storage() {
     const { jsonCatalogs } = await import('@i18n-studio/adapter-json')
@@ -18,5 +18,21 @@ export const loaders: AdapterLoaders = {
         return { list, read }
       },
     }
+  },
+}
+
+export const reactLoaders: AdapterLoaders = {
+  ...loaders,
+  async framework() {
+    return {
+      scanRoutes: () => ({
+        app: null,
+        files: [],
+        warnings: ['Use configured views for React applications.'],
+      }),
+    }
+  },
+  async bundler() {
+    return (await import('../../../../packages/cli/src/instrumentation')).createBundler()
   },
 }

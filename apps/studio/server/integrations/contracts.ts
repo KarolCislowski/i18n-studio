@@ -1,4 +1,4 @@
-import type { BundlerAdapter } from '../../../../packages/cli/src/turbopack'
+import type { BundlerAdapter } from '../../../../packages/cli/src/instrumentation'
 export type { BundlerAdapter }
 
 export type Evidence = {

@@ -242,10 +242,16 @@ importers:
       react-dom:
         specifier: ^19
         version: 19.3.1(react@19.3.1)
+      use-intl:
+        specifier: ^4.16.2
+        version: 4.16.2(@types/react@19.3.3)(react@19.3.1)
     devDependencies:
       dev-i18n-studio:
         specifier: workspace:*
         version: link:../../packages/cli
+      typescript:
+        specifier: ^6
+        version: 6.0.3
       vite:
         specifier: ^8
         version: 8.4.2(@types/node@24.19.5)

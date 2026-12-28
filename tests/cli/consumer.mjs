@@ -102,6 +102,8 @@ test(
       './loader',
       './next',
       './pseudo',
+      './react',
+      './vite',
     ])
     for (const [bundle, dependency] of [
       ['studio', 'lucide-react'],

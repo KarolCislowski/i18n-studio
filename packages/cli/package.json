@@ -39,6 +39,8 @@
     "./pseudo": "./dist/pseudo.js",
     "./next": "./dist/next.js",
     "./client": "./dist/client.js",
+    "./react": "./dist/react.js",
+    "./vite": "./dist/vite.js",
     "./inspection.css": "./dist/inspection.css",
     "./loader": "./dist/loader.js"
   },

@@ -1,5 +1,5 @@
 import type { AdapterLoaders, Evidence } from './contracts'
-import { loaders } from './loaders'
+import { loaders, reactLoaders } from './loaders'
 
 export type {
   AdapterLoaders,
@@ -22,7 +22,7 @@ function blocked(reason: Blocker) {
   return { mode: 'blocked', reason, capabilities: [], adapters: {} } as const
 }
 
-export function selectIntegration(input: Evidence, adapters: AdapterLoaders = loaders) {
+export function selectIntegration(input: Evidence, adapters?: AdapterLoaders) {
   const frameworks = new Set(input.frameworks)
   const bundlers = new Set(input.bundlers)
   const runtimes = new Set(input.runtimes)
@@ -33,11 +33,18 @@ export function selectIntegration(input: Evidence, adapters: AdapterLoaders = lo
   if (input.storage !== 'json') return blocked('unsupported-storage')
   if (input.catalog !== 'verified-icu') return blocked('unverified-catalog')
 
+  if (frameworks.has('react') && bundlers.has('vite') && runtimes.has('use-intl')) {
+    return {
+      mode: 'live',
+      capabilities: ['catalog', 'inspection', 'references'],
+      adapters: adapters ?? reactLoaders,
+    } as const
+  }
   if (frameworks.has('next-app') && bundlers.has('turbopack') && runtimes.has('next-intl')) {
     return {
       mode: 'live',
       capabilities: ['catalog', 'views', 'inspection', 'references'],
-      adapters,
+      adapters: adapters ?? loaders,
     } as const
   }
   return {
@@ -48,6 +55,6 @@ export function selectIntegration(input: Evidence, adapters: AdapterLoaders = lo
         ? 'missing-runtime'
         : 'unsupported-combination',
     capabilities: ['catalog'],
-    adapters: { storage: adapters.storage },
+    adapters: { storage: (adapters ?? loaders).storage },
   } as const
 }

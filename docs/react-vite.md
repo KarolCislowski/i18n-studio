@@ -6,7 +6,7 @@ Keep one public package, `dev-i18n-studio`, one `init` wizard and one release cy
 
 Studio stays a development dependency. The app owns its production translation runtime and catalogs. A normal production build must work without the Studio server or its inspection code. React Router is optional. Support manually supplied views even when route discovery cannot infer a URL.
 
-The target first runtime is `use-intl`, subject to ICU compatibility tests. Detect existing runtimes before offering installation. Preserve unsupported projects and explain their options. Full `react-i18next` editing is a separate milestone. Never rewrite its plural suffixes or interpolation as ICU automatically.
+The React playground uses `use-intl`. [Parity tests](../tests/playground/icu.test.ts) compare plurals, ordinals, selections, formatting, rich text and missing keys with next-intl in Swedish, Polish and English. Detect existing runtimes before offering installation. Preserve unsupported projects and explain their options. Full `react-i18next` editing is a separate milestone. Never rewrite its plural suffixes or interpolation as ICU automatically.
 
 ## Try the React playground
 
@@ -16,9 +16,20 @@ Run `pnpm dev:i18n:react` at the repository root and open [Studio](http://localh
 2. Select **Polski** in the shop, then **Dodaj do koszyka**. Open **Shopping cart** and increase the quantity to two. Delivery becomes free at 250 SEK.
 3. Open **Empty cart** to see a sample empty state. Return to **Shopping cart** to find both bags. The test order clears the cart without taking payment.
 
-The shop reads its own Swedish and Polish JSON files. The language and cart persist across page loads in the same tab when session storage is available. If storage is blocked, changes last only on the current page. Use the shop buttons to change language. Studio-controlled languages, inspection and Compare for Vite are still planned.
+The shop reads its own Swedish and Polish JSON files. The language and cart persist across page loads in the same tab when session storage is available. If storage is blocked, changes last only on the current page. Choose **Preview language → Polish** in Studio. Select **Profile** to return to the shop preference. Choose **Compare languages** and follow a product link to compare the same product in both languages. Use **Inspect** on the catalog heading to find `views.shop.catalog.title`.
 
 Run `pnpm test:react` with Chromium installed and ports 4403, 5173 and 4173 available. The [browser suite](../tests/playground/react.e2e.ts) checks manual views, shopping, mobile layout, blocked storage and direct navigation in the production build. For the existing Next.js shop, use `pnpm dev:i18n:next` or `pnpm dev:i18n` and open [Studio on port 4400](http://localhost:4400).
+
+## Manual React setup
+
+These steps apply to the development build for 1.7. The published 1.6.0 package lacks the React and Vite entry points. Start with a client-rendered React 19 app, Vite 8, TypeScript and `use-intl` 4. Keep `use-intl` in the app dependencies and Studio in development dependencies.
+
+1. Copy the structure of the [playground configuration](../apps/playground-react/i18n-studio.config.ts). Set the app origin, Studio port, catalog directory, locales and manual views for your app.
+2. Add `studioVite()` from `dev-i18n-studio/vite` to the existing Vite plugins. Put it before other JSX transforms. See the [Vite configuration](../apps/playground-react/vite.config.ts).
+3. Follow the [provider example](../apps/playground-react/src/shared/i18n/index.tsx). Only import `StudioPreview` from `dev-i18n-studio/react` and the inspection stylesheet when `import.meta.env.DEV` and `import.meta.env.I18N_STUDIO_ORIGIN` are both set. Pass the origin, the profile locale and a stable map of locale codes to messages. Render your own `IntlProvider` using the locale and messages passed to the child function. Outside Studio, render it directly with your app's locale and messages.
+4. Use `useTranslations` from `use-intl` with literal namespaces and keys for inspection. Run `dev-i18n-studio dev -- vite --host localhost --port 5173 --strictPort` through a package script, matching the configured app port.
+
+The plugin processes local JSX and TSX files. Dynamic calls can render without an inspectable key. Route discovery, automated setup and full source editing coverage are later steps. Test production with `vite build` and keep Studio out of your production imports.
 
 ## Planned wizard choices
 
@@ -33,8 +44,6 @@ Run `yarn add -D dev-i18n-studio` and `yarn dev-i18n-studio init` in the applica
 | Existing supported runtime                   | Connect existing messages before proposing new files.                                                         |
 | Existing unsupported runtime                 | Offer catalog access only when file format and message semantics are compatible. Explain unavailable actions. |
 | Conflicting or missing evidence              | Show the evidence and allow a manual choice. Do not write files on detection alone.                           |
-
-Proposed subpaths are `dev-i18n-studio/react` for the provider and `dev-i18n-studio/vite` for the development plugin. These names are reserved for planning and are not exports in 1.6.0.
 
 ## Dependency audit
 

@@ -18,7 +18,8 @@
         "low": "Lägst pris",
         "high": "Högst pris",
         "empty": "Inga träffar",
-        "clear": "Rensa filter"
+        "clear": "Rensa filter",
+        "results": "{count, plural, one {# kaffe} other {# kaffesorter}}"
       },
       "notes": {
         "sol": "Hasselnöt, kola och mjölkchoklad",
@@ -49,7 +50,8 @@
         "order": "Gör en testbeställning",
         "confirmed": "Tack för din beställning!",
         "demo": "Testbutik. Ingen betalning eller leverans sker.",
-        "continue": "Fortsätt handla"
+        "continue": "Fortsätt handla",
+        "count": "{count, plural, one {# påse} other {# påsar}}"
       }
     }
   }

@@ -1,18 +1,20 @@
+import { useTranslations } from 'use-intl'
 import { useState } from 'react'
 import type { Labels } from '../../shared/i18n'
 import type { useBasket } from './basket'
 
-export function Cart({ basket, copy, price }: Labels & { basket: ReturnType<typeof useBasket> }) {
+export function Cart({ basket, price }: Labels & { basket: ReturnType<typeof useBasket> }) {
   const [ordered, confirm] = useState(false)
   const { lines, subtotal, delivery, change, clear } = basket
-  const text = copy.cart
+  const t = useTranslations('views.shop')
   return (
     <section className="cart">
-      <h1>{text.title}</h1>
+      <h1>{t('cart.title')}</h1>
       {!lines.length ? (
-        <h2 role="status">{ordered ? text.confirmed : text.empty}</h2>
+        <h2 role="status">{ordered ? t('cart.confirmed') : t('cart.empty')}</h2>
       ) : (
         <>
+          <p>{t('cart.count', { count: basket.count })}</p>
           {lines.map(({ coffee, quantity, amount }) => (
             <div className="line" key={coffee.id}>
               <a translate="no" href={'/shop/' + coffee.id}>
@@ -20,34 +22,34 @@ export function Cart({ basket, copy, price }: Labels & { basket: ReturnType<type
               </a>
               <div className="filters">
                 <button
-                  aria-label={text.less + ' ' + coffee.name}
+                  aria-label={t('cart.less') + ' ' + coffee.name}
                   onClick={() => change(coffee.id, -1)}
                 >
                   −
                 </button>
                 <span>{quantity}</span>
                 <button
-                  aria-label={text.more + ' ' + coffee.name}
+                  aria-label={t('cart.more') + ' ' + coffee.name}
                   disabled={quantity >= 99}
                   onClick={() => change(coffee.id, 1)}
                 >
                   +
                 </button>
-                <button onClick={() => change(coffee.id, -quantity)}>{text.remove}</button>
+                <button onClick={() => change(coffee.id, -quantity)}>{t('cart.remove')}</button>
               </div>
               <strong>{price(amount)}</strong>
             </div>
           ))}
           <p className="row">
-            {text.subtotal}
+            {t('cart.subtotal')}
             <span>{price(subtotal)}</span>
           </p>
           <p className="row">
-            {text.delivery}
-            <span>{delivery ? price(delivery) : text.free}</span>
+            {t('cart.delivery')}
+            <span>{delivery ? price(delivery) : t('cart.free')}</span>
           </p>
           <h2 className="row">
-            {text.total}
+            {t('cart.total')}
             <span data-testid="total">{price(subtotal + delivery)}</span>
           </h2>
           <button
@@ -57,12 +59,12 @@ export function Cart({ basket, copy, price }: Labels & { basket: ReturnType<type
               confirm(true)
             }}
           >
-            {text.order}
+            {t('cart.order')}
           </button>
-          <p>{text.demo}</p>
+          <p>{t('cart.demo')}</p>
         </>
       )}
-      <a href="/shop">← {text.continue}</a>
+      <a href="/shop">← {t('cart.continue')}</a>
     </section>
   )
 }

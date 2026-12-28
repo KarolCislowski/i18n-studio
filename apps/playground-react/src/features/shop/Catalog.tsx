@@ -1,10 +1,11 @@
+import { useTranslations } from 'use-intl'
 import { useState } from 'react'
 import type { Labels } from '../../shared/i18n'
 import { coffees, type Coffee } from './products'
 import { Bag } from './Bag'
 
-export function Catalog({ copy, price, country }: Labels) {
-  const text = copy.catalog
+export function Catalog({ price, country }: Labels) {
+  const t = useTranslations('views.shop')
   const [method, choose] = useState<Coffee['method'] | 'all'>('all')
   const [query, search] = useState('')
   const [sort, order] = useState('featured')
@@ -21,8 +22,8 @@ export function Catalog({ copy, price, country }: Labels) {
     <>
       <section className="hero">
         <div>
-          <h1>{text.title}</h1>
-          <p>{text.intro}</p>
+          <h1>{t('catalog.title')}</h1>
+          <p>{t('catalog.intro')}</p>
         </div>
         <svg aria-hidden="true" viewBox="0 0 300 180" fill="none">
           <circle cx="150" cy="96" r="104" fill="#ffb394" />
@@ -41,25 +42,26 @@ export function Catalog({ copy, price, country }: Labels) {
         <div className="filters">
           {(['all', 'filter', 'espresso', 'decaf'] as const).map((item) => (
             <button key={item} aria-pressed={method === item} onClick={() => choose(item)}>
-              {text[item]}
+              {t('catalog.' + item)}
             </button>
           ))}
         </div>
         <input
           type="search"
-          aria-label={text.search}
-          placeholder={text.search}
+          aria-label={t('catalog.search')}
+          placeholder={t('catalog.search')}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-        <select value={sort} aria-label={text.sort} onChange={(e) => order(e.target.value)}>
+        <select value={sort} aria-label={t('catalog.sort')} onChange={(e) => order(e.target.value)}>
           {(['featured', 'low', 'high'] as const).map((key) => (
             <option key={key} value={key}>
-              {text[key]}
+              {t('catalog.' + key)}
             </option>
           ))}
         </select>
       </div>
+      <p aria-live="polite">{t('catalog.results', { count: visible.length })}</p>
       <section className="grid">
         {visible.map((coffee) => (
           <article key={coffee.id}>
@@ -70,23 +72,23 @@ export function Catalog({ copy, price, country }: Labels) {
                 <strong>{price(coffee.price)}</strong>
               </div>
               <span>
-                {country(coffee.origin)} · {text[coffee.method]}
+                {country(coffee.origin)} · {t('catalog.' + coffee.method)}
               </span>
-              <p>{copy.notes[coffee.id]}</p>
+              <p>{t('notes.' + coffee.id)}</p>
             </a>
           </article>
         ))}
       </section>
       {!visible.length && (
         <section>
-          <h2>{text.empty}</h2>
+          <h2>{t('catalog.empty')}</h2>
           <button
             onClick={() => {
               choose('all')
               search('')
             }}
           >
-            {text.clear}
+            {t('catalog.clear')}
           </button>
         </section>
       )}

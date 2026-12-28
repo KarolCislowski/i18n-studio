@@ -4,6 +4,8 @@ This log covers releases and upcoming changes to `dev-i18n-studio`.
 
 ## Unreleased
 
+- Add `dev-i18n-studio/react` and `dev-i18n-studio/vite` for [manual React integration](docs/react-vite.md#manual-react-setup), including language previews, JSX inspection and Compare.
+
 - Make Next.js and React optional peers for shared imports. Next.js apps should [declare framework dependencies explicitly](docs/package-compatibility.md#shared-imports-in-development-for-17).
 
 - Remove the Next.js type import from the shared configuration declaration. The inferred type of `studioRules()` now describes the emitted rule. See [custom rule composition](docs/package-compatibility.md#shared-imports-in-development-for-17).

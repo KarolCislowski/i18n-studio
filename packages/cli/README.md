@@ -1,6 +1,6 @@
-# i18n Studio for Next.js
+# i18n Studio
 
-Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+. Keep Next.js 16, React 19 and React DOM 19 in your app dependencies. Shared configuration, bridge and pseudo helpers can be imported without Next.js. Live inspection currently requires Next.js.
+Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+. Keep Next.js 16, React 19 and React DOM 19 in your app dependencies. Shared configuration, bridge and pseudo helpers can be imported without Next.js. For React 19 with Vite and use-intl, follow the [manual setup](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/react-vite.md#manual-react-setup). The wizard currently targets Next.js.
 
 ## Arrange your workspace in Studio 1.6
 

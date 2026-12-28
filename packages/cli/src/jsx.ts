@@ -38,7 +38,10 @@ export function translatorFactory(factory: ts.CallExpression, checker: ts.TypeCh
     return
   const moduleName = declaration.moduleSpecifier.text
   const name = (binding.propertyName ?? binding.name).text
-  if (moduleName === 'next-intl' && (name === 'useTranslations' || name === 'createTranslator'))
+  if (
+    (moduleName === 'next-intl' || moduleName === 'use-intl') &&
+    (name === 'useTranslations' || name === 'createTranslator')
+  )
     return name
   if (moduleName === 'next-intl/server' && name === 'getTranslations') return name
 }
@@ -163,7 +166,7 @@ export function visitLabels(
     file,
     mode === 'bound' || mode === 'scan' || mode === 'review' ? 'review' : 'preview',
   )
-  const hasTranslator = translated && source.includes('next-intl')
+  const hasTranslator = translated && (source.includes('next-intl') || source.includes('use-intl'))
   function visit(node: ts.Node, skipStatic = false) {
     if (
       hasTranslator &&

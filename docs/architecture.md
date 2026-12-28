@@ -6,7 +6,7 @@ The [feature-first layout](decisions/0001-feature-first-architecture.md) is a pr
 
 The internal selector in [server/integrations](../apps/studio/server/integrations/index.ts) consumes evidence for one application. The caller must verify both the catalog files and ICU message semantics before passing `verified-icu`. A JSON extension alone is insufficient. Selection performs no project I/O. It returns capabilities and lazy loaders so callers can decide which actions to show before importing adapter implementations.
 
-- **Live** identifies the supported Next.js App Router, Turbopack, next-intl and verified JSON combination. The framework scans routes, the bundler instruments JSX, the runtime identifies translation references and storage reads catalogs. Each operation still needs its own project checks.
+- **Live** requires verified JSON with either Next.js App Router, Turbopack and next-intl or React, Vite and use-intl. Next.js supplies route discovery. React currently uses configured views. In both stacks, the bundler instruments JSX, the runtime identifies translation references and storage reads catalogs. Each operation still needs its own project checks.
 - **Catalog** exposes only `list` and `read` for compatible catalogs when the bundler or runtime is missing or the combination is unsupported. A reason identifies the limitation.
 - **Blocked** exposes no operations when framework evidence is missing, candidates conflict, storage is unsupported or the catalog is unverified. Repeated evidence for one candidate counts once.
 
@@ -16,7 +16,11 @@ The setup wizard uses the Next.js framework adapter synchronously for view disco
 
 The [public loader](../packages/cli/src/loader.ts) reads Turbopack options once per file and passes the workspace roots and dependency watcher to the [instrumentation adapter](../packages/cli/src/turbopack.ts). Calls without a resource path still produce preview markers. The key usage scanner loads the next-intl adapter once per scan. Source edits use the same implementation with a callback to collect TypeScript call sites for validation. Health commands load the JSON reader for configured projects. Writes still go through their existing validation and recovery paths.
 
-These callers use the known Next.js stack directly. Automatic selection across frameworks and a live Vite adapter are planned in the [React and Vite roadmap](react-vite.md).
+### React and Vite
+
+The [Vite plugin](../packages/cli/src/vite.ts) uses the same [JSX instrumentation](../packages/cli/src/instrumentation.ts) without the Next.js refresh hook. A local Studio origin enables the development transform on application JSX and TSX. The [React preview](../packages/cli/src/react.ts) passes locale and messages to the application's provider. It accepts language messages only from the parent or opener at the configured origin. A single preview stores its override in session storage under a separate Studio key. Compare panes read their own URL overrides and ignore language change messages. The React app keeps its original preference.
+
+The wizard still uses Next.js checks. See [manual React setup](react-vite.md#manual-react-setup) for the development package.
 
 ## Setup wizard
 

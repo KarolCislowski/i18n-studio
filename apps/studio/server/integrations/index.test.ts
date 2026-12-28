@@ -67,9 +67,23 @@ it.each([
   })
 })
 
-it('does not silently activate a planned Vite integration or assume ICU for i18next', () => {
+it('selects React instrumentation and use-intl references only for verified Vite projects', async () => {
   const react = { ...next, frameworks: ['react'], bundlers: ['vite'], runtimes: ['use-intl'] }
-  expect(selectIntegration(react).mode).toBe('catalog')
+  const result = selectIntegration(react)
+  expect(result.mode).toBe('live')
+  if (result.mode !== 'live') throw Error('Expected live preview')
+  const source =
+    "import { useTranslations as use } from 'use-intl'; function Page(){const t=use('nav');return <h1>{t('home')}</h1>}"
+  const path = join(process.cwd(), 'src/Page.tsx')
+  const adapter = await result.adapters.bundler()
+  expect(adapter.instrument(source, { root: process.cwd(), path })).toContain(
+    'data-i18n-key={"nav.home"}',
+  )
+  expect((await result.adapters.runtime()).references(path, source)).toContainEqual(
+    expect.objectContaining({ key: 'nav.home' }),
+  )
+  expect(selectIntegration({ ...react, runtimes: ['next-intl'] }).mode).toBe('catalog')
+  expect(selectIntegration({ ...react, catalog: 'unverified' }).mode).toBe('blocked')
   expect(
     selectIntegration({ ...react, runtimes: ['react-i18next'], catalog: 'unverified' }).mode,
   ).toBe('blocked')

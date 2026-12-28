@@ -13,6 +13,8 @@
     "./pseudo": "./dist/pseudo.js",
     "./next": "./dist/next.js",
     "./client": "./dist/client.js",
+    "./react": "./dist/react.js",
+    "./vite": "./dist/vite.js",
     "./inspection.css": "./dist/inspection.css",
     "./loader": "./dist/loader.js"
   },
@@ -126,6 +128,15 @@ type Catalog = Record<string, unknown>;
 export declare function previewCatalog<T extends Catalog>(messages: T, catalogs: readonly Catalog[], mode: unknown): T;
 export {};
 
+dist/react.d.ts
+import { type ReactNode } from 'react';
+export declare function StudioPreview<M extends Record<string, unknown>>({ origin, profileLocale, catalogs, children, }: {
+    origin: string;
+    profileLocale: string;
+    catalogs: Record<string, M>;
+    children: (locale: string, messages: M) => ReactNode;
+}): ReactNode;
+
 dist/refresh.d.ts
 type Messages = Record<string, unknown>;
 export declare function withMessage(base: Messages, key: string, value: string): Messages;
@@ -152,3 +163,22 @@ type RenderValues<T extends Labels> = {
 };
 export declare function requestSamples<T extends Labels>(input: unknown, locale: string, defaults: T): RenderValues<T>;
 export {};
+
+dist/vite.d.ts
+export declare function studioVite(): false | {
+    name: string;
+    apply: "serve";
+    enforce: "pre";
+    config: () => {
+        define: {
+            'import.meta.env.I18N_STUDIO_ORIGIN': string;
+        };
+    };
+    configResolved(config: {
+        root: string;
+    }): void;
+    transform(source: string, id: string): Promise<{
+        code: string;
+        map: null;
+    } | undefined>;
+};
