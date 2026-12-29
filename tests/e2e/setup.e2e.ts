@@ -3,7 +3,15 @@ import { createServer } from 'node:net'
 import { test, expect, type Page } from '@playwright/test'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import {
+  symlinkSync,
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -1623,6 +1631,85 @@ test('offers new files only with persistent guidance for a manual merge', async 
     expect(readFileSync(skill, 'utf8')).toBe(original)
     expect(readdirSync(cwd)).not.toContain('shared')
     expect(readFileSync(config, 'utf8')).toContain('withNextIntl')
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('reviews React and Vite setup from a mixed project and undoes it', async ({ page }) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'react-wizard-'))
+  mkdirSync(join(cwd, 'src'))
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({
+      name: 'vite-shop',
+      type: 'module',
+      dependencies: { next: '16', react: '19', 'react-dom': '19', 'use-intl': '^4' },
+      devDependencies: { vite: '8', 'dev-i18n-studio': '1.7.0' },
+    }),
+  )
+  symlinkSync(resolve('apps/playground-react/node_modules'), join(cwd, 'node_modules'), 'junction')
+  writeFileSync(
+    join(cwd, 'index.html'),
+    '<div id="root"></div><script type="module" src="/src/main.tsx"></script>',
+  )
+  const source =
+    "import {createRoot} from 'react-dom/client'\nconst App=()=> <h1>Shop</h1>\ncreateRoot(document.getElementById('root')!).render(<App />)"
+  writeFileSync(join(cwd, 'src/main.tsx'), source)
+  writeFileSync(
+    join(cwd, 'src/App.tsx'),
+    "import {Routes,Route} from 'react-router'; export const App=()=> <Routes><Route path='/shop/:id'/></Routes>",
+  )
+  writeFileSync(
+    join(cwd, 'vite.config.ts'),
+    "import {defineConfig} from 'vite'\nexport default defineConfig({plugins:[]})",
+  )
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd },
+  )
+  const exit = once(child, 'exit')
+  try {
+    const output = String((await once(child.stdout, 'data'))[0])
+    const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+    if (!url) throw Error(output)
+    await page.goto(url)
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled()
+    await page.getByLabel('Application framework').selectOption('react')
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    await click('Continue')
+    await page.getByLabel('Additional languages').fill('pl')
+    await click('Review plan')
+    await page.getByPlaceholder('Example value').fill('42')
+    await click('Add manual view')
+    await page.getByLabel('View name', { exact: true }).fill('Cart')
+    await page.getByLabel('View path', { exact: true }).fill('/cart?empty=true')
+    writeFileSync(join(cwd, 'src/main.tsx'), source + '\nconst broken = (')
+    await click('Preview files')
+    await expect(page.getByText(/Check src\/main.tsx/)).toBeVisible()
+    writeFileSync(join(cwd, 'src/main.tsx'), source)
+    await click('Preview files')
+    await expect(page.getByText('vite.config.ts', { exact: true })).toBeVisible()
+    expect(readFileSync(join(cwd, 'src/main.tsx'), 'utf8')).toBe(source)
+    await click('Apply changes')
+    await expect(page.getByText('use-intl 4 declared in package.json.')).toBeVisible()
+    expect(readFileSync(join(cwd, 'i18n-studio.config.ts'), 'utf8')).toContain('/shop/42')
+    expect(readFileSync(join(cwd, 'i18n-studio.config.ts'), 'utf8')).toContain('/cart?empty=true')
+    execFileSync(process.execPath, [join(cwd, 'node_modules/vite/bin/vite.js'), 'build'], { cwd })
+    for (const asset of readdirSync(join(cwd, 'dist/assets')).filter((name) =>
+      name.endsWith('.js'),
+    )) {
+      expect(readFileSync(join(cwd, 'dist/assets', asset), 'utf8')).not.toContain(
+        'I18N_STUDIO_ORIGIN',
+      )
+    }
+    await page.reload()
+    await click('Undo changes')
+    await expect(page.getByText('Changes undone.')).toBeVisible()
+    expect(readFileSync(join(cwd, 'src/main.tsx'), 'utf8')).toBe(source)
   } finally {
     child.kill()
     await exit

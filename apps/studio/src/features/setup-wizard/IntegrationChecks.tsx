@@ -31,6 +31,7 @@ export default function IntegrationChecks({
   onVerify: () => void
 }) {
   const { declared, installed, files, manual } = checks
+  const runtime = checks.runtime
   const issues =
     (manual ? Number(!manual.config) + Number(!manual.layout) : 0) +
     Number(!declared) +
@@ -88,14 +89,14 @@ const locale = await getLocale()
         <li>
           <Result passed={declared} />
           {declared
-            ? 'next-intl 4 declared in package.json.'
-            : 'Check next-intl 4 in package.json dependencies.'}
+            ? `${runtime} 4 declared in package.json.`
+            : `Check ${runtime} 4 in package.json dependencies.`}
         </li>
         <li>
           <Result passed={installed} />
           {installed
-            ? 'next-intl 4 found in local node_modules.'
-            : 'Could not verify next-intl 4 in local node_modules.'}
+            ? `${runtime} 4 found in local node_modules.`
+            : `Could not verify ${runtime} 4 in local node_modules.`}
         </li>
         {[...files].reverse().map(({ path, status }) => (
           <li key={path}>
@@ -131,8 +132,8 @@ const locale = await getLocale()
         </p>
       )}
       <p>
-        These checks compare files with the preview. They do not run Next.js. Edited files block
-        undo.
+        These checks compare files with the preview. They do not run{' '}
+        {runtime === 'use-intl' ? 'Vite' : 'Next.js'}. Edited files block undo.
       </p>
       <button type="button" disabled={busy} onClick={onVerify}>
         <RefreshCw />

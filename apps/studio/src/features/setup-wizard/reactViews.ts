@@ -8,13 +8,7 @@ export function planReactViews(
   manual: readonly StudioView[],
   samples: Readonly<Record<string, readonly string[]>> = {},
 ) {
-  const views = new Map<string, StudioView>()
-  for (const { name, path } of manual) {
-    if (!name.trim() || !isLocalViewPath(path))
-      throw Error('Each view needs a name and a local path.')
-    if (views.has(path)) throw Error('View paths must be unique.')
-    views.set(path, { name, path })
-  }
+  const views = manualReactViews(manual)
   const known = new Set(inventory.reactPatterns)
   if (Object.keys(samples).some((pattern) => !known.has(pattern)))
     throw Error('The selected route changed. Scan again.')
@@ -28,4 +22,15 @@ export function planReactViews(
     if (path && !views.has(path)) views.set(path, { name: viewName(path), path })
   }
   return [...views.values()]
+}
+
+export function manualReactViews(manual: readonly StudioView[]) {
+  const views = new Map<string, StudioView>()
+  for (const { name, path } of manual) {
+    if (!name.trim() || !isLocalViewPath(path))
+      throw Error('Each view needs a name and a local path.')
+    if (views.has(path)) throw Error('View paths must be unique.')
+    views.set(path, { name, path })
+  }
+  return views
 }

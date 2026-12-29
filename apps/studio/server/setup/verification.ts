@@ -19,11 +19,11 @@ function readObject(path: string) {
     return value as Record<string, unknown>
 }
 
-export function installedIntl(root: string, expectedVersion?: string) {
+export function installedIntl(root: string, expectedVersion?: string, runtime = 'next-intl') {
   try {
-    const pkg = readObject(join(root, 'node_modules/next-intl/package.json'))
+    const pkg = readObject(join(root, 'node_modules/' + runtime + '/package.json'))
     return (
-      pkg?.name === 'next-intl' &&
+      pkg?.name === runtime &&
       (!expectedVersion || pkg.version === expectedVersion) &&
       typeof pkg.version === 'string' &&
       /^4\.\d+\.\d+$/.test(pkg.version)
@@ -33,12 +33,12 @@ export function installedIntl(root: string, expectedVersion?: string) {
   }
 }
 
-function declaredIntl(root: string) {
+function declaredIntl(root: string, runtime: string) {
   try {
     const dependencies = readObject(join(root, 'package.json'))?.dependencies
-    if (!dependencies || typeof dependencies !== 'object' || !('next-intl' in dependencies))
+    if (!dependencies || typeof dependencies !== 'object' || !(runtime in dependencies))
       return false
-    const version = dependencies['next-intl']
+    const version = Reflect.get(dependencies, runtime)
     return typeof version === 'string' && /^[~^]?4(?:\.\d+){0,2}$/.test(version)
   } catch {
     return false
@@ -101,6 +101,9 @@ export function alreadyRestored(root: string, changes: Change[]) {
 }
 
 export function verifyIntegration(root: string, changes: Change[], partial = false) {
+  const runtime = changes.some((change) => change.path === 'vite.config.ts')
+    ? 'use-intl'
+    : 'next-intl'
   const reader = changes.find((change) => change.path.endsWith('/getProfileLocale.ts'))
   const bindings = profileFunctions(
     root,
@@ -122,8 +125,9 @@ export function verifyIntegration(root: string, changes: Change[], partial = fal
         }
       : {}),
     restored: alreadyRestored(root, changes),
-    declared: declaredIntl(root),
-    installed: installedIntl(root),
+    runtime,
+    declared: declaredIntl(root, runtime),
+    installed: installedIntl(root, undefined, runtime),
     files: changes.map((change) => ({
       path: change.path,
       status: fileStatus(root, change, bindings, locales),

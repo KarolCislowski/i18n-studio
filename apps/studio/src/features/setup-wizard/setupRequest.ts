@@ -1,5 +1,6 @@
 export const setupBodyLimit = 16384
 type Action =
+  | 'react-review'
   | 'agents'
   | 'media'
   | 'workspaces'

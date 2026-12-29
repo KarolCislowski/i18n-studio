@@ -180,10 +180,20 @@ export function analyzeProject(root: string) {
     if (typeof value !== 'string') return null
     return /^[~^<>=*0-9][0-9a-zA-Z.*+<>~^|= -]*$/.test(value) ? value : 'Declared'
   }
+  const next = version('next')
+  const vite = version('vite')
+  const reactApp = vite && version('react') && version('react-dom')
+  const dev = record(manifest.scripts).dev
   const { app, pages, directories, routingFiles } = routingInfo(root)
   return {
     name: typeof manifest.name === 'string' && manifest.name ? manifest.name : basename(root),
-    next: version('next'),
+    next,
+    vite,
+    reactDom: version('react-dom'),
+    useIntl: version('use-intl'),
+    runtimeUseIntl: typeof record(manifest.dependencies)['use-intl'] === 'string',
+    viteScript: typeof dev === 'string' && /^vite(?:\s|$)/.test(dev.trim()),
+    framework: next ? (reactApp ? 'ambiguous' : 'next') : reactApp ? 'react' : 'unknown',
     react: version('react'),
     intl: version('next-intl'),
     installSupported:
@@ -221,6 +231,7 @@ export function analyzeProject(root: string) {
     routingFiles,
     libraries: [
       'next-intl',
+      'use-intl',
       'next-i18next',
       'react-i18next',
       'i18next',

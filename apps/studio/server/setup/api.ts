@@ -1,3 +1,4 @@
+import { ReactReviewError } from './reactPlan'
 import { reviewBodyLimit, selectionSize } from '../reviewSize'
 import { scanResponse } from './scanResponse'
 import type { previewLauncher } from './launchPreview'
@@ -93,7 +94,16 @@ export async function setupApi(
       ['/api/setup/apply-copy', () => session.applyCopy(JSON.parse(body))],
       ['/api/setup/migration', () => session.migration(JSON.parse(body))],
       ['/api/setup/check-ports', () => checkPorts(JSON.parse(body))],
-      ['/api/setup/routes', () => session.routes()],
+      ['/api/setup/react-review', () => session.reactReview(JSON.parse(body))],
+      [
+        '/api/setup/routes',
+        () => {
+          if (JSON.parse(body)?.framework !== 'react') return session.routes()
+          const controller = new AbortController()
+          res.once('close', () => controller.abort())
+          return session.reactRoutes(controller.signal)
+        },
+      ],
     ])
     const handle = operations.get(req.url ?? '')
     if (handle) {
@@ -137,7 +147,10 @@ export async function setupApi(
     res.writeHead(409, { 'Content-Type': 'application/json' }).end(
       JSON.stringify({
         conflict,
-        error: error instanceof CatalogError ? error.message : undefined,
+        error:
+          error instanceof CatalogError || error instanceof ReactReviewError
+            ? error.message
+            : undefined,
         installation: error instanceof InstallationFailure ? error.reason : undefined,
       }),
     )

@@ -7,7 +7,11 @@ import type { RouteScan } from './useRouteInventory'
 
 type Draft = { included?: boolean; values?: string[] }
 
-export function useViewSelection(inventory: RouteScan['inventory'], policy: ViewPolicy) {
+export function useViewSelection(
+  inventory: RouteScan['inventory'],
+  policy: ViewPolicy,
+  hasManual = false,
+) {
   const pages = useMemo(() => (inventory ? discoverPages(inventory) : []), [inventory])
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const paths: string[] = []
@@ -42,6 +46,8 @@ export function useViewSelection(inventory: RouteScan['inventory'], policy: View
     )
   }
   function validate() {
+    if (inventory?.reactPatterns && !rows.some((row) => row.included))
+      return hasManual ? '' : 'Select a page or add a manual view.'
     if (!pages.length)
       return 'No supported pages found. Add an App Router page or turn off live preview.'
     if (rows.some((row) => row.included && !row.view))

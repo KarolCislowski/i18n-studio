@@ -29,11 +29,11 @@ These steps apply to the development build for 1.7. The published 1.6.0 package 
 3. Follow the [provider example](../apps/playground-react/src/shared/i18n/index.tsx). Only import `StudioPreview` from `dev-i18n-studio/react` and the inspection stylesheet when `import.meta.env.DEV` and `import.meta.env.I18N_STUDIO_ORIGIN` are both set. Pass the origin, the profile locale and a stable map of locale codes to messages. Render your own `IntlProvider` using the locale and messages passed to the child function. Outside Studio, render it directly with your app's locale and messages.
 4. Use `useTranslations` from `use-intl` with literal namespaces and keys for inspection. Run `dev-i18n-studio dev -- vite --host localhost --port 5173 --strictPort` through a package script, matching the configured app port.
 
-The plugin processes local JSX and TSX files. Dynamic calls can render without an inspectable key. Configure views manually until the wizard supports React. Automated setup and full source editing coverage are later steps. Test production with `vite build` and keep Studio out of your production imports.
+The plugin processes local JSX and TSX files. Dynamic calls can render without an inspectable key. Full source editing coverage is a later step. Test production with `vite build` and keep Studio out of your production imports.
 
 ## View discovery
 
-The [React adapter](../apps/studio/server/integrations/react/routes.ts) can suggest views for setup. This is an internal planning step. The current wizard still uses Next.js discovery. Scanning reads source files without importing the app, running the router or writing configuration.
+The [React adapter](../apps/studio/server/integrations/react/routes.ts) can suggest views for setup. The React wizard shows these suggestions on the review screen. Scanning reads source files without importing the app, running the router or writing configuration.
 
 - Without router declarations, the planner suggests Home at `/` if there are no configured views. For a shop using ordinary links, list each screen in `views`.
 - With React Router, the scanner recognizes imports from `react-router` and `react-router-dom`. It reads `<Routes>` and `<Route>`, route arrays passed to `createBrowserRouter` or `useRoutes`, and JSX passed through `createRoutesFromElements`. It follows same-file constants, nested routes, pathless layouts and index routes.
@@ -49,19 +49,17 @@ The [view planner](../apps/studio/src/features/setup-wizard/reactViews.ts) prese
 
 Routes with required parameters wait for examples. If the pattern changes after examples are supplied, scan again before planning views.
 
-## Planned wizard choices
+## React setup wizard
 
-Run `yarn add -D dev-i18n-studio` and `yarn dev-i18n-studio init` in the application workspace. The wizard should present its findings before proposing changes. A workspace root may contain both Next.js and Vite. Resolve the selected application's dependencies and scripts before suggesting an integration.
+Use the development build for 1.7. Run `dev-i18n-studio init` through the package manager in the app directory. In a monorepo, choose the application workspace that declares React, React DOM, Vite and Studio. A shared lockfile does not select a framework for every app.
 
-| Evidence                                     | Suggested path                                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Next.js App Router                           | Keep the current Next.js and next-intl workflow.                                                              |
-| Pages Router or mixed routers                | Preserve the existing catalog connection and review any unsupported changes manually.                         |
-| React and Vite without a translation runtime | Offer use-intl. Start with a manual view when no router is present.                                           |
-| React Router in a Vite app                   | Suggest discovered routes and ask for examples for dynamic segments.                                          |
-| Existing supported runtime                   | Connect existing messages before proposing new files.                                                         |
-| Existing unsupported runtime                 | Offer catalog access only when file format and message semantics are compatible. Explain unavailable actions. |
-| Conflicting or missing evidence              | Show the evidence and allow a manual choice. Do not write files on detection alone.                           |
+1. **Project.** Check the detected versions. When both Next.js and React + Vite are present, choose the framework for this app. If you already have translations, choose **Check existing setup** and connect compatible JSON catalogs for this session. This leaves your provider and routing in place. Review message semantics before editing catalogs from another runtime.
+2. **Dependencies.** Automatic React setup targets React 19, React DOM 19 and Vite 8. Declare Studio as a development dependency. Add `use-intl` 4 to application dependencies with your package manager, for example `yarn add use-intl@^4`, then choose **Check dependencies again**. React setup leaves package files and lockfiles unchanged.
+3. **Languages.** Enter the source language and optional comma-separated languages. The generated provider uses the source language outside Studio. Connect your application's language preference separately.
+4. **Review.** Select detected paths, enter public examples or choose **Add manual view**. With no router, keep Home or replace it with your own paths. Choose **Preview files**. Expand each file to inspect the proposed changes. Review the empty catalogs, provider, Studio configuration and changes to the entry point and Vite plugins.
+5. **Apply changes.** Restart development with `dev-i18n-studio dev -- vite --host localhost --port 5173 --strictPort`. Studio uses port 4400. Reopen `init` in the same directory to verify, undo or keep the changes. Later edits, including saved translations, can prevent undo.
+
+Automatic edits expect a named `createRoot` import from `react-dom/client` and a single top-level `createRoot(…).render(<App />)` in `src/main.tsx`. The app may wrap the JSX in StrictMode. The wizard inserts the Studio plugin first in the literal `plugins` array of `export default defineConfig({ plugins: […] })` in `vite.config.ts`. It expects a named `defineConfig` import from `vite`. Use [manual React setup](#manual-react-setup) for custom entry points, existing providers or a nonstandard Vite configuration. Setup does not replace existing catalogs or migrate another translation runtime.
 
 ## Dependency audit
 

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { RouteInventory } from '../../../server/integrations/contracts'
 
-export function useRouteInventory(token: string, revision: string, enabled: boolean) {
+export function useRouteInventory(
+  token: string,
+  revision: string,
+  enabled: boolean,
+  framework = 'next',
+) {
   const [inventory, setInventory] = useState<RouteInventory>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -20,7 +25,7 @@ export function useRouteInventory(token: string, revision: string, enabled: bool
             'X-Studio-Session': token,
             'X-Studio-Revision': revision,
           },
-          body: '{}',
+          body: JSON.stringify({ framework }),
         })
         if (!response.ok) throw Error()
         const result = await response.json()
@@ -32,7 +37,7 @@ export function useRouteInventory(token: string, revision: string, enabled: bool
     }
     void scan()
     return () => controller.abort()
-  }, [token, revision, attempt, enabled])
+  }, [token, revision, attempt, enabled, framework])
   return { inventory, error, rescan: () => setAttempt((value) => value + 1) }
 }
 export type RouteScan = ReturnType<typeof useRouteInventory>

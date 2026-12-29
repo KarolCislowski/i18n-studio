@@ -6,7 +6,7 @@ The [feature-first layout](decisions/0001-feature-first-architecture.md) is a pr
 
 The internal selector in [server/integrations](../apps/studio/server/integrations/index.ts) consumes evidence for one application. The caller must verify both the catalog files and ICU message semantics before passing `verified-icu`. A JSON extension alone is insufficient. Selection performs no project I/O. It returns capabilities and lazy loaders so callers can decide which actions to show before importing adapter implementations.
 
-- **Live** requires verified JSON with either Next.js App Router, Turbopack and next-intl or React, Vite and use-intl. The Next.js adapter reads the App Router file tree. The React adapter scans static React Router declarations asynchronously. React projects currently use configured views in Studio. See [React view discovery](react-vite.md#view-discovery) for the planning rules. In both stacks, the bundler instruments JSX, the runtime identifies translation references and storage reads catalogs. Each operation still needs its own project checks.
+- **Live** requires verified JSON with either Next.js App Router, Turbopack and next-intl or React, Vite and use-intl. The Next.js adapter reads the App Router file tree. The React adapter scans static React Router declarations asynchronously. React setup uses the selected paths to generate configured views. See [React view discovery](react-vite.md#view-discovery) for the planning rules. In both stacks, the bundler instruments JSX, the runtime identifies translation references and storage reads catalogs. Each operation still needs its own project checks.
 - **Catalog** exposes only `list` and `read` for compatible catalogs when the bundler or runtime is missing or the combination is unsupported. A reason identifies the limitation.
 - **Blocked** exposes no operations when framework evidence is missing, candidates conflict, storage is unsupported or the catalog is unverified. Repeated evidence for one candidate counts once.
 
@@ -20,7 +20,7 @@ The [public loader](../packages/cli/src/loader.ts) reads Turbopack options once 
 
 The [Vite plugin](../packages/cli/src/vite.ts) uses the same [JSX instrumentation](../packages/cli/src/instrumentation.ts) without the Next.js refresh hook. A local Studio origin enables the development transform on application JSX and TSX. The [React preview](../packages/cli/src/react.ts) passes locale and messages to the application's provider. It accepts language messages only from the parent or opener at the configured origin. A single preview stores its override in session storage under a separate Studio key. Compare panes read their own URL overrides and ignore language change messages. The React app keeps its original preference.
 
-The wizard still uses Next.js checks. See [manual React setup](react-vite.md#manual-react-setup) for the development package.
+The [React setup wizard](react-vite.md#react-setup-wizard) uses app-local dependency declarations. A mixed project requires an explicit framework choice. The [server plan](../apps/studio/server/setup/reactPlan.ts) validates selected paths against a fresh route scan at review time. It keeps the review in memory and reconstructs the edits from current target files before applying. Recovery checks the [entry and plugin transformations](../apps/studio/server/setup/reactEdits.ts) against the original source. Existing projects can connect compatible catalogs independently.
 
 ## Setup wizard
 

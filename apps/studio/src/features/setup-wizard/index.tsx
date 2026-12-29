@@ -1,3 +1,5 @@
+import { ReactReview, FrameworkChoice } from './ReactSetup'
+import { reactRequirements } from './reactRequirements'
 import AgentIntegration, { useAgents } from './AgentIntegration'
 import MediaDiscovery from '../media-discovery'
 import ThemePicker from '../../shared/ThemePicker'
@@ -50,6 +52,12 @@ export default function SetupWizard({
   }
 }) {
   const [report, setReport] = useState<ProjectReport & { scriptAvailable: boolean }>(initial)
+  const [choice, setChoice] = useState('')
+  const framework =
+    choice ||
+    (report.framework === 'ambiguous' ? '' : report.framework === 'react' ? 'react' : 'next')
+  const react = framework === 'react'
+  const unavailable = !framework || (react && !!reactRequirements(report))
   const [enabled, setEnabled] = useState(false)
   const [savedLaunch, setSavedLaunch] = useState(initial.launch)
   const [connected, setConnected] = useState(initial.livePreview)
@@ -114,13 +122,14 @@ export default function SetupWizard({
   const catalogs = features.length ? { features } : {}
   const error = namespaceError(features) || ruleError(rules, locales)
   const offerPreview =
+    !react &&
     (strategy !== 'url' || (url.prefix !== 'domain' && !url.segments.length)) &&
     supportsLivePreview(report)
   const live = offerPreview && enabled
   const scan = useRouteInventory(
     initial.token,
     revision,
-    step === 2 && !applied && (live || (strategy === 'url' && !rules.length)),
+    step === 2 && !react && !applied && (live || (strategy === 'url' && !rules.length)),
   )
   const servers = useLaunchSettings(report.scriptAvailable)
   const settings = {
@@ -140,14 +149,19 @@ export default function SetupWizard({
       ? { livePreview: true as const, launch: servers.launch, viewPaths: views.paths }
       : {}
   const plan = { ...settings, ...preview, sourceLocale: locales[0] ?? '' }
-  const files = step === 2 && !rules.length && !applied ? integrationPlan(report, plan).files : []
+  const files =
+    !react && step === 2 && !rules.length && !applied ? integrationPlan(report, plan).files : []
   const agents = useAgents(initial.token, revision, step === 2 && !applied && !blocked)
-  const onlyNew = canCreateOnly(report, files) && !live
+  const onlyNew = !react && canCreateOnly(report, files) && !live
   const editsAgents = agents.plan?.files.some((file) => file.from !== undefined)
   const plainPolicy = { locales, defaultLocale, strategy, ...selection, ...catalogs, ...preview }
   async function change(
     action: 'restart' | 'apply' | 'undo' | 'keep' | 'refresh' | 'install' | 'verify',
-    reviewed?: { createOnly: typeof plainPolicy } | { migration: string } | { maintenance: string },
+    reviewed?:
+      | { createOnly: typeof plainPolicy }
+      | { migration: string }
+      | { maintenance: string }
+      | { react: string },
   ) {
     setBusy(true)
     setMessage('')
@@ -255,9 +269,9 @@ export default function SetupWizard({
     }
   }
   function next() {
-    if (busy || applied) return
+    if (busy || applied || unavailable) return
     setMessage('')
-    if (step === 1 && (invalid.length || error || (strategy === 'url' && urlError))) {
+    if (step === 1 && (invalid.length || (!react && (error || (strategy === 'url' && urlError))))) {
       setSubmitted(true)
       return
     }
@@ -352,7 +366,16 @@ export default function SetupWizard({
               </h1>
               {step === 0 && (
                 <>
-                  <ProjectSummary report={report} configured={configured} />
+                  <FrameworkChoice
+                    report={report}
+                    value={framework}
+                    onChange={setChoice}
+                    refresh={() => change('refresh')}
+                    busy={busy}
+                  />
+                  {framework === 'next' && (
+                    <ProjectSummary report={report} configured={configured} />
+                  )}
                   {report.workspace && <WorkspaceSettings setupRequest={workspaceRequest} />}
                   <ExistingSetup
                     key={'existing-' + revision}
@@ -373,114 +396,152 @@ export default function SetupWizard({
                   <ProjectScan key={revision} token={initial.token} revision={revision} />
                 </>
               )}
-              {step === 1 && (
-                <Preferences
-                  source={source}
-                  extra={extra}
-                  locales={locales}
-                  fallback={defaultLocale}
-                  strategy={strategy}
-                  showProfile={showProfile}
-                  url={{ ...options, defaultLocale }}
-                  onSource={setSource}
-                  onExtra={setExtra}
-                  onDefault={setPreferred}
-                  onStrategy={setStrategy}
-                  lookups={report.profileLookups}
-                  profileLookup={profileLookup}
-                  onProfileLookup={(value) => {
-                    setProfileLookup(value)
-                    setProfileWriter('')
-                  }}
-                  writers={report.profileWriters}
-                  profileWriter={profileWriter}
-                  onProfileWriter={setProfileWriter}
-                />
-              )}
-              {step === 1 && (
-                <div>
-                  <label>
-                    Feature namespaces (optional)
-                    <input
-                      value={names}
-                      onChange={(event) => setNames(event.target.value)}
-                      placeholder="cart, checkout"
-                      aria-describedby="feature-help"
-                    />
-                  </label>
-                  <p id="feature-help">
-                    Separate names with commas. Leave blank to keep all translations in the shared
-                    catalog.
+              {react && step === 1 && (
+                <>
+                  <p>
+                    The source language is the default outside Studio. Add more languages with
+                    comma-separated codes.
                   </p>
-                  {features.length > 0 && !namespaceError(features) && (
-                    <p>
-                      For example, <code>{features[0]}.title</code> stores <code>title</code> in{' '}
-                      <code>
-                        {report.directories[0] === 'src/app' ? 'src/' : ''}features/{features[0]}
-                        /i18n/{defaultLocale}.json
-                      </code>
-                      .
-                    </p>
-                  )}
-                </div>
-              )}
-              {step === 1 && strategy === 'url' && (
-                <UrlPreferences
-                  draft={url}
-                  onChange={setUrl}
-                  locales={locales}
-                  detected={report.integration.basePath}
-                />
-              )}
-              {step === 1 && (
-                <RouteRuleEditor rules={rules} locales={locales} onChange={setRules} />
-              )}
-              {submitted && error && <p role="alert">{error}</p>}
-              {submitted && strategy === 'url' && urlError && <p role="alert">{urlError}</p>}
-              {step === 2 && offerPreview && (
-                <section className="file-preview live-option">
                   <label>
-                    <input
-                      type="checkbox"
-                      checked={enabled}
-                      disabled={busy}
-                      onChange={(event) => setEnabled(event.target.checked)}
-                    />
-                    Set up live preview
+                    Source language
+                    <input value={source} onChange={(event) => setSource(event.target.value)} />
                   </label>
-                  <p>Inspect text and preview languages on selected pages during development.</p>
-                  {enabled && (
-                    <LaunchSettings
-                      settings={servers}
-                      session={{ token: initial.token, revision }}
-                      busy={busy}
+                  <label>
+                    Additional languages
+                    <input
+                      value={extra}
+                      placeholder="pl, sv"
+                      onChange={(event) => setExtra(event.target.value)}
                     />
-                  )}
-                  {enabled && !servers.error && (
-                    <ViewSelection scan={scan} selection={views} busy={busy} />
-                  )}
-                </section>
+                  </label>
+                </>
               )}
-              {step === 2 && !blocked && (
+              {react && step === 2 && (
                 <>
                   <AgentIntegration agents={agents} busy={busy} />
-                  {onlyNew && editsAgents && (
-                    <p role="alert">
-                      This selection changes existing agent files. Skip agent integration or choose
-                      agents that only need new files.
-                    </p>
-                  )}
-                  <Review
-                    scan={scan}
-                    token={initial.token}
-                    revision={revision}
-                    report={report}
-                    plan={plan}
-                    onMigration={(id) => change('apply', { migration: id })}
+                  <ReactReview
+                    session={{ token: initial.token, revision }}
+                    locales={locales}
                     busy={busy || agents.blocked}
-                    onRefresh={() => change('refresh')}
-                    onInstall={() => change('install')}
+                    apply={(id) => change('apply', { react: id })}
                   />
+                </>
+              )}
+              {!react && (
+                <>
+                  {step === 1 && (
+                    <Preferences
+                      source={source}
+                      extra={extra}
+                      locales={locales}
+                      fallback={defaultLocale}
+                      strategy={strategy}
+                      showProfile={showProfile}
+                      url={{ ...options, defaultLocale }}
+                      onSource={setSource}
+                      onExtra={setExtra}
+                      onDefault={setPreferred}
+                      onStrategy={setStrategy}
+                      lookups={report.profileLookups}
+                      profileLookup={profileLookup}
+                      onProfileLookup={(value) => {
+                        setProfileLookup(value)
+                        setProfileWriter('')
+                      }}
+                      writers={report.profileWriters}
+                      profileWriter={profileWriter}
+                      onProfileWriter={setProfileWriter}
+                    />
+                  )}
+                  {step === 1 && (
+                    <div>
+                      <label>
+                        Feature namespaces (optional)
+                        <input
+                          value={names}
+                          onChange={(event) => setNames(event.target.value)}
+                          placeholder="cart, checkout"
+                          aria-describedby="feature-help"
+                        />
+                      </label>
+                      <p id="feature-help">
+                        Separate names with commas. Leave blank to keep all translations in the
+                        shared catalog.
+                      </p>
+                      {features.length > 0 && !namespaceError(features) && (
+                        <p>
+                          For example, <code>{features[0]}.title</code> stores <code>title</code> in{' '}
+                          <code>
+                            {report.directories[0] === 'src/app' ? 'src/' : ''}features/
+                            {features[0]}
+                            /i18n/{defaultLocale}.json
+                          </code>
+                          .
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {step === 1 && strategy === 'url' && (
+                    <UrlPreferences
+                      draft={url}
+                      onChange={setUrl}
+                      locales={locales}
+                      detected={report.integration.basePath}
+                    />
+                  )}
+                  {step === 1 && (
+                    <RouteRuleEditor rules={rules} locales={locales} onChange={setRules} />
+                  )}
+                  {submitted && error && <p role="alert">{error}</p>}
+                  {submitted && strategy === 'url' && urlError && <p role="alert">{urlError}</p>}
+                  {step === 2 && offerPreview && (
+                    <section className="file-preview live-option">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          disabled={busy}
+                          onChange={(event) => setEnabled(event.target.checked)}
+                        />
+                        Set up live preview
+                      </label>
+                      <p>
+                        Inspect text and preview languages on selected pages during development.
+                      </p>
+                      {enabled && (
+                        <LaunchSettings
+                          settings={servers}
+                          session={{ token: initial.token, revision }}
+                          busy={busy}
+                        />
+                      )}
+                      {enabled && !servers.error && (
+                        <ViewSelection scan={scan} selection={views} busy={busy} />
+                      )}
+                    </section>
+                  )}
+                  {step === 2 && !blocked && (
+                    <>
+                      <AgentIntegration agents={agents} busy={busy} />
+                      {onlyNew && editsAgents && (
+                        <p role="alert">
+                          This selection changes existing agent files. Skip agent integration or
+                          choose agents that only need new files.
+                        </p>
+                      )}
+                      <Review
+                        scan={scan}
+                        token={initial.token}
+                        revision={revision}
+                        report={report}
+                        plan={plan}
+                        onMigration={(id) => change('apply', { migration: id })}
+                        busy={busy || agents.blocked}
+                        onRefresh={() => change('refresh')}
+                        onInstall={() => change('install')}
+                      />
+                    </>
+                  )}
                 </>
               )}
               {submitted && invalid.length > 0 && (
@@ -504,12 +565,12 @@ export default function SetupWizard({
                   </button>
                 )}
                 {step < 2 && (
-                  <button className="primary" type="submit">
+                  <button className="primary" type="submit" disabled={busy || !!unavailable}>
                     {step === 0 ? 'Continue' : 'Review plan'}
                     <ArrowRight />
                   </button>
                 )}
-                {step === 2 && !rules.length && canApply(report, files) && (
+                {!react && step === 2 && !rules.length && canApply(report, files) && (
                   <button
                     className="primary"
                     type="button"

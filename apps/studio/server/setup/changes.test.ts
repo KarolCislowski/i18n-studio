@@ -2849,3 +2849,90 @@ it('keeps a reviewed selection valid when another tab requests suggestions', () 
   session.apply({ setup: policy, skills: id })
   session.undo()
 })
+
+const reactInput = {
+  locales: ['en', 'pl'],
+  paths: ['/products/42'],
+  manual: [{ name: 'Cart', path: '/cart?empty=true' }],
+}
+const main =
+  "import { createRoot } from 'react-dom/client'\ncreateRoot(document.getElementById('root')!).render(<App />)\n"
+const vite =
+  "import {defineConfig} from 'vite'\nexport default defineConfig({ plugins: [react()] })\n"
+function reactFixture(extra: Record<string, string> = {}) {
+  const root = fixture()
+  mkdirSync(join(root, 'src'))
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({
+      dependencies: {
+        react: '^19',
+        'react-dom': '19',
+        vite: '^8',
+        'dev-i18n-studio': '1.7.0',
+        'use-intl': '^4',
+        ...extra,
+      },
+    }),
+  )
+  writeFileSync(join(root, 'src/main.tsx'), main)
+  writeFileSync(
+    join(root, 'src/routes.tsx'),
+    "import {useRoutes} from 'react-router'; useRoutes([{path:'/products/:id'}])",
+  )
+  writeFileSync(join(root, 'vite.config.ts'), vite)
+  return root
+}
+it('reviews React files without writing and recovers after restarting init', async () => {
+  const root = reactFixture({ next: '16' })
+  const session = setupChanges(root)
+  expect((await session.reactRoutes()).reactPatterns).toEqual(['/products/:id'])
+  const review = await session.reactReview(reactInput)
+  expect(readFileSync(join(root, 'src/main.tsx'), 'utf8')).toBe(main)
+  session.apply({ react: review.id })
+  const read = (file: string) => readFileSync(join(root, file), 'utf8')
+  expect(read('src/main.tsx')).toContain('<StudioLanguages><App /></StudioLanguages>')
+  expect(read('vite.config.ts')).toContain('[studioVite(), react()]')
+  expect(read('i18n-studio.config.ts')).toContain('/products/42')
+  expect(read('i18n-studio.config.ts')).toContain('/cart?empty=true')
+  expect(read('src/shared/i18n/pl.json')).toBe('{}\n')
+  const restored = setupChanges(root)
+  expect(restored.verification).toMatchObject({ declared: true, runtime: 'use-intl' })
+  const edited = read('src/main.tsx')
+  writeFileSync(join(root, 'src/main.tsx'), '// later edit')
+  expect(() => restored.undo()).toThrow()
+  expect(read('src/shared/i18n/pl.json')).toBe('{}\n')
+  writeFileSync(join(root, 'src/main.tsx'), edited)
+  restored.undo()
+  expect(read('src/main.tsx')).toBe(main)
+  expect(read('vite.config.ts')).toBe(vite)
+  expect(readdirSync(join(root, 'src'))).toEqual(['main.tsx', 'routes.tsx'])
+})
+it('refuses stale React reviews, unsafe paths and conflicting runtimes', async () => {
+  const root = reactFixture()
+  const session = setupChanges(root)
+  await expect(session.reactReview({ ...reactInput, paths: ['/missing'] })).rejects.toThrow()
+  await expect(
+    session.reactReview({ ...reactInput, manual: [{ name: 'Bad', path: '//remote' }] }),
+  ).rejects.toThrow()
+  const review = await session.reactReview(reactInput)
+  writeFileSync(join(root, 'src/main.tsx'), main + '// edited')
+  expect(() => session.apply({ react: review.id })).toThrow()
+  expect(readdirSync(root)).not.toContain('i18n-studio.config.ts')
+  for (const extra of [{ 'react-intl': '7' }, { 'use-intl': '3' }]) {
+    await expect(setupChanges(reactFixture(extra)).reactReview(reactInput)).rejects.toThrow()
+  }
+})
+
+it('blocks invalid React entry points and preserves existing catalogs for connection', async () => {
+  const root = reactFixture()
+  writeFileSync(join(root, 'src/main.tsx'), main + 'const broken = (')
+  await expect(setupChanges(root).reactReview(reactInput)).rejects.toThrow('src/main.tsx')
+  writeFileSync(join(root, 'src/main.tsx'), main)
+  mkdirSync(join(root, 'messages'))
+  writeFileSync(join(root, 'messages/en.json'), '{"title":"Shop"}')
+  const session = setupChanges(root)
+  expect(session.existing().catalogs).toContainEqual({ directory: 'messages', locales: ['en'] })
+  await expect(session.reactReview(reactInput)).rejects.toThrow('Check existing setup')
+  expect(readFileSync(join(root, 'messages/en.json'), 'utf8')).toBe('{"title":"Shop"}')
+})

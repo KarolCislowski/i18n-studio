@@ -207,3 +207,46 @@ it('suggests a literal exported base path without evaluating or disclosing the c
     expect(analyzeProject(root).integration.basePath).toBeUndefined()
   }
 })
+
+it('distinguishes new, existing and incompatible Vite apps without exposing scripts', () => {
+  const app = { react: '19', 'react-dom': '19' }
+  const report = (dependencies: object) =>
+    analyzeProject(
+      fixture({
+        dependencies: { ...app, ...dependencies },
+        devDependencies: { vite: '^8' },
+        scripts: { dev: 'vite --secret hidden' },
+      }),
+    )
+  expect(report({})).toMatchObject({
+    framework: 'react',
+    vite: '^8',
+    useIntl: null,
+    viteScript: true,
+  })
+  expect(report({ 'use-intl': '^4' })).toMatchObject({
+    framework: 'react',
+    useIntl: '^4',
+    libraries: ['use-intl'],
+  })
+  expect(report({ 'react-i18next': '15' }).libraries).toEqual(['react-i18next'])
+  expect(report({ next: '16' }).framework).toBe('ambiguous')
+  expect(JSON.stringify(report({}))).not.toContain('hidden')
+  expect(analyzeProject(fixture({ dependencies: { react: '19' } })).framework).toBe('unknown')
+})
+
+it('isolates React detection from a Next workspace root and its sibling apps', () => {
+  const root = fixture({ workspaces: ['apps/*'], dependencies: { next: '16' } })
+  const app = join(root, 'apps/shop')
+  mkdirSync(app, { recursive: true })
+  writeFileSync(
+    join(app, 'package.json'),
+    JSON.stringify({ dependencies: { react: '19', 'react-dom': '19', vite: '8' } }),
+  )
+  expect(analyzeProject(app)).toMatchObject({
+    framework: 'react',
+    workspaceRole: 'member',
+    next: null,
+  })
+  expect(analyzeProject(root)).toMatchObject({ framework: 'next', vite: null })
+})

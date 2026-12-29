@@ -1,3 +1,6 @@
+import { reactLoaders } from '../integrations/loaders'
+import { reactPlan } from './reactPlan'
+import { reactRequirements } from '../../src/features/setup-wizard/reactRequirements'
 import { setupAgents } from './agents'
 import { mediaDiscovery } from '../media/discovery'
 import { workspaceSettings } from '../workspaces'
@@ -71,12 +74,40 @@ export function setupChanges(
   }
   let maintenance: { id: string; plan: ReturnType<typeof maintenancePlan> } | undefined
   let migration: { id: string; plan: ReturnType<typeof prepareMigration> } | undefined
+  let react:
+    | {
+        id: string
+        input: unknown
+        inventory: Awaited<ReturnType<typeof reactRoutes>>
+        plan: ReturnType<typeof reactPlan>
+      }
+    | undefined
+  async function reactRoutes(signal?: AbortSignal) {
+    const revision = reviewId
+    function check() {
+      checkRoot()
+      store.check()
+      if (
+        installing ||
+        store.current ||
+        reviewId !== revision ||
+        !isDeepStrictEqual(report, analyzeProject(root))
+      )
+        throw Error('Project changed')
+    }
+    check()
+    const adapter = await reactLoaders.framework()
+    const result = await adapter.scanRoutes(root, signal)
+    check()
+    return result
+  }
   let reviewId = randomUUID()
   let installing = false
   let report = analyzeProject(root)
   let manifest = scriptSource(root)
   let snapshot = packageSnapshot(root, report)
   function recheck() {
+    react = undefined
     agents.reset()
     maintenance = undefined
     connection = undefined
@@ -312,6 +343,16 @@ export function setupChanges(
       if (installing || store.current) throw Error('Finish setup recovery first.')
       return agents.inspect(input)
     },
+    reactRoutes,
+    async reactReview(input: unknown) {
+      react = undefined
+      if (reactRequirements(report)) throw Error('Check dependencies')
+      const inventory = await reactRoutes()
+      const plan = reactPlan(root, report, inventory, input)
+      const id = randomUUID()
+      react = { id, input, inventory, plan }
+      return { id, files: plan.changes }
+    },
     routes() {
       checkRoot()
       store.check()
@@ -360,6 +401,15 @@ export function setupChanges(
         if (Buffer.byteLength(JSON.stringify({ changes: all, dirs: directories })) > 950000)
           throw Error('Setup exceeds recovery size limit.')
         applyFiles(all, directories, launch, manual)
+      }
+      if (input && typeof input === 'object' && 'react' in input) {
+        const reviewed = react
+        if (!reviewed || !isDeepStrictEqual(input, { react: reviewed.id }))
+          throw Error('Review React setup first')
+        const plan = reactPlan(root, report, reviewed.inventory, reviewed.input)
+        if (!isDeepStrictEqual(plan, reviewed.plan)) throw Error('React files changed')
+        react = undefined
+        return combined(plan.changes, plan.dirs)
       }
       if (input && typeof input === 'object' && 'maintenance' in input) {
         if (input !== payload) throw Error('Invalid maintenance request')

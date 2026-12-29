@@ -1,3 +1,4 @@
+import { validReactUndo } from './reactEdits'
 import { manifest, validPath, validateChanges } from '../skills/ownership'
 import { validCopyUndo } from './copyLanguage'
 import { validUpgradeUndo } from './upgrades'
@@ -86,6 +87,7 @@ function validChanges(changes: Change[]) {
       skills.includes(change) ||
       (copy && change.path.endsWith('.json')) ||
       validChange(change) ||
+      validReactUndo(change) ||
       validMigrationChange(change, changes) ||
       validTemplateUpdate(change, changes) ||
       validUpgradeUndo(change),

@@ -53,7 +53,9 @@ export default function RecoveryActions({
           ? 'The installation was interrupted. Wait for the package manager to exit before continuing. Restore the original package files or keep the current versions. This does not restore node_modules.'
           : interrupted
             ? 'A previous operation stopped before it finished. Undo restores the original state of the files below.'
-            : 'If Next.js is already running, restart it to load the configuration. Undo restores the original files and removes the files created by the wizard.'}
+            : verification?.runtime === 'use-intl'
+              ? 'Restart Vite through dev-i18n-studio dev -- vite --host localhost --port 5173 --strictPort. Undo restores the original files and removes the generated files.'
+              : 'If Next.js is already running, restart it to load the configuration. Undo restores the original files and removes the files created by the wizard.'}
       </p>
       {verification ? (
         <IntegrationChecks checks={verification} busy={busy} onVerify={() => onChange('verify')} />

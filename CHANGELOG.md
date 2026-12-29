@@ -4,6 +4,8 @@ This log covers releases and upcoming changes to `dev-i18n-studio`.
 
 ## Unreleased
 
+- Set up supported React + Vite apps in the [setup wizard](docs/react-vite.md#react-setup-wizard). Review detected routes, add manual views and inspect file changes before applying or undoing setup.
+
 - Add `dev-i18n-studio/react` and `dev-i18n-studio/vite` for [manual React integration](docs/react-vite.md#manual-react-setup), including language previews, JSX inspection and Compare.
 
 - Make Next.js and React optional peers for shared imports. Next.js apps should [declare framework dependencies explicitly](docs/package-compatibility.md#shared-imports-in-development-for-17).
