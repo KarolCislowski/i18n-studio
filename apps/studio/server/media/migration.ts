@@ -1,3 +1,4 @@
+import { requireEditRuntime } from '../integrations/editRuntime'
 import type { Asset } from './inventory'
 import { randomUUID } from 'node:crypto'
 import { CatalogError } from '@i18n-studio/adapter-json'
@@ -117,7 +118,15 @@ export function mediaMigration(
       }
       files.push({ path: manifestPath, from: before, to })
     }
-    const { to, move } = rewrite(path, from, row.offset, source, folder, key)
+    const { to, move } = rewrite(
+      path,
+      from,
+      row.offset,
+      source,
+      folder,
+      key,
+      requireEditRuntime(root),
+    )
     files.push({ path, from, to })
     const selected = selections(notes)
     if (notes) {

@@ -159,7 +159,7 @@ function DiscoveryDialog({ run = live, load, close, onSaved }: Props & { close: 
               JSX references now. Manual edits stay unchanged.
             </p>
             {report.initialize && (
-              <p>Applying will create the manifest and next-intl media helpers.</p>
+              <p>Applying will create the manifest and localized media helpers.</p>
             )}
             <fieldset disabled={busy}>
               {review ? (

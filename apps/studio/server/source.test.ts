@@ -406,3 +406,93 @@ it('checks the actual source occurrence even if the request omits the identifier
     metadataStore(root).setExcluded(id, false)
   }
 })
+
+it('inspects React labels, inserts one use-intl hook per component and honors exclusions', async () => {
+  const pkg = join(root, 'package.json')
+  writeFileSync(
+    pkg,
+    JSON.stringify({
+      dependencies: { react: '19', 'use-intl': '4' },
+      devDependencies: { vite: '8' },
+    }),
+  )
+  try {
+    const source = 'export function Card(){return <><b>Pay</b><i>Pay</i></>}'
+    const revision = createHash('sha256').update(source).digest('hex')
+    const plan = reviewPay(source)
+    expect(plan.file.to).toContain("from 'use-intl'")
+    expect(plan.file.to).not.toContain('next-intl')
+    const { scanProject } = await import('./setup/scan')
+    const { prepareBatch } = await import('./setup/copyBatch')
+    const scan = await scanProject(root, new Map(), new AbortController().signal)
+    const targets = [...scan.locations].map(([id, item]) => ({ ...item, id }))
+    expect(targets).toHaveLength(2)
+    expect(inspectSource(root, targets[0])).toMatchObject({ component: 'b' })
+    const batch = prepareBatch(root, targets, 'cart.pay')
+    const updated = batch.files[0]!.to
+    expect(updated.match(/useTranslations\(\)/g)).toHaveLength(1)
+    expect(updated.match(/t\('cart.pay'\)/g)).toHaveLength(2)
+    expect(updated).toContain("from 'use-intl'")
+    const occurrence = scan.report.items[0]!.occurrence
+    metadataStore(root).setExcluded(occurrence, true)
+    try {
+      expect(() =>
+        prepareSource(root, { ...targets[0], revision, occurrence }, 'cart.pay', true),
+      ).toThrow(/excluded/)
+    } finally {
+      metadataStore(root).setExcluded(occurrence, false)
+    }
+    writeFileSync(pkg, JSON.stringify({ dependencies: { 'next-intl': '4' } }))
+    expect(() => batch.apply()).toThrow(/runtime/i)
+    expect(() => plan.apply()).toThrow(/runtime/i)
+    expect(readFileSync(file, 'utf8')).toBe(source)
+  } finally {
+    rmSync(pkg)
+  }
+})
+it('reuses use-intl aliases, respects namespaces and refuses async or ambiguous React edits', async () => {
+  const pkg = join(root, 'package.json')
+  writeFileSync(
+    pkg,
+    JSON.stringify({ dependencies: { 'use-intl': '4' }, devDependencies: { vite: '8' } }),
+  )
+  try {
+    const alias = "import {useTranslations as useCopy} from 'use-intl'\n"
+    expect(reviewPay(alias + 'export const Card=()=> <b>Pay</b>').file.to).toContain(
+      'const t = useCopy()',
+    )
+    const namespaced = alias + "export function Card(){const t=useCopy('cart');return <b>Pay</b>}"
+    const { scanProject } = await import('./setup/scan')
+    expect(reviewPay(namespaced).file.to).toContain("t('pay')")
+    expect(
+      (await scanProject(root, new Map(), new AbortController().signal)).report.items[0]
+        ?.namespaces,
+    ).toEqual(['cart'])
+    expect(() => reviewPay(namespaced.replace("'cart'", "'shop'"))).toThrow(/namespace/i)
+    expect(() => reviewPay('export async function Card(){return <b>Pay</b>}')).toThrow()
+    expect((await scanProject(root, new Map(), new AbortController().signal)).locations.size).toBe(
+      0,
+    )
+    writeFileSync(pkg, JSON.stringify({ dependencies: { 'use-intl': '4', 'next-intl': '4' } }))
+    expect(() => reviewPay('export function Card(){return <b>Pay</b>}')).toThrow(/runtime/i)
+  } finally {
+    rmSync(pkg)
+  }
+})
+
+it('reuses cloned scan entries only while the translation runtime is unchanged', async () => {
+  const pkg = join(root, 'package.json')
+  const { scanProject } = await import('./setup/scan')
+  const index = new Map()
+  const signal = new AbortController().signal
+  writeFileSync(file, 'export async function Card(){return <b>Pay</b>}')
+  try {
+    writeFileSync(pkg, JSON.stringify({ dependencies: { 'next-intl': '4' } }))
+    expect((await scanProject(root, index, signal)).locations.size).toBe(1)
+    expect((await scanProject(root, new Map(index), signal)).report.reused).toBe(1)
+    writeFileSync(pkg, JSON.stringify({ dependencies: { 'use-intl': '4' } }))
+    expect((await scanProject(root, new Map(index), signal)).locations.size).toBe(0)
+  } finally {
+    rmSync(pkg)
+  }
+})

@@ -29,7 +29,20 @@ These steps apply to the development build for 1.7. The published 1.6.0 package 
 3. Follow the [provider example](../apps/playground-react/src/shared/i18n/index.tsx). Only import `StudioPreview` from `dev-i18n-studio/react` and the inspection stylesheet when `import.meta.env.DEV` and `import.meta.env.I18N_STUDIO_ORIGIN` are both set. Pass the origin, the profile locale and a stable map of locale codes to messages. Render your own `IntlProvider` using the locale and messages passed to the child function. Outside Studio, render it directly with your app's locale and messages.
 4. Use `useTranslations` from `use-intl` with literal namespaces and keys for inspection. Run `dev-i18n-studio dev -- vite --host localhost --port 5173 --strictPort` through a package script, matching the configured app port.
 
-The plugin processes local JSX and TSX files. Dynamic calls can render without an inspectable key. Full source editing coverage is a later step. Test production with `vite build` and keep Studio out of your production imports.
+The plugin processes local JSX and TSX files. Dynamic calls can render without an inspectable key. Test production with `vite build` and keep Studio out of your production imports.
+
+## Editing text and media
+
+Run Studio from the React app with `use-intl` declared in its own package.json. The development build uses the app's runtime when introducing a translator and creating media helpers. If both `next-intl` and `use-intl` are declared, review the intended runtime before adding imports. A dependency in a sibling workspace does not select the runtime for this app.
+
+1. Choose **Inspect** and click a hardcoded label. Enter a key and translations, then choose **Create & replace**. Check the JSX and catalog changes before applying. In a supported exported synchronous component, Studio can add `useTranslations()` from `use-intl` or reuse an imported alias. With an existing `useTranslations('cart')`, choose a key such as `cart.pay` to generate `t('pay')`.
+2. Choose **Find repeated text** and select individual occurrences by role and component. Review the selection before linking it to one key. To skip a label, select **Exclude from translation** in the creation dialog. Restore it from the excluded list in **Hardcoded text**.
+3. Use **Media Library → Discover media** or run `dev-i18n-studio media init` in the configured app. React gets a resolver and a client helper using `useLocale` from `use-intl`. A server helper is only generated for Next.js. Keep any custom helpers and review them manually.
+4. Inspect a local image, choose **Link media**, select the correct source occurrence and review the change. The generated call uses `useLocalizedMedia()` and keeps the original URL as a fallback. Set language variants in Media Library and switch preview languages to verify the result. Use **Compare languages** to check text and media side by side.
+
+Automatic hook insertion skips async React components, unsafe callbacks and conflicting bindings. Move the hook into a synchronous component and pass the translated text or resolved URL down when needed. Media rewriting also skips external workspace files. Previewing a change does not edit the application.
+
+The [React browser tests](../tests/playground/react.e2e.ts) edit a dedicated copy of the shop. They check JSX extraction, Compare, selected repetitions, exclusions and image variants. The production preview uses the original shop build.
 
 ## View discovery
 

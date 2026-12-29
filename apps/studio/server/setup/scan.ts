@@ -1,3 +1,4 @@
+import { editRuntime } from '../integrations/editRuntime'
 import { randomUUID } from 'node:crypto'
 import { scanSources, type FileIndex } from './scanSources'
 import type { ScanProgress } from './scanSession'
@@ -9,6 +10,7 @@ export async function scanProject(
   signal: AbortSignal,
   progress?: (value: ScanProgress) => void,
 ) {
+  const runtime = editRuntime(root) ?? null
   const items: Array<
     Omit<ReturnType<typeof candidates>[number], 'offset'> & { id: string; path: string }
   > = []
@@ -20,7 +22,7 @@ export async function scanProject(
     root,
     index,
     signal,
-    candidates,
+    (path, source) => candidates(path, source, runtime),
     ({ offset, ...candidate }, path, revision) => {
       if (candidate.text.length > 500) return false
       const id = randomUUID()
@@ -30,6 +32,8 @@ export async function scanProject(
       return true
     },
     progress,
+    false,
+    runtime ?? 'unresolved',
   )
   return { report: { items, ...stats, limited: false }, locations, checkExclusions }
 }

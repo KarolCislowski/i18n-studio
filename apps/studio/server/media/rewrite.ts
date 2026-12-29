@@ -1,3 +1,4 @@
+import type { EditRuntime } from '../integrations/editRuntime'
 import ts from 'typescript'
 import { posix } from 'node:path'
 import { CatalogError } from '@i18n-studio/adapter-json'
@@ -15,6 +16,7 @@ export function rewrite(
   source: string,
   folder: string,
   key: string,
+  runtime: EditRuntime,
   bindings?: Map<string, string>,
 ) {
   if (path.startsWith('@workspace/') || !/\.[jt]sx$/.test(path)) manual()
@@ -91,7 +93,7 @@ export function rewrite(
   const top = directives(file.statements)
   const body = owner.body
   const block = ts.isBlock(body) ? directives(body.statements) : undefined
-  const client = top.flags.has('use client')
+  const client = runtime === 'use-intl' || top.flags.has('use client')
   const server = owner.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)
   if (
     top.flags.has('use server') ||

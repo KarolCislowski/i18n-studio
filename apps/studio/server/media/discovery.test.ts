@@ -425,3 +425,53 @@ it('stops linking when a reviewed project market changes', async () => {
   writeFileSync(join(dir, 'media/markets.json'), '[{"id":"se","name":"Sweden"}]')
   expect(() => session.migration.apply(result.token)).toThrow(/changed/i)
 })
+
+it('creates client-only React media helpers and links localized variants without Next.js', async () => {
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({
+      dependencies: { react: '19', 'use-intl': '4' },
+      devDependencies: { vite: '8' },
+    }),
+  )
+  const file = join(root, 'Home.tsx')
+  writeFileSync(file, 'export const Hero=()=> <><img src="/hero.png"/><img src="/hero.png"/></>')
+  writeFileSync(join(root, 'public/hero-pl.png'), 'other')
+  const scan = await session.scan()
+  const items = [
+    { source: '/hero.png', key: 'home.hero', locale: 'en', uses: [0, 1] },
+    { source: '/hero-pl.png', key: 'home.hero', locale: 'pl', uses: [] },
+  ]
+  session.apply(session.review({ id: scan.id, items }).token)
+  expect(existsSync(join(dir, 'media/server.ts'))).toBe(false)
+  expect(readFileSync(join(dir, 'media/client.ts'), 'utf8')).toContain("from 'use-intl'")
+  expect(
+    JSON.parse(readFileSync(join(dir, 'media/manifest.json'), 'utf8'))['home.hero'].variants,
+  ).toEqual({ en: '/hero.png', pl: '/hero-pl.png' })
+  const list = await session.migration.scan({})
+  session.migration.apply(
+    session.migration.review({ id: list.id, index: 0, key: 'home.hero', mode: 'reuse' }).token,
+  )
+  const updated = readFileSync(file, 'utf8')
+  expect(updated).toContain('useLocalizedMedia()')
+  expect(updated).not.toContain('next-intl')
+  expect(updated).toContain('<img src="/hero.png"/>')
+})
+
+it('rejects async React media rewrites and stale runtime choices before writing', async () => {
+  const pkg = join(root, 'package.json')
+  writeFileSync(pkg, JSON.stringify({ dependencies: { 'use-intl': '4' } }))
+  const file = join(root, 'Home.tsx')
+  const source = 'export function Hero(){return <img src="/hero.png"/>}'
+  writeFileSync(file, source.replace('function', 'async function'))
+  const items = [{ source: '/hero.png', key: 'hero', uses: [0] }]
+  const scan = await session.scan()
+  expect(() => session.review({ id: scan.id, items, replace: true })).toThrow()
+  writeFileSync(file, source)
+  const next = await session.scan()
+  const plan = session.review({ id: next.id, items, replace: true })
+  writeFileSync(pkg, JSON.stringify({ dependencies: { 'next-intl': '4' } }))
+  expect(() => session.apply(plan.token)).toThrow(/runtime/i)
+  expect(existsSync(join(dir, 'media'))).toBe(false)
+  expect(readFileSync(file, 'utf8')).toBe(source)
+})

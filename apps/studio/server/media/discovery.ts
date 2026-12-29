@@ -1,3 +1,4 @@
+import { requireEditRuntime } from '../integrations/editRuntime'
 import { helperCheck } from './upgrade'
 import { exclusions, updateExclusions } from './exclusions'
 import type { Replacement, batchChanges } from './batch'
@@ -112,10 +113,13 @@ export function mediaDiscovery(
     const checks: (() => boolean)[] = []
     const changes: string[] = []
     const init = before === undefined
+    const runtime = init ? requireEditRuntime(root) : undefined
     const fallbackText =
       input.replace === true && !init ? read(root, folder + '/fallbacks.json') : undefined
     let verifyHelpers: ReturnType<typeof helperCheck> | undefined
     function verify() {
+      if (init && requireEditRuntime(root) !== runtime)
+        throw new CatalogError('Translation runtime changed. Scan again.')
       try {
         result.verify()
       } catch {
@@ -203,7 +207,7 @@ export function mediaDiscovery(
       invalid()
     }
     if (init) {
-      for (const [name, content] of Object.entries(mediaFiles(links))) {
+      for (const [name, content] of Object.entries(mediaFiles(links, runtime))) {
         if (name !== 'manifest.json')
           files.push({ path: folder + '/' + name, from: undefined, to: content })
       }

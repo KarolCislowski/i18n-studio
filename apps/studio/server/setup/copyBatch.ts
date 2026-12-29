@@ -1,3 +1,4 @@
+import { runtimeReview } from '../integrations/editRuntime'
 import { translatorDiagnostic } from '../translatorDiagnostic'
 import { createHash } from 'node:crypto'
 import { readFileSync, lstatSync } from 'node:fs'
@@ -16,6 +17,7 @@ type Target = SourceLocation & { id: string }
 type Edit = { start: number; end: number; text: string }
 export function prepareBatch(root: string, targets: Target[], key: string) {
   const previews: { id: string; before: string; after: string }[] = []
+  const runtime = runtimeReview(root)
   const groups = new Map<string, Target[]>()
   for (const target of targets) {
     if (!groups.has(target.path)) groups.set(target.path, [])
@@ -42,7 +44,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
       let call = translatorFor(child, checker(), key)
       const additions: string[] = []
       if (!call) {
-        const insert = translatorInsertion(child, from, checker)
+        const insert = translatorInsertion(child, from, checker, runtime.select())
         if (!insert)
           throw new CatalogError(
             'No matching translator in ' +
@@ -81,6 +83,7 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
     files,
     previews,
     apply(save?: () => void) {
+      runtime.verify()
       try {
         commit(root, files)
       } catch {

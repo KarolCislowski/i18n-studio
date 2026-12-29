@@ -4,6 +4,8 @@ This log covers releases and upcoming changes to `dev-i18n-studio`.
 
 ## Unreleased
 
+- Extract JSX text, link repeated labels and localize media in [React + Vite](docs/react-vite.md#editing-text-and-media) using use-intl.
+
 - Set up supported React + Vite apps in the [setup wizard](docs/react-vite.md#react-setup-wizard). Review detected routes, add manual views and inspect file changes before applying or undoing setup.
 
 - Add `dev-i18n-studio/react` and `dev-i18n-studio/vite` for [manual React integration](docs/react-vite.md#manual-react-setup), including language previews, JSX inspection and Compare.

@@ -11,7 +11,10 @@ const resolver = resolverSource.replace(
   '',
 )
 
-export function mediaFiles(fallbacks: Readonly<Record<string, string>> = {}) {
+export function mediaFiles(
+  fallbacks: Readonly<Record<string, string>> = {},
+  runtime: 'use-intl' | 'next-intl' = 'next-intl',
+) {
   return {
     'markets.json': '[]\n',
     'manifest.json': '{}\n',
@@ -37,19 +40,23 @@ export function localizedMedia(locale: string, market?: string) {
 `,
     'client.ts': `'use client'
 
-import { useLocale } from 'next-intl'
+import { useLocale } from '${runtime}'
 import { localizedMedia } from './resolveMedia'
 
 export function useLocalizedMedia(market?: string) {
   return localizedMedia(useLocale(), market)
 }
 `,
-    'server.ts': `import { getLocale } from 'next-intl/server'
+    ...(runtime === 'use-intl'
+      ? {}
+      : {
+          'server.ts': `import { getLocale } from 'next-intl/server'
 import { localizedMedia } from './resolveMedia'
 
 export async function getLocalizedMedia(market?: string) {
   return localizedMedia(await getLocale(), market)
 }
 `,
+        }),
   }
 }

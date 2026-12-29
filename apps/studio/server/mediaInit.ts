@@ -1,3 +1,4 @@
+import { requireEditRuntime } from './integrations/editRuntime'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { mediaFiles } from '../src/features/media'
@@ -22,7 +23,7 @@ export async function mediaInit(root: string, args: string[]) {
     process.stdout.write(JSON.stringify(result, null, 2) + '\n')
     return
   }
-  const files = mediaFiles(project.client.fallbacks)
+  const files = mediaFiles(project.client.fallbacks, requireEditRuntime(root))
   try {
     mkdirSync(directory)
   } catch (error) {

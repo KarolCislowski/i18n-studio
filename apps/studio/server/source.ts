@@ -1,3 +1,4 @@
+import { runtimeReview } from './integrations/editRuntime'
 import { sourceTarget } from './workspaces'
 import { firstTranslator } from './firstTranslator'
 import { metadataStore } from './metadata'
@@ -130,14 +131,22 @@ export function prepareSource(
   const original = readFileSync(sourceFile(root, path), 'utf8')
   if (createHash('sha256').update(original).digest('hex') !== revision)
     throw new CatalogError('Source changed. Reload the preview.')
+  const runtime = runtimeReview(root)
   const existing = replacement(original, offset, key, bindings)
   let reason: string | undefined
   const change =
     existing ??
     (allowFirstTranslator
-      ? firstTranslator(original, offset, key, bindings, (message) => {
-          reason = message
-        })
+      ? firstTranslator(
+          original,
+          offset,
+          key,
+          bindings,
+          (message) => {
+            reason = message
+          },
+          runtime.select(),
+        )
       : undefined)
   if (!change || change.line !== line)
     throw new CatalogError(
@@ -154,6 +163,7 @@ export function prepareSource(
     after,
     apply<T>(commit?: () => T) {
       checkExclusion()
+      runtime.verify()
       writeChecked(root, path, original, updated)
       try {
         return commit?.()

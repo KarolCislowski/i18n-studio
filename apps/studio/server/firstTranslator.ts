@@ -1,3 +1,4 @@
+import type { EditRuntime } from './integrations/editRuntime'
 import ts from 'typescript'
 import { translatorDiagnostic } from './translatorDiagnostic'
 import {
@@ -115,7 +116,7 @@ function namesIn(scope: ts.Node) {
     if (ts.isIdentifier(node)) names.add(node.text)
     if (
       ts.isStringLiteralLike(node) &&
-      /^next-intl(?:\/|$)/.test(node.text) &&
+      /^(?:next-intl|use-intl)(?:\/|$)/.test(node.text) &&
       (ts.isImportDeclaration(node.parent) ||
         ts.isExportDeclaration(node.parent) ||
         (ts.isCallExpression(node.parent) &&
@@ -124,7 +125,7 @@ function namesIn(scope: ts.Node) {
               node.parent.expression.text === 'require'))) ||
         ts.isExternalModuleReference(node.parent))
     )
-      names.add('next-intl')
+      names.add(node.text.split('/')[0]!)
     ts.forEachChild(node, visit)
   }
   visit(scope)
@@ -133,7 +134,7 @@ function namesIn(scope: ts.Node) {
 }
 
 export function hasIntlImport(file: ts.SourceFile) {
-  return namesIn(file).has('next-intl')
+  return namesIn(file).has('next-intl') || namesIn(file).has('use-intl')
 }
 
 function factoryImport(
@@ -148,7 +149,7 @@ function factoryImport(
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
       continue
     const path = statement.moduleSpecifier.text
-    if (path !== 'next-intl' && path !== 'next-intl/server') continue
+    if (path !== 'use-intl' && path !== 'next-intl' && path !== 'next-intl/server') continue
     const clause = statement.importClause
     if (!clause || clause.isTypeOnly) continue
     const bindings = clause.namedBindings
@@ -200,7 +201,12 @@ function bindingName(
   return name
 }
 
-export function translatorInsertion(child: ts.Node, source: string, checker: () => ts.TypeChecker) {
+export function translatorInsertion(
+  child: ts.Node,
+  source: string,
+  checker: () => ts.TypeChecker,
+  runtime: EditRuntime,
+) {
   const component = componentOf(child, checker)
   const body = component?.body
   if (!component || !body || child.pos < body.pos) return
@@ -209,8 +215,13 @@ export function translatorInsertion(child: ts.Node, source: string, checker: () 
   if (block && (!first || directive(first) !== undefined)) return
   const file = child.getSourceFile()
   const asyncComponent = component.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.AsyncKeyword)
+  if (
+    (runtime === 'use-intl' && asyncComponent) ||
+    namesIn(file).has(runtime === 'use-intl' ? 'next-intl' : 'use-intl')
+  )
+    return
   const factory = asyncComponent ? 'getTranslations' : 'useTranslations'
-  const moduleName = asyncComponent ? 'next-intl/server' : 'next-intl'
+  const moduleName = asyncComponent ? 'next-intl/server' : runtime
   let importAt = 0
   for (const statement of file.statements) {
     const value = directive(statement)
@@ -279,9 +290,10 @@ function insertion(
   checker: () => ts.TypeChecker,
   source: string,
   key: string,
+  runtime: EditRuntime,
   bindings?: Record<string, string>,
 ) {
-  const insert = translatorInsertion(child, source, checker)
+  const insert = translatorInsertion(child, source, checker, runtime)
   if (!insert) return
   const { importAt, imports, start, binding, importLine, translator, newline } = insert
   const file = child.getSourceFile()
@@ -314,6 +326,7 @@ export function firstTranslator(
   key: string,
   bindings?: Record<string, string>,
   onFailure?: (message: string) => void,
+  runtime: EditRuntime = 'next-intl',
 ) {
   let result: ReturnType<typeof insertion>
   visitLabels(
@@ -321,7 +334,7 @@ export function firstTranslator(
     (_, jsx, checker, _binding, _last, literal) => {
       const child = literal ?? jsx
       if (child.getStart() !== offset) return
-      result = insertion(child, checker, source, key, bindings)
+      result = insertion(child, checker, source, key, runtime, bindings)
       if (!result) onFailure?.(translatorDiagnostic(child, checker(), key))
     },
     undefined,

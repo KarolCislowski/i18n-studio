@@ -20,7 +20,7 @@ const excluded = new Set([
   'fixtures',
   'storybook-static',
 ])
-export type FileIndex<T> = Map<string, { revision: string; found: T[] }>
+export type FileIndex<T> = Map<string, { revision: string; found: T[]; analysisKey?: string }>
 export async function scanSources<T>(
   root: string,
   index: FileIndex<T>,
@@ -29,6 +29,7 @@ export async function scanSources<T>(
   collect: (item: T, path: string, revision: string) => boolean,
   progress?: (value: ScanProgress) => void,
   includeStyles = false,
+  analysisKey = '',
 ) {
   const { ignored, check } = scanExclusions(root)
   const visited = new Set<string>()
@@ -79,11 +80,11 @@ export async function scanSources<T>(
         const source = readFileSync(file, 'utf8')
         const revision = createHash('sha256').update(source).digest('hex')
         const cached = index.get(path)
-        const hit = cached?.revision === revision
+        const hit = cached?.revision === revision && cached.analysisKey === analysisKey
         const found = hit ? cached.found : analyze(path, source)
         if (hit) reused++
         visited.add(path)
-        if (!hit) index.set(path, { revision, found })
+        if (!hit) index.set(path, { revision, found, analysisKey })
         scanned++
         for (const item of found) {
           if (++steps % 256 === 0) await checkpoint()

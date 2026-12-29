@@ -1,3 +1,4 @@
+import type { EditRuntime } from '../integrations/editRuntime'
 import type { Binding } from '../../../../packages/cli/src/location'
 import { uiLabels } from '../../../../packages/cli/src/uiLabels'
 import { copyContext } from './copyContext'
@@ -72,7 +73,11 @@ function content(children: readonly ts.JsxChild[]): string {
     .join('')
 }
 
-export function candidates(path: string, source: string) {
+export function candidates(
+  path: string,
+  source: string,
+  runtime: EditRuntime | null = 'next-intl',
+) {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
   if (
     (file as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics
@@ -201,7 +206,7 @@ export function candidates(path: string, source: string) {
             ? localTranslators(child, checker()).map((binding) => binding.namespace)
             : []
           if (!names.length) {
-            label.canIntroduce = !!translatorInsertion(child, source, checker)
+            label.canIntroduce = !!runtime && !!translatorInsertion(child, source, checker, runtime)
             return
           }
           if (names.length > 1) label.translatorScopes = names

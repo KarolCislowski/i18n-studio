@@ -1,3 +1,4 @@
+import { requireEditRuntime } from '../integrations/editRuntime'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { mediaFiles, parseMarkets, parseMediaManifest } from '../../src/features/media'
@@ -15,7 +16,8 @@ const legacy = {
   'resolveMedia.ts': 'f1acbe87880c9c62c4f8e3c2147159df6d192e658b032ba8856e96f6fbb1f007',
 }
 function snapshot(root: string, folder: string) {
-  const current = mediaFiles()
+  const runtime = requireEditRuntime(root)
+  const current = mediaFiles({}, runtime)
   const files = helpers.map((name) => ({
     name,
     path: folder + '/' + name,
@@ -29,6 +31,7 @@ function snapshot(root: string, folder: string) {
     return { version: 'current' as const, changes: [], markets: from }
   }
   if (
+    runtime === 'use-intl' ||
     from !== undefined ||
     !files.every((file) => file.from && revision(file.from) === legacy[file.name])
   )

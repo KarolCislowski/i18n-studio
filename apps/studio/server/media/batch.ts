@@ -1,3 +1,4 @@
+import { requireEditRuntime } from '../integrations/editRuntime'
 import { CatalogError } from '@i18n-studio/adapter-json'
 import type { Asset } from './inventory'
 import { read } from './selection'
@@ -12,6 +13,7 @@ export function batchChanges(
   edits: Replacement[],
   selected: Record<string, Asset['uses']>,
 ) {
+  const runtime = requireEditRuntime(root)
   const changes: Change[] = []
   if (edits.length > 100)
     throw new CatalogError('Select up to 100 component replacements per review.')
@@ -31,7 +33,7 @@ export function batchChanges(
     let to = from
     const bindings = new Map<string, string>()
     for (const [index, { use, source, key }] of group.entries()) {
-      const change = rewrite(path, to, use.offset, source, folder, key, bindings)
+      const change = rewrite(path, to, use.offset, source, folder, key, runtime, bindings)
       to = change.to
       for (const next of group.slice(index + 1))
         next.use.offset = change.move(next.use.offset).offset
