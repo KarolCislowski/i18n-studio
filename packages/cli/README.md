@@ -115,6 +115,8 @@ The report uses `version: 1`. Its `languages` entries count affected messages, w
 
 ### Project skills
 
+From the app directory, run `dev-i18n-studio skills context` to [identify the application](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#identify-the-application) without loading its configuration. The 1.7 development build reports `react-vite`, `next-app` or a null integration with a reason. Verify the provider and imports before proposing source changes.
+
 The [eight project skills](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/agent-skills.md#choose-a-workflow) cover audits, setup, migration, translation, key refactoring, languages, media and change review. For example, ask `$i18n-studio-translate` to prepare an import for missing Polish messages, then inspect the proposed values in Studio. Installation grants no permission to edit the app.
 
 In the setup wizard, select agents under **Review → AI Agent Integration** and inspect the file changes before applying. Leave the boxes unchecked to skip. Wizard undo covers the selected skills and application setup together.

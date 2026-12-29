@@ -169,7 +169,7 @@ export function routingInfo(root: string) {
   return { app, pages, directories, routingFiles }
 }
 
-export function analyzeProject(root: string) {
+function inspectStack(root: string) {
   const manifest = manifestAt(root)
   const dependencies: Record<string, unknown> = {
     ...record(manifest.devDependencies),
@@ -185,7 +185,7 @@ export function analyzeProject(root: string) {
   const reactApp = vite && version('react') && version('react-dom')
   const dev = record(manifest.scripts).dev
   const { app, pages, directories, routingFiles } = routingInfo(root)
-  return {
+  const stack = {
     name: typeof manifest.name === 'string' && manifest.name ? manifest.name : basename(root),
     next,
     vite,
@@ -196,6 +196,38 @@ export function analyzeProject(root: string) {
     framework: next ? (reactApp ? 'ambiguous' : 'next') : reactApp ? 'react' : 'unknown',
     react: version('react'),
     intl: version('next-intl'),
+    runtimeIntl: typeof record(manifest.dependencies)['next-intl'] === 'string',
+    typescript: file(root, 'tsconfig.json') || !!version('typescript'),
+    router:
+      app && pages ? 'Mixed routers' : app ? 'App Router' : pages ? 'Pages Router' : 'Unknown',
+    directories,
+    routingFiles,
+    libraries: [
+      'next-intl',
+      'use-intl',
+      'next-i18next',
+      'react-i18next',
+      'i18next',
+      'react-intl',
+      '@lingui/react',
+    ].filter((name) => version(name)),
+    studioDependency: !!version('dev-i18n-studio'),
+    studio: file(root, 'i18n-studio.config.ts'),
+    ...packageManager(root, manifest),
+  }
+  return { app, stack, manifest, dependencies }
+}
+
+export function analyzeStack(root: string) {
+  return inspectStack(root).stack
+}
+
+export function analyzeProject(root: string) {
+  const { app, stack, manifest, dependencies } = inspectStack(root)
+  return {
+    ...stack,
+    integration: integrationFiles(root, app),
+    ...profileFunctions(root, app),
     installSupported:
       process.platform !== 'win32' &&
       ((supportsNpm(root, manifest.packageManager) &&
@@ -221,26 +253,6 @@ export function analyzeProject(root: string) {
         const info = lstatSync(join(root, name), { throwIfNoEntry: false })
         return !info || (info.isFile() && info.nlink === 1 && info.size <= 16 * 1024 * 1024)
       }),
-    runtimeIntl: typeof record(manifest.dependencies)['next-intl'] === 'string',
-    integration: integrationFiles(root, app),
-    ...profileFunctions(root, app),
-    typescript: file(root, 'tsconfig.json') || !!version('typescript'),
-    router:
-      app && pages ? 'Mixed routers' : app ? 'App Router' : pages ? 'Pages Router' : 'Unknown',
-    directories,
-    routingFiles,
-    libraries: [
-      'next-intl',
-      'use-intl',
-      'next-i18next',
-      'react-i18next',
-      'i18next',
-      'react-intl',
-      '@lingui/react',
-    ].filter((name) => version(name)),
-    studioDependency: !!version('dev-i18n-studio'),
-    studio: file(root, 'i18n-studio.config.ts'),
-    ...packageManager(root, manifest),
   }
 }
 export type ProjectReport = ReturnType<typeof analyzeProject>

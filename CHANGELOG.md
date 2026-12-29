@@ -4,6 +4,8 @@ This log covers releases and upcoming changes to `dev-i18n-studio`.
 
 ## Unreleased
 
+- Update all eight agent skills in bundle 1.3.0 and add the read-only [skills context](docs/agent-skills.md#identify-the-application) command for React + Vite and Next.js.
+
 - Extract JSX text, link repeated labels and localize media in [React + Vite](docs/react-vite.md#editing-text-and-media) using use-intl.
 
 - Set up supported React + Vite apps in the [setup wizard](docs/react-vite.md#react-setup-wizard). Review detected routes, add manual views and inspect file changes before applying or undoing setup.

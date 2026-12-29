@@ -1,9 +1,11 @@
 ---
 name: i18n-studio-refactor
-description: Rename, move, merge, split or retire existing i18n Studio translation keys across next-intl callers, namespaces and feature catalogs.
+description: Rename, move, merge, split or retire existing i18n Studio translation keys across React + Vite or Next.js callers, namespaces and feature catalogs.
 ---
 
 # Refactor existing keys
+
+Run the installed `dev-i18n-studio skills context` in each affected app (Studio 1.7+). Trace `use-intl` hooks in `react-vite` and `next-intl` hooks and server translators in `next-app`. Preserve aliases and namespace-relative calls. For a null or unavailable result, verify imports manually and leave uncertain callers out of automated edits.
 
 Open **Key usage → Manage** in live Studio. Confirm the full source and destination keys, intended callers and enabled packages. Check local edits, feature boundaries, shared consumers, dynamic access, wrappers and external references. A possibly unused finding is insufficient evidence for deletion.
 

@@ -5,6 +5,8 @@ description: Localize images, video, audio, subtitles and documents with the i18
 
 # Localize media
 
+Check the app with the installed `dev-i18n-studio skills context` (Studio 1.7+). Verify the helpers before linking uses. For `react-vite`, use the generated client hook `useLocalizedMedia()` under the `use-intl` provider. Expect no server helper. For `next-app` with `next-intl`, preserve client and server boundaries and reserve `getLocalizedMedia()` for async server components. For a null or unknown integration, leave helper generation pending until the runtime is confirmed.
+
 Inspect the configured catalog directory, existing media manifest, generated helpers, locale fallbacks and relevant callers. Preserve unrelated assets and local edits. In live Studio use **Media Library → Discover media** to group occurrences. Confirm which uses belong together. Filenames alone cannot establish language, ownership or accessibility intent.
 
 ## Propose the mappings

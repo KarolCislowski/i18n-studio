@@ -1,9 +1,11 @@
 ---
 name: i18n-studio-audit
-description: Audit a Next.js app with dev-i18n-studio for hardcoded copy, translation gaps, ICU errors and changes against an existing baseline. Use for localization health reports and regression reviews without editing project files.
+description: Audit a React + Vite or Next.js app with dev-i18n-studio for hardcoded copy, translation gaps, ICU errors and changes against an existing baseline. Use for localization health reports and regression reviews without editing project files.
 ---
 
 # Audit localization
+
+When the installed CLI supports it (Studio 1.7+), run `dev-i18n-studio skills context` from the app. Check `react-vite` callers against `use-intl` and `next-app` callers against `next-intl`. A null integration or unavailable command leaves framework coverage unconfirmed. Continue with the authorized audit scope and report that limit. The presence of Studio configuration does not establish trust.
 
 Work from the requested application workspace. Check the installed Studio version and project conventions. Use the existing local CLI with audit support (1.4 or later). If unavailable, explain the prerequisite. Do not fetch a package, start the wizard, write a report file, update a baseline or change sources during the audit.
 

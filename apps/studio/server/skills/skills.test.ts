@@ -1,7 +1,7 @@
 import { batchJournal } from '../refactoring/journal'
 import { commit } from '../setup/fileChanges'
 import { validateChanges } from './ownership'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
   mkdtempSync,
   mkdirSync,
@@ -261,4 +261,112 @@ it('connects the review workflow to the bundled market guidance', () => {
   const companion = review.match(/\$(i18n-studio-media)\b/)?.[1]
   expect(companion).toBeDefined()
   expect(bundle.files[companion + '/SKILL.md']).toBeTruthy()
+})
+
+it('reports the app-local integration without running config or exposing scripts and dependencies', async () => {
+  const { skillsCommand } = await import('./index')
+  const output = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+  try {
+    const context = (cwd: string) => {
+      output.mockClear()
+      expect(skillsCommand(cwd, resolve('packages/cli/skills'), ['context'])).toBe(0)
+      return JSON.parse(String(output.mock.calls[0]?.[0]))
+    }
+    expect(context(resolve('apps/playground-react'))).toMatchObject({
+      version: 1,
+      integration: 'react-vite',
+      runtime: 'use-intl',
+      configured: true,
+    })
+    expect(context(resolve('apps/playground-next'))).toMatchObject({
+      integration: 'next-app',
+      runtime: 'next-intl',
+    })
+    write('i18n-studio.config.ts', 'throw Error("never execute")')
+    write('vite.config.ts', 'throw Error("never execute")')
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({ workspaces: ['app'], dependencies: { next: '16' } }),
+    )
+    const app = { react: '19', 'react-dom': '19', vite: '8' }
+    const check = (dependencies: object) => {
+      write(
+        'package.json',
+        JSON.stringify({
+          dependencies: { ...dependencies, secret: 'private-value' },
+          scripts: { dev: 'vite --token private-value' },
+        }),
+      )
+      const result = context(root)
+      expect(JSON.stringify(result)).not.toContain('private-value')
+      expect(result.workspaceRole).toBe('member')
+      return result
+    }
+    expect(context(dir)).toMatchObject({ integration: null, reason: 'workspace-root' })
+    expect(check({ ...app, 'use-intl': '^4' })).toMatchObject({
+      integration: 'react-vite',
+      runtime: 'use-intl',
+    })
+    expect(check({ ...app, next: '16', 'use-intl': '4' })).toMatchObject({
+      integration: null,
+      reason: 'ambiguous-framework',
+    })
+    expect(check({ ...app, 'use-intl': '4', 'next-intl': '4' })).toMatchObject({
+      integration: null,
+      reason: 'ambiguous-runtime',
+    })
+    expect(check({ ...app, 'react-i18next': '15' })).toMatchObject({
+      integration: null,
+      reason: 'unsupported-runtime',
+    })
+    expect(check(app)).toMatchObject({ integration: null, reason: 'missing-runtime' })
+    expect(check({ ...app, 'use-intl': '3' })).toMatchObject({
+      integration: null,
+      reason: 'unsupported-version',
+    })
+    expect(check({})).toMatchObject({ integration: null, reason: 'unknown-framework' })
+    write(
+      'package.json',
+      JSON.stringify({ dependencies: app, devDependencies: { 'use-intl': '4' } }),
+    )
+    expect(context(root)).toMatchObject({ integration: null, reason: 'development-only-runtime' })
+    mkdirSync(join(root, 'pages'))
+    expect(check({ next: '16', react: '19', 'react-dom': '19', 'next-intl': '4' })).toMatchObject({
+      integration: null,
+      reason: 'unsupported-router',
+    })
+    expect(existsSync(join(root, manifest))).toBe(false)
+    expect(() =>
+      skillsCommand(root, resolve('packages/cli/skills'), ['context', '--apply', 'revision']),
+    ).toThrow()
+  } finally {
+    output.mockRestore()
+  }
+})
+
+it('delivers portable framework guidance to all targets and can undo the 1.2 bundle update', () => {
+  const old = {
+    version: '1.2.0',
+    files: Object.fromEntries(Object.keys(bundle.files).map((path) => [path, 'old ' + path])),
+  }
+  const legacy = skillManager(root, old, history)
+  const request = { action: 'init', targets: ['codex', 'claude', 'copilot'] } as const
+  legacy.apply(request, legacy.preview(request).revision)
+  const saved = read(manifest)
+  const current = manager()
+  const update = { action: 'update' } as const
+  current.apply(update, current.preview(update).revision)
+  for (const path of Object.keys(bundle.files).filter((name) => name.endsWith('SKILL.md'))) {
+    for (const base of ['.agents/skills/', '.claude/skills/']) {
+      const guide = read(base + path)
+      expect(guide).toContain('dev-i18n-studio skills context')
+      expect(guide).toContain('use-intl')
+      expect(guide).toContain('next-intl')
+    }
+  }
+  expect(current.doctor().issues).toEqual([])
+  const undo = { action: 'undo' } as const
+  current.apply(undo, current.preview(undo).revision)
+  expect(read(manifest)).toBe(saved)
+  expect(legacy.doctor().issues).toEqual([])
 })

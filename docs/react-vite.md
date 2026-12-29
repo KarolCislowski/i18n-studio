@@ -74,6 +74,10 @@ Use the development build for 1.7. Run `dev-i18n-studio init` through the packag
 
 Automatic edits expect a named `createRoot` import from `react-dom/client` and a single top-level `createRoot(…).render(<App />)` in `src/main.tsx`. The app may wrap the JSX in StrictMode. The wizard inserts the Studio plugin first in the literal `plugins` array of `export default defineConfig({ plugins: […] })` in `vite.config.ts`. It expects a named `defineConfig` import from `vite`. Use [manual React setup](#manual-react-setup) for custom entry points, existing providers or a nonstandard Vite configuration. Setup does not replace existing catalogs or migrate another translation runtime.
 
+## Agent guidance
+
+Bundle 1.3.0 uses [skills context](agent-skills.md#identify-the-application) to distinguish React + Vite from Next.js. For an existing installation, preview `dev-i18n-studio skills update` in the same workspace. The installed skill files stay unchanged until you confirm the preview. The CLI checks managed file ownership and preserves local edits by blocking conflicting updates.
+
 ## Dependency audit
 
 | Boundary               | Current behavior                                                                                                                                                                | Planned change                                                                                                                                                |

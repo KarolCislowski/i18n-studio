@@ -1,8 +1,22 @@
 # Agent skills for i18n Studio
 
-Studio 1.6 ships eight project skills in bundle 1.2.0. The CLI also supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
+The Studio 1.7 development build includes eight project skills in bundle 1.3.0. Studio 1.6 ships bundle 1.2.0. The CLI also supports [project checks](../packages/cli/README.md#run-project-checks). Installing skills gives a coding agent instructions. It does not run a migration, grant write access or send project data to a provider.
 
 In a disposable project, Codex CLI 0.179.0 returned all eight enabled project skills through its local skills list. This checks discovery only. Claude Code and GitHub Copilot have file placement tests only. Cursor installation is unavailable.
+
+## Identify the application
+
+Run the installed `dev-i18n-studio skills context` from the application directory, including in a monorepo. The command works before skill installation. It reads package declarations and checks paths without loading application code, running scripts or writing files. Its JSON output omits script bodies, absolute paths and unrelated dependencies.
+
+| Integration  | What to verify before editing                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `react-vite` | React 19, Vite 8 and `use-intl` 4. Check the client provider, catalog imports, preview plugin and actual view URLs. Keep hooks in synchronous components.        |
+| `next-app`   | Next.js 16 App Router, React 19 and `next-intl` 4. Check the layout, request module and client and server boundaries.                                            |
+| `null`       | Read `reason` and inspect the app manually. Continue with read-only checks or a scoped catalog proposal when appropriate. Leave uncertain runtime edits pending. |
+
+A successful read exits with code 0 even if the integration is null. A failed command exits with code 2. Check `version` before using the result. Version 1 reports the framework, workspace role, known translation libraries, Next.js router when applicable and whether a Studio configuration file exists. `configured` does not verify that the file runs. The command cannot establish that the installed versions match declarations, that the app uses the inferred provider or that the configuration is trusted.
+
+For `workspace-root`, select the app and run the command again. The detector recognizes a pnpm workspace root but does not parse membership patterns in `pnpm-workspace.yaml`. A child app can report `workspaceRole: "unknown"` while its own dependencies identify the integration. Resolve `ambiguous-framework` or `ambiguous-runtime` against the intended entry point and imports. For `missing-runtime` or `development-only-runtime`, review the app's dependencies. For unknown frameworks, unsupported routers, other translation libraries or unrecognized version ranges, inspect the integration before proposing changes. Existing skills on older CLI versions can use the app manifest and source directly.
 
 ## Choose a workflow
 
@@ -50,7 +64,7 @@ Studio compares missing or blank text, ICU syntax, arguments and tags for the re
 
 ## Update an existing skill bundle
 
-If your project already has the audit-only 1.0.0 bundle, choose **Preview update** in Settings or use `dev-i18n-studio skills update`. Inspect the new files, then confirm. All selected agents receive the full bundle. A conflicting local skill blocks the update until resolved.
+If your project already has an earlier bundle, including the audit-only 1.0.0 bundle, choose **Preview update** in Settings or use `dev-i18n-studio skills update`. Inspect the new files, then confirm. All selected agents receive the full bundle. A conflicting local skill blocks the update until resolved.
 
 ## Audit an application
 
