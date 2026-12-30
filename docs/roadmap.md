@@ -1,6 +1,20 @@
 # Roadmap
 
-## 1.7.0 delivery order · React and Vite (in development)
+## Release themes
+
+| Version | Theme                                                        | Status   |
+| ------- | ------------------------------------------------------------ | -------- |
+| 1.7.0   | React + Vite and the foundations of the adapter architecture | Released |
+| 1.8.0   | Full integration with `react-i18next`                        | Next     |
+| 1.9.0   | Visual regression testing and automated QA                   | Planned  |
+| 1.10.0  | Component Explorer and design system integration             | Planned  |
+| 2.0.0   | Public API for adapters and plugins                          | Planned  |
+
+## 1.8.0 delivery order · React and i18next
+
+Follow the [integration plan and completion criteria](react-i18next.md).
+
+## 1.7.0 delivery order · React and Vite
 
 Follow the [dependency audit and ordered acceptance criteria](react-vite.md). Keep a single public package and wizard. Establish shared imports and adapter contracts first. Preserve Next.js compatibility before adding the React playground, Vite integration, route discovery, setup, editing and agent support. Finish with cross-framework consumer tests and illustrated guides. Follow the [release checklist](release-1.7.md).
 

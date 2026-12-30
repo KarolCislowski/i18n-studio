@@ -1,3 +1,4 @@
+import { hasI18next } from './i18next'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CatalogError } from '@i18n-studio/adapter-json'
@@ -13,6 +14,7 @@ export function editRuntime(root: string): EditRuntime | undefined {
     if (!info.isFile() || info.size > 1024 * 1024) return
     const manifest = JSON.parse(readFileSync(path, 'utf8'))
     const deps = { ...manifest.devDependencies, ...manifest.dependencies }
+    if (hasI18next(Object.keys(deps))) return
     if (deps['use-intl']) return deps['next-intl'] ? undefined : 'use-intl'
     if (deps['next-intl']) return 'next-intl'
     // Preserve legacy Next projects without a direct runtime declaration.
@@ -26,7 +28,7 @@ export function requireEditRuntime(root: string) {
   const runtime = editRuntime(root)
   if (!runtime)
     throw new CatalogError(
-      'Cannot determine the translation runtime. Check use-intl and next-intl in the app package.json.',
+      'Cannot determine the translation runtime. Check the translation libraries in the app package.json.',
     )
   return runtime
 }

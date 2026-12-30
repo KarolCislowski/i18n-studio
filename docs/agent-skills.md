@@ -18,6 +18,8 @@ A successful read exits with code 0 even if the integration is null. A failed co
 
 For `workspace-root`, select the app and run the command again. The detector recognizes a pnpm workspace root but does not parse membership patterns in `pnpm-workspace.yaml`. A child app can report `workspaceRole: "unknown"` while its own dependencies identify the integration. Resolve `ambiguous-framework` or `ambiguous-runtime` against the intended entry point and imports. For `missing-runtime` or `development-only-runtime`, review the app's dependencies. For unknown frameworks, unsupported routers, other translation libraries or unrecognized version ranges, inspect the integration before proposing changes. Existing skills on older CLI versions can use the app manifest and source directly.
 
+In the 1.8 development build, React projects declaring only one of `i18next` and `react-i18next` report `incomplete-i18next`. Both packages together count as one runtime. Until native editing is available, a complete pair reports `unsupported-runtime` with a null integration. Preserve existing message syntax and inspect the app before proposing changes.
+
 ## Choose a workflow
 
 Use the following examples in a client that supports named skills. The links open the exact instructions. Select the app workspace and specify the desired scope, locales and whether you want a proposal or approved changes.

@@ -1,3 +1,4 @@
+import { i18nextStatus } from '../integrations/i18next'
 import { detectBasePath } from './basePath'
 import { profileFunctions } from './profileFunctions'
 import { supportsNpm } from './npm'
@@ -185,6 +186,15 @@ function inspectStack(root: string) {
   const reactApp = vite && version('react') && version('react-dom')
   const dev = record(manifest.scripts).dev
   const { app, pages, directories, routingFiles } = routingInfo(root)
+  const libraries = [
+    'next-intl',
+    'use-intl',
+    'next-i18next',
+    'react-i18next',
+    'i18next',
+    'react-intl',
+    '@lingui/react',
+  ].filter((name) => version(name))
   const stack = {
     name: typeof manifest.name === 'string' && manifest.name ? manifest.name : basename(root),
     next,
@@ -202,15 +212,8 @@ function inspectStack(root: string) {
       app && pages ? 'Mixed routers' : app ? 'App Router' : pages ? 'Pages Router' : 'Unknown',
     directories,
     routingFiles,
-    libraries: [
-      'next-intl',
-      'use-intl',
-      'next-i18next',
-      'react-i18next',
-      'i18next',
-      'react-intl',
-      '@lingui/react',
-    ].filter((name) => version(name)),
+    libraries,
+    i18next: i18nextStatus(libraries, record(manifest.dependencies)),
     studioDependency: !!version('dev-i18n-studio'),
     studio: file(root, 'i18n-studio.config.ts'),
     ...packageManager(root, manifest),

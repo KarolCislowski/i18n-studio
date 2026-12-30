@@ -8,6 +8,20 @@ export function reactRequirements(report: ProjectReport) {
     !/^([~^])?8(\.|$)/.test(report.vite ?? '')
   )
     return 'Automatic setup requires React 19, React DOM 19 and Vite 8 in this app.'
+  switch (report.i18next) {
+    case 'mixed':
+      return 'Multiple translation runtimes detected. Check which runtime this app uses before editing.'
+    case 'paired':
+      return 'Detected react-i18next with i18next. Keep your existing provider. Automatic setup for this runtime is not available yet.'
+    case 'missing-core':
+      return 'Missing i18next in this app’s package.json. Check where the i18next instance is configured.'
+    case 'missing-binding':
+      return 'Missing react-i18next in this app’s package.json. Check whether the app uses i18next directly.'
+    case 'development-only':
+      return 'Check that both i18next and react-i18next are in dependencies for this app.'
+    case 'next':
+      return 'Detected next-i18next. Check the application framework before continuing.'
+  }
   if (report.studio) return 'Keep your existing Studio configuration. Review your catalogs below.'
   if (report.libraries.some((name) => name !== 'use-intl'))
     return 'Review the existing translation runtime. Connect compatible JSON catalogs below.'

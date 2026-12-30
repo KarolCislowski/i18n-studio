@@ -317,7 +317,7 @@ it('reports the app-local integration without running config or exposing scripts
     })
     expect(check({ ...app, 'react-i18next': '15' })).toMatchObject({
       integration: null,
-      reason: 'unsupported-runtime',
+      reason: 'incomplete-i18next',
     })
     expect(check(app)).toMatchObject({ integration: null, reason: 'missing-runtime' })
     expect(check({ ...app, 'use-intl': '3' })).toMatchObject({

@@ -1,0 +1,24 @@
+# React and i18next delivery plan
+
+Studio 1.8 targets existing and new React + Vite applications using react-i18next. Keep one package and wizard. Preserve the application's runtime, catalog syntax and namespace layout. The following stages describe planned work.
+
+## Current behavior in development
+
+The React wizard reads the app manifest without importing application code. It recognizes the core package and React binding together. It flags a missing package, a development-only declaration or a competing runtime. Detection confirms declarations only. It cannot verify the active provider.
+
+Studio does not offer automatic use-intl setup for these apps. Source edits that need an ICU translator are blocked, including edits reviewed before the manifest changed. Keep i18next resources in their original format. Native catalog editing and preview are pending.
+
+## Delivery order
+
+1. **Runtime detection.** Recognize i18next and react-i18next as one family. Distinguish incomplete and mixed declarations. Explain the result in React setup and agent context. Block incompatible ICU adapter selection and automatic source edits, including after a manifest change. Preserve legacy Next.js defaults.
+2. **Resource discovery.** Read local configuration without executing project code. Map locales, namespaces, default namespace, separators and fallback settings to JSON files. Preview and confirm uncertain mappings. Report dynamic loaders and unsupported formats.
+3. **Catalog editing.** Support nested and flat keys, interpolation, contexts and plural families. Preserve native syntax and untouched files. Test Swedish, Polish and English round trips, conflicts and undo.
+4. **Source analysis.** Resolve useTranslation, aliases, t calls, key prefixes and Trans components. Show dynamic or ambiguous references without guessing. Test shared packages.
+5. **Preview.** Add a real React playground fixture. Verify Inspect, Compare, language changes, resource refresh and production isolation. Keep existing providers and locale preferences intact.
+6. **Wizard.** Connect existing projects and initialize new ones. Review dependency and file changes, apply, restart and undo. Cover workspaces and conflicting edits.
+7. **Studio tools.** Verify Creator, repeated text, exclusions, refactoring, media, table editing, import and export, diagnostics and project health against native resources.
+8. **Agents and release.** Update skills, CLI checks, illustrated guides and compatibility tests. Verify the packed package with both existing integrations and react-i18next before release approval.
+
+## Completion criteria
+
+Start each stage with a failing behavior test. Cover the successful path and the unsafe case. Record regression results and update the documentation before moving on. Detection alone never authorizes catalog conversion or code generation.

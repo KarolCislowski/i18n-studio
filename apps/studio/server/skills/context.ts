@@ -16,6 +16,10 @@ function identify(stack: ReturnType<typeof analyzeStack>) {
   if (framework === 'next' && stack.router !== 'App Router') return unknown('unsupported-router')
   if (!libraries.length) return unknown('missing-runtime')
   const react = framework === 'react'
+  if (stack.i18next === 'mixed') return unknown('ambiguous-runtime')
+  if (react && stack.i18next === 'development-only') return unknown('development-only-runtime')
+  if (react && (stack.i18next === 'missing-binding' || stack.i18next === 'missing-core'))
+    return unknown('incomplete-i18next')
   const runtime = react ? 'use-intl' : 'next-intl'
   if (!libraries.includes(runtime)) return unknown('unsupported-runtime')
   if (libraries.length !== 1) return unknown('ambiguous-runtime')

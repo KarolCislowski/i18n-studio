@@ -1716,3 +1716,34 @@ test('reviews React and Vite setup from a mixed project and undoes it', async ({
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('keeps React setup read-only for a detected i18next pair', async ({ page }) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-i18next-'))
+  const manifest = JSON.stringify({
+    name: 'shop',
+    dependencies: { react: '19', 'react-dom': '19', i18next: '25', 'react-i18next': '15' },
+    devDependencies: { vite: '8' },
+  })
+  writeFileSync(join(cwd, 'package.json'), manifest)
+  const child = spawn(
+    process.execPath,
+    [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+    { cwd },
+  )
+  const exit = once(child, 'exit')
+  try {
+    const output = String((await once(child.stdout, 'data'))[0])
+    const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+    if (!url) throw Error(output)
+    await page.goto(url)
+    await expect(page.getByText(/Detected react-i18next with i18next/)).toBeVisible()
+    await expect(page.getByText(/Setup adds a use-intl provider/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled()
+    expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
+    expect(readdirSync(cwd)).toEqual(['package.json'])
+  } finally {
+    child.kill()
+    await exit
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

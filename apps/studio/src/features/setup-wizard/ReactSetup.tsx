@@ -46,10 +46,12 @@ export function FrameworkChoice({
         <section className="file-preview">
           <h2>React + Vite</h2>
           <p>Translation libraries · {report.libraries.join(', ') || 'None detected'}</p>
-          <p>
-            Setup adds a use-intl provider to src/main.tsx and a preview plugin to vite.config.ts.
-            Review every file before applying. Package files stay unchanged.
-          </p>
+          {!report.i18next && (
+            <p>
+              Setup adds a use-intl provider to src/main.tsx and a preview plugin to vite.config.ts.
+              Review every file before applying. Package files stay unchanged.
+            </p>
+          )}
           {issue && <p className="warning">{issue}</p>}
           {!report.useIntl &&
             !report.libraries.length &&

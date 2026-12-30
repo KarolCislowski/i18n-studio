@@ -1,3 +1,4 @@
+import { i18nextStatus } from './i18next'
 import type { AdapterLoaders, Evidence } from './contracts'
 import { loaders, reactLoaders } from './loaders'
 
@@ -15,6 +16,7 @@ type Blocker =
   | 'ambiguous-framework'
   | 'ambiguous-bundler'
   | 'ambiguous-runtime'
+  | 'incompatible-runtime'
   | 'unsupported-storage'
   | 'unverified-catalog'
 
@@ -29,7 +31,9 @@ export function selectIntegration(input: Evidence, adapters?: AdapterLoaders) {
   if (!frameworks.size) return blocked('missing-framework')
   if (frameworks.size > 1) return blocked('ambiguous-framework')
   if (bundlers.size > 1) return blocked('ambiguous-bundler')
-  if (runtimes.size > 1) return blocked('ambiguous-runtime')
+  const i18next = i18nextStatus(input.runtimes)
+  if (i18next === 'mixed' || (!i18next && runtimes.size > 1)) return blocked('ambiguous-runtime')
+  if (i18next) return blocked('incompatible-runtime')
   if (input.storage !== 'json') return blocked('unsupported-storage')
   if (input.catalog !== 'verified-icu') return blocked('unverified-catalog')
 
