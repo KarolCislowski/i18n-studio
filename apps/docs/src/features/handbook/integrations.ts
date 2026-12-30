@@ -2,6 +2,116 @@ import { screenshots, section, type Article } from './guide'
 const shot = screenshots('integrations')
 export const integrations: Article[] = [
   {
+    path: '/docs/integrations/react/',
+    title: 'Connect React and Vite',
+    group: 'Integrations',
+    icon: 'PanelsTopLeft',
+    keywords: 'React Router use-intl SPA createRoot StudioPreview studioVite',
+    description:
+      'Set up a client-rendered shop, preview a product in two languages and check the production build.',
+    sections: [
+      {
+        ...section(
+          'install',
+          'Start in the app workspace',
+          'Use Node.js 24 or later, React and React DOM 19, Vite 8 and TypeScript. Save your changes first. Run these commands beside the app package.json. Keep use-intl 4 in dependencies. The wizard leaves your package files and lockfile alone.',
+        ),
+        code: 'yarn add -D dev-i18n-studio@1.7.0\nyarn add use-intl@^4\nyarn dev-i18n-studio init',
+      },
+      section(
+        'project',
+        'Check the detected framework',
+        'If both frameworks appear, select React + Vite. Choose Continue, use en as the source language and enter pl under Additional languages. Choose Review plan. Already using another runtime? Choose Check existing setup to review compatible JSON files. Keep your existing provider and check message syntax before editing. Studio cannot automatically convert react-i18next plural suffixes.',
+      ),
+      section(
+        'views',
+        'Choose a product to preview',
+        'Studio reads common React Router declarations. Select /shop and enter 42 for the id in /shop/:id. Use a public example from your own app. Studio saves it in project files. Choose Add manual view for paths the scanner missed. A shop with an empty cart example can use /cart?empty=true. Without a router, keep Home or add your own paths.',
+      ),
+      section(
+        'files',
+        'Review the proposed files',
+        'Choose Preview files. Expand each row to check the plugin, provider and empty catalogs. Automatic edits expect one createRoot(…).render(…) in src/main.tsx and a literal plugins array in defineConfig in vite.config.ts. Choose Apply changes, then check the result before editing translations. Run init again to undo or keep the changes. Later edits can block undo.',
+      ),
+      {
+        ...section(
+          'launch',
+          'Inspect a label in both languages',
+          'Start the app and open Studio at http://localhost:4400. Select Shop, turn on Inspect and click Coffee. Create the key shop.title with Coffee in English and Kawa in Polish. Review the component replacement. Compare the two languages. Outside Studio the generated provider uses the source language until you connect your own language preference.',
+        ),
+        code: 'yarn dev-i18n-studio dev -- vite --host localhost --port 5173 --strictPort',
+      },
+      {
+        ...section(
+          'custom',
+          'Adapt a custom entry point',
+          'Place studioVite() before JSX transforms. Keep a stable catalog map and render your own IntlProvider with the locale and messages supplied by StudioPreview. In ordinary builds render IntlProvider directly. A synchronous component can call useTranslations() from use-intl.',
+        ),
+        code: `// vite.config.ts
+import { studioVite } from 'dev-i18n-studio/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({ plugins: [studioVite()] })`,
+      },
+      {
+        ...section(
+          'production',
+          'Keep inspection in development',
+          'Guard both dynamic imports in your preview module. Stop Studio, run yarn vite build and open the result with yarn vite preview. Check that the shop still renders and that it makes no requests to Studio. Run yarn dev-i18n-studio skills context before handing work to an agent. For this shop expect react-vite and use-intl.',
+        ),
+        code: `// Languages.tsx, beside en.json and pl.json
+import type { ReactNode } from 'react'
+import { IntlProvider } from 'use-intl'
+import en from './en.json'
+import pl from './pl.json'
+
+const catalogs = { en, pl }
+const origin = import.meta.env.I18N_STUDIO_ORIGIN
+const Preview = import.meta.env.DEV && origin
+  ? (await import('dev-i18n-studio/react')).StudioPreview
+  : null
+if (import.meta.env.DEV && origin) {
+  await import('dev-i18n-studio/inspection.css')
+}
+
+type Props = { locale: keyof typeof catalogs, children: ReactNode }
+
+export function Languages({ locale, children }: Props) {
+  function render(language: string, messages: typeof en) {
+    return (
+      <IntlProvider locale={language} messages={messages}>
+        {children}
+      </IntlProvider>
+    )
+  }
+  return Preview ? (
+    <Preview origin={origin} profileLocale={locale} catalogs={catalogs}>
+      {render}
+    </Preview>
+  ) : render(locale, catalogs[locale])
+}`,
+      },
+    ],
+    figure: shot(
+      'views',
+      'react-views',
+      651,
+      784,
+      'A product route with example id 42 and a manual Empty cart view.',
+      'Use a real public product ID to turn the route pattern into a working link.',
+    ),
+    additionalFigures: [
+      shot(
+        'files',
+        'react-files',
+        651,
+        504,
+        'Updates to Vite and main.tsx plus four new configuration, provider and catalog files.',
+        'Choose Edit views to change the selection before applying the plan.',
+      ),
+    ],
+  },
+  {
     path: '/docs/integrations/next/',
     title: 'Connect Next.js and next-intl',
     group: 'Integrations',

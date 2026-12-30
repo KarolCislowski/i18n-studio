@@ -3,6 +3,7 @@ import { screenshots, section, type Article } from './guide'
 export const commands = [
   ['init --port 4401 --no-open', 'Open setup on a fixed port without launching a browser'],
   ['dev -- next dev --hostname localhost --port 3000', 'Launch Studio and Next.js together'],
+  ['dev -- vite --host localhost --port 5173 --strictPort', 'Launch Studio and Vite together'],
   ['media init', 'Create an empty media library and generated helpers'],
   ['media upgrade', 'Preview adding market support to unmodified 1.4 helpers'],
   ['media undo', 'Preview reversing a media helper upgrade'],
@@ -10,6 +11,7 @@ export const commands = [
   ['scan', 'Find hardcoded text before or after setup'],
   ['audit', 'Scan sources without loading configuration'],
   ['skills init --target codex', 'Preview project instructions for Codex'],
+  ['skills context', 'Identify the framework and translation runtime without changing files'],
   ['skills doctor', 'Check installed skills and local edits'],
   ['skills update', 'Preview a bundle upgrade'],
   ['doctor', 'Check configuration, catalogs and prerequisites'],
@@ -24,7 +26,7 @@ export const reference: Article[] = [
     icon: 'Terminal',
     group: 'Reference',
     keywords: commands.flat().join(' '),
-    description: 'Run the installed executable beside the Next.js application’s package.json.',
+    description: 'Run the installed executable beside the application’s package.json.',
     sections: [
       section(
         'checks',
@@ -118,8 +120,16 @@ export const reference: Article[] = [
     icon: 'BookOpen',
     group: 'Reference',
     description:
-      'Use the seven public entry points in dev-i18n-studio 1.6.0. Keep internal server bundles and wizard endpoints out of application code.',
+      'Use the nine public entry points in dev-i18n-studio 1.7.0. Keep internal server bundles and wizard endpoints out of application code.',
     sections: [
+      {
+        ...section(
+          'vite',
+          'Connect a Vite app',
+          'Add studioVite from dev-i18n-studio/vite to the Vite plugins. Load StudioPreview from dev-i18n-studio/react only during a Studio development session.',
+        ),
+        related: '/docs/integrations/react/',
+      },
       {
         ...section(
           'root',
@@ -160,7 +170,7 @@ export const reference: Article[] = [
       section(
         'matrix',
         'Compatibility targets',
-        'Use Node.js 24 or newer. The package declares Next.js 16+ and React 19+ peers. TypeScript 5.4+ is optional for installation and needed for automatic source inspection. The compatibility workflow targets Node 24 and 26 with npm, pnpm 12.18.0 and Yarn 4.18.0 using node_modules. The two dependency sets below sample App Router projects. They do not establish support for all patches or Plug’n’Play.',
+        'Use Node.js 24 or newer. Next.js and React are optional peers. Declare your framework dependencies in the app. TypeScript 5.4+ is optional for installation and needed for automatic source inspection. The compatibility workflow targets Node 24 and 26 with npm, pnpm 12.18.0 and Yarn 4.18.0 using node_modules. The Vite build uses Vite 8.4.2, React and React DOM 19.3.1 and TypeScript 6.0.3 without Next.js. The two dependency sets below sample App Router projects. They do not establish support for all patches or Plug’n’Play.',
       ),
     ],
   },
@@ -242,7 +252,7 @@ export const reference: Article[] = [
     title: 'License and notices',
     group: 'Reference',
     icon: 'BookOpen',
-    description: 'Locate the license and third-party notices shipped with dev-i18n-studio 1.6.0.',
+    description: 'Locate the license and third-party notices shipped with dev-i18n-studio 1.7.0.',
     sections: [
       section(
         'license',
@@ -263,7 +273,7 @@ export const reference: Article[] = [
           'Inspect the archive',
           'For a local release archive, list the matching files and print the project license directly. Archive paths start with package/. Use the archive name for the version you are reviewing.',
         ),
-        code: "tar -tzf dev-i18n-studio-1.6.0.tgz | grep -E 'LICENSE|THIRD-PARTY-NOTICES'\ntar -xOf dev-i18n-studio-1.6.0.tgz package/LICENSE",
+        code: "tar -tzf dev-i18n-studio-1.7.0.tgz | grep -E 'LICENSE|THIRD-PARTY-NOTICES'\ntar -xOf dev-i18n-studio-1.7.0.tgz package/LICENSE",
       },
     ],
   },

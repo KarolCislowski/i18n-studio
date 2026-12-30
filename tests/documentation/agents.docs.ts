@@ -6,6 +6,7 @@ test('finds agent setup, proposal review and recovery in the handbook', async ({
   expect(response?.status()).toBe(200)
   for (const phrase of [
     'Preview installation',
+    'skills context',
     'skills doctor',
     'Download template',
     'Export feedback',

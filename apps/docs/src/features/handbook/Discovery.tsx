@@ -89,7 +89,7 @@ export function Landing() {
           ¡Hola!
           <Sparkles />
         </span>
-        <div className="eyebrow">Open source · Next.js · next-intl</div>
+        <div className="eyebrow">Open source · Next.js · React + Vite</div>
         <h1>
           Translate your app{' '}
           <em>
@@ -100,8 +100,8 @@ export function Landing() {
           </em>
         </h1>
         <p>
-          Click text in your running Next.js app, edit translations and compare languages side by
-          side. Changes stay in your project.
+          Click text in your running app, edit translations and compare languages side by side.
+          Changes stay in your project.
         </p>
         <div className="actions">
           <a href={install.path}>

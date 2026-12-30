@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 
 test('install the archive and launch the lamp shop through setup', async ({ page }) => {
   const cwd = mkdtempSync(resolve(tmpdir(), 'studio-docs-'))
-  const archive = resolve('dist/dev-i18n-studio-1.6.0.tgz')
+  const archive = resolve('dist/dev-i18n-studio-1.7.0.tgz')
   const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', YARN_ENABLE_SCRIPTS: '0' }
   const yarn = (...args: string[]) => execFileSync('yarn', args, { cwd, env, stdio: 'inherit' })
   try {
@@ -238,6 +238,57 @@ test('previous setup review after restarting the wizard', async ({ page }) => {
       await expect(page.locator('form')).toHaveScreenshot(['troubleshooting', 'previous.png'])
       await click('Undo changes')
       await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+    })
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('review React and Vite routes and integration files', async ({ page }) => {
+  const cwd = mkdtempSync(resolve(tmpdir(), 'studio-react-docs-'))
+  try {
+    mkdirSync(resolve(cwd, 'src'))
+    writeFileSync(
+      resolve(cwd, 'package.json'),
+      JSON.stringify({
+        name: 'coffee-shop',
+        type: 'module',
+        dependencies: { react: '19', 'react-dom': '19', 'use-intl': '^4', 'react-router': '^7' },
+        devDependencies: { vite: '8', typescript: '^6', 'dev-i18n-studio': '1.7.0' },
+      }),
+    )
+    writeFileSync(
+      resolve(cwd, 'index.html'),
+      '<div id="root"></div><script type="module" src="/src/main.tsx"></script>',
+    )
+    writeFileSync(
+      resolve(cwd, 'src/main.tsx'),
+      "import {createRoot} from 'react-dom/client'\nimport {App} from './App'\ncreateRoot(document.getElementById('root')!).render(<App />)",
+    )
+    writeFileSync(
+      resolve(cwd, 'src/App.tsx'),
+      "import {BrowserRouter,Routes,Route} from 'react-router'\nexport const App=()=> <BrowserRouter><Routes><Route path='/shop' element={<h1>Coffee</h1>}/><Route path='/shop/:id' element={<h1>Product</h1>}/></Routes></BrowserRouter>",
+    )
+    writeFileSync(
+      resolve(cwd, 'vite.config.ts'),
+      "import {defineConfig} from 'vite'\nexport default defineConfig({plugins:[]})",
+    )
+    await withWizard(page, cwd, resolve('packages/cli/bin/dev-i18n-studio.mjs'), async () => {
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+      await click('Continue')
+      await page.getByLabel('Additional languages').fill('pl')
+      await click('Review plan')
+      await page.getByPlaceholder('Example value').fill('42')
+      await click('Add manual view')
+      await page.getByLabel('View name', { exact: true }).fill('Empty cart')
+      await page.getByLabel('View path', { exact: true }).fill('/cart?empty=true')
+      await page.getByLabel('View path', { exact: true }).blur()
+      await page.mouse.move(0, 0)
+      const review = page.locator('.file-preview').filter({ hasText: 'React + Vite' })
+      await expect(review).toHaveScreenshot(['integrations', 'react-views.png'])
+      await click('Preview files')
+      await expect(page.getByText('vite.config.ts', { exact: true })).toBeVisible()
+      await expect(review).toHaveScreenshot(['integrations', 'react-files.png'])
     })
   } finally {
     rmSync(cwd, { recursive: true, force: true })

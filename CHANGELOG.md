@@ -2,7 +2,7 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## Unreleased
+## 1.7.0 (unreleased)
 
 - Update all eight agent skills in bundle 1.3.0 and add the read-only [skills context](docs/agent-skills.md#identify-the-application) command for React + Vite and Next.js.
 
@@ -12,9 +12,9 @@ This log covers releases and upcoming changes to `dev-i18n-studio`.
 
 - Add `dev-i18n-studio/react` and `dev-i18n-studio/vite` for [manual React integration](docs/react-vite.md#manual-react-setup), including language previews, JSX inspection and Compare.
 
-- Make Next.js and React optional peers for shared imports. Next.js apps should [declare framework dependencies explicitly](docs/package-compatibility.md#shared-imports-in-development-for-17).
+- Make Next.js and React optional peers for shared imports. Next.js apps should [declare framework dependencies explicitly](docs/package-compatibility.md#shared-imports-in-17).
 
-- Remove the Next.js type import from the shared configuration declaration. The inferred type of `studioRules()` now describes the emitted rule. See [custom rule composition](docs/package-compatibility.md#shared-imports-in-development-for-17).
+- Remove the Next.js type import from the shared configuration declaration. The inferred type of `studioRules()` now describes the emitted rule. See [custom rule composition](docs/package-compatibility.md#shared-imports-in-17).
 
 ## 1.6.0
 

@@ -23,7 +23,7 @@ export const intro: Article = {
   title: 'Introduction',
   icon: 'BookOpen',
   description:
-    'i18n Studio is a visual workspace for translating your Next.js app. Inspect text, edit translations, and compare languages in context.',
+    'i18n Studio is a visual workspace for translating your Next.js or React + Vite app. Inspect text, edit translations, and compare languages in context.',
   sections: [
     section('start', 'Get started', ''),
     section(
@@ -34,7 +34,7 @@ export const intro: Article = {
     section(
       'requirements',
       'Requirements',
-      'Use Node.js 24 or later, Next.js 16 and React 19. The live setup guide assumes a TypeScript App Router project. Studio uses next-intl 4 for this integration.',
+      'Use Node.js 24 or later and React 19 with Next.js 16 or Vite 8. The live setup guide assumes a TypeScript App Router project. Studio uses next-intl 4 for this integration.',
     ),
     section('next', 'Next steps', ''),
   ],
@@ -45,8 +45,16 @@ export const install: Article = {
   title: 'Installation',
   icon: 'Download',
   description:
-    'Open a terminal beside the Next.js app’s package.json. In a monorepo, use that workspace even when the header lives in a shared package.',
+    'Open a terminal beside the app’s package.json. In a monorepo, use that workspace even when the header lives in a shared package.',
   sections: [
+    {
+      ...section(
+        'framework',
+        'Choose your framework',
+        'Both integrations use the same Studio package. Follow the React and Vite guide for a client-rendered app. Continue below for Next.js App Router.',
+      ),
+      related: '/docs/integrations/react/',
+    },
     section(
       'package',
       'Install the package',
@@ -66,7 +74,7 @@ export const install: Article = {
       id: 'archive',
       title: 'Install a local archive instead',
       text: 'For a local build, run pnpm pack:cli in the Studio repository. Verify the printed integrity value and copy the archive next to your app manifest. Choose just one command below, then run init as above. Keep the archive available to teammates and CI. A file dependency requires manual runtime installation.',
-      code: 'npm install -D ./dev-i18n-studio-1.6.0.tgz\nyarn add -D dev-i18n-studio@file:./dev-i18n-studio-1.6.0.tgz\npnpm add -D ./dev-i18n-studio-1.6.0.tgz',
+      code: 'npm install -D ./dev-i18n-studio-1.7.0.tgz\nyarn add -D dev-i18n-studio@file:./dev-i18n-studio-1.7.0.tgz\npnpm add -D ./dev-i18n-studio-1.7.0.tgz',
     },
   ],
 }

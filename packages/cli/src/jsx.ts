@@ -1,3 +1,4 @@
+import { sourceProgram } from './sourceProgram.js'
 import { dataLabels } from './dataLabels.js'
 import { traceLabel, replaceLabel } from './labelOrigin.js'
 import { bindingFor, selectedArguments } from './bindings.js'
@@ -9,16 +10,7 @@ import { skipsStaticText, isStaticCopy } from './staticText.js'
 
 // Resolve local bindings without reading the consumer's filesystem or loading its type graph.
 export function localProgram(file: ts.SourceFile) {
-  const options: ts.CompilerOptions = {
-    noLib: true,
-    allowJs: true,
-    noResolve: true,
-    types: [],
-    jsx: ts.JsxEmit.Preserve,
-  }
-  const host = ts.createCompilerHost(options)
-  host.getSourceFile = (name) => (name === file.fileName ? file : undefined)
-  return ts.createProgram([file.fileName], options, host)
+  return sourceProgram(ts, file)
 }
 
 function localChecker(file: ts.SourceFile) {

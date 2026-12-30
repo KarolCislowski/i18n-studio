@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs'
 
 const groups = {
-  integrations: ['next', 'catalogs', 'profiles', 'workspaces', 'ssh'],
+  integrations: ['react', 'next', 'catalogs', 'profiles', 'workspaces', 'ssh'],
   reference: ['cli', 'config', 'api', 'keyboard', 'privacy', 'license'],
   troubleshooting: ['setup', 'connection', 'translator', 'faq'],
 }
@@ -49,6 +49,8 @@ test('lists all published entry points, commands and distribution notices', asyn
     'check',
     'audit',
     'skills doctor',
+    'skills context',
+    'dev -- vite --host localhost --port 5173 --strictPort',
     'report --format json',
   ])
     await expect(table).toContainText(cmd)
@@ -120,6 +122,53 @@ test('type checks the linked Next.js examples as one two-language project', asyn
           skipLibCheck: true,
           resolveJsonModule: true,
           types: ['node', 'react'],
+        },
+      }),
+    )
+    const result = spawnSync(
+      process.execPath,
+      [resolve('node_modules/typescript/bin/tsc'), '-p', folder],
+      { encoding: 'utf8', timeout: 15000 },
+    )
+    expect(result.status, result.stdout + result.stderr).toBe(0)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('type checks the React guide with the Vite playground dependencies', async ({ page }) => {
+  await page.goto('/docs/integrations/react/')
+  const [config, provider] = (await page.locator('main pre code').allTextContents()).slice(-2)
+  const folder = mkdtempSync(resolve(tmpdir(), 'studio-react-snippets-'))
+  try {
+    mkdirSync(resolve(folder, 'node_modules'))
+    for (const name of ['dev-i18n-studio', 'react', 'vite', 'use-intl', '@types'])
+      symlinkSync(
+        resolve(name === '@types' ? 'node_modules' : 'apps/playground-react/node_modules', name),
+        resolve(folder, 'node_modules', name),
+        'dir',
+      )
+    writeFileSync(resolve(folder, 'vite.config.ts'), config!)
+    writeFileSync(resolve(folder, 'Languages.tsx'), provider!)
+    writeFileSync(resolve(folder, 'en.json'), '{"shop":{"title":"Coffee"}}')
+    writeFileSync(resolve(folder, 'pl.json'), '{"shop":{"title":"Kawa"}}')
+    writeFileSync(
+      resolve(folder, 'main.tsx'),
+      'import { Languages } from \'./Languages\'\nexport const app = <Languages locale="pl">Kawa</Languages>',
+    )
+    writeFileSync(
+      resolve(folder, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          target: 'ES2022',
+          module: 'ESNext',
+          moduleResolution: 'Bundler',
+          jsx: 'react-jsx',
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+          resolveJsonModule: true,
+          types: ['vite/client'],
         },
       }),
     )

@@ -4,6 +4,7 @@ import { checkAccessibility } from '../e2e/accessibility'
 test('presents the product and keeps Introduction under Documentation', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Translate your app')
+  await expect(page.locator('main')).toContainText('React + Vite')
   await expect(page.getByRole('link', { name: 'Get started', exact: true })).toHaveAttribute(
     'href',
     '/docs/start/install/',

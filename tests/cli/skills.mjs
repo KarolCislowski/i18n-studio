@@ -24,6 +24,7 @@ export function verifySkills(dir, installed) {
   }
   try {
     assert.ok(!existsSync(entry) && !existsSync(manifest))
+    assert.equal(JSON.parse(run(['context'])).integration, null)
     const exported = JSON.parse(run(['export']))
     const source = readFileSync(join(installed, 'skills/i18n-studio-audit/SKILL.md'), 'utf8')
     assert.equal(exported.files['i18n-studio-audit/SKILL.md'], source)

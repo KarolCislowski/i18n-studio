@@ -1,13 +1,13 @@
 {
   "name": "dev-i18n-studio",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "publishConfig": {
     "access": "public",
     "tag": "latest"
   },
   "license": "MIT",
   "type": "module",
-  "description": "Local translation inspector for Next.js development",
+  "description": "Local translation inspector for Next.js App Router and React with Vite",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/KarolCislowski/i18n-studio.git",
@@ -18,6 +18,9 @@
     "i18n",
     "nextjs",
     "next-intl",
+    "react",
+    "vite",
+    "use-intl",
     "localization",
     "translations"
   ],

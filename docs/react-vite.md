@@ -22,7 +22,7 @@ Run `pnpm test:react` with Chromium installed and ports 4403, 5173 and 4173 avai
 
 ## Manual React setup
 
-These steps apply to the development build for 1.7. The published 1.6.0 package lacks the React and Vite entry points. Start with a client-rendered React 19 app, Vite 8, TypeScript and `use-intl` 4. Keep `use-intl` in the app dependencies and Studio in development dependencies.
+These steps require Studio 1.7 or later. Version 1.6.0 lacks the React and Vite entry points. Start with a client-rendered React 19 app, Vite 8, TypeScript and `use-intl` 4. Keep `use-intl` in the app dependencies and Studio in development dependencies.
 
 1. Copy the structure of the [playground configuration](../apps/playground-react/i18n-studio.config.ts). Set the app origin, Studio port, catalog directory, locales and manual views for your app.
 2. Add `studioVite()` from `dev-i18n-studio/vite` to the existing Vite plugins. Put it before other JSX transforms. See the [Vite configuration](../apps/playground-react/vite.config.ts).
@@ -64,7 +64,7 @@ Routes with required parameters wait for examples. If the pattern changes after 
 
 ## React setup wizard
 
-Use the development build for 1.7. Run `dev-i18n-studio init` through the package manager in the app directory. In a monorepo, choose the application workspace that declares React, React DOM, Vite and Studio. A shared lockfile does not select a framework for every app.
+Use Studio 1.7 or later. Run `dev-i18n-studio init` through the package manager in the app directory. In a monorepo, choose the application workspace that declares React, React DOM, Vite and Studio. A shared lockfile does not select a framework for every app.
 
 1. **Project.** Check the detected versions. When both Next.js and React + Vite are present, choose the framework for this app. If you already have translations, choose **Check existing setup** and connect compatible JSON catalogs for this session. This leaves your provider and routing in place. Review message semantics before editing catalogs from another runtime.
 2. **Dependencies.** Automatic React setup targets React 19, React DOM 19 and Vite 8. Declare Studio as a development dependency. Add `use-intl` 4 to application dependencies with your package manager, for example `yarn add use-intl@^4`, then choose **Check dependencies again**. React setup leaves package files and lockfiles unchanged.

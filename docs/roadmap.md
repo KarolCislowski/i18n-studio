@@ -2,7 +2,7 @@
 
 ## 1.7.0 delivery order · React and Vite (in development)
 
-Follow the [dependency audit and ordered acceptance criteria](react-vite.md). Keep a single public package and wizard. Establish shared imports and adapter contracts first. Preserve Next.js compatibility before adding the React playground, Vite integration, route discovery, setup, editing and agent support. Finish with cross-framework consumer tests and illustrated guides.
+Follow the [dependency audit and ordered acceptance criteria](react-vite.md). Keep a single public package and wizard. Establish shared imports and adapter contracts first. Preserve Next.js compatibility before adding the React playground, Vite integration, route discovery, setup, editing and agent support. Finish with cross-framework consumer tests and illustrated guides. Follow the [release checklist](release-1.7.md).
 
 ## 1.6.0 delivery order · Workspace and Inspector
 

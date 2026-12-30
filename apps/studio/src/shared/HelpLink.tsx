@@ -7,6 +7,7 @@ export function handbookOrigin() {
 
 const articles = {
   handbook: ['Browse the handbook', '/docs/'],
+  react: ['Connect React and Vite', 'integrations/react/'],
   workspace: ['Arrange workspace tools', 'workspace/tour/#tools'],
   tutorial: ['Your first five minutes', '/learn/first-preview/'],
   project: ['Check project detection', 'setup/detect/'],

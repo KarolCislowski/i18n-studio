@@ -93,6 +93,7 @@ test('inspects the active language source on a product page', async ({ page }) =
   const image = shop.locator('details img')
   await expect(image).toHaveAttribute('src', '/media/sv/espresso.png')
   await button(page, 'Inspect translations').click()
+  await expect(shop.locator('body')).toHaveClass(/\binspecting\b/)
   await image.click()
   const panel = page.getByRole('region', { name: 'Media inspector' })
   await expect(panel.locator('canvas')).toBeVisible()

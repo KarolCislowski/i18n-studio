@@ -132,15 +132,14 @@ function Highlights() {
     <>
       <h2>Studio {__STUDIO_VERSION__}</h2>
       <p>
-        Move and resize tools, or dock them beside the preview. In Workspace layout, choose Media to
-        stack Inspector and Media Library.
+        Set up React + Vite with the same Studio package. Run dev-i18n-studio init in your app and
+        review the proposed views and use-intl integration.
       </p>
       <p>
-        Inspect an image or video to see its sources. Turn on Pin inspection to keep your selection
-        while you check the page.
+        Run dev-i18n-studio skills context to check which framework and translation runtime Studio
+        detects before handing a task to a coding agent.
       </p>
-      <p>Hold Alt+P in Studio to hide the tools temporarily. Release to bring them back.</p>
-      <HelpLink topic="workspace" />
+      <HelpLink topic="react" />
     </>
   )
 }

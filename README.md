@@ -1,8 +1,12 @@
 # i18n Studio
 
-i18n Studio is a local developer tool for inspecting and editing translations in a running Next.js app. Open a page, click a piece of text, and see the translation key, its value in the current language, and where that value is stored.
+i18n Studio is a local developer tool for inspecting and editing translations in a running Next.js or React + Vite app. Open a page, click a piece of text, and see the translation key, its value in the current language, and where that value is stored.
 
 The idea borrows from Storybook. Each entry opens a real application route in a useful state, such as an empty checkout or a product page with sample data. The app renders with its own layouts, session, and data.
+
+## React + Vite in Studio 1.7
+
+Install the same `dev-i18n-studio` package in your app workspace. Run `dev-i18n-studio init` to review the detected framework, languages, routes and file changes. See [React setup](docs/react-vite.md#react-setup-wizard) and the [release checklist](docs/release-1.7.md).
 
 ## Arrange your workspace in Studio 1.6
 

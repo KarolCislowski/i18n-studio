@@ -1,6 +1,12 @@
 # i18n Studio
 
-Inspect and edit nested JSON messages in a local Next.js App Router application. Use Node.js 24+. Keep Next.js 16, React 19 and React DOM 19 in your app dependencies. Shared configuration, bridge and pseudo helpers can be imported without Next.js. For React 19 with Vite and use-intl, follow the [manual setup](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/react-vite.md#manual-react-setup). The 1.7 development build also supports the [React setup wizard](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/react-vite.md#react-setup-wizard) and [editing text and media](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/react-vite.md#editing-text-and-media) with use-intl.
+Inspect and edit nested JSON messages in a Next.js 16 App Router or client-rendered React + Vite app. Use Node.js 24+, React 19 and React DOM 19.
+
+## Connect React + Vite in Studio 1.7
+
+Install Studio in the app workspace and run `dev-i18n-studio init`. The wizard detects the framework and previews changes. React uses `use-intl` 4. Next.js uses `next-intl` 4. Run `dev-i18n-studio skills context` to check detection without changing files.
+
+See the [illustrated React walkthrough](https://dev-i18n-studio.cislowski-karol.com/docs/integrations/react/) or [manual React setup](https://github.com/KarolCislowski/i18n-studio/blob/main/docs/react-vite.md#manual-react-setup).
 
 ## Arrange your workspace in Studio 1.6
 
@@ -34,12 +40,12 @@ Use fictional server samples. Review URLs, logs and JSON reports before sharing 
 
 ## Install the stable release
 
-Install [i18n Studio 1.6.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
+Install [i18n Studio 1.7.0](https://www.npmjs.com/package/dev-i18n-studio) in the Next.js application workspace with one of these commands.
 
 ```sh
-yarn add -D dev-i18n-studio@1.6.0
-npm install -D dev-i18n-studio@1.6.0
-pnpm add -D dev-i18n-studio@1.6.0
+yarn add -D dev-i18n-studio@1.7.0
+npm install -D dev-i18n-studio@1.7.0
+pnpm add -D dev-i18n-studio@1.7.0
 ```
 
 For a new integration, run `yarn dev-i18n-studio init`, `npm exec --no -- dev-i18n-studio init` or `pnpm exec dev-i18n-studio init`. For an existing integration, [review the upgrade steps](#upgrade-from-the-public-beta) before installing.
@@ -55,11 +61,11 @@ Run `pnpm pack:cli` from the Studio repository root. The command prints the veri
 In your Next.js application, replace the example path with the path printed by the build.
 
 ```sh
-npm install --save-dev /absolute/path/to/dev-i18n-studio-1.6.0.tgz
+npm install --save-dev /absolute/path/to/dev-i18n-studio-1.7.0.tgz
 npm exec --no -- dev-i18n-studio init
 ```
 
-You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.6.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.6.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
+You can also install the archive with `pnpm add -D /absolute/path/to/dev-i18n-studio-1.7.0.tgz` or `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.7.0.tgz`. Install development dependencies in the build stage as well. If you share a lockfile, keep the archive at a project-relative path accessible to other developers and CI.
 
 ### Upgrade an earlier local build
 

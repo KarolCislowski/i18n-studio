@@ -17,6 +17,12 @@ export const agents: Article = {
       'In a new app, run dev-i18n-studio init and open Review → AI Agent Integration. Select the clients you use or skip this step. In an existing app, open Settings → AI Agents and choose Preview installation. Inspect the proposed files, then choose Apply skill changes. Installing or upgrading the npm package alone leaves agent files untouched. You can also exchange proposals without installing skills.',
     ),
     {
+      id: 'context',
+      title: 'Check the app before delegating',
+      text: 'In Studio 1.7, run this read-only command from the application workspace, even before installing skills. Look for react-vite with use-intl or next-app with next-intl. If integration is null, check the reported reason and confirm the runtime before asking an agent to edit code.',
+      code: 'dev-i18n-studio skills context',
+    },
+    {
       id: 'verify',
       title: 'Check discovery in your client',
       text: 'Run the local CLI from the app directory. The first command checks managed files. Open your agent in that directory and look for i18n-studio-translate. We verified discovery of all eight skills with Codex CLI 0.179.0. For Claude Code and GitHub Copilot we verified file placement only. Check for duplicate entries when clients share skills. Cursor has no installation target. The optional second command exports the instructions for manual use.',

@@ -48,7 +48,7 @@ function Details({ page, id }: { page: Article; id: string }) {
   if (page === intro && id === 'start')
     return (
       <div className="cards">
-        <Card item={install} summary="Add Studio to your Next.js project." />
+        <Card item={install} summary="Set up Next.js or React + Vite." />
         <Card item={first} summary="Open the shop in a connected preview." />
       </div>
     )

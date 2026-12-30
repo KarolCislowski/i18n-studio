@@ -1,8 +1,9 @@
-import { localProgram } from '../../../../packages/cli/src/jsx'
-import ts from 'typescript'
+import { sourceProgram } from '../../../../packages/cli/src/sourceProgram'
+import { createRequire } from 'node:module'
 import type { Change } from './recovery'
 
 export function editReactFile(path: string, source: string) {
+  const ts = createRequire(import.meta.url)('typescript') as typeof import('typescript')
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
   function imported(name: string, module: string) {
     return file.statements.some((statement) => {
@@ -24,7 +25,7 @@ export function editReactFile(path: string, source: string) {
     })
   }
   if (
-    localProgram(file).getSyntacticDiagnostics(file).length ||
+    sourceProgram(ts, file).getSyntacticDiagnostics(file).length ||
     source.startsWith('#!') ||
     /StudioLanguages|studioVite|dev-i18n-studio|IntlProvider|use-intl/.test(source)
   )

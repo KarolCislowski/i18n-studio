@@ -1,12 +1,14 @@
 # Public package contract
 
-Version 1.6.0 exposes the following entry points of `dev-i18n-studio`. Keep imports on these paths. The generated server bundle, internal files, browser messages and temporary wizard endpoints are implementation details.
+Version 1.7.0 exposes the following entry points of `dev-i18n-studio`. Keep imports on these paths. The generated server bundle, internal files, browser messages and temporary wizard endpoints are implementation details.
 
 | Import                           | Public API                                                                                               |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `dev-i18n-studio`                | `defineConfig`, `studioRules`, types `StudioConfig`, `ClientConfig`, `StudioView` and `RegionalSettings` |
 | `dev-i18n-studio/next`           | `getStudioLanguage`, `regionalPreview` and `requestSamples`                                              |
 | `dev-i18n-studio/client`         | `Inspection`, `useRefreshMessages`                                                                       |
+| `dev-i18n-studio/react`          | `StudioPreview` for client-rendered apps                                                                 |
+| `dev-i18n-studio/vite`           | `studioVite` development plugin                                                                          |
 | `dev-i18n-studio/bridge`         | `connectStudio` and the `Connection` type                                                                |
 | `dev-i18n-studio/pseudo`         | `previewCatalog`                                                                                         |
 | `dev-i18n-studio/loader`         | Default source loader used by `studioRules`                                                              |
@@ -18,11 +20,11 @@ The optional `comparison` field returned by `getStudioLanguage` lets the wizard 
 
 The development loader uses `useRefreshMessages(origin, locale, messages)` in the generated client module. Existing wizard installations only need a Studio and Next.js restart after upgrading. The loader accepts an optional `addDependency` callback to watch the preview module.
 
-## Shared imports in development for 1.7
+## Shared imports in 1.7
 
-Next.js and React are optional peers in the development package. A clean installation can use the root, bridge and pseudo helpers without either framework. The [isolated consumer](../tests/cli/shared-consumer.mjs) checks these imports with strict TypeScript and declaration checking before linking the Next.js fixture. It checks dependency resolution from both the app and Studio.
+Next.js and React are optional peers in the package. A clean installation can use the root, bridge and pseudo helpers without either framework. The [isolated consumer](../tests/cli/shared-consumer.mjs) checks these imports with strict TypeScript and declaration checking before linking the Next.js fixture. It checks dependency resolution from both the app and Studio.
 
-Existing Next.js applications should keep Next.js 16, React 19 and React DOM 19 in their own dependencies. If you relied on automatic peer installation, declare those dependencies explicitly before upgrading. Keep existing Studio imports and configuration. The client and Next.js entry points still require the Next.js stack. For the development build, `dev-i18n-studio/react` exports `StudioPreview` and `dev-i18n-studio/vite` exports `studioVite`. The [React integration](react-vite.md#manual-react-setup) uses the same package and leaves the existing Next.js imports unchanged.
+Existing Next.js applications should keep Next.js 16, React 19 and React DOM 19 in their own dependencies. If you relied on automatic peer installation, declare those dependencies explicitly before upgrading. Keep existing Studio imports and configuration. The client and Next.js entry points still require the Next.js stack. `dev-i18n-studio/react` exports `StudioPreview` and `dev-i18n-studio/vite` exports `studioVite`. The [React integration](react-vite.md#manual-react-setup) uses the same package and leaves the existing Next.js imports unchanged.
 
 The return type of `studioRules()` describes the loader rule Studio produces. Existing assignments to `NextConfig.turbopack.rules` continue to work. If you add unrelated rules, merge them in the Next.js configuration with `rules: { ...studioRules(), ...customRules }` instead of mutating the inferred result. The playground checks assignability against the installed Next.js types.
 
@@ -68,7 +70,7 @@ Run all three dependency sets on Node.js 24 and 26 with npm bundled with Node, Y
 To reproduce one job, select the Node version, ensure the package manager is on PATH and pass the exact archive printed by `pnpm pack:cli`. A registry connection is required. The fixture disables dependency install scripts.
 
 ```sh
-node tests/cli/compatibility.mjs dist/dev-i18n-studio-1.6.0.tgz yarn previous
+node tests/cli/compatibility.mjs dist/dev-i18n-studio-1.7.0.tgz yarn previous
 ```
 
 Refresh the workspace row and the test pins together when upgrading the playground. Check all jobs for the commit being released. A successful local run alone does not confirm the hosted result.
@@ -78,7 +80,7 @@ Refresh the workspace row and the test pins together when upgrading the playgrou
 The [lamp shop](../tests/cli/shop) starts as a standalone Next.js application without Studio, next-intl or catalogs. Use Node.js 24+, Yarn 4.18.0, a registry connection and the Chromium build installed by `pnpm exec playwright install chromium`. From the workspace root, run `pnpm pack:cli` and supply the resulting archive path.
 
 ```sh
-node tests/cli/migration.mjs dist/dev-i18n-studio-1.6.0.tgz
+node tests/cli/migration.mjs dist/dev-i18n-studio-1.7.0.tgz
 ```
 
 The test copies the shop to a temporary directory, installs next-intl and the archive with Yarn and uses the wizard in Chromium. It links the catalog and product buttons to one key while keeping the cart label unchanged. It checks scan reuse, live inspection, a CI baseline with a deliberate regression and production HTML on all three routes. The temporary directory is removed on exit. To experiment manually, copy the shop outside the workspace before installing dependencies.
@@ -94,7 +96,7 @@ Run all three variants against the same archive before each release. Use a fresh
 Use a disposable Yarn 4.18.0 application with the node-modules linker, an existing Studio configuration and a nonempty catalog. Keep a copy of the original `package.json` and `yarn.lock` outside the app. Record checksums for the configuration and catalogs before testing.
 
 1. Install the 1.0.0 archive and run `yarn dev-i18n-studio doctor`. Save this installed manifest and lockfile as the rollback point.
-2. Run `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.6.0.tgz` and repeat the check.
+2. Run `yarn add -D dev-i18n-studio@file:/absolute/path/to/dev-i18n-studio-1.7.0.tgz` and repeat the check.
 3. Restore the 1.0.0 manifest and lockfile, run `yarn install --immutable` and repeat the check.
 
 At each step verify the installed version in `node_modules/dev-i18n-studio/package.json` and compare the checksums. This tests a package-only rollback. Undo any changes made through language settings separately before downgrading.

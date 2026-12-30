@@ -103,3 +103,12 @@ for (const [width, colorScheme] of [
     },
   )
 }
+
+test('guides React users from installation to the Vite file preview', async ({ page }) => {
+  await page.goto('/docs/start/install/')
+  await page.locator('main a[href="/docs/integrations/react/"]').first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connect React and Vite')
+  await expect(page.locator('main')).toContainText('dev-i18n-studio/vite')
+  await expect(page.locator('main')).toContainText('dev-i18n-studio/react')
+  await expect(page.locator('main .art img[src*="integrations/react-"]')).toHaveCount(2)
+})
