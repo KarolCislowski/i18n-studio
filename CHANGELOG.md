@@ -2,7 +2,7 @@
 
 This log covers releases and upcoming changes to `dev-i18n-studio`.
 
-## 1.7.0 (unreleased)
+## 1.7.0
 
 - Update all eight agent skills in bundle 1.3.0 and add the read-only [skills context](docs/agent-skills.md#identify-the-application) command for React + Vite and Next.js.
 
