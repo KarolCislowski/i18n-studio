@@ -8,6 +8,25 @@ The React wizard reads the app manifest without importing application code. It r
 
 Studio does not offer automatic use-intl setup for these apps. Source edits that need an ICU translator are blocked, including edits reviewed before the manifest changed. Keep i18next resources in their original format. Native catalog editing and preview are pending.
 
+## Review existing resources
+
+Run `dev-i18n-studio init` in the application workspace. Choose **Check existing setup** on the Project step. For i18next declarations this opens a read-only resource preview instead of an ICU catalog connection. Check the detected options and the source of each proposal.
+
+| Source    | Example                                 | How Studio maps it                                                                                               |
+| --------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Import    | `import cart from './copy/basket.json'` | A literal `resources: {en: {checkout: cart}}` maps the import to English and the checkout namespace.             |
+| Backend   | `/assets/lang/{{lng}}/{{ns}}.json`      | Studio checks local files such as `public/assets/lang/pl/cart.json`. It never requests the URL.                  |
+| Directory | `public/locales/pl/cart.json`           | The language directory supplies the locale and the filename supplies the namespace.                              |
+| Directory | `src/locales/en.json`                   | Review the inferred namespace. Studio suggests a literal defaultNS, the first declared namespace or translation. |
+
+If several files map to one language and namespace, select a file before choosing **Confirm preview**. **Review files** reopens the alternatives. Confirmation filters the preview in memory. Scanning again or closing the wizard clears these choices. It does not configure the application or enable editing.
+
+### Discovery limits
+
+- With TypeScript installed, the scanner reads common JS and TS entry points including `src/i18n.ts`, `src/i18n/index.ts` and `src/main.tsx`. It recognizes a default i18next import, chained use calls, literal options and same-file constants. It reports explicit ns, defaultNS, keySeparator, nsSeparator and fallbackLng values. Inspect custom initialization, computed options and remote loaders manually.
+- Directory suggestions use the [catalog locations](../apps/studio/server/setup/existing.ts) under the selected app. Studio checks local JSON objects and skips links and imports outside that app. The preview contains paths and settings, with no translation values.
+- Review warnings for unreadable files, multiple initializers and partial results. The scan limits each source to 512,000 bytes, each resource to 2 MiB and combined reads to 16 MiB. It examines up to 2,000 directory entries and lists up to 500 resources.
+
 ## Delivery order
 
 1. **Runtime detection.** Recognize i18next and react-i18next as one family. Distinguish incomplete and mixed declarations. Explain the result in React setup and agent context. Block incompatible ICU adapter selection and automatic source edits, including after a manifest change. Preserve legacy Next.js defaults.

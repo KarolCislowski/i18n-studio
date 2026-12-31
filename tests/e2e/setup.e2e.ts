@@ -1725,6 +1725,8 @@ test('keeps React setup read-only for a detected i18next pair', async ({ page })
     devDependencies: { vite: '8' },
   })
   writeFileSync(join(cwd, 'package.json'), manifest)
+  mkdirSync(join(cwd, 'public/locales/en'), { recursive: true })
+  writeFileSync(join(cwd, 'public/locales/en/cart.json'), '{"title":"Cart"}')
   const child = spawn(
     process.execPath,
     [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
@@ -1740,7 +1742,28 @@ test('keeps React setup read-only for a detected i18next pair', async ({ page })
     await expect(page.getByText(/Setup adds a use-intl provider/)).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled()
     expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(manifest)
-    expect(readdirSync(cwd)).toEqual(['package.json'])
+    await page.getByRole('button', { name: 'Check existing setup' }).click()
+    await expect(page.getByRole('heading', { name: 'i18next resources' })).toBeVisible()
+    await expect(
+      page.getByRole('row').filter({ hasText: 'public/locales/en/cart.json' }),
+    ).toContainText('cart')
+    await expect(page.getByRole('button', { name: /^Connect / })).toHaveCount(0)
+    expect(readdirSync(cwd).sort()).toEqual(['package.json', 'public'])
+    mkdirSync(join(cwd, 'locales/en'), { recursive: true })
+    writeFileSync(join(cwd, 'locales/en/cart.json'), '{"title":"Basket"}')
+    const refresh = page.getByRole('button', { name: 'Check existing setup' })
+    await refresh.click()
+    const confirm = page.getByRole('button', { name: 'Confirm preview' })
+    await expect(confirm).toBeDisabled()
+    await page.setViewportSize({ width: 360, height: 800 })
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+    await checkAccessibility(page, 'i18next resource mapping')
+    await page.getByRole('radio', { name: 'Use locales/en/cart.json' }).check()
+    await confirm.click()
+    await expect(page.getByText('Preview confirmed for 1 file.')).toBeVisible()
+    await refresh.click()
+    await expect(confirm).toBeDisabled()
+    expect(readFileSync(join(cwd, 'locales/en/cart.json'), 'utf8')).toBe('{"title":"Basket"}')
   } finally {
     child.kill()
     await exit

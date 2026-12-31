@@ -1,3 +1,4 @@
+import { discoverResources } from './i18nextResources'
 import { reactLoaders } from '../integrations/loaders'
 import { reactPlan } from './reactPlan'
 import { reactRequirements } from '../../src/features/setup-wizard/reactRequirements'
@@ -32,7 +33,7 @@ import {
 } from './fileChanges'
 import { installDependency, packageSnapshot } from './install'
 import { isDeepStrictEqual } from 'node:util'
-import { analyzeProject } from './analyze'
+import { analyzeProject, analyzeStack } from './analyze'
 import {
   canApply,
   canCreateOnly,
@@ -174,6 +175,8 @@ export function setupChanges(
       checkRoot()
       store.check()
       if (installing || store.current) throw Error('Resolve previous changes first')
+      if (report.i18next || analyzeStack(root).i18next)
+        return { installation: null, catalogs: [], skipped: [], i18next: discoverResources(root) }
       const installation = installationInfo(root, report)
       return {
         installation,
@@ -206,7 +209,7 @@ export function setupChanges(
       try {
         checkRoot()
         store.check()
-        return currentSelection(root, connection) ? connection : null
+        return !analyzeStack(root).i18next && currentSelection(root, connection) ? connection : null
       } catch {
         return null
       }

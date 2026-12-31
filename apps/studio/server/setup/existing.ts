@@ -6,7 +6,7 @@ import { projectFile } from './fileChanges'
 import { validatedPolicy } from './policy'
 
 export type CatalogSelection = { directory: string; locales: string[] }
-const locations = [
+export const catalogLocations = [
   'messages',
   'locales',
   'translations',
@@ -42,7 +42,7 @@ function inventory(root: string, directory: string) {
 export function existingCatalogs(root: string) {
   const catalogs: CatalogSelection[] = []
   const skipped: string[] = []
-  for (const dir of locations) {
+  for (const dir of catalogLocations) {
     try {
       const selection = inventory(root, dir)
       if (!selection) continue
@@ -59,7 +59,7 @@ export function existingCatalogs(root: string) {
 export function currentSelection(root: string, selection: CatalogSelection) {
   try {
     return (
-      locations.includes(selection.directory) &&
+      catalogLocations.includes(selection.directory) &&
       isDeepStrictEqual(inventory(root, selection.directory), selection)
     )
   } catch {

@@ -1,3 +1,4 @@
+import { ResourcePreview } from './ResourcePreview'
 import { useState } from 'react'
 import type { setupChanges } from '../../../server/setup/changes'
 import { request, type Session } from './setupRequest'
@@ -42,7 +43,9 @@ export default function ExistingSetup(props: Props) {
       </button>
       {error && <p role="alert">{error}</p>}
       {result &&
-        (result.installation ? (
+        (result.i18next ? (
+          <ResourcePreview report={result.i18next} />
+        ) : result.installation ? (
           <Maintenance {...props} installation={result.installation} />
         ) : (
           <>

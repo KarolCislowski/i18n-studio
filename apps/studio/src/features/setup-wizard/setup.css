@@ -918,3 +918,36 @@ button:disabled {
 .agent-integration small {
   color: var(--purple);
 }
+
+.resource-preview {
+  overflow-wrap: anywhere;
+}
+.resource-preview [role='region'],
+.resource-preview ul {
+  max-height: 18rem;
+  overflow: auto;
+}
+.resource-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.resource-preview th,
+.resource-preview td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.resource-preview th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+.resource-preview td small {
+  display: block;
+  margin-top: 4px;
+}
+.resource-preview input[type='radio'] {
+  width: auto;
+  margin-right: 6px;
+}
