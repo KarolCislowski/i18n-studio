@@ -1,10 +1,46 @@
 import { useState } from 'react'
 import { localeCode } from '../../shared/localeCode'
-import type { discoverResources } from '../../../server/setup/i18nextResources'
+import type { setupChanges } from '../../../server/setup/changes'
+import { request, type Session } from './setupRequest'
+import { NativeCatalogEditor, type Resource } from './NativeCatalogEditor'
+type Report = NonNullable<ReturnType<ReturnType<typeof setupChanges>['existing']>['i18next']>
 
-export function ResourcePreview({ report }: { report: ReturnType<typeof discoverResources> }) {
+export function ResourcePreview({
+  report,
+  session,
+  lock,
+}: {
+  report: Report
+  session: Session
+  lock: (locked: boolean) => void
+}) {
+  const [file, setFile] = useState<Resource>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  async function open(path: string) {
+    lock(true)
+    setLoading(true)
+    setError('')
+    try {
+      setFile(await request(session, 'resource', { action: 'open', mapping: report.mapping, path }))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      lock(false)
+      setLoading(false)
+    }
+  }
   const [choices, setChoices] = useState<Record<string, string>>({})
   const [confirmed, setConfirmed] = useState(false)
+  if (file)
+    return (
+      <NativeCatalogEditor
+        initial={file}
+        session={session}
+        lock={lock}
+        close={() => setFile(undefined)}
+      />
+    )
   const rows = report.files.map((file) => ({
     ...file,
     group: localeCode(file.locale) + ' / ' + file.namespace,
@@ -19,8 +55,10 @@ export function ResourcePreview({ report }: { report: ReturnType<typeof discover
     <section className="resource-preview">
       <h3>i18next resources</h3>
       <p>
-        Read-only preview. Check the suggested language and namespace for each file before migrating
-        any messages.
+        Check the language and namespace for each file.{' '}
+        {report.mapping
+          ? 'Confirm your choices to edit translations.'
+          : 'This setup supports read-only review.'}
       </p>
       {report.warnings.length > 0 && (
         <details open>
@@ -69,6 +107,16 @@ export function ResourcePreview({ report }: { report: ReturnType<typeof discover
                         <code>{path}</code>
                       )}
                       <small>{source}</small>
+                      {confirmed && report.mapping && (
+                        <button
+                          type="button"
+                          aria-label={'Edit ' + path}
+                          disabled={loading}
+                          onClick={() => open(path)}
+                        >
+                          Edit
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -84,8 +132,13 @@ export function ResourcePreview({ report }: { report: ReturnType<typeof discover
                 ? 'Choose one file for each conflicting language and namespace.'
                 : 'Confirm the suggested files for this preview.'}
           </p>
-          <p>Selections stay in this preview and reset on the next scan. No files are changed.</p>
-          <button type="button" disabled={pending} onClick={() => setConfirmed(!confirmed)}>
+          <p>Scanning again clears your selection. Only saving translations changes files.</p>
+          {error && <p role="alert">{error}</p>}
+          <button
+            type="button"
+            disabled={loading || pending}
+            onClick={() => setConfirmed(!confirmed)}
+          >
             {confirmed ? 'Review files' : 'Confirm preview'}
           </button>
         </>

@@ -1717,7 +1717,7 @@ test('reviews React and Vite setup from a mixed project and undoes it', async ({
   }
 })
 
-test('keeps React setup read-only for a detected i18next pair', async ({ page }) => {
+test('edits only a confirmed file for a detected i18next pair', async ({ page }) => {
   const cwd = mkdtempSync(join(tmpdir(), 'studio-i18next-'))
   const manifest = JSON.stringify({
     name: 'shop',
@@ -1761,9 +1761,34 @@ test('keeps React setup read-only for a detected i18next pair', async ({ page })
     await page.getByRole('radio', { name: 'Use locales/en/cart.json' }).check()
     await confirm.click()
     await expect(page.getByText('Preview confirmed for 1 file.')).toBeVisible()
+    await page.getByRole('button', { name: 'Edit locales/en/cart.json' }).click()
+    const field = page.getByRole('textbox', { name: 'Translation for title' })
+    await expect(field).toHaveValue('Basket')
+    await field.fill('Shopping bag')
+    await expect(refresh).toBeDisabled()
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+    await page.getByRole('button', { name: 'Save translations' }).click()
+    await expect(page.getByRole('button', { name: 'Undo save' })).toBeVisible()
+    expect(readFileSync(join(cwd, 'locales/en/cart.json'), 'utf8')).toBe('{"title":"Shopping bag"}')
+    expect(readFileSync(join(cwd, 'public/locales/en/cart.json'), 'utf8')).toBe('{"title":"Cart"}')
+    await checkAccessibility(page, 'Native resource editor')
+    await page.getByRole('button', { name: 'Undo save' }).click()
+    await expect(field).toHaveValue('Basket')
     await refresh.click()
     await expect(confirm).toBeDisabled()
     expect(readFileSync(join(cwd, 'locales/en/cart.json'), 'utf8')).toBe('{"title":"Basket"}')
+    writeFileSync(
+      join(cwd, 'locales/en/cart.json'),
+      JSON.stringify(
+        Object.fromEntries(Array.from({ length: 101 }, (_, index) => ['item' + index, 'Text'])),
+      ),
+    )
+    await page.getByRole('radio', { name: 'Use locales/en/cart.json' }).check()
+    await confirm.click()
+    await page.getByRole('button', { name: 'Edit locales/en/cart.json' }).click()
+    await expect(page.getByRole('button', { name: 'Show more translations' })).toBeVisible()
+    await page.getByRole('button', { name: 'Show more translations' }).click()
+    await expect(page.getByRole('textbox', { name: 'Translation for item100' })).toHaveValue('Text')
   } finally {
     child.kill()
     await exit

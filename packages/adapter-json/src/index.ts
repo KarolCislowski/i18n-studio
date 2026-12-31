@@ -495,3 +495,36 @@ export function catalogImport(
     return { file, from, to }
   })
 }
+
+export function stringLeaves(text: string) {
+  const errors: ParseError[] = []
+  const root = parseTree(text, errors, { disallowComments: true })
+  if (root?.type !== 'object' || errors.length) throw new CatalogError('Invalid JSON resource.')
+  const entries: { segments: string[]; value: string; offset: number; length: number }[] = []
+  let remainingPathBytes = 8 * 1024 * 1024
+  function walk(node: Node, path: string[]) {
+    if (node.type === 'string') remainingPathBytes -= Buffer.byteLength(JSON.stringify(path))
+    if (
+      path.length > 64 ||
+      (node.type === 'string' && entries.length >= 20000) ||
+      remainingPathBytes < 0
+    )
+      throw new CatalogError('Resource exceeds editor limits.')
+    if (node.type === 'string') {
+      entries.push({ segments: path, value: node.value, offset: node.offset, length: node.length })
+      return
+    }
+    if (node.type !== 'object') return
+    const seen = new Set<string>()
+    for (const property of node.children ?? []) {
+      const name = property.children?.[0]?.value
+      const child = property.children?.[1]
+      if (!child || typeof name !== 'string' || seen.has(name))
+        throw new CatalogError('Invalid or duplicate resource key.')
+      seen.add(name)
+      walk(child, [...path, name])
+    }
+  }
+  walk(root, [])
+  return entries
+}

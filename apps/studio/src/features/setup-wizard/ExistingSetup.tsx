@@ -12,6 +12,7 @@ type Props = Session & { busy: boolean; onApply: (id: string) => void }
 
 export default function ExistingSetup(props: Props) {
   const [result, setResult] = useState<Inspection>()
+  const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   async function inspect(selection?: Inspection['catalogs'][number]) {
@@ -38,13 +39,13 @@ export default function ExistingSetup(props: Props) {
         Find JSON catalogs or check a saved installation for upgrades and missing files. Checking
         leaves your project unchanged.
       </p>
-      <button type="button" disabled={loading || props.busy} onClick={() => inspect()}>
+      <button type="button" disabled={editing || loading || props.busy} onClick={() => inspect()}>
         Check existing setup
       </button>
       {error && <p role="alert">{error}</p>}
       {result &&
         (result.i18next ? (
-          <ResourcePreview report={result.i18next} />
+          <ResourcePreview session={props} lock={setEditing} report={result.i18next} />
         ) : result.installation ? (
           <Maintenance {...props} installation={result.installation} />
         ) : (

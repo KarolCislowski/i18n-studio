@@ -8,6 +8,7 @@ type Action =
   | 'check-ports'
   | 'exclude-copy'
   | 'existing'
+  | 'resource'
   | 'connect'
   | 'maintenance'
   | 'scan'

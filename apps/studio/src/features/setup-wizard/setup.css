@@ -951,3 +951,27 @@ button:disabled {
   width: auto;
   margin-right: 6px;
 }
+
+.native-editor,
+.native-editor label {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.native-editor textarea {
+  font: inherit;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  resize: vertical;
+}
+.native-editor [role='region'] {
+  padding: 4px;
+  max-height: 24rem;
+}
+.native-editor label,
+.native-editor button {
+  margin: 4px 4px 8px 0;
+}

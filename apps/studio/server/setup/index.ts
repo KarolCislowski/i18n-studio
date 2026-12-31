@@ -55,6 +55,7 @@ export async function setupWizard(root: string, args: string[]) {
       req.url === '/api/setup/workspaces' ||
       req.url === '/api/setup/launch' ||
       req.url === '/api/setup/existing' ||
+      req.url === '/api/setup/resource' ||
       req.url === '/api/setup/connect' ||
       req.url === '/api/setup/maintenance' ||
       req.url === '/api/setup/exclude-copy' ||

@@ -37,7 +37,7 @@ export async function setupApi(
       body += chunk
       bytes += Buffer.byteLength(chunk)
       if (
-        review || req.url === '/api/setup/media'
+        review || req.url === '/api/setup/resource' || req.url === '/api/setup/media'
           ? bytes > reviewBodyLimit
           : body.length > setupBodyLimit
       ) {
@@ -87,6 +87,7 @@ export async function setupApi(
       ['/api/setup/media', () => session.media(JSON.parse(body))],
       ['/api/setup/workspaces', () => session.workspaces(JSON.parse(body))],
       ['/api/setup/file-review', () => session.fileReview(JSON.parse(body))],
+      ['/api/setup/resource', () => session.resource(JSON.parse(body))],
       ['/api/setup/existing', () => session.existing()],
       ['/api/setup/connect', () => session.connect(JSON.parse(body))],
       ['/api/setup/maintenance', () => session.maintenance(JSON.parse(body))],

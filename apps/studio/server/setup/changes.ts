@@ -1,4 +1,4 @@
-import { discoverResources } from './i18nextResources'
+import { nativeCatalog } from './nativeCatalog'
 import { reactLoaders } from '../integrations/loaders'
 import { reactPlan } from './reactPlan'
 import { reactRequirements } from '../../src/features/setup-wizard/reactRequirements'
@@ -49,6 +49,7 @@ export function setupChanges(
   bundleRoot = resolve(import.meta.dirname, '../../skills'),
 ) {
   const root = resolve(directory)
+  const native = nativeCatalog(root)
   const agents = setupAgents(root, bundleRoot)
   const original = lstatSync(root)
   function checkRoot() {
@@ -171,12 +172,18 @@ export function setupChanges(
         livePreview: !!project?.livePreview,
       }
     },
+    resource(input: unknown) {
+      checkRoot()
+      store.check()
+      if (installing || store.current) throw Error('Resolve previous changes first')
+      return native.resource(input)
+    },
     existing() {
       checkRoot()
       store.check()
       if (installing || store.current) throw Error('Resolve previous changes first')
       if (report.i18next || analyzeStack(root).i18next)
-        return { installation: null, catalogs: [], skipped: [], i18next: discoverResources(root) }
+        return { installation: null, catalogs: [], skipped: [], i18next: native.preview() }
       const installation = installationInfo(root, report)
       return {
         installation,
