@@ -18,6 +18,7 @@ export type BundlerAdapter = {
 
 export function createBundler(
   refresh?: (path: string, source: string, root: string, watch?: (file: string) => void) => string,
+  native?: { defaultNS: string },
 ): BundlerAdapter {
   return {
     instrument(source, context) {
@@ -68,6 +69,7 @@ export function createBundler(
         (position, key, marker) =>
           edits.push({ position, attribute: marker + '={' + JSON.stringify(key) + '}' }),
         path && !path.startsWith('../') && !isAbsolute(path) ? 'instrument' : 'preview',
+        native,
       )
       for (const { position, attribute } of edits.reverse()) {
         source = source.slice(0, position) + ' ' + attribute + source.slice(position)

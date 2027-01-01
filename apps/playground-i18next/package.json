@@ -1,0 +1,22 @@
+{
+  "name": "@i18n-studio/playground-i18next",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host localhost --port 5174 --strictPort",
+    "dev:i18n": "dev-i18n-studio dev -- vite --host localhost --port 5174 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "i18next": "^25",
+    "react-i18next": "^16"
+  },
+  "devDependencies": {
+    "dev-i18n-studio": "workspace:*",
+    "typescript": "^6",
+    "vite": "^8"
+  }
+}

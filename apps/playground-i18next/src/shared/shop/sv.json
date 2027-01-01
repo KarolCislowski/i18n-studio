@@ -1,0 +1,8 @@
+{
+  "checkout": {
+    "title": "Din beställning",
+    "done": "Tack för din beställning!",
+    "pay": "Betala",
+    "product": "Linneväska"
+  }
+}

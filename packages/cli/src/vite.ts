@@ -1,6 +1,6 @@
 import { isAbsolute, relative, sep } from 'node:path'
 
-export function studioVite() {
+export function studioVite(options: { i18next?: { defaultNS: string } } = {}) {
   const origin = process.env.I18N_STUDIO_ORIGIN
   if (
     !origin ||
@@ -29,7 +29,7 @@ export function studioVite() {
       )
         return
       const { createBundler } = await import('./instrumentation.js')
-      const code = createBundler().instrument(source, { root, path: id })
+      const code = createBundler(undefined, options.i18next).instrument(source, { root, path: id })
       if (code !== source) return { code, map: null }
     },
   }

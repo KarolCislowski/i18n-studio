@@ -39,7 +39,13 @@ export function buildViteConsumer(dir, run) {
     `
     import assert from 'node:assert/strict'
     import {createServer} from 'vite'
+    import {studioVite} from 'dev-i18n-studio/vite'
     process.env.I18N_STUDIO_ORIGIN='http://localhost:4403'
+    const plugin=studioVite({i18next:{defaultNS:'cart'}})
+    plugin.configResolved({root:process.cwd()})
+    const source="import {useTranslation} from 'react-i18next';function Cart(){const {t}=useTranslation();return <p>{t('title')}</p>}"
+    const transformed=await plugin.transform(source,process.cwd()+'/Cart.jsx')
+    assert.ok(transformed.code.includes('data-i18n-key={"cart.title"}'))
     const server=await createServer({server:{middlewareMode:true,hmr:false}, optimizeDeps:{noDiscovery:true}})
     try {
       const result=await server.transformRequest('/src.jsx')

@@ -165,7 +165,11 @@ export declare function requestSamples<T extends Labels>(input: unknown, locale:
 export {};
 
 dist/vite.d.ts
-export declare function studioVite(): false | {
+export declare function studioVite(options?: {
+    i18next?: {
+        defaultNS: string;
+    };
+}): false | {
     name: string;
     apply: "serve";
     enforce: "pre";

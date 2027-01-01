@@ -23,3 +23,12 @@ it('runs the React browser checks against both dev and production builds', () =>
     'playwright test --config tests/playground/playwright.config.ts',
   )
 })
+
+it('starts a standalone native i18next playground and tests production isolation', () => {
+  expect(scripts['dev:i18n:i18next']).toBe(
+    'pnpm build:studio && pnpm --filter @i18n-studio/playground-i18next dev:i18n',
+  )
+  expect(scripts['test:i18next']).toContain(
+    'playwright test --config tests/playground/i18next.config.ts',
+  )
+})

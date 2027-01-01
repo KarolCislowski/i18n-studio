@@ -18,6 +18,8 @@ Use Node.js 24+ and pnpm 12.18.0. Run `pnpm install --frozen-lockfile --ignore-s
 | `pnpm dev:i18n`               | Alias for `pnpm dev:i18n:next`                                          |
 | `pnpm dev:i18n:next`          | Start Studio on port 4400 with the Next.js playground on port 3000      |
 | `pnpm dev:i18n:react`         | Start Studio on port 4403 with the React playground on port 5173        |
+| `pnpm dev:i18n:i18next`       | Start Studio on port 4404 with the react-i18next checkout on port 5174  |
+| `pnpm test:i18next`           | Test native inspection, Compare, JSON refresh and production isolation  |
 | `pnpm test:react`             | Test the React shop in Chromium with Studio and Vite preview            |
 | `pnpm dev:workspace`          | Run the playground, Studio with hot reload and the linked handbook      |
 | `pnpm build:studio`           | Build the CLI, browser integration and editor                           |

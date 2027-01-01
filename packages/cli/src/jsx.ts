@@ -1,3 +1,4 @@
+import { nativeResolver } from './i18nextReferences.js'
 import { sourceProgram } from './sourceProgram.js'
 import { dataLabels } from './dataLabels.js'
 import { traceLabel, replaceLabel } from './labelOrigin.js'
@@ -145,6 +146,7 @@ export function visitLabels(
   ) => void,
   translated?: (position: number, key: string, marker: string) => void,
   mode: 'review' | 'preview' | 'bound' | 'instrument' | 'scan' = 'preview',
+  native?: { defaultNS: string },
 ) {
   const file = ts.createSourceFile(
     'component.tsx',
@@ -158,6 +160,14 @@ export function visitLabels(
     file,
     mode === 'bound' || mode === 'scan' || mode === 'review' ? 'review' : 'preview',
   )
+  const resolve =
+    native && translated && source.includes('react-i18next')
+      ? nativeResolver(file, (checker ??= localChecker(file)), {
+          options: native,
+          initialized: true,
+          uncertain: false,
+        })
+      : undefined
   const hasTranslator = translated && (source.includes('next-intl') || source.includes('use-intl'))
   function visit(node: ts.Node, skipStatic = false) {
     if (
@@ -170,9 +180,28 @@ export function visitLabels(
     }
     if (ts.isJsxElement(node)) {
       const opening = node.openingElement
+      if (resolve?.(opening)?.kind === 'Trans') return
       skipStatic = skipStatic || skipsStaticText(opening)
       const children = labelChildren(node, labels)
       const child = children?.length === 1 ? children[0] : undefined
+      if (
+        resolve &&
+        translated &&
+        child &&
+        ts.isIdentifier(opening.tagName) &&
+        /^[a-z]/.test(opening.tagName.text)
+      ) {
+        const target = ts.isJsxExpression(child)
+          ? child.expression
+          : ts.isJsxElement(child)
+            ? child.openingElement
+            : child
+        const ref = target && resolve(target)
+        if (ref && 'key' in ref && ref.key && ref.namespace && !ref.namespace.includes('.')) {
+          translated(opening.tagName.end, ref.namespace + '.' + ref.key, 'data-i18n-key')
+          return
+        }
+      }
       const getChecker = () => (checker ??= localChecker(file))
       const binding =
         !skipStatic &&

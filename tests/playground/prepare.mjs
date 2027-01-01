@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const app = 'apps/playground-react'
+const app = process.argv[2] === 'i18next' ? 'apps/playground-i18next' : 'apps/playground-react'
 const site = join(app, '.next-e2e/site')
 mkdirSync(site, { recursive: true })
 for (const entry of [

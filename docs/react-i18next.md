@@ -6,7 +6,7 @@ Studio 1.8 targets existing and new React + Vite applications using react-i18nex
 
 The React wizard reads the app manifest without importing application code. It recognizes the core package and React binding together. It flags a missing package, a development-only declaration or a competing runtime. Detection confirms declarations only. It cannot verify the active provider.
 
-Studio does not offer automatic use-intl setup for these apps. Source edits that need an ICU translator are blocked, including edits reviewed before the manifest changed. Keep i18next resources in their original format. The wizard supports native JSON editing. Live application preview is pending.
+Studio does not offer automatic use-intl setup for these apps. Source edits that need an ICU translator are blocked, including edits reviewed before the manifest changed. Keep i18next resources in their original format. The wizard supports native JSON editing. A manually wired React playground supports live preview.
 
 ## Review existing resources
 
@@ -64,6 +64,21 @@ With the default separators, **Static references** shows `summary.title` in `car
 - Literal hook namespaces, the first namespace in a hook list, literal call options, explicit key namespaces, key prefixes and literal Trans attributes are supported. Review dynamic options, competing bindings and Trans elements without explicit keys. When initialization is missing, verify default separators and provide a namespace for unscoped references.
 - Results describe source calls. They do not prove that a translation exists, resolve fallback languages, expand plural and context variants or evaluate providers. Check custom hooks, re-exports, cross-file aliases, selectors and runtime reassignment manually.
 - The report lists up to 10,000 references and skips entries with keys, namespaces or component names longer than 500 characters. Check the partial-results warning and skipped count. Each scan uses the current detected settings.
+
+## Try the live preview
+
+Run `pnpm dev:i18n:i18next` at the repository root. Open [Studio](http://localhost:4404) and the [checkout](http://localhost:5174) in the same browser.
+
+1. Choose **Polski** directly in the checkout to save a profile preference. Reload Studio and choose **Profile**. The heading reads **Twoje zamówienie**.
+2. Select **Inspect** and click the heading. The inspector shows `shop.checkout.title` from an aliased translator with a key prefix. Inspect the shipping line to see `common.shipping` from a Trans element.
+3. Choose Swedish in Studio. In [the Swedish catalog](../apps/playground-i18next/src/shared/shop/sv.json), change the title and save. Vite refreshes the preview. Restore the original text after testing.
+4. Choose **Compare languages** and check both translations side by side. Switch back to **Profile**. The standalone checkout still uses Polish.
+
+The [Vite plugin](../apps/playground-i18next/vite.config.ts) opts into native markers with `studioVite({ i18next: { defaultNS: 'shop' } })`. Existing use-intl callers keep `studioVite()`. This preview uses the default dot key separator and colon namespace separator, nested JSON objects and one feature catalog per namespace. Match the plugin default to your application's default namespace. A direct static call or Trans must be the only meaningful child of a native HTML element. Dynamic expressions, mixed containers and custom separators require manual review.
+
+The [development wrapper](../apps/playground-i18next/src/shared/i18n/Preview.tsx) creates a separate i18next instance and resource store per frame from the app's initialized instance. The checkout language buttons are disabled inside Studio. Standalone and production builds use the application's provider. The preview fixture demonstrates inspection and resource refresh. Use the wizard's native editor for i18next-specific syntax until the Studio editing tools support it.
+
+Run `pnpm test:i18next` to exercise the development server and the production build on a disposable copy of the development sources.
 
 ## Delivery order
 
