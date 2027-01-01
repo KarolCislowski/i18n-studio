@@ -1,3 +1,4 @@
+import { declaredNative, nativePackages } from './nativeRuntime'
 import { manualIntegration } from './manualIntegration'
 import { profileFunctions } from './profileFunctions'
 import {
@@ -28,6 +29,23 @@ export function installedIntl(root: string, expectedVersion?: string, runtime = 
       typeof pkg.version === 'string' &&
       /^4\.\d+\.\d+$/.test(pkg.version)
     )
+  } catch {
+    return false
+  }
+}
+
+function nativeCheck(root: string, installed: boolean) {
+  try {
+    if (!installed) return declaredNative(readObject(join(root, 'package.json'))?.dependencies)
+    return Object.entries(nativePackages).every(([name, major]) => {
+      const pkg = readObject(join(root, 'node_modules', name, 'package.json'))
+      return (
+        pkg?.name === name &&
+        typeof pkg.version === 'string' &&
+        pkg.version.startsWith(major + '.') &&
+        /^\d+\.\d+\.\d+$/.test(pkg.version)
+      )
+    })
   } catch {
     return false
   }
@@ -101,8 +119,11 @@ export function alreadyRestored(root: string, changes: Change[]) {
 }
 
 export function verifyIntegration(root: string, changes: Change[], partial = false) {
-  const runtime = changes.some((change) => change.path === 'vite.config.ts')
-    ? 'use-intl'
+  const vite = changes.find((change) => change.path === 'vite.config.ts')
+  const runtime = vite
+    ? vite.from?.includes('studioVite({ i18next:')
+      ? 'react-i18next'
+      : 'use-intl'
     : 'next-intl'
   const reader = changes.find((change) => change.path.endsWith('/getProfileLocale.ts'))
   const bindings = profileFunctions(
@@ -126,8 +147,11 @@ export function verifyIntegration(root: string, changes: Change[], partial = fal
       : {}),
     restored: alreadyRestored(root, changes),
     runtime,
-    declared: declaredIntl(root, runtime),
-    installed: installedIntl(root, undefined, runtime),
+    declared: runtime === 'react-i18next' ? nativeCheck(root, false) : declaredIntl(root, runtime),
+    installed:
+      runtime === 'react-i18next'
+        ? nativeCheck(root, true)
+        : installedIntl(root, undefined, runtime),
     files: changes.map((change) => ({
       path: change.path,
       status: fileStatus(root, change, bindings, locales),

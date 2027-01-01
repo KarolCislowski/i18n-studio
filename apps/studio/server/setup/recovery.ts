@@ -104,6 +104,12 @@ function validChange(change: Change) {
     /^(?:src\/)?shared\/i18n\/StudioPreview\.tsx$/.test(change.path)
   )
     return change.to === undefined
+  if (/^src\/shared\/i18n\/studio\/[a-zA-Z0-9-]+\.json$/.test(change.path))
+    return change.to === undefined && change.from === '{}\n'
+  if (change.path === 'src/shared/i18n/index.ts')
+    return (
+      change.to === undefined && change.from?.startsWith("import i18n from 'i18next'\n") === true
+    )
   if (change.path === 'package.json') return validScriptUndo(change)
   if (change.path === 'next.config.ts')
     return (
@@ -155,7 +161,9 @@ export function recoveryStore(
       !record.dirs.every(
         (dir) =>
           typeof dir === 'string' &&
-          (/^(?:src\/)?shared(?:\/i18n)?$/.test(dir) ||
+          ((dir === 'src/shared/i18n/studio' &&
+            record.changes.some((change) => change.path.startsWith(dir + '/'))) ||
+            /^(?:src\/)?shared(?:\/i18n)?$/.test(dir) ||
             ((['.agents', '.github', '.claude', '.i18n-studio'].includes(dir.split('/')[0]!) ||
               /^(?:src\/)?app\/\[locale\](?:\/|$)/.test(dir) ||
               /^(?:src\/)?features(?:\/[A-Za-z][A-Za-z0-9_-]{0,63}(?:\/i18n)?)?$/.test(dir)) &&

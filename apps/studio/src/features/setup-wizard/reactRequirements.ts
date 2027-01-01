@@ -12,7 +12,14 @@ export function reactRequirements(report: ProjectReport) {
     case 'mixed':
       return 'Multiple translation runtimes detected. Check which runtime this app uses before editing.'
     case 'paired':
-      return 'Detected react-i18next with i18next. Keep your existing provider. Automatic setup for this runtime is not available yet.'
+      if (report.studio)
+        return 'Keep your existing Studio configuration. Review your catalogs below.'
+      if (!report.studioDependency)
+        return 'Detected react-i18next with i18next. Add dev-i18n-studio to this app as a development dependency.'
+      return (
+        report.nativeSetup?.issue ??
+        (report.nativeSetup ? '' : 'Choose a React + Vite application for i18next setup.')
+      )
     case 'missing-core':
       return 'Missing i18next in this app’s package.json. Check where the i18next instance is configured.'
     case 'missing-binding':

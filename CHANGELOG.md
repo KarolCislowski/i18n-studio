@@ -4,6 +4,8 @@ This log covers releases and upcoming changes to `dev-i18n-studio`.
 
 ## 1.8.0 (unreleased)
 
+- [Set up react-i18next](docs/react-i18next.md#set-up-react-and-i18next) in a new React + Vite app or connect existing local JSON namespaces. Preview file changes and undo setup after a restart.
+
 - Add an optional `i18next.defaultNS` setting to `studioVite` for [React preview and inspection](docs/react-i18next.md#try-the-live-preview). Existing Vite configurations require no changes.
 
 ## 1.7.0

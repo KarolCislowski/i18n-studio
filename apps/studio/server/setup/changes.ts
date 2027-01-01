@@ -1,6 +1,6 @@
 import { nativeCatalog } from './nativeCatalog'
 import { reactLoaders } from '../integrations/loaders'
-import { reactPlan } from './reactPlan'
+import { reactPlan, ReactReviewError } from './reactPlan'
 import { reactRequirements } from '../../src/features/setup-wizard/reactRequirements'
 import { setupAgents } from './agents'
 import { mediaDiscovery } from '../media/discovery'
@@ -356,7 +356,8 @@ export function setupChanges(
     reactRoutes,
     async reactReview(input: unknown) {
       react = undefined
-      if (reactRequirements(report)) throw Error('Check dependencies')
+      const issue = reactRequirements(report)
+      if (issue) throw new ReactReviewError(issue)
       const inventory = await reactRoutes()
       const plan = reactPlan(root, report, inventory, input)
       const id = randomUUID()

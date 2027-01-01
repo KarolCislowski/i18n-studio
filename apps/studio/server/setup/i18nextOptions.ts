@@ -10,6 +10,7 @@ export type Settings = {
   options: Record<string, Value>
   imports: Resource[]
   warnings: string[]
+  standard?: boolean
   uncertain?: boolean
   directory?: string
 }
@@ -110,6 +111,7 @@ export function parseSettings(path: string, source: string): Settings[] {
       result.warnings.push('Review dynamic initialization in ' + path + '.')
       return result
     }
+    result.standard = !fields.has('backend') && !fields.has('nsMode')
     for (const [key, value] of fields) {
       try {
         if (key === 'resources') {
@@ -154,14 +156,42 @@ export function parseSettings(path: string, source: string): Settings[] {
       node.expression.name.text === 'init'
     ) {
       let target = node.expression.expression
+      const plugin =
+        ts.isCallExpression(target) &&
+        ts.isPropertyAccessExpression(target.expression) &&
+        ts.isIdentifier(target.expression.expression) &&
+        target.expression.name.text === 'use' &&
+        target.arguments.length === 1 &&
+        target.arguments[0]?.getText(file) === 'initReactI18next' &&
+        file.statements.some((statement) => {
+          if (
+            !ts.isImportDeclaration(statement) ||
+            !ts.isStringLiteral(statement.moduleSpecifier) ||
+            statement.moduleSpecifier.text !== 'react-i18next' ||
+            statement.importClause?.isTypeOnly
+          )
+            return false
+          const bindings = statement.importClause?.namedBindings
+          return (
+            bindings &&
+            ts.isNamedImports(bindings) &&
+            bindings.elements.some(
+              (item) =>
+                !item.isTypeOnly && !item.propertyName && item.name.text === 'initReactI18next',
+            )
+          )
+        })
       while (
         ts.isCallExpression(target) &&
         ts.isPropertyAccessExpression(target.expression) &&
         target.expression.name.text === 'use'
       )
         target = target.expression.expression
-      if (ts.isIdentifier(target) && instances.has(target.text))
-        results.push(read(node.arguments[0]))
+      if (ts.isIdentifier(target) && instances.has(target.text)) {
+        const result = read(node.arguments[0])
+        if (!plugin) result.standard = false
+        results.push(result)
+      }
     }
     ts.forEachChild(node, visit)
   }

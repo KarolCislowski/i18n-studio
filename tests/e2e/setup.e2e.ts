@@ -1,5 +1,6 @@
 import { checkAccessibility } from './accessibility'
 import { createServer } from 'node:net'
+import { createServer as httpServer } from 'node:http'
 import { test, expect, type Page } from '@playwright/test'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -1807,3 +1808,201 @@ function App(){const {t}=useTranslation('cart'); return <h1>{t('title')}{t(dynam
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+async function checkGeneratedPreview(page: Page, cwd: string, existing: boolean) {
+  const studio = httpServer((_, response) =>
+    response
+      .writeHead(200, { 'Content-Type': 'text/html' })
+      .end('<!doctype html><title>Preview host</title>'),
+  )
+  studio.listen(0, '127.0.0.1')
+  await once(studio, 'listening')
+  const address = studio.address()
+  if (!address || typeof address === 'string') throw Error('Missing test host')
+  const origin = 'http://127.0.0.1:' + address.port
+  const server = spawn(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+ import {createServer} from 'vite'
+ const vite=await createServer({logLevel:'silent',server:{host:'127.0.0.1',port:0}})
+ await vite.listen()
+ process.stdout.write(String(vite.httpServer.address().port))
+ `,
+    ],
+    { cwd, env: { ...process.env, I18N_STUDIO_ORIGIN: origin } },
+  )
+  const exit = once(server, 'exit')
+  const host = await page.context().newPage()
+  try {
+    const port = Number(
+      String(
+        await Promise.race([
+          once(server.stdout, 'data').then(([data]) => data),
+          exit.then(() => {
+            throw Error('Vite stopped')
+          }),
+        ]),
+      ),
+    )
+    expect(port).toBeGreaterThan(0)
+    const url = 'http://127.0.0.1:' + port
+    await host.goto(origin)
+    await host.setContent('<iframe src="' + url + '"></iframe>')
+    const heading = host.frameLocator('iframe').locator('h1')
+    await expect(heading).toHaveText(existing ? 'Sklep' : 'Shop')
+    await expect(heading).toHaveAttribute(
+      'data-i18n-key',
+      existing ? 'shop.title' : 'translation.title',
+    )
+    await expect(async () => {
+      await host
+        .locator('iframe')
+        .evaluate(
+          (frame, { target, mode }) =>
+            (frame as HTMLIFrameElement).contentWindow?.postMessage(
+              { type: 'i18n:preview', mode },
+              target,
+            ),
+          { target: url, mode: existing ? 'en' : 'pl' },
+        )
+      await expect(heading).toHaveText(existing ? 'Shop' : 'Sklep', { timeout: 500 })
+    }).toPass({ timeout: 5000 })
+  } finally {
+    studio.close()
+    await host.close()
+    server.kill()
+    await exit
+  }
+}
+
+for (const existing of [false, true])
+  test(
+    'reviews native i18next setup ' + (existing ? 'with an existing provider' : 'for a fresh app'),
+    async ({ page }) => {
+      const cwd = mkdtempSync(join(tmpdir(), 'native-wizard-'))
+      mkdirSync(join(cwd, 'src/copy'), { recursive: true })
+      const deps = { react: '19', 'react-dom': '19' }
+      function manifest(ready: boolean) {
+        writeFileSync(
+          join(cwd, 'package.json'),
+          JSON.stringify({
+            name: 'shop',
+            type: 'module',
+            dependencies: { ...deps, ...(ready ? { 'react-i18next': '^16', i18next: '^25' } : {}) },
+            devDependencies: { vite: '8', 'dev-i18n-studio': '1.8.0' },
+          }),
+        )
+      }
+      manifest(existing)
+      symlinkSync(
+        resolve('apps/playground-i18next/node_modules'),
+        join(cwd, 'node_modules'),
+        'junction',
+      )
+      writeFileSync(
+        join(cwd, 'index.html'),
+        '<div id="root"></div><script type="module" src="/src/main.tsx"></script>',
+      )
+      const source =
+        (existing ? "import './i18n'\n" : '') +
+        "import {createRoot} from 'react-dom/client'\nconst App=()=> <h1>Shop</h1>\ncreateRoot(document.getElementById('root')!).render(<App />)"
+      writeFileSync(join(cwd, 'src/main.tsx'), source)
+      writeFileSync(
+        join(cwd, 'vite.config.ts'),
+        "import {defineConfig} from 'vite';export default defineConfig({plugins:[]})",
+      )
+      if (existing) {
+        writeFileSync(
+          join(cwd, 'src/i18n.ts'),
+          `import i from 'i18next'
+ import {initReactI18next} from 'react-i18next'
+ import en from './copy/en.json'
+ import pl from './copy/pl.json'
+ i.use(initReactI18next).init({defaultNS:'shop',lng:'pl',resources:{en:{shop:en},pl:{shop:pl}}})`,
+        )
+        for (const locale of ['en', 'pl'])
+          writeFileSync(join(cwd, 'src/copy/' + locale + '.json'), '{"title":"Shop"}')
+      }
+      const child = spawn(
+        process.execPath,
+        [resolve('packages/cli/bin/dev-i18n-studio.mjs'), 'init', '--no-open'],
+        { cwd },
+      )
+      const exit = once(child, 'exit')
+      try {
+        const output = String((await once(child.stdout, 'data'))[0])
+        const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+        if (!url) throw Error(output)
+        await page.goto(url)
+        const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+        if (!existing) {
+          await page.getByLabel('Translation runtime').selectOption('react-i18next')
+          await expect(page.getByText('npm install i18next@^25 react-i18next@^16')).toBeVisible()
+          manifest(true)
+          await click('Check dependencies again')
+        }
+        await expect(page.getByText(/Detected react-i18next with i18next/)).toBeVisible()
+        await click('Continue')
+        if (existing)
+          await expect(page.getByText('src/copy/pl.json', { exact: true })).toBeVisible()
+        else await page.getByLabel('Additional languages').fill('pl')
+        await click('Review plan')
+        await click('Add manual view')
+        await page.getByLabel('View name', { exact: true }).fill('Shop')
+        await page.getByLabel('View path', { exact: true }).fill('/shop')
+        await click('Preview files')
+        await expect(
+          page.getByText('src/shared/i18n/StudioPreview.tsx', { exact: true }),
+        ).toBeVisible()
+        await click('Apply changes')
+        await expect(
+          page.getByText('i18next 25 and react-i18next 16 declared in package.json.'),
+        ).toBeVisible()
+        execFileSync(process.execPath, [join(cwd, 'node_modules/vite/bin/vite.js'), 'build'], {
+          cwd,
+        })
+        for (const asset of readdirSync(join(cwd, 'dist/assets')).filter((name) =>
+          name.endsWith('.js'),
+        ))
+          expect(readFileSync(join(cwd, 'dist/assets', asset), 'utf8')).not.toContain(
+            'i18n:language',
+          )
+        const appFile = join(cwd, 'src/App.tsx')
+        writeFileSync(
+          appFile,
+          `import {useTranslation} from 'react-i18next'
+export function App(){const {t}=useTranslation();return <h1>{t('title')}</h1>}`,
+        )
+        const main = join(cwd, 'src/main.tsx')
+        const before = readFileSync(main, 'utf8')
+        writeFileSync(
+          main,
+          before.replace('const App=()=> <h1>Shop</h1>', "import {App} from './App'"),
+        )
+        for (const [code, title] of [
+          ['en', 'Shop'],
+          ['pl', 'Sklep'],
+        ] as const)
+          writeFileSync(
+            join(cwd, existing ? 'src/copy' : 'src/shared/i18n', code + '.json'),
+            JSON.stringify({ title }),
+          )
+        await checkGeneratedPreview(page, cwd, existing)
+        writeFileSync(main, before)
+        if (!existing)
+          for (const locale of ['en', 'pl'])
+            writeFileSync(join(cwd, 'src/shared/i18n', locale + '.json'), '{}\n')
+        await page.reload()
+        await click('Undo changes')
+        await expect(page.getByText('Changes undone.')).toBeVisible()
+        expect(readFileSync(join(cwd, 'src/main.tsx'), 'utf8')).toBe(source)
+      } finally {
+        child.kill()
+        await exit
+        rmSync(cwd, { recursive: true, force: true })
+      }
+    },
+  )

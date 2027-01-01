@@ -6,7 +6,40 @@ Studio 1.8 targets existing and new React + Vite applications using react-i18nex
 
 The React wizard reads the app manifest without importing application code. It recognizes the core package and React binding together. It flags a missing package, a development-only declaration or a competing runtime. Detection confirms declarations only. It cannot verify the active provider.
 
-Studio does not offer automatic use-intl setup for these apps. Source edits that need an ICU translator are blocked, including edits reviewed before the manifest changed. Keep i18next resources in their original format. The wizard supports native JSON editing. A manually wired React playground supports live preview.
+Studio keeps native JSON and blocks source edits that require an ICU translator, including edits reviewed before the manifest changed. Use the wizard's resource editor for native translations.
+
+## Set up React and i18next
+
+Run `dev-i18n-studio init` from the application workspace. Automatic setup targets client-rendered TypeScript apps with React 19, React DOM 19, Vite 8 and Studio declared in the app. It expects a direct `createRoot(...).render(...)` in `src/main.tsx` and a literal plugins array in `defineConfig` in `vite.config.ts`.
+
+1. On **Project**, choose **react-i18next** under **Translation runtime** for a fresh app. Run the displayed command in the app workspace, for example `npm install i18next@^25 react-i18next@^16`, then choose **Check dependencies again**. Studio detects an existing pair automatically. Setup leaves package manifests and lockfiles unchanged.
+2. Choose **Continue**. For a fresh app, choose the source language and enter any additional languages. For an existing app, check the detected languages, namespaces and file paths. The wizard keeps these mappings fixed.
+3. Choose **Review plan**. Select detected views or choose **Add manual view**. Choose **Preview files** and review the entry point, Vite plugin, `i18n-studio.config.ts`, preview wrapper and catalogs. Choose **Apply changes**. If a reviewed file changes before you apply, refresh the plan.
+4. Restart development with `dev-i18n-studio dev -- vite --host localhost --port 5173 --strictPort` for the default Vite port. Open Studio at `http://localhost:4400` and change the preview language. Each frame has its own instance, so the app keeps its language preference.
+5. To undo setup after a restart, run `dev-i18n-studio init` again and choose **Undo changes**. Recovery checks for later edits before restoring files. Dependencies you installed separately remain installed.
+
+A fresh setup creates `src/shared/i18n/index.ts` and `src/shared/i18n/<locale>.json` for the default `translation` namespace. Both flows add `src/shared/i18n/StudioPreview.tsx` and empty base catalogs in `src/shared/i18n/studio/`. Existing app resources and initialization stay in place.
+
+### Existing app requirements
+
+Use a single initializer in `src/i18n.ts`, `src/i18next.ts`, `src/i18n/index.ts` or `src/shared/i18n/index.ts`. Import it directly from the entry point, for example with `import './i18n'`. An existing outer `I18nextProvider` can sit inside `StrictMode`. Studio places its preview inside the provider.
+
+For example, this initializer uses the same directory for both languages of the shop namespace.
+
+```ts
+import i18n from 'i18next'
+import { initReactI18next } from 'react-i18next'
+import en from './copy/en.json'
+import pl from './copy/pl.json'
+
+i18n.use(initReactI18next).init({
+  defaultNS: 'shop',
+  lng: 'pl',
+  resources: { en: { shop: en }, pl: { shop: pl } },
+})
+```
+
+Each namespace needs its own directory of locally imported `<locale>.json` files with the same languages and string values in nested objects. Automatic setup requires the default key and namespace separators. For custom separators, additional plugins, remote resources or dynamic mappings, use **Check existing setup** to review what Studio can detect before integrating manually.
 
 ## Review existing resources
 

@@ -1,3 +1,5 @@
+import { nativeProvider } from './nativeProvider'
+import { base, type NativeSetup } from './nativeSetup'
 import { lstatSync, readFileSync } from 'node:fs'
 import { projectFile, verifyDestinations } from './fileChanges'
 import { existingCatalogs } from './existing'
@@ -11,7 +13,7 @@ import type { Change } from './recovery'
 
 export class ReactReviewError extends Error {}
 
-function integrationEdit(root: string, path: string): Change {
+function integrationEdit(root: string, path: string, native?: NativeSetup): Change {
   const message =
     path === 'src/main.tsx'
       ? 'Check src/main.tsx. Expected one createRoot(…).render(<App />) call and no existing translation provider.'
@@ -23,7 +25,7 @@ function integrationEdit(root: string, path: string): Change {
       const from = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
         readFileSync(file),
       )
-      const to = editReactFile(path, from)
+      const to = editReactFile(path, from, native)
       if (to) return { path, from, to }
     }
   } catch {
@@ -31,6 +33,10 @@ function integrationEdit(root: string, path: string): Change {
       'Cannot read ' + path + '. Check the file and its parent directories.',
     )
   }
+  if (native?.mode === 'existing' && path === 'src/main.tsx')
+    throw new ReactReviewError(
+      'Check src/main.tsx. Import the i18next initialization directly and use a single root render with an optional outer I18nextProvider.',
+    )
   throw new ReactReviewError(message)
 }
 
@@ -99,34 +105,54 @@ export function reactPlan(
     ]).values(),
   ]
   if (!views.length) throw Error('Choose a view')
-  const existing = existingCatalogs(root)
+  const native = report.nativeSetup
   if (
-    report.studio ||
-    existing.catalogs.length ||
-    existing.skipped.length ||
-    lstatSync(projectFile(root, 'src/shared/i18n'), { throwIfNoEntry: false })
+    native &&
+    (!native.mode ||
+      locales.includes('profile') ||
+      (native.mode === 'existing' &&
+        (locales.length !== native.locales.length ||
+          locales.some((locale) => !native.locales.includes(locale)))))
   )
-    throw new ReactReviewError(
-      'Translation files already exist. Go back to Project and choose Check existing setup to review your catalogs.',
+    throw new ReactReviewError('Review the detected i18next languages before continuing.')
+  if (!native) {
+    const existing = existingCatalogs(root)
+    if (
+      report.studio ||
+      existing.catalogs.length ||
+      existing.skipped.length ||
+      lstatSync(projectFile(root, 'src/shared/i18n'), { throwIfNoEntry: false })
     )
-  const changes = ['vite.config.ts', 'src/main.tsx'].map((path) => integrationEdit(root, path))
+      throw new ReactReviewError(
+        'Translation files already exist. Go back to Project and choose Check existing setup to review your catalogs.',
+      )
+  }
+  const changes = ['vite.config.ts', 'src/main.tsx'].map((path) =>
+    integrationEdit(root, path, native),
+  )
   const config = {
     appOrigin: 'http://localhost:5173',
     studioPort: 4400,
-    messages: 'src/shared/i18n',
+    messages: native ? base : 'src/shared/i18n',
+    ...(native ? { featureCatalogs: native.directories } : {}),
     languages: Object.fromEntries(locales.map((locale) => [locale, locale])),
     views,
     groups: {},
   }
-  changes.push(
-    {
-      path: 'i18n-studio.config.ts',
+  changes.push({
+    path: 'i18n-studio.config.ts',
+    from: undefined,
+    to: 'export default ' + JSON.stringify(config, null, 2) + '\n',
+  })
+  if (native) changes.push(...nativeProvider(native, locales))
+  else {
+    changes.push({
+      path: 'src/shared/i18n/StudioPreview.tsx',
       from: undefined,
-      to: 'export default ' + JSON.stringify(config, null, 2) + '\n',
-    },
-    { path: 'src/shared/i18n/StudioPreview.tsx', from: undefined, to: provider(locales) },
-  )
-  for (const locale of locales)
-    changes.push({ path: 'src/shared/i18n/' + locale + '.json', from: undefined, to: '{}\n' })
+      to: provider(locales),
+    })
+    for (const locale of locales)
+      changes.push({ path: 'src/shared/i18n/' + locale + '.json', from: undefined, to: '{}\n' })
+  }
   return { changes, dirs: verifyDestinations(root, changes) }
 }

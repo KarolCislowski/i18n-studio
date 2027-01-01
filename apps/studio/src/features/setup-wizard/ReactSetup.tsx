@@ -20,6 +20,9 @@ export function FrameworkChoice({
   refresh: () => void
   busy: boolean
 }) {
+  const [runtime, setRuntime] = useState('use-intl')
+  const choose = !report.libraries.length && !report.studio && report.workspaceRole !== 'root'
+  const native = choose && runtime === 'react-i18next'
   const issue = reactRequirements(report)
   const manager = report.manager.toLowerCase()
   const install = manager === 'yarn' || manager === 'pnpm' ? manager + ' add' : 'npm install'
@@ -46,17 +49,51 @@ export function FrameworkChoice({
         <section className="file-preview">
           <h2>React + Vite</h2>
           <p>Translation libraries · {report.libraries.join(', ') || 'None detected'}</p>
-          {!report.i18next && (
+          {choose && (
+            <label>
+              Translation runtime
+              <select
+                disabled={busy}
+                value={runtime}
+                onChange={(event) => setRuntime(event.target.value)}
+              >
+                <option value="use-intl">use-intl</option>
+                <option value="react-i18next">react-i18next</option>
+              </select>
+            </label>
+          )}
+          {report.i18next === 'paired' && !issue && (
+            <p>
+              Detected react-i18next with i18next.{' '}
+              {report.nativeSetup?.mode === 'existing'
+                ? 'Keep the existing provider, languages and resource files.'
+                : 'Create a provider and local JSON resources.'}
+            </p>
+          )}
+          {!report.i18next && !native && (
             <p>
               Setup adds a use-intl provider to src/main.tsx and a preview plugin to vite.config.ts.
               Review every file before applying. Package files stay unchanged.
             </p>
           )}
-          {issue && <p className="warning">{issue}</p>}
-          {!report.useIntl &&
-            !report.libraries.length &&
-            !report.studio &&
-            report.workspaceRole !== 'root' && <pre>{install} use-intl@^4</pre>}
+          {issue && (
+            <p className="warning">
+              {native && report.studioDependency
+                ? 'Install both packages in this app, then check dependencies again.'
+                : issue}
+            </p>
+          )}
+          {choose && (
+            <>
+              <p>
+                Run this command in the application workspace. Setup leaves package files and
+                lockfiles unchanged.
+              </p>
+              <pre>
+                {install} {native ? 'i18next@^25 react-i18next@^16' : 'use-intl@^4'}
+              </pre>
+            </>
+          )}
           <button type="button" disabled={busy} onClick={refresh}>
             Check dependencies again
           </button>
@@ -69,11 +106,13 @@ export function FrameworkChoice({
 type Review = { id: string; files: { path: string; from?: string; to: string }[] }
 export function ReactReview({
   session,
+  report,
   locales,
   busy,
   apply,
 }: {
   session: Session
+  report: ProjectReport
   locales: string[]
   busy: boolean
   apply: (id: string) => void
@@ -109,7 +148,18 @@ export function ReactReview({
   return (
     <section className="file-preview">
       <h2>React + Vite · {locales.join(', ')}</h2>
-      <p>Preview at localhost:5173 with Studio on port 4400. Keep use-intl 4 in dependencies.</p>
+      <p>
+        Preview at localhost:5173 with Studio on port 4400. Keep{' '}
+        {report.nativeSetup ? 'i18next 25 and react-i18next 16' : 'use-intl 4'} in dependencies.
+      </p>
+      {report.nativeSetup && (
+        <p>
+          Apply to {report.name} only. Keep package.json and the workspace lockfile unchanged.{' '}
+          {report.nativeSetup.mode === 'existing'
+            ? 'Keep the existing initialization and imported catalogs.'
+            : 'Create the translation namespace.'}
+        </p>
+      )}
       {review ? (
         <>
           {review.files.map(({ path, from, to }) => {

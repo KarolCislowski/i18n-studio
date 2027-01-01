@@ -38,13 +38,17 @@ export function discoverResources(root: string) {
     return readFileSync(target, 'utf8')
   }
   let incomplete = false
-  const configs: Settings[] = []
+  let detected = false
+  const configs: (Settings & { path: string })[] = []
   for (const base of entries) {
     for (const ext of ['ts', 'tsx', 'js', 'jsx', 'mjs']) {
       const path = base + '.' + ext
       try {
         const source = read(path, 512000)
-        if (source?.includes('i18next')) configs.push(...parseSettings(path, source))
+        if (source?.includes('i18next')) {
+          detected = true
+          configs.push(...parseSettings(path, source).map((settings) => ({ ...settings, path })))
+        }
       } catch {
         incomplete = true
         warnings.add('Cannot inspect ' + path + '. Check the file and TypeScript installation.')
@@ -143,6 +147,9 @@ export function discoverResources(root: string) {
   return {
     files,
     options,
+    detected,
+    initializer: config?.path,
+    standard: config?.standard,
     initialized: configs.length === 1,
     ...(incomplete || configs.length > 1 || config?.uncertain ? { uncertain: true } : {}),
     warnings: [...warnings],

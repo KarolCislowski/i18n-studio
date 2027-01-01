@@ -1,3 +1,4 @@
+import { nativeSetup } from './nativeSetup'
 import { i18nextStatus } from '../integrations/i18next'
 import { detectBasePath } from './basePath'
 import { profileFunctions } from './profileFunctions'
@@ -229,6 +230,12 @@ export function analyzeProject(root: string) {
   const { app, stack, manifest, dependencies } = inspectStack(root)
   return {
     ...stack,
+    ...(stack.i18next === 'paired' &&
+    stack.framework === 'react' &&
+    stack.studioDependency &&
+    !stack.studio
+      ? { nativeSetup: nativeSetup(root, dependencies) }
+      : {}),
     integration: integrationFiles(root, app),
     ...profileFunctions(root, app),
     installSupported:

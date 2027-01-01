@@ -1,8 +1,13 @@
+import { initializerPaths } from './nativeRuntime'
 import { sourceProgram } from '../../../../packages/cli/src/sourceProgram'
 import { createRequire } from 'node:module'
 import type { Change } from './recovery'
 
-export function editReactFile(path: string, source: string) {
+export function editReactFile(
+  path: string,
+  source: string,
+  native?: { defaultNS: string; initializer?: string },
+) {
   const ts = createRequire(import.meta.url)('typescript') as typeof import('typescript')
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
   function imported(name: string, module: string) {
@@ -51,13 +56,67 @@ export function editReactFile(path: string, source: string) {
       !(ts.isJsxSelfClosingElement(child) || ts.isJsxElement(child) || ts.isJsxFragment(child))
     )
       return
+    let start = child.getStart(file)
+    let end = child.end
+    if (native?.initializer) {
+      const module = './' + native.initializer.slice(4).replace(/\.[jt]sx?$/, '')
+      const binding = file.statements.find(
+        (statement) =>
+          ts.isImportDeclaration(statement) &&
+          ts.isStringLiteral(statement.moduleSpecifier) &&
+          [module, module.replace(/\/index$/, '')].includes(statement.moduleSpecifier.text) &&
+          !statement.importClause?.isTypeOnly,
+      )
+      if (!binding || !ts.isImportDeclaration(binding)) return
+      if (source.includes('I18nextProvider')) {
+        let provider = child
+        if (
+          ts.isJsxElement(child) &&
+          ['StrictMode', 'React.StrictMode'].includes(child.openingElement.tagName.getText(file))
+        ) {
+          const content = child.children.filter((node) => !ts.isJsxText(node) || node.text.trim())
+          if (content.length !== 1 || !content[0] || !ts.isJsxElement(content[0])) return
+          provider = content[0]
+        }
+        if (
+          !imported('I18nextProvider', 'react-i18next') ||
+          !ts.isJsxElement(provider) ||
+          provider.openingElement.tagName.getText(file) !== 'I18nextProvider'
+        )
+          return
+        const props = provider.openingElement.attributes.properties
+        const prop = props[0]
+        if (
+          props.length !== 1 ||
+          !prop ||
+          !ts.isJsxAttribute(prop) ||
+          prop.name.getText(file) !== 'i18n' ||
+          !prop.initializer ||
+          !ts.isJsxExpression(prop.initializer) ||
+          !prop.initializer.expression ||
+          prop.initializer.expression.getText(file) !== binding.importClause?.name?.text
+        )
+          return
+        start = provider.openingElement.end
+        end = provider.closingElement.getStart(file)
+      }
+    } else if (
+      native &&
+      file.statements.some(
+        (statement) =>
+          ts.isImportDeclaration(statement) &&
+          ts.isStringLiteral(statement.moduleSpecifier) &&
+          /i18n|i18next/i.test(statement.moduleSpecifier.text),
+      )
+    )
+      return
     return (
       "import { StudioLanguages } from './shared/i18n/StudioPreview'\n" +
-      source.slice(0, child.getStart(file)) +
+      source.slice(0, start) +
       '<StudioLanguages>' +
-      child.getText(file) +
+      source.slice(start, end) +
       '</StudioLanguages>' +
-      source.slice(child.end)
+      source.slice(end)
     )
   }
   if (path === 'vite.config.ts' && imported('defineConfig', 'vite')) {
@@ -84,7 +143,9 @@ export function editReactFile(path: string, source: string) {
     return (
       "import { studioVite } from 'dev-i18n-studio/vite'\n" +
       source.slice(0, offset) +
-      'studioVite()' +
+      (native
+        ? 'studioVite({ i18next: { defaultNS: ' + JSON.stringify(native.defaultNS) + ' } })'
+        : 'studioVite()') +
       (list.elements.length ? ', ' : '') +
       source.slice(offset)
     )
@@ -92,11 +153,19 @@ export function editReactFile(path: string, source: string) {
 }
 
 export function validReactUndo({ path, from, to, encoding }: Change) {
-  return (
-    (path === 'vite.config.ts' || path === 'src/main.tsx') &&
-    !encoding &&
-    typeof from === 'string' &&
-    typeof to === 'string' &&
-    editReactFile(path, to) === from
+  if (
+    (path !== 'vite.config.ts' && path !== 'src/main.tsx') ||
+    encoding ||
+    typeof from !== 'string' ||
+    typeof to !== 'string'
+  )
+    return false
+  if (editReactFile(path, to) === from) return true
+  if (path === 'vite.config.ts') {
+    const defaultNS = from.match(/studioVite\(\{ i18next: \{ defaultNS: "([A-Za-z][\w-]*)"/)?.[1]
+    return !!defaultNS && editReactFile(path, to, { defaultNS }) === from
+  }
+  return initializerPaths.some(
+    (initializer) => editReactFile(path, to, { initializer, defaultNS: 'translation' }) === from,
   )
 }

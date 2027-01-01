@@ -56,6 +56,7 @@ export default function SetupWizard({
   const framework =
     choice ||
     (report.framework === 'ambiguous' ? '' : report.framework === 'react' ? 'react' : 'next')
+  const existingNative = report.nativeSetup?.mode === 'existing' ? report.nativeSetup : undefined
   const react = framework === 'react'
   const unavailable = !framework || (react && !!reactRequirements(report))
   const [enabled, setEnabled] = useState(false)
@@ -111,7 +112,10 @@ export default function SetupWizard({
       ? { profileLookup, ...(profileWriter ? { profileWriter } : {}) }
       : {}
   const [submitted, setSubmitted] = useState(false)
-  const { locales, invalid } = parseLanguages(source, extra)
+  const { locales, invalid } =
+    react && existingNative
+      ? { locales: existingNative.locales, invalid: [] }
+      : parseLanguages(source, extra)
   const defaultLocale = locales.includes(preferred) ? preferred : (locales[0] ?? '')
   const { options, error: urlError } = urlPlan(url, locales)
   const [names, setNames] = useState('')
@@ -396,7 +400,23 @@ export default function SetupWizard({
                   <ProjectScan key={revision} token={initial.token} revision={revision} />
                 </>
               )}
-              {react && step === 1 && (
+              {react && step === 1 && existingNative && (
+                <section className="file-preview">
+                  <h2>Keep existing languages</h2>
+                  <p>
+                    Studio uses your current language preferences and default namespace{' '}
+                    <code>{existingNative.defaultNS}</code>. These files stay unchanged.
+                  </p>
+                  <ul>
+                    {existingNative.files.map((file) => (
+                      <li key={file.path}>
+                        {file.locale} · {file.namespace} · <code>{file.path}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {react && step === 1 && !existingNative && (
                 <>
                   <p>
                     The source language is the default outside Studio. Add more languages with
@@ -420,6 +440,7 @@ export default function SetupWizard({
                 <>
                   <AgentIntegration agents={agents} busy={busy} />
                   <ReactReview
+                    report={report}
                     session={{ token: initial.token, revision }}
                     locales={locales}
                     busy={busy || agents.blocked}

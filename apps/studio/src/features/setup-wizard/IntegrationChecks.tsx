@@ -32,6 +32,7 @@ export default function IntegrationChecks({
 }) {
   const { declared, installed, files, manual } = checks
   const runtime = checks.runtime
+  const packages = runtime === 'react-i18next' ? 'i18next 25 and react-i18next 16' : runtime + ' 4'
   const issues =
     (manual ? Number(!manual.config) + Number(!manual.layout) : 0) +
     Number(!declared) +
@@ -89,14 +90,14 @@ const locale = await getLocale()
         <li>
           <Result passed={declared} />
           {declared
-            ? `${runtime} 4 declared in package.json.`
-            : `Check ${runtime} 4 in package.json dependencies.`}
+            ? `${packages} declared in package.json.`
+            : `Check ${packages} in package.json dependencies.`}
         </li>
         <li>
           <Result passed={installed} />
           {installed
-            ? `${runtime} 4 found in local node_modules.`
-            : `Could not verify ${runtime} 4 in local node_modules.`}
+            ? `${packages} found in local node_modules.`
+            : `Could not verify ${packages} in local node_modules.`}
         </li>
         {[...files].reverse().map(({ path, status }) => (
           <li key={path}>
@@ -133,7 +134,7 @@ const locale = await getLocale()
       )}
       <p>
         These checks compare files with the preview. They do not run{' '}
-        {runtime === 'use-intl' ? 'Vite' : 'Next.js'}. Edited files block undo.
+        {runtime === 'next-intl' ? 'Next.js' : 'Vite'}. Edited files block undo.
       </p>
       <button type="button" disabled={busy} onClick={onVerify}>
         <RefreshCw />
