@@ -37,6 +37,7 @@ export function discoverResources(root: string) {
       throw Error('Invalid file')
     return readFileSync(target, 'utf8')
   }
+  let incomplete = false
   const configs: Settings[] = []
   for (const base of entries) {
     for (const ext of ['ts', 'tsx', 'js', 'jsx', 'mjs']) {
@@ -45,6 +46,7 @@ export function discoverResources(root: string) {
         const source = read(path, 512000)
         if (source?.includes('i18next')) configs.push(...parseSettings(path, source))
       } catch {
+        incomplete = true
         warnings.add('Cannot inspect ' + path + '. Check the file and TypeScript installation.')
       }
     }
@@ -138,5 +140,11 @@ export function discoverResources(root: string) {
       a.namespace.localeCompare(b.namespace) ||
       a.path.localeCompare(b.path),
   )
-  return { files, options, warnings: [...warnings] }
+  return {
+    files,
+    options,
+    initialized: configs.length === 1,
+    ...(incomplete || configs.length > 1 || config?.uncertain ? { uncertain: true } : {}),
+    warnings: [...warnings],
+  }
 }

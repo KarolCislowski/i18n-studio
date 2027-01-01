@@ -1,3 +1,4 @@
+import { NativeReferences } from './NativeReferences'
 import { FileReview, FileHistory } from '../file-review'
 import { RepeatedCopy, ScanSummary, useProjectScan, ScanStatus } from '../repeated-copy'
 import { request, type Session } from './setupRequest'
@@ -76,6 +77,7 @@ export default function ProjectScan(session: Session) {
             or entries: {report.skipped}.
           </p>
           <ScanSummary report={report} />
+          {report.i18next && <NativeReferences references={report.i18next} />}
           {report.limited && <p className="warning">Scan limit reached. Results are partial.</p>}
           {!report.locales.length && (
             <p>

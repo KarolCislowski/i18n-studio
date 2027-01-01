@@ -1789,6 +1789,18 @@ test('edits only a confirmed file for a detected i18next pair', async ({ page })
     await expect(page.getByRole('button', { name: 'Show more translations' })).toBeVisible()
     await page.getByRole('button', { name: 'Show more translations' }).click()
     await expect(page.getByRole('textbox', { name: 'Translation for item100' })).toHaveValue('Text')
+    writeFileSync(
+      join(cwd, 'App.tsx'),
+      `import { useTranslation } from 'react-i18next'
+function App(){const {t}=useTranslation('cart'); return <h1>{t('title')}{t(dynamic)}</h1>}`,
+    )
+    await page.getByRole('button', { name: 'Scan project text' }).click()
+    const usage = page.getByRole('region', { name: 'i18next references' })
+    await expect(usage).toContainText('cart')
+    await expect(usage).toContainText('title')
+    await expect(usage).toContainText('App.tsx:2')
+    await expect(usage).toContainText('Dynamic key')
+    await checkAccessibility(page, 'i18next references')
   } finally {
     child.kill()
     await exit

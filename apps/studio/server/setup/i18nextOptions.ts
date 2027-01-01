@@ -10,6 +10,7 @@ export type Settings = {
   options: Record<string, Value>
   imports: Resource[]
   warnings: string[]
+  uncertain?: boolean
   directory?: string
 }
 
@@ -105,6 +106,7 @@ export function parseSettings(path: string, source: string): Settings[] {
     try {
       fields = properties(input)
     } catch {
+      result.uncertain = true
       result.warnings.push('Review dynamic initialization in ' + path + '.')
       return result
     }
@@ -134,6 +136,8 @@ export function parseSettings(path: string, source: string): Settings[] {
           result.options[key] = option(key, resolve(value))
         }
       } catch {
+        if (['ns', 'defaultNS', 'nsSeparator', 'keySeparator'].includes(key))
+          result.uncertain = true
         result.warnings.push(
           'Review ' + (key === 'backend' ? 'backend.loadPath' : key) + ' in ' + path + '.',
         )

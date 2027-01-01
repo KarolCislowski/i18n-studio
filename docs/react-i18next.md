@@ -37,6 +37,34 @@ The editor skips arrays and non-string values. It rejects duplicate object keys,
 - Directory suggestions use the [catalog locations](../apps/studio/server/setup/existing.ts) under the selected app. Studio checks local JSON objects and skips links and imports outside that app. The preview contains paths and settings, with no translation values.
 - Review warnings for unreadable files, multiple initializers and partial results. The scan limits each source to 512,000 bytes, each resource to 2 MiB and combined reads to 16 MiB. It examines up to 2,000 directory entries and lists up to 500 resources.
 
+## Find translation references
+
+Run `dev-i18n-studio init` in the React + Vite application and choose **Scan project text** on the Project step. For a detected react-i18next pair, the **i18next references** section lists calls separately from untranslated text. Filter by namespace, key, file, component or review reason. The scan includes explicitly enabled shared packages under `@workspace/` and respects directory exclusions. It reads local source without running the application.
+
+```tsx
+import { Trans as Message, useTranslation as useText } from 'react-i18next'
+
+export function Cart({ action }: { action: string }) {
+  const { t: label } = useText('cart', { keyPrefix: 'summary' })
+  return (
+    <>
+      <h2>{label('title')}</h2>
+      <Message ns="common" i18nKey="shipping">
+        Free shipping
+      </Message>
+      <button>{label(action)}</button>
+    </>
+  )
+}
+```
+
+With the default separators, **Static references** shows `summary.title` in `cart` and `shipping` in `common`. The fallback inside the message stays out of the untranslated text list. **Needs review** points to the button call with **Dynamic key**. Use the file, line and column to inspect how the application chooses the action.
+
+- Studio follows named and namespace imports, local constant aliases, object and tuple destructuring and direct access to the hook result. It checks lexical scope to distinguish unrelated functions with the same name.
+- Literal hook namespaces, the first namespace in a hook list, literal call options, explicit key namespaces, key prefixes and literal Trans attributes are supported. Review dynamic options, competing bindings and Trans elements without explicit keys. When initialization is missing, verify default separators and provide a namespace for unscoped references.
+- Results describe source calls. They do not prove that a translation exists, resolve fallback languages, expand plural and context variants or evaluate providers. Check custom hooks, re-exports, cross-file aliases, selectors and runtime reassignment manually.
+- The report lists up to 10,000 references and skips entries with keys, namespaces or component names longer than 500 characters. Check the partial-results warning and skipped count. Each scan uses the current detected settings.
+
 ## Delivery order
 
 1. **Runtime detection.** Recognize i18next and react-i18next as one family. Distinguish incomplete and mixed declarations. Explain the result in React setup and agent context. Block incompatible ICU adapter selection and automatic source edits, including after a manifest change. Preserve legacy Next.js defaults.
