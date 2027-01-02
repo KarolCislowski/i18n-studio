@@ -120,6 +120,28 @@ Choose **Find repeated text** and select the occurrences that share the same mea
 
 This workflow covers plain labels. For existing interpolation, plural and context entries, use the [native resource editor](#edit-existing-translations). Creator does not generate native argument bindings or plural families yet.
 
+## Rename a native key
+
+Open **Key usage** in a connected project. Studio reads direct calls from `useTranslation` and literal `i18nKey` attributes on `Trans`. It resolves imported aliases, the default namespace, explicit namespace qualifiers and static key prefixes.
+
+1. Filter for the full key, for example `shop.checkout.title`. Choose **Manage shop.checkout.title** and inspect the references. **Review deletion** is unavailable for keys with known or possible uses.
+2. Enter `shop.checkout.heading` in **New key** and choose **Review move**. Check the affected language files and each replacement. Keep the namespace and every selected translator's key prefix.
+3. Choose **Apply move**. Studio scans again before saving. If a reviewed reference changed, review a fresh preview. Use **File history** to undo the batch.
+
+| Before                                         | After                                            |
+| ---------------------------------------------- | ------------------------------------------------ |
+| `label('title')` with `keyPrefix: 'checkout'`  | `label('heading')` with the same prefix          |
+| `t('shop:checkout.title')`                     | `t('shop:checkout.heading')`                     |
+| `<Trans ns="shop" i18nKey="checkout.title" />` | `<Trans ns="shop" i18nKey="checkout.heading" />` |
+
+Use **Split key** to copy translations and change only selected references. **Merge into existing key** checks native interpolation placeholders, including formatting and escaping, before you resolve conflicting values. Review rich text markup manually.
+
+### When a change needs manual review
+
+- A computed key, unknown translator or a translator passed to another function can block changes across the project. Resolve ambiguous references and scan again.
+- Automatic refactoring stays within one mapped namespace. Studio blocks detected plural and context families, indirect lookups such as `returnObjects`, and changes in catalogs containing nested `$t(...)` references.
+- The scan covers supported source files in the application and enabled shared packages. Check external consumers, custom wrappers and runtime-generated keys separately before removing a key.
+
 ## Try the live preview
 
 Run `pnpm dev:i18n:i18next` at the repository root. Open [Studio](http://localhost:4404) and the [checkout](http://localhost:5174) in the same browser.

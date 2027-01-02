@@ -11,7 +11,7 @@ import { scanSources, type FileIndex } from './scanSources'
 import type { ScanProgress } from './scanSession'
 import { candidates } from './candidates'
 export type SourceIndex = FileIndex<ReturnType<typeof candidates>[number] | NativeReference>
-function nativeSettings(root: string): NativeSettings | undefined {
+export function nativeSettings(root: string): NativeSettings | undefined {
   try {
     const stack = analyzeStack(root)
     if (stack.framework !== 'react' || stack.i18next !== 'paired') return

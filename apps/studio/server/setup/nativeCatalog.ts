@@ -1,3 +1,4 @@
+import { nativeTokens } from '../integrations/nativeTokens'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, lstatSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
@@ -7,12 +8,6 @@ import { projectFile, commit } from './fileChanges'
 import { discoverResources } from './i18nextResources'
 
 const limit = 2 * 1024 * 1024
-function tokens(value: string) {
-  const pattern = /\{\{[^{}]+\}\}/g
-  if (/\{\{|\}\}/.test(value.replace(pattern, '')))
-    throw new CatalogError('Check the interpolation braces.')
-  return (value.match(pattern) ?? []).sort()
-}
 function patch(text: string, edits: unknown) {
   if (!Array.isArray(edits) || !edits.length) throw Error('Missing edits')
   const entries = stringLeaves(text)
@@ -27,7 +22,7 @@ function patch(text: string, edits: unknown) {
       typeof edit.value !== 'string'
     )
       throw Error('Invalid edit')
-    if (!isDeepStrictEqual(tokens(entry.value), tokens(edit.value)))
+    if (!isDeepStrictEqual(nativeTokens(entry.value), nativeTokens(edit.value)))
       throw new CatalogError('Keep all interpolation placeholders exactly as written.')
     replacements.set(index, JSON.stringify(edit.value))
   }

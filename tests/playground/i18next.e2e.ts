@@ -94,3 +94,32 @@ test('extracts a checkout label using the existing namespace and prefix', async 
     paths.forEach((path, index) => writeFileSync(path, originals[index]!))
   }
 })
+
+test('reviews and renames a prefixed key in the native checkout', async ({ page }) => {
+  const site = 'apps/playground-i18next/.next-e2e/site/src/'
+  const file = site + 'features/checkout/index.tsx'
+  const paths = [file, site + 'shared/shop/sv.json', site + 'shared/shop/pl.json']
+  const originals = paths.map((path) => readFileSync(path, 'utf8'))
+  try {
+    await page.goto(studio)
+    const frame = page.frameLocator('iframe[title="Application preview"]')
+    await expect(frame.locator('h1')).toHaveText('Din beställning')
+    await page.getByRole('button', { name: 'Key usage' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Key usage' })
+    await dialog.getByLabel('Filter keys or files').fill('shop.checkout.title')
+    await dialog.getByRole('button', { name: 'Manage shop.checkout.title' }).click()
+    await expect(dialog.getByRole('button', { name: 'Review deletion' })).toBeDisabled()
+    await dialog.getByLabel('New key').fill('shop.checkout.heading')
+    await dialog.getByRole('button', { name: 'Review move' }).click()
+    await expect(dialog.locator('ins')).toHaveText("'heading'")
+    expect(readFileSync(file, 'utf8')).toBe(originals[0])
+    await dialog.getByRole('button', { name: 'Apply move' }).click()
+    await expect(dialog.getByRole('status')).toContainText('shop.checkout.heading')
+    await expect(frame.locator('[data-i18n-key="shop.checkout.heading"]')).toHaveText(
+      'Din beställning',
+    )
+    expect(JSON.parse(readFileSync(paths[2]!, 'utf8')).checkout.heading).toBe('Twoje zamówienie')
+  } finally {
+    paths.forEach((path, index) => writeFileSync(path, originals[index]!))
+  }
+})

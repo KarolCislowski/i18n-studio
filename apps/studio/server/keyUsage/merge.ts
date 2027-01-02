@@ -1,3 +1,4 @@
+import { nativeTokens } from '../integrations/nativeTokens'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { CatalogError, type CatalogRow } from '@i18n-studio/adapter-json'
@@ -8,7 +9,13 @@ import { keyContexts } from '../metadata'
 export type Side = 'source' | 'target'
 export type MergeDecision = { revision: string; choices: Record<string, Side>; context?: Side }
 
-export function compareKeys(root: string, rows: CatalogRow[], key: string, target: string) {
+export function compareKeys(
+  root: string,
+  rows: CatalogRow[],
+  key: string,
+  target: string,
+  native = false,
+) {
   const source = rows.find((row) => row.key === key)?.values
   const destination = rows.find((row) => row.key === target)?.values
   if (!source || !destination || key === target)
@@ -23,11 +30,19 @@ export function compareKeys(root: string, rows: CatalogRow[], key: string, targe
       Object.entries(translations).map(([code, text]) => [name + ' (' + code + ')', text]),
     ),
   )
-  const issue = diagnose(messages, Object.keys(messages))[0]
-  if (issue)
-    throw new CatalogError(
-      'Incompatible ICU messages in ' + issue.locale + '. ' + issue.problems.join('. '),
-    )
+  if (native) {
+    const args = Object.values(messages).map(nativeTokens)
+    if (args.some((tokens) => !isDeepStrictEqual(tokens, args[0])))
+      throw new CatalogError(
+        'Check that all i18next interpolation placeholders match before merging.',
+      )
+  } else {
+    const issue = diagnose(messages, Object.keys(messages))[0]
+    if (issue)
+      throw new CatalogError(
+        'Incompatible ICU messages in ' + issue.locale + '. ' + issue.problems.join('. '),
+      )
+  }
   const conflicts = Object.keys(source).filter(
     (locale) => Object.hasOwn(destination, locale) && source[locale] !== destination[locale],
   )

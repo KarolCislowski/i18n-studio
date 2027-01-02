@@ -1,3 +1,6 @@
+import { nativeSettings } from '../setup/scan'
+import type { NativeSettings } from './i18nextReferences'
+import { nativeUsage } from './nativeUsage'
 import { mediaTextKeys } from '../media/textKeys'
 import { createHash } from 'node:crypto'
 import type { CatalogRow } from '@i18n-studio/adapter-json'
@@ -13,10 +16,11 @@ export function usageScanner(
   directory?: string,
 ) {
   let index: FileIndex<Reference> = new Map()
-  return async (signal: AbortSignal) => {
+  return async (signal: AbortSignal, verified?: NativeSettings) => {
     const draft = new Map(index)
     signal.throwIfAborted()
-    const runtime = await loaders.runtime()
+    const settings = verified ?? nativeSettings(root)
+    const references = settings ? nativeUsage(settings) : (await loaders.runtime()).references
     const catalog = new Map(list().map((row) => [row.key, row.values]))
     const groups = new Set<string>()
     for (const key of catalog.keys()) {
@@ -29,7 +33,7 @@ export function usageScanner(
       root,
       draft,
       signal,
-      runtime.references,
+      references,
       (ref, _path, fileRevision) => {
         if ('prefix' in ref) dynamic.push(ref)
         else if (ref.raw && groups.has(ref.key)) dynamic.push({ ...ref, prefix: ref.key + '.' })
@@ -39,6 +43,9 @@ export function usageScanner(
         }
         return true
       },
+      undefined,
+      false,
+      JSON.stringify(settings),
     )
     const media = directory ? mediaTextKeys(root, directory) : new Set<string>()
     const prefixes = [...new Set(dynamic.map((ref) => ref.prefix))]

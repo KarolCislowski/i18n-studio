@@ -4,6 +4,8 @@ This log covers releases and upcoming changes to `dev-i18n-studio`.
 
 ## 1.8.0 (unreleased)
 
+- [Review and rename native i18next keys](docs/react-i18next.md#rename-a-native-key) across local catalogs, scoped translation calls and `Trans` elements. Split selected references or merge keys with matching placeholders.
+
 - [Extract plain JSX labels](docs/react-i18next.md#extract-plain-jsx-labels) into native i18next namespaces, reuse scoped translators and link selected repeated labels while preserving exclusions.
 
 - [Set up react-i18next](docs/react-i18next.md#set-up-react-and-i18next) in a new React + Vite app or connect existing local JSON namespaces. Preview file changes and undo setup after a restart.

@@ -134,7 +134,7 @@ export function Manage({ name, report, back, saving, setSaving, done }: Props) {
             New key
             <input value={target} onChange={(event) => setTarget(event.target.value)} />
           </label>
-          <p>Enter the full key to rename it or move it to another namespace.</p>
+          <p>Enter the full destination key, including its namespace.</p>
           <div className="repeat-actions">
             <button onClick={back}>Back to results</button>
             <button disabled={!!reason || row.status !== 'unused'} onClick={() => submit(null)}>

@@ -1,3 +1,4 @@
+import { nativeCreator } from '../nativeCreator'
 import type { Reviews } from '../refactoring/reviews'
 import { randomUUID } from 'node:crypto'
 import { relative, sep } from 'node:path'
@@ -53,12 +54,20 @@ export function keyChanges(
   function compare(input: unknown) {
     const { key, target } = parse(input)
     if (!target) throw new CatalogError('Choose an existing destination.')
-    return compareKeys(root, storage.list(), key, target)
+    const native = nativeCreator(root, key, locales, features)
+    return compareKeys(root, storage.list(), key, target, !!native)
   }
   async function plan({ key, target, merge: decision, split }: Request) {
     if (Object.hasOwn(tags, key) || (target !== null && Object.hasOwn(tags, target)))
       throw new CatalogError('Update the configured rich text mapping manually.')
-    const report = await scan(new AbortController().signal)
+    const native = nativeCreator(root, key, locales, features)
+    if (
+      native &&
+      target &&
+      (!target.startsWith(native.namespace + '.') || !/^[-.\p{L}\p{N}_]+$/u.test(target))
+    )
+      throw new CatalogError('Keep the same i18next namespace and use a dotted key.')
+    const report = await scan(new AbortController().signal, native?.settings)
     if (report.skipped || report.ignoredDirectories)
       throw new CatalogError(
         'Incomplete scan. Resolve skipped files or ignored directories before changing keys.',
@@ -68,6 +77,24 @@ export function keyChanges(
       throw new CatalogError('Source key not found.')
     if (report.dynamic.some((ref) => key.startsWith(ref.prefix) || target?.startsWith(ref.prefix)))
       throw new CatalogError('A dynamic reference may use this key. Resolve it before continuing.')
+    if (native) {
+      if (
+        storage
+          .list()
+          .some((row) => Object.values(row.values).some((value) => value.includes('$t(')))
+      )
+        throw new CatalogError('Review nested i18next references before changing keys.')
+      for (const name of [key, target]) {
+        if (
+          name &&
+          (/_((ordinal_)?(zero|one|two|few|many|other))$/.test(name) ||
+            report.keys.some(
+              (item) => item.key.startsWith(name + '_') || name.startsWith(item.key + '_'),
+            ))
+        )
+          throw new CatalogError('Review i18next plural and context families manually.')
+      }
+    }
     if (row.media && !split)
       throw new CatalogError(
         'This key is linked in Media Library. Update its accessibility settings first.',
@@ -101,13 +128,14 @@ export function keyChanges(
     const replacements: ReturnType<typeof sourceEdit>['replacements'] = []
     if (target !== null)
       for (const [path, selected] of byPath) {
-        const edit = sourceEdit(root, path, key, target, selected)
+        const edit = sourceEdit(root, path, key, target, selected, native?.settings)
         changes.push(edit.change)
         replacements.push(...edit.replacements)
       }
     for (const change of changes) verify(root, change)
     return {
       changes,
+      native,
       values,
       uses,
       remaining: row.uses.length - uses.length,
