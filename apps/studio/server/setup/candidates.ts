@@ -1,3 +1,7 @@
+import {
+  nativeTranslators,
+  type NativeSettings,
+} from '../../../../packages/cli/src/i18nextReferences'
 import type { EditRuntime } from '../integrations/editRuntime'
 import type { Binding } from '../../../../packages/cli/src/location'
 import { uiLabels } from '../../../../packages/cli/src/uiLabels'
@@ -77,6 +81,7 @@ export function candidates(
   path: string,
   source: string,
   runtime: EditRuntime | null = 'next-intl',
+  native?: NativeSettings,
 ) {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
   if (
@@ -202,11 +207,17 @@ export function candidates(
             label.binding = binding
             label.occurrence = identify(child)
           }
-          const names = hasIntlImport(child.getSourceFile())
-            ? localTranslators(child, checker()).map((binding) => binding.namespace)
-            : []
+          const scopes = native ? nativeTranslators(child, checker(), native) : []
+          if (!scopes) return
+          const names = native
+            ? scopes.map((scope) => scope.prefix)
+            : hasIntlImport(child.getSourceFile())
+              ? localTranslators(child, checker()).map((binding) => binding.namespace)
+              : []
           if (!names.length) {
-            label.canIntroduce = !!runtime && !!translatorInsertion(child, source, checker, runtime)
+            const selected = native ? { namespace: 'translation', settings: native } : runtime
+            label.canIntroduce =
+              !!selected && !!translatorInsertion(child, source, checker, selected)
             return
           }
           if (names.length > 1) label.translatorScopes = names

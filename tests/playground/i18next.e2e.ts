@@ -68,3 +68,29 @@ test('ships no Studio markers or external requests in production', async ({ page
   await expect(page.locator('h1')).toHaveText('Twoje zamówienie')
   expect(external).toEqual([])
 })
+
+test('extracts a checkout label using the existing namespace and prefix', async ({ page }) => {
+  const site = 'apps/playground-i18next/.next-e2e/site/src/'
+  const file = site + 'features/checkout/index.tsx'
+  const paths = [file, site + 'shared/shop/sv.json', site + 'shared/shop/pl.json']
+  const originals = paths.map((path) => readFileSync(path, 'utf8'))
+  try {
+    writeFileSync(file, originals[0]!.replace('<main>', '<main><small>Tillbaka</small>'))
+    await page.goto(studio)
+    const frame = page.frameLocator('iframe[title="Application preview"]')
+    await expect(frame.getByText('Tillbaka')).toBeVisible()
+    await page.getByRole('button', { name: 'Inspect translations' }).click()
+    await frame.getByText('Tillbaka').click()
+    const dialog = page.getByRole('dialog', { name: 'Add key' })
+    await dialog.getByLabel('Key').fill('shop.checkout.back')
+    await dialog.getByLabel('Polish translation').fill('Wstecz')
+    await dialog.getByRole('button', { name: 'Preview changes' }).click()
+    await expect(dialog).toContainText("label('back')")
+    await dialog.getByRole('button', { name: 'Apply changes' }).click()
+    await expect(dialog).toBeHidden()
+    await page.getByRole('combobox', { name: 'Preview language' }).selectOption('pl')
+    await expect(frame.locator('[data-i18n-key="shop.checkout.back"]')).toHaveText('Wstecz')
+  } finally {
+    paths.forEach((path, index) => writeFileSync(path, originals[index]!))
+  }
+})

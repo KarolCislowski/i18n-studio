@@ -1,3 +1,4 @@
+import { nativeTranslators } from './i18nextReferences.js'
 import { literalCopy } from './staticText.js'
 import { occurrenceIds } from './occurrence.js'
 import { createHash } from 'node:crypto'
@@ -50,8 +51,19 @@ export function createBundler(
             !binding && /^[A-Z]/.test(element.openingElement.tagName.getText())
               ? literalCopy(child).trim().replace(/\s+/gu, ' ')
               : undefined
-          const namespaces =
-            source.includes('next-intl') || source.includes('use-intl')
+          const scopes =
+            native && source.includes('react-i18next')
+              ? nativeTranslators(child, checker(), {
+                  options: native,
+                  initialized: true,
+                  uncertain: false,
+                })
+              : []
+          const namespaces = native
+            ? scopes?.length === 0
+              ? [native.defaultNS]
+              : (scopes?.map((item) => item.prefix) ?? [])
+            : source.includes('next-intl') || source.includes('use-intl')
               ? localTranslators(child, checker()).map((item) => item.namespace)
               : []
           const marker = JSON.stringify({

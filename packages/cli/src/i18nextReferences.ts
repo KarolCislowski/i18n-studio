@@ -140,3 +140,40 @@ export function nativeResolver(
     }
   }
 }
+
+export function nativeTranslators(
+  child: ts.Node,
+  checker: ts.TypeChecker,
+  settings: NativeSettings,
+) {
+  const file = child.getSourceFile()
+  const binding = i18nextBindings(file, checker)
+  const matches: { name: string; prefix: string }[] = []
+  for (const symbol of checker.getSymbolsInScope(child, ts.SymbolFlags.Value)) {
+    const decl = symbol.valueDeclaration
+    if (
+      !decl ||
+      decl.end > child.pos ||
+      !(ts.isVariableDeclaration(decl) || ts.isBindingElement(decl)) ||
+      !ts.isIdentifier(decl.name)
+    )
+      continue
+    const value = binding(decl.name)
+    if (value === 'ambiguous') return
+    if (typeof value !== 'object' || value.type !== 'translator') continue
+    const hook = value.hook
+    if (
+      hook.arguments.length > 2 ||
+      (hook.arguments[0] &&
+        ts.isArrayLiteralExpression(hook.arguments[0]) &&
+        hook.arguments[0].elements.length !== 1)
+    )
+      return
+    const scope = target(settings, checker, '_', hook)
+    if (!scope.key) return
+
+    // Resolving a one-character key also gives us the prefix used for direct calls.
+    matches.push({ name: decl.name.text, prefix: (scope.namespace + '.' + scope.key).slice(0, -2) })
+  }
+  return matches
+}

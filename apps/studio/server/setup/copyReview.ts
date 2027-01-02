@@ -18,7 +18,16 @@ export async function scanCopy(
   const storage = paths && jsonCatalogs(paths.shared, locales, paths.features)
   return {
     project,
-    ...(await scanWithCatalog(root, locales, storage, index, signal, progress, reviews)),
+    ...(await scanWithCatalog(
+      root,
+      locales,
+      storage,
+      index,
+      signal,
+      progress,
+      reviews,
+      paths?.features,
+    )),
   }
 }
 

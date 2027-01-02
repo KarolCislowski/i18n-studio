@@ -1,3 +1,6 @@
+import { nativeExclusions } from './nativeExclusions'
+import { commit as writeFiles, reverse } from './setup/fileChanges'
+import { nativeCall, type NativeCreator } from './nativeCreator'
 import { runtimeReview } from './integrations/editRuntime'
 import { sourceTarget } from './workspaces'
 import { firstTranslator } from './firstTranslator'
@@ -119,6 +122,7 @@ export function prepareSource(
   key: string,
   allowFirstTranslator = false,
   bindings?: Record<string, string>,
+  native?: NativeCreator,
 ) {
   if (!isLocation(location)) throw new CatalogError('Invalid source location.')
   const { path, offset, revision, line } = location
@@ -132,7 +136,13 @@ export function prepareSource(
   if (createHash('sha256').update(original).digest('hex') !== revision)
     throw new CatalogError('Source changed. Reload the preview.')
   const runtime = runtimeReview(root)
-  const existing = replacement(original, offset, key, bindings)
+  const existing = replacement(
+    original,
+    offset,
+    key,
+    bindings,
+    native ? nativeCall(native) : undefined,
+  )
   let reason: string | undefined
   const change =
     existing ??
@@ -145,31 +155,40 @@ export function prepareSource(
           (message) => {
             reason = message
           },
-          runtime.select(),
+          native ?? runtime.select(),
         )
       : undefined)
   if (!change || change.line !== line)
     throw new CatalogError(
-      reason
-        ? reason + ' Clear “Replace text in component” to create only the catalog entry.'
-        : 'No matching translator. Check the source location and namespace.',
+      native
+        ? 'Check useTranslation. A single matching namespace and key prefix are required in a synchronous component.'
+        : reason
+          ? reason + ' Clear “Replace text in component” to create only the catalog entry.'
+          : 'No matching translator. Check the source location and namespace.',
     )
   const { before, after, updated } = change
+  const file = { path, from: original, to: updated }
+  const metadata = native ? nativeExclusions(root, [file], [location]) : undefined
+  const files = metadata ? [file, metadata] : [file]
   return {
     binding: change.binding,
-    file: { path, from: original, to: updated },
+    file,
+    metadata,
+    files,
     addsTranslator: !existing,
     before,
     after,
     apply<T>(commit?: () => T) {
       checkExclusion()
       runtime.verify()
-      writeChecked(root, path, original, updated)
+      if (metadata) writeFiles(root, files)
+      else writeChecked(root, path, original, updated)
       try {
         return commit?.()
       } catch (error) {
         try {
-          writeChecked(root, path, updated, original)
+          if (metadata) writeFiles(root, reverse(files))
+          else writeChecked(root, path, updated, original)
         } catch {
           throw new CatalogError(
             'Catalog save failed and the component could not be restored. Review the source file.',

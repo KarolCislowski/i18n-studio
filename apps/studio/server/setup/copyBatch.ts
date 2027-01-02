@@ -1,3 +1,5 @@
+import { nativeExclusions } from '../nativeExclusions'
+import { nativeCall, type NativeCreator } from '../nativeCreator'
 import { runtimeReview } from '../integrations/editRuntime'
 import { translatorDiagnostic } from '../translatorDiagnostic'
 import { createHash } from 'node:crypto'
@@ -15,9 +17,10 @@ import type { SourceLocation } from '../../../../packages/cli/src/location'
 
 type Target = SourceLocation & { id: string }
 type Edit = { start: number; end: number; text: string }
-export function prepareBatch(root: string, targets: Target[], key: string) {
+export function prepareBatch(root: string, targets: Target[], key: string, native?: NativeCreator) {
   const previews: { id: string; before: string; after: string }[] = []
   const runtime = runtimeReview(root)
+  const resolveCall = native ? nativeCall(native) : translatorFor
   const groups = new Map<string, Target[]>()
   for (const target of targets) {
     if (!groups.has(target.path)) groups.set(target.path, [])
@@ -41,10 +44,10 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
       const target = offsets.get(start)
       if (!target) return
       offsets.delete(start)
-      let call = translatorFor(child, checker(), key)
+      let call = resolveCall(child, checker(), key)
       const additions: string[] = []
       if (!call) {
-        const insert = translatorInsertion(child, from, checker, runtime.select())
+        const insert = translatorInsertion(child, from, checker, native ?? runtime.select())
         if (!insert)
           throw new CatalogError(
             'No matching translator in ' +
@@ -52,7 +55,9 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
               ' at line ' +
               target.line +
               '. ' +
-              translatorDiagnostic(child, checker(), key) +
+              (native
+                ? 'Check the useTranslation namespace and key prefix.'
+                : translatorDiagnostic(child, checker(), key)) +
               ' Deselect this occurrence to continue.',
           )
         if (insert.importLine && !imports.has(insert.importLine)) {
@@ -66,7 +71,11 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
           if (insert.closing) edits.push(insert.closing)
           bindings.add(insert.start)
         }
-        call = translatorCall(insert.name, key, insert.quote)
+        call = translatorCall(
+          insert.name,
+          native ? key.slice(native.namespace.length + 1) : key,
+          insert.quote,
+        )
       }
       const end = labelEnd(child)
       edits.push({ start, end, text: call })
@@ -79,6 +88,8 @@ export function prepareBatch(root: string, targets: Target[], key: string) {
       to = to.slice(0, edit.start) + edit.text + to.slice(edit.end)
     return { path, from, to }
   })
+  const metadata = native ? nativeExclusions(root, files, targets) : undefined
+  if (metadata) files.push(metadata)
   return {
     files,
     previews,

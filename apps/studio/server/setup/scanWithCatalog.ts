@@ -1,3 +1,4 @@
+import { nativeCreator } from '../nativeCreator'
 import type { Reviews } from '../refactoring/reviews'
 import type { ScanProgress } from './scanSession'
 import { setImmediate as yieldTurn } from 'node:timers/promises'
@@ -28,12 +29,13 @@ export async function scanWithCatalog(
   signal: AbortSignal,
   progress?: (value: ScanProgress) => void,
   reviews?: Reviews,
+  features: Record<string, string> = {},
 ) {
   const {
     report,
     locations,
     checkExclusions: checkDirectories,
-  } = await scanProject(root, index, signal, progress)
+  } = await scanProject(root, index, signal, progress, Object.keys(features).length > 0)
   const memory = new Map<string, string[]>()
   let processed = 0
   for (const { key, values } of storage?.list() ?? []) {
@@ -126,10 +128,14 @@ export async function scanWithCatalog(
     }
     if (messages[locale] !== item.text)
       throw new CatalogError('The source text must match the scanned text.')
+    const native = nativeCreator(root, key, locales, features)
+    if (native && Object.values(messages).some((value) => value.includes('$t(')))
+      throw new CatalogError('Enter plain text for every language.')
     const source = prepareBatch(
       root,
       rows.map((r) => r.target),
       key,
+      native,
     )
     const catalog =
       reuse === true ? storage.prepareMany(key, {}, messages) : storage.prepareMany(key, messages)
@@ -144,6 +150,8 @@ export async function scanWithCatalog(
       token,
       apply: () => {
         checkExclusions()
+        if (native && !isDeepStrictEqual(native, nativeCreator(root, key, locales, features)))
+          throw new CatalogError('Translation runtime changed. Review the changes again.')
         const write = () => catalog.apply(source.apply)
         if (batch) batch.apply(write)
         else write()

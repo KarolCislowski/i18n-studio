@@ -26,6 +26,7 @@ export async function scanProject(
   index: SourceIndex,
   signal: AbortSignal,
   progress?: (value: ScanProgress) => void,
+  nativeEdits = false,
 ) {
   const runtime = editRuntime(root) ?? null
   const settings = runtime ? undefined : nativeSettings(root)
@@ -43,7 +44,7 @@ export async function scanProject(
     index,
     signal,
     (path, source) => {
-      const text = candidates(path, source, runtime)
+      const text = candidates(path, source, runtime, nativeEdits ? settings : undefined)
       if (!settings) return text
       const { references, ranges } = nativeReferences(path, source, settings)
       return [
@@ -75,7 +76,7 @@ export async function scanProject(
     },
     progress,
     false,
-    settings ? JSON.stringify(settings) : (runtime ?? 'unresolved'),
+    settings ? JSON.stringify([settings, nativeEdits]) : (runtime ?? 'unresolved'),
   )
   return {
     report: { items, ...(settings ? { i18next } : {}), ...stats, limited },

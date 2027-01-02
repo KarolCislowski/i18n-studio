@@ -98,6 +98,28 @@ With the default separators, **Static references** shows `summary.title` in `car
 - Results describe source calls. They do not prove that a translation exists, resolve fallback languages, expand plural and context variants or evaluate providers. Check custom hooks, re-exports, cross-file aliases, selectors and runtime reassignment manually.
 - The report lists up to 10,000 references and skips entries with keys, namespaces or component names longer than 500 characters. Check the partial-results warning and skipped count. Each scan uses the current detected settings.
 
+## Extract plain JSX labels
+
+Use a connected React + Vite app with local JSON imports and one feature catalog per namespace. The first segment of the Studio key identifies the namespace. For example, `shop.checkout.back` writes `checkout.back` in the shop files.
+
+1. Choose **Inspect** and click a hardcoded label. Check the suggested key against the component's namespace and key prefix. For a new installation with the default namespace, start keys with `translation.`.
+2. Enter the translations and leave **Replace text in component** selected. Choose **Preview changes**. Check the generated call and the JSON changes before choosing **Apply changes**.
+3. Switch the preview language to verify the result. Use **File history** to undo the extraction if needed.
+
+For a component with this binding, Studio replaces `<button>Back</button>` with `<button>{label('back')}</button>`.
+
+```tsx
+const { t: label } = useTranslation('shop', { keyPrefix: 'checkout' })
+```
+
+With no existing translator, Studio can add the import and `const { t } = useTranslation('shop')` to a supported exported synchronous component. The same key then produces `t('checkout.back')`. If multiple bindings match, the namespace is dynamic or the prefix conflicts, check the component before retrying. Studio checks the mapping against the initializer's JSON imports, even when other language files exist nearby.
+
+### Repeated labels and exclusions
+
+Choose **Find repeated text** and select the occurrences that share the same meaning. Review each component before applying a new key or reusing an existing one. For batch changes, supply plain text for every configured language. Studio adds a hook only once per component and preserves excluded JSX labels when the hook changes their position. Use **Exclude from translation** to skip an occurrence and restore it from **Hardcoded text** when needed.
+
+This workflow covers plain labels. For existing interpolation, plural and context entries, use the [native resource editor](#edit-existing-translations). Creator does not generate native argument bindings or plural families yet.
+
 ## Try the live preview
 
 Run `pnpm dev:i18n:i18next` at the repository root. Open [Studio](http://localhost:4404) and the [checkout](http://localhost:5174) in the same browser.

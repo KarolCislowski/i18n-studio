@@ -1,3 +1,4 @@
+import { nativeCall, type NativeCreator } from './nativeCreator'
 import type { EditRuntime } from './integrations/editRuntime'
 import ts from 'typescript'
 import { translatorDiagnostic } from './translatorDiagnostic'
@@ -149,7 +150,13 @@ function factoryImport(
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
       continue
     const path = statement.moduleSpecifier.text
-    if (path !== 'use-intl' && path !== 'next-intl' && path !== 'next-intl/server') continue
+    if (
+      path !== 'use-intl' &&
+      path !== 'next-intl' &&
+      path !== 'next-intl/server' &&
+      path !== 'react-i18next'
+    )
+      continue
     const clause = statement.importClause
     if (!clause || clause.isTypeOnly) continue
     const bindings = clause.namedBindings
@@ -161,7 +168,12 @@ function factoryImport(
     for (const spec of bindings.elements) {
       if (spec.isTypeOnly) continue
       const imported = (spec.propertyName ?? spec.name).text
-      if (!['useTranslations', 'getTranslations', 'createTranslator'].includes(imported)) continue
+      if (
+        !['useTranslation', 'useTranslations', 'getTranslations', 'createTranslator'].includes(
+          imported,
+        )
+      )
+        continue
       // An existing call or a shadowed alias needs manual review.
       if (local.has(spec.name.text)) return
       if (imported === factory && path === moduleName) matches.push(spec.name.text)
@@ -205,7 +217,7 @@ export function translatorInsertion(
   child: ts.Node,
   source: string,
   checker: () => ts.TypeChecker,
-  runtime: EditRuntime,
+  runtime: EditRuntime | NativeCreator,
 ) {
   const component = componentOf(child, checker)
   const body = component?.body
@@ -215,13 +227,16 @@ export function translatorInsertion(
   if (block && (!first || directive(first) !== undefined)) return
   const file = child.getSourceFile()
   const asyncComponent = component.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.AsyncKeyword)
+  const native = typeof runtime === 'object' ? runtime : undefined
+  if (native && (asyncComponent || hasIntlImport(file))) return
   if (
     (runtime === 'use-intl' && asyncComponent) ||
     namesIn(file).has(runtime === 'use-intl' ? 'next-intl' : 'use-intl')
   )
     return
-  const factory = asyncComponent ? 'getTranslations' : 'useTranslations'
-  const moduleName = asyncComponent ? 'next-intl/server' : runtime
+  const factory = native ? 'useTranslation' : asyncComponent ? 'getTranslations' : 'useTranslations'
+  const moduleName =
+    typeof runtime === 'object' ? 'react-i18next' : asyncComponent ? 'next-intl/server' : runtime
   let importAt = 0
   for (const statement of file.statements) {
     const value = directive(statement)
@@ -250,11 +265,11 @@ export function translatorInsertion(
       (style?.getText().endsWith(';') ? ';' : '')
   const translator =
     'const ' +
-    name +
+    (native ? (name === 't' ? '{ t }' : '{ t: ' + name + ' }') : name) +
     ' = ' +
     (asyncComponent ? 'await ' : '') +
     selected.name +
-    '()' +
+    (native ? '(' + quote + native.namespace + quote + ')' : '()') +
     (first?.getText().endsWith(';') ? ';' : '')
   const indent =
     source
@@ -290,7 +305,7 @@ function insertion(
   checker: () => ts.TypeChecker,
   source: string,
   key: string,
-  runtime: EditRuntime,
+  runtime: EditRuntime | NativeCreator,
   bindings?: Record<string, string>,
 ) {
   const insert = translatorInsertion(child, source, checker, runtime)
@@ -311,6 +326,7 @@ function insertion(
     child.getStart() + imports.length + binding.length,
     key,
     bindings,
+    typeof runtime === 'object' ? nativeCall(runtime) : undefined,
   )
   if (!change) return
   return {
@@ -326,7 +342,7 @@ export function firstTranslator(
   key: string,
   bindings?: Record<string, string>,
   onFailure?: (message: string) => void,
-  runtime: EditRuntime = 'next-intl',
+  runtime: EditRuntime | NativeCreator = 'next-intl',
 ) {
   let result: ReturnType<typeof insertion>
   visitLabels(

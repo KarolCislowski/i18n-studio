@@ -27,3 +27,9 @@ it('avoids guessing a mixed container or replacing manual markers', async () => 
   expect(code.match(/data-i18n-key/g)).toHaveLength(1)
   expect(code).toContain('data-i18n-key="mine"')
 })
+it('suggests keys inside the bound namespace and prefix or the configured default', async () => {
+  const code = await transform(`import {useTranslation as useText} from 'react-i18next'
+ export function Cart(){const {t:label}=useText('cart',{keyPrefix:'summary'});return <p>Back</p>}`)
+  expect(code).toContain('cart.summary')
+  expect(await transform('export const Card=()=> <p>Back</p>')).toContain('shop')
+})

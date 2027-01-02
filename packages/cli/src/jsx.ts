@@ -302,6 +302,7 @@ export function replacement(
   offset: number,
   key: string,
   bindings?: Record<string, string>,
+  resolveCall: typeof translatorFor = translatorFor,
 ) {
   let result:
     { updated: string; before: string; after: string; line: number; binding?: Binding } | undefined
@@ -316,7 +317,7 @@ export function replacement(
           Object.keys(bindings).length !== 1
         )
           return
-        const call = translatorFor(literal, checker(), key)
+        const call = resolveCall(literal, checker(), key)
         if (!call) return
         const text = call.slice(1, -1)
         const context = literal.parent
@@ -335,13 +336,13 @@ export function replacement(
       if (child.getStart() === offset) {
         if (binding?.origin && bindings) {
           result = replaceLabel(source, child, checker(), binding, bindings, (site, args) =>
-            translatorFor(site, checker(), key, args),
+            resolveCall(site, checker(), key, args),
           )
           return
         }
         const args = binding && bindings && selectedArguments(binding, bindings)
         if (bindings && !args) return
-        const call = translatorFor(child, checker(), key, args)
+        const call = resolveCall(child, checker(), key, args)
         if (call) {
           const end = labelEnd(last ?? child)
           const updated = source.slice(0, offset) + call + source.slice(end)

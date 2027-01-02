@@ -1,3 +1,4 @@
+import { nativeCreator } from './nativeCreator'
 import type { Reviews } from './refactoring/reviews'
 import { readInterpolation, readVariant, richTextIssue } from '@i18n-studio/core'
 import { createHmac } from 'node:crypto'
@@ -32,6 +33,7 @@ export async function createTranslations(
   body: Record<string, unknown>,
   richTextTags: Record<string, string[]> = {},
   reviews?: Reviews,
+  features: Record<string, string> = {},
 ) {
   const { key, values, existing, operation } = body
   const replace = operation === 'extract'
@@ -48,8 +50,11 @@ export async function createTranslations(
   const { bindings } = body
   if (bindings !== undefined && (!replace || !translations(bindings)))
     throw new CatalogError('Invalid source arguments.')
+  const native = nativeCreator(root, key, Object.keys(entries), features)
+  if (native && (bindings || Object.values(entries).some((value) => /[{}]|\$t\(/.test(value))))
+    throw new CatalogError('Use plain text without arguments for react-i18next.')
   const source = replace
-    ? (await import('./source.ts')).prepareSource(root, body.location, key, true, bindings)
+    ? (await import('./source.ts')).prepareSource(root, body.location, key, true, bindings, native)
     : undefined
   const binding = source?.binding
   const keepFormatter = !!binding?.origin?.formatter && bindings?.$format === 'keep'
@@ -57,6 +62,7 @@ export async function createTranslations(
   for (const [locale, value] of Object.entries(entries)) {
     if (Object.hasOwn(values, locale) && !value.trim())
       throw new CatalogError('Empty translation for ' + locale + '.')
+    if (native) continue
     if (binding && binding.kind !== 'plain') {
       const variant = readVariant(value, locale)
       if (binding.kind === 'plural') {
@@ -113,13 +119,15 @@ export async function createTranslations(
         revision,
         before,
         after,
+        native,
+        source?.metadata,
       ]),
     )
     .digest('hex')
   const batch = reviews?.stage(
     token,
     (source ? 'Extract ' : 'Create ') + key,
-    source ? [source.file] : [],
+    source?.files ?? [],
     catalogs.files,
   )
   if (!('token' in body))

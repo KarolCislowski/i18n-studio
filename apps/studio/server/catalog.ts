@@ -258,6 +258,7 @@ export function catalogApi(
                 signal,
                 options.progress,
                 reviews,
+                featureCatalogs,
               )
             })
             return scan.report
@@ -318,7 +319,15 @@ export function catalogApi(
         'operation' in body &&
         (body.operation === 'extract' || body.operation === 'createMany')
       ) {
-        const result = await createTranslations(storage, root, secret, body, richTextTags, reviews)
+        const result = await createTranslations(
+          storage,
+          root,
+          secret,
+          body,
+          richTextTags,
+          reviews,
+          featureCatalogs,
+        )
         return reply(result.status, result.data)
       }
       if (

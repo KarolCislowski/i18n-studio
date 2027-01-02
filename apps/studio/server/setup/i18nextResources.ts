@@ -22,7 +22,7 @@ function safe(path: string) {
     path.split('/').every((part) => /^[\w-][\w.-]*$/.test(part) && part !== 'node_modules')
   )
 }
-export function discoverResources(root: string) {
+export function discoverResources(root: string, mode: 'all' | 'imports' = 'all') {
   const warnings = new Set<string>()
   type Source = 'Directory' | 'Import' | 'Backend'
   const files: (Resource & { source: Source })[] = []
@@ -133,11 +133,12 @@ export function discoverResources(root: string) {
       warnings.add('Cannot inspect ' + directory + '.')
     }
   }
-  for (const directory of new Set([
-    ...catalogLocations,
-    ...(config?.directory ? [config.directory] : []),
-  ]))
-    scan(directory, directory === config?.directory ? 'Backend' : 'Directory')
+  if (mode === 'all')
+    for (const directory of new Set([
+      ...catalogLocations,
+      ...(config?.directory ? [config.directory] : []),
+    ]))
+      scan(directory, directory === config?.directory ? 'Backend' : 'Directory')
   files.sort(
     (a, b) =>
       a.locale.localeCompare(b.locale) ||

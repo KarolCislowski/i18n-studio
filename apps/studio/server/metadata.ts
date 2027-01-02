@@ -193,6 +193,15 @@ export function metadataStore(
   function exclusions() {
     return parse(contents(file)).exclusions ?? []
   }
+  function moveExclusions(moves: Map<string, string>) {
+    const from = contents(file)
+    if (!from) return
+    const data = parse(from)
+    if (!data.exclusions) return
+    data.exclusions = [...new Set(data.exclusions.map((id) => moves.get(id) ?? id))].sort()
+    const to = serialize(data, from)
+    if (to !== from) return { path: 'i18n-studio.metadata.json', from, to }
+  }
   function setExcluded(occurrence: unknown, excluded: unknown) {
     if (!isOccurrence(occurrence) || typeof excluded !== 'boolean')
       throw new CatalogError('Invalid text exclusion.')
@@ -286,7 +295,7 @@ export function metadataStore(
       }),
     }
   }
-  return { read, save, exclusions, setExcluded, table }
+  return { read, save, exclusions, moveExclusions, setExcluded, table }
 }
 
 export function keyContexts(root: string, key: string, target: string) {
